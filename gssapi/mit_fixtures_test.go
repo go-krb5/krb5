@@ -155,6 +155,33 @@ func TestMITUsesRFC4121TokensOnlyForTheNewerEncryptionTypes(t *testing.T) {
 	}
 }
 
+func TestMITRFC1964TokensAreRefused(t *testing.T) {
+	for _, f := range mitFixtures(t) {
+		if f.Protocol != 0 {
+			continue
+		}
+
+		t.Run(f.name(), func(t *testing.T) {
+			require.NotEmpty(t, f.Tokens)
+
+			for i, tok := range f.Tokens {
+				b := tok.bytes(t)
+				fromAcceptor := tok.Sender != mitSenderInitiator
+
+				var (
+					wt WrapToken
+					mt MICToken
+				)
+
+				assert.NotPanics(t, func() {
+					assert.Error(t, wt.Unmarshal(b, fromAcceptor), "token %d", i)
+					assert.Error(t, mt.Unmarshal(b, fromAcceptor), "token %d", i)
+				}, "token %d", i)
+			}
+		})
+	}
+}
+
 const (
 	mitKindMIC         = "mic"
 	mitKindWrapIOV     = "wrap_iov"
