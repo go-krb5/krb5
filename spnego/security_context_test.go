@@ -273,7 +273,7 @@ func subkeyAcceptor(t *testing.T) http.Handler {
 			}
 
 			s, err := gssapi.NewSecurityLayerSession(subkey, gssapi.SecurityLayerConfidentiality, false, 0,
-				gssapi.AcceptorSubkey(), gssapi.RotateTrailer(), gssapi.InitialSendSequenceNumber(acceptorSeq),
+				gssapi.AcceptorSubkey(), gssapi.RotateTrailer(), gssapi.InitialSendSequenceNumber(acceptorSeq+1),
 				gssapi.InitialReceiveSequenceNumber(seqNum(initiatorSeq)))
 			if err != nil {
 				http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -306,7 +306,7 @@ func subkeyAcceptor(t *testing.T) http.Handler {
 			return
 		}
 
-		mic, err := newMechListMIC(payload, subkey, true, true)
+		mic, err := sequencedAcceptorMIC(payload, subkey, acceptorSeq)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
@@ -326,4 +326,18 @@ func subkeyAcceptor(t *testing.T) http.Handler {
 		w.Header().Set(HTTPHeaderAuthResponse, HTTPHeaderAuthResponseValueKey+" "+base64.StdEncoding.EncodeToString(nb))
 		w.WriteHeader(http.StatusUnauthorized)
 	})
+}
+
+func sequencedAcceptorMIC(payload []byte, subkey types.EncryptionKey, seq uint64) ([]byte, error) {
+	mt := gssapi.MICToken{
+		Flags:     gssapi.MICTokenFlagSentByAcceptor | gssapi.MICTokenFlagAcceptorSubkey,
+		SndSeqNum: seq,
+		Payload:   payload,
+	}
+
+	if err := mt.SetChecksum(subkey, micKeyUsage(true)); err != nil {
+		return nil, err
+	}
+
+	return mt.Marshal()
 }

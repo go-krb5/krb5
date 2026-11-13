@@ -295,6 +295,17 @@ func setSPNEGOMechListMICHeader(cl *client.Client, r *http.Request, spn string, 
 		return err
 	}
 
+	// The target's MIC is a per-message token of the context, so it consumes the acceptor's sequence number as
+	// GSS_GetMIC does in MIT krb5, and the target's first Wrap token after it carries the next one.
+	if s != nil {
+		seq, err := mechListMICSequenceNumber(targetMIC)
+		if err != nil {
+			return err
+		}
+
+		s.acceptorSeqNum, s.acceptorReplied = int64(seq&0xffffffff)+1, true
+	}
+
 	mic, err := newMechListMIC(payload, key, false, acceptorSubkey)
 	if err != nil {
 		return err

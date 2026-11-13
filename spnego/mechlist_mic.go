@@ -91,6 +91,16 @@ func verifyMechListMIC(mic, payload []byte, key types.EncryptionKey, fromAccepto
 	return nil
 }
 
+func mechListMICSequenceNumber(mic []byte) (uint64, error) {
+	var mt gssapi.MICToken
+
+	if err := mt.Unmarshal(mic, true); err != nil {
+		return 0, fmt.Errorf("error reading the mechListMIC: %w", err)
+	}
+
+	return mt.SndSeqNum, nil
+}
+
 // micKeyUsage returns the key usage RFC 4121 Section 2 assigns to a MIC token from each side of the exchange. It is
 // derived from the same argument that sets the acceptor flag in the token header so that the two, which are one
 // fact spelled twice, cannot be set inconsistently.
