@@ -38,9 +38,7 @@ var securityLayerEtypes = []int32{
 	etypeID.AES128_CTS_HMAC_SHA1_96,
 	etypeID.AES256_CTS_HMAC_SHA1_96,
 	etypeID.AES128_CTS_HMAC_SHA256_128,
-	// AES256_CTS_HMAC_SHA384_192 is omitted because crypto.Aes256CtsHmacSha384192.GetKeyByteSize reports the 24
-	// byte truncated hash size rather than the 32 byte key size of RFC 8009 section 5, so the encryption type
-	// cannot encrypt or decrypt anything at all.
+	etypeID.AES256_CTS_HMAC_SHA384_192,
 	etypeID.DES3_CBC_SHA1_KD,
 	etypeID.RC4_HMAC,
 }

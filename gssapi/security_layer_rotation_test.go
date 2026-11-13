@@ -276,4 +276,5 @@ var rotationLayouts = []struct {
 	{etypeID.AES128_CTS_HMAC_SHA1_96, 12},
 	{etypeID.AES256_CTS_HMAC_SHA1_96, 12},
 	{etypeID.AES128_CTS_HMAC_SHA256_128, 16},
+	{etypeID.AES256_CTS_HMAC_SHA384_192, 24},
 }
