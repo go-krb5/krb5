@@ -194,7 +194,7 @@ type mitToken struct {
 func mitFixtures(t *testing.T) []mitFixture {
 	t.Helper()
 
-	b, err := os.ReadFile("testdata/mit_tokens.json")
+	b, err := os.ReadFile("../test/testdata/mit/tokens.json")
 	require.NoError(t, err)
 
 	var file mitFixtureFile

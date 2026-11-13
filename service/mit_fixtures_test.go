@@ -1,0 +1,175 @@
+package service
+
+import (
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"os"
+	"testing"
+	"time"
+
+	"github.com/go-krb5/x/encoding/asn1"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/go-krb5/krb5/gssapi"
+	"github.com/go-krb5/krb5/keytab"
+	"github.com/go-krb5/krb5/messages"
+	"github.com/go-krb5/krb5/types"
+)
+
+func TestMITAPREQShouldVerifyWithoutAClientAddress(t *testing.T) {
+	t.Parallel()
+
+	f := loadMITServiceFixture(t)
+
+	for _, c := range f.Contexts {
+		if c.SPNEGO {
+			continue
+		}
+
+		t.Run(c.Name, func(t *testing.T) {
+			t.Parallel()
+
+			kt := f.keytab(t)
+			seen := f.decryptedAPReq(t, kt, c)
+			apreq := f.apReq(t, c)
+
+			ok, err := apreq.Verify(kt, mitClockSkew(seen), types.HostAddress{}, nil)
+			require.NoError(t, err)
+			assert.True(t, ok)
+		})
+	}
+}
+
+func TestMITAPREQShouldBeAcceptedWithItsPAC(t *testing.T) {
+	t.Parallel()
+
+	f := loadMITServiceFixture(t)
+
+	for _, c := range f.Contexts {
+		if c.SPNEGO {
+			continue
+		}
+
+		t.Run(c.Name, func(t *testing.T) {
+			t.Parallel()
+
+			kt := f.keytab(t)
+			seen := f.decryptedAPReq(t, kt, c)
+
+			opts := []func(*Settings){MaxClockSkew(mitClockSkew(seen))}
+			if len(seen.Ticket.DecryptedEncPart.CAddr) > 0 {
+				opts = append(opts, ClientAddress(seen.Ticket.DecryptedEncPart.CAddr[0]))
+			}
+
+			if c.Bindings != nil {
+				opts = append(opts, RequireChannelBinding(&gssapi.ChannelBinding{ApplicationData: mustHex(t, *c.Bindings)}))
+			}
+
+			apreq := f.apReq(t, c)
+
+			ok, creds, err := VerifyAPREQ(apreq, NewSettings(kt, opts...))
+			require.NoError(t, err)
+			require.True(t, ok)
+			require.NotNil(t, creds)
+
+			assert.Equal(t, c.Client, creds.CName().PrincipalNameString()+"@"+creds.Realm())
+
+			_, delegated := creds.DelegatedCredentials()
+			assert.Equal(t, c.Delegated, delegated)
+		})
+	}
+}
+
+type mitServiceFixture struct {
+	ServiceKeytab string              `json:"service_keytab"`
+	Contexts      []mitServiceContext `json:"contexts"`
+}
+
+type mitServiceContext struct {
+	Name      string          `json:"name"`
+	SPNEGO    bool            `json:"spnego"`
+	Bindings  *string         `json:"bindings"`
+	Legs      []mitServiceLeg `json:"legs"`
+	Client    string          `json:"client"`
+	Delegated bool            `json:"delegated"`
+}
+
+type mitServiceLeg struct {
+	From  string `json:"from"`
+	Token string `json:"token"`
+}
+
+func loadMITServiceFixture(t *testing.T) *mitServiceFixture {
+	t.Helper()
+
+	b, err := os.ReadFile("../test/testdata/mit/contexts.json")
+	require.NoError(t, err)
+
+	var f mitServiceFixture
+
+	require.NoError(t, json.Unmarshal(b, &f))
+	require.NotEmpty(t, f.Contexts)
+
+	return &f
+}
+
+func (f *mitServiceFixture) keytab(t *testing.T) *keytab.Keytab {
+	t.Helper()
+
+	b, err := base64.StdEncoding.DecodeString(f.ServiceKeytab)
+	require.NoError(t, err)
+
+	kt := keytab.New()
+
+	require.NoError(t, kt.Unmarshal(b))
+
+	return kt
+}
+
+func (f *mitServiceFixture) apReq(t *testing.T, c mitServiceContext) *messages.APReq {
+	t.Helper()
+
+	require.NotEmpty(t, c.Legs)
+	require.Equal(t, "initiator", c.Legs[0].From)
+
+	var oid asn1.ObjectIdentifier
+
+	rest, err := asn1.UnmarshalWithParams(mustHex(t, c.Legs[0].Token), &oid, fmt.Sprintf("application,explicit,tag:%v", 0))
+	require.NoError(t, err)
+	require.True(t, oid.Equal(gssapi.OIDKRB5.OID()))
+	require.Greater(t, len(rest), 2)
+	require.Equal(t, []byte{1, 0}, rest[:2])
+
+	var apreq messages.APReq
+
+	require.NoError(t, apreq.Unmarshal(rest[2:]))
+
+	return &apreq
+}
+
+func (f *mitServiceFixture) decryptedAPReq(t *testing.T, kt *keytab.Keytab, c mitServiceContext) *messages.APReq {
+	t.Helper()
+
+	apreq := f.apReq(t, c)
+
+	require.NoError(t, apreq.Ticket.DecryptEncPart(kt, nil))
+	require.NoError(t, apreq.DecryptAuthenticator(apreq.Ticket.DecryptedEncPart.Key))
+
+	return apreq
+}
+
+func mitClockSkew(apreq *messages.APReq) time.Duration {
+	return time.Since(apreq.Authenticator.CTime) + time.Hour
+}
+
+func mustHex(t *testing.T, s string) []byte {
+	t.Helper()
+
+	b, err := hex.DecodeString(s)
+	require.NoError(t, err)
+
+	return b
+}
