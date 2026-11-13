@@ -14,6 +14,7 @@ import (
 
 	"github.com/go-krb5/krb5/crypto"
 	"github.com/go-krb5/krb5/crypto/etype"
+	"github.com/go-krb5/krb5/iana/etypeID"
 	"github.com/go-krb5/krb5/iana/keyusage"
 	"github.com/go-krb5/krb5/types"
 )
@@ -113,13 +114,20 @@ func AcceptorSubkey() SecurityLayerOption {
 }
 
 // RotateTrailer has the session rotate the trailer of every token it emits to directly after the token header, as
-// RFC 4121 section 4.2.5 permits. It is the layout Windows SSPI and the gss_wrap_iov of MIT krb5 produce, and what
-// MS-KILE section 3.4.5.4.1 describes: the RRC field is the length of the checksum for an integrity protected token
-// and the length of the filler, the encrypted copy of the header and the checksum for a confidentiality protected
-// one, which is 28 for the AES encryption types of RFC 3962. Protocols that carry the token header apart from the
-// protected message, such as the MS-WSMV message encryption WinRM uses, depend on it.
+// RFC 4121 section 4.2.5 permits. It is the layout the gss_wrap_iov of MIT krb5 produces for a context that is not
+// DCE style: the RRC field is the length of the checksum for an integrity protected token, which is 12 for the
+// AES-SHA1 encryption types of RFC 3962, and the length of the filler, the encrypted copy of the header and the
+// checksum for a confidentiality protected one, which is 28 for the same types since they need no filler. Protocols
+// that carry the token header apart from the protected message, such as the MS-WSMV message encryption WinRM uses,
+// depend on it. Windows itself produces confidentiality protected tokens in the DCEStyle layout, as MS-KILE section
+// 3.4.5.4.1 describes, and RFC 4121 section 4.2.5 requires a receiver to accept any rotation count.
 //
 // Received tokens are accepted whatever their rotation count, with or without this option.
+//
+// The option is only accepted with the AES encryption types of RFC 3962 and RFC 8009. Neither Windows nor MIT krb5
+// produces RFC 4121 tokens with the older types: MS-KILE has Windows use RFC 4757 tokens for RC4-HMAC, and MIT krb5
+// uses RFC 1964 tokens for RC4-HMAC and triple DES. With RC4-HMAC the rotation would not reach the trailer either,
+// since RFC 4757 puts the checksum at the start of the ciphertext.
 func RotateTrailer() SecurityLayerOption {
 	return func(s *SecurityLayerSession) {
 		s.rotateTrailer = true
@@ -129,15 +137,28 @@ func RotateTrailer() SecurityLayerOption {
 // DCEStyle has the session produce and read confidentiality protected tokens the way a context established with
 // GSS_C_DCE_STYLE does in Windows and MIT krb5. It implies RotateTrailer.
 //
-// Such a token always carries filler: when the plaintext needs no padding, which is always so for the encryption
-// types that use ciphertext stealing, EC is the cipher block size of the encryption type. Windows also rotates such
-// a token by EC plus RRC rather than by RRC alone, so the RRC field excludes the filler while the rotation includes
-// it. MIT krb5 matches this in both directions and so does the session; tokens from a peer that is not using the
-// DCE style are misread by a session that is, and the other way round.
+// Such a token always carries filler: when the plaintext needs no padding, which is always so for the encryption types
+// that use ciphertext stealing, EC is the cipher block size of the encryption type. Windows also rotates such a token
+// by EC plus RRC rather than by RRC alone, so the RRC field excludes the filler while the rotation includes it. MS-KILE
+// section 3.4.5.4.1 describes this for GSS_WrapEx with the AES-SHA1 encryption types: EC of one cipher block, an RRC
+// field of 28 and a rotation of RRC plus EC. MIT krb5 matches this in both directions and so does the session; tokens
+// from a peer that is not using the DCE style are misread by a session that is, and the other way round.
+//
+// Like RotateTrailer, the option is only accepted with the AES encryption types of RFC 3962 and RFC 8009.
 func DCEStyle() SecurityLayerOption {
 	return func(s *SecurityLayerSession) {
 		s.rotateTrailer = true
 		s.dceStyle = true
+	}
+}
+
+func rotatableEType(id int32) bool {
+	switch id {
+	case etypeID.AES128_CTS_HMAC_SHA1_96, etypeID.AES256_CTS_HMAC_SHA1_96,
+		etypeID.AES128_CTS_HMAC_SHA256_128, etypeID.AES256_CTS_HMAC_SHA384_192:
+		return true
+	default:
+		return false
 	}
 }
 
@@ -177,6 +198,10 @@ func NewSecurityLayerSession(key types.EncryptionKey, layer SecurityLayer, isIni
 
 	for _, opt := range opts {
 		opt(s)
+	}
+
+	if s.rotateTrailer && !rotatableEType(key.KeyType) {
+		return nil, fmt.Errorf("the RotateTrailer and DCEStyle token layouts are only supported with the encryption types of RFC 3962 and RFC 8009, not encryption type %d", key.KeyType)
 	}
 
 	if o := s.tokenOverhead(); maxBufferSize > 0 && maxBufferSize <= o {

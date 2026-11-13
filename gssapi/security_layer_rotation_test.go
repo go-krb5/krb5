@@ -107,7 +107,7 @@ func TestSecurityLayerSessionDCEStyle(t *testing.T) {
 }
 
 func TestSecurityLayerSessionDCEStyleEtypes(t *testing.T) {
-	for _, id := range securityLayerEtypes {
+	for _, id := range rotatableSecurityLayerEtypes {
 		t.Run(strconv.Itoa(int(id)), func(t *testing.T) {
 			key := testSecurityLayerKey(t, id)
 
@@ -132,6 +132,22 @@ func TestSecurityLayerSessionDCEStyleEtypes(t *testing.T) {
 				assert.Equal(t, message, got)
 			}
 		})
+	}
+}
+
+func TestSecurityLayerSessionRefusesRotationOutsideRFC3962AndRFC8009(t *testing.T) {
+	for _, id := range []int32{etypeID.DES3_CBC_SHA1_KD, etypeID.RC4_HMAC} {
+		key := testSecurityLayerKey(t, id)
+
+		for _, opt := range []SecurityLayerOption{RotateTrailer(), DCEStyle()} {
+			for _, layer := range []SecurityLayer{SecurityLayerIntegrity, SecurityLayerConfidentiality} {
+				_, err := NewSecurityLayerSession(key, layer, true, 0, opt)
+				assert.Error(t, err, "encryption type %d", id)
+			}
+		}
+
+		_, err := NewSecurityLayerSession(key, SecurityLayerConfidentiality, true, 0)
+		assert.NoError(t, err, "encryption type %d", id)
 	}
 }
 
@@ -218,4 +234,10 @@ func decryptRotatedToken(t *testing.T, token []byte, rotation int, usage uint32)
 	require.NoError(t, err)
 
 	return plaintext
+}
+
+var rotatableSecurityLayerEtypes = []int32{
+	etypeID.AES128_CTS_HMAC_SHA1_96,
+	etypeID.AES256_CTS_HMAC_SHA1_96,
+	etypeID.AES128_CTS_HMAC_SHA256_128,
 }
