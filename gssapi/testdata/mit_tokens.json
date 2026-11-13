@@ -1,0 +1,4694 @@
+{
+ "generator": "test/mit",
+ "mit_krb5": "Kerberos 5 release 1.21.3",
+ "fixtures": [
+  {
+   "mutual": false,
+   "dce": false,
+   "tokens": [
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "",
+     "token": "050400ff000c000000000000055454577da6282926b652a59ae80d16"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "",
+     "token": "050400ff000c000c0000000005545458ab2338588e9bb98cfd5d5891"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "",
+     "token": "050402ff00000000000000000554545903d77803482e72d4524c6a309b410bb4f54b54cc6015ef0b53ed86c61024c8cab14ea4e4e8e8705f1bf73b77"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "",
+     "token": "050402ff0000001c000000000554545a7d1bcdb70fbf28b964b1a40eb20e076bf266a5be3416c79f7a538efa61a69a74850d943ea7f4c69f1b445451"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "",
+     "token": "040400ffffffffff000000000554545b86c8bd61a3f3132bf704f69f"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61",
+     "token": "050400ff000c0000000000000554545c619ee5b5d36176a9f517dcf51f"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61",
+     "token": "050400ff000c000c000000000554545de7a98a03a36f4d2cc9cdafe861"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61",
+     "token": "050402ff00000000000000000554545e5768809dafa8b52fc6c0fff5900c7984f5fd5efe15fd4c3c35e35c9ef2adbc92dc88868d3cb2babccfd63cc0e1"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61",
+     "token": "050402ff0000001c000000000554545fd785544eb1d315f806ab5c08ce6c7d90aae519bb3c4e56144be170e0cdf012de084610f672d15a929bc53d1e52"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "61",
+     "token": "040400ffffffffff00000000055454602ffaa48686cb755c3a42c25c"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050400ff000c000000000000055454617369787465656e206f6374657473212128f05d30d39ce4de6737f48a"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050400ff000c000c0000000005545462b3155fac828c6ca99f8ea2027369787465656e206f63746574732121"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050402ff000000000000000005545463679155456e48c564c945041ce9d03bcdd08e79b183935bcd4fe2303ed927ae40f7d486f7e8c725c0c75721c2fbae140aa4e35bfdef2d44e3bdc0152b"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050402ff0000001c0000000005545464eef67bbb298b8cccc356cbcc0809ebd9fe596b1240512ec73296be482d8b3a19042f92adb7fbe6765052098d3902522dfc7bb5eb73c4f9e0faf1e725"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "040400ffffffffff000000000554546517a2bfbe4b0d76bbbd4c21f9"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050400ff000c0000000000000554546661206d657373616765206f6620746869727479207468726565206f63746574732e18077667f6c96a9de007fad0"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050400ff000c000c0000000005545467f1d2c76532a8fe598111f26361206d657373616765206f6620746869727479207468726565206f63746574732e"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050402ff0000000000000000055454687e2394c691ec4b14825c181b2f1a3bb2b437cdb2adebe85d7d72557173ac7717052a6e9764fdd407477e920ecdcb78de606e77d68c053bc6d9096a384306eb93faccc5702ddaf35dbd51c4e726"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050402ff0000001c000000000554546988984310248dba258262ac96cbbbdc30ec95805cb685b60114c45f8db7a22d22b683d856081624baa4c71cf7f6ea63f27fad720dd3c343f57f4133151abb4195e424301c4f3395559bf9e0a5dd"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "040400ffffffffff000000000554546a89e15d90f4dfd4c701ac306e"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "",
+     "token": "050401ff000c000000000000055454573571736c5df9d2c3a9959d7c"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "",
+     "token": "050401ff000c000c0000000005545458dd8a0cde032836e50db7c019"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "",
+     "token": "050403ff000000000000000005545459c2fce254007e80ec5c585a153c7c462c8d3fd09533cb36defa39cd270ae64ee0d19fa1d81c508d2b75df86e2"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "",
+     "token": "050403ff0000001c000000000554545a6ba49ce2511bcf34f632b9fa3e386289dc951c98d7672bbcd3bbe8c0ffef631dbe931978f5314b03eb6a27a1"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "",
+     "token": "040401ffffffffff000000000554545bc19743ec192befebe3ca5338"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61",
+     "token": "050401ff000c0000000000000554545c618980b4e98286d5e906fa309a"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61",
+     "token": "050401ff000c000c000000000554545d0a4e09b15623e5abc1ae0eaa61"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61",
+     "token": "050403ff00000000000000000554545eb82141ff96e9ce4dc0510da08879e8d50f5dcd4adc650ce2a460e409c114c95418099f6fdf9d6c9b1d022a99e6"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61",
+     "token": "050403ff0000001c000000000554545fec46c0ef8f48e5c7a5f1bf06d325671c9729b1745fb2af29a3303b6f04910af490d38d6de31f9e3244e3d9eede"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "61",
+     "token": "040401ffffffffff00000000055454607bbd259780ef437b45d1e70e"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050401ff000c000000000000055454617369787465656e206f63746574732121b2cd60acca4972d51ad1a8b5"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050401ff000c000c0000000005545462ae546fb04db2b75461b742637369787465656e206f63746574732121"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050403ff0000000000000000055454639d09362ca5808058d5ae4a5f8f3013c09668669581739ae3c419764e57a24c97751078ef0d059bc284252429604cdbc8f2e2e777f91c2457fb24f1e0"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050403ff0000001c00000000055454647b99dc4a2af4a95b1282c43ada2ae171fe7a48c869c387086ef1b63f5999bd4b2598d48b580317b4b0f11e3b7181f6aac1a6958ecc32a3a20d8d34c0"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "040401ffffffffff0000000005545465d6d9c280e1e482b1fcc737df"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050401ff000c0000000000000554546661206d657373616765206f6620746869727479207468726565206f63746574732e137e6cdfdba2a80276f965fb"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050401ff000c000c0000000005545467415682094c7042863f26aad361206d657373616765206f6620746869727479207468726565206f63746574732e"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050403ff000000000000000005545468568d1efac02fa90f31896725cce37f95bea19324287f8e432682664c78f78e5fe63e1de245822ae63b504997042b41f2c097effbdb4d132323c039d00c3f43a7447968bacfadf19874d9d8259c"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050403ff0000001c0000000005545469b58d468c40664661ebecf16af86a280cf3ea5b510a9c02a57daa7ba43f56bf03c7f1abb7e61b5710f1e32d44e00749488d963b7dd1481b356276f8260d82db06b82bbaf904512abc3a79cb14b8"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "040401ffffffffff000000000554546a1ebed7f41bf1716b94d9aa31"
+    }
+   ],
+   "protocol": 1,
+   "ctx_key": {
+    "type": 17,
+    "value": "9c738fd071deadf0848a02b6dea5c835"
+   },
+   "have_acceptor_subkey": false,
+   "dce_flag_granted": false,
+   "context": "initiator-subkey",
+   "enctype": 17,
+   "enctype_name": "aes128-cts-hmac-sha1-96"
+  },
+  {
+   "mutual": true,
+   "dce": false,
+   "tokens": [
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "",
+     "token": "050404ff000c000000000000345fcf976cfce3fd9ccd77a8fba102ff"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "",
+     "token": "050404ff000c000c00000000345fcf9843d5e8f727a5fa0717235d7c"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "",
+     "token": "050406ff0000000000000000345fcf99a6d9047470e4c8ebf75721091131216c72863a9a08e3fe4f61cc528b2cb9e8de0ce955b2f45f17e269ec9014"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "",
+     "token": "050406ff0000001c00000000345fcf9af4f81eea3432a6b2a05f0dcb02d071215122e6d997cf7bbaeec29d5c7658f7ba341c54da892815d59f19b3e8"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "",
+     "token": "040404ffffffffff00000000345fcf9bb6bc1523a12850ef042511a6"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61",
+     "token": "050404ff000c000000000000345fcf9c619da21a60b9d106e5c25b7d14"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61",
+     "token": "050404ff000c000c00000000345fcf9dbf8205792ee6125f8746259161"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61",
+     "token": "050406ff0000000000000000345fcf9eceaf0cc47fb6fae0b90cf84d87a43a0474100bcdc5fc41ba0f363c12b651dc1d1384f2e125b5b4c0dccd90e294"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61",
+     "token": "050406ff0000001c00000000345fcf9f84a3ab8a45a80a26c3fa1e5f7fb95280209d7bac8d4788f0af4ffe132b9236f332f708108d54cdb39eee2829d4"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "61",
+     "token": "040404ffffffffff00000000345fcfa064892f0c4f1cd46ad480dd6f"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050404ff000c000000000000345fcfa17369787465656e206f637465747321214e48f7c4be5ac1b6bf62a188"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050404ff000c000c00000000345fcfa2d194e1afbfbc09656407152a7369787465656e206f63746574732121"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050406ff0000000000000000345fcfa3b16a7857ede23aecd8fa3d6bde1d1a544025c0a74bda3983341a3f550ca0cb3704eaf52c0385dc7df2d9ef9e12a06cb9fc97c58b6810cbd65edf8f4e"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050406ff0000001c00000000345fcfa4afbdef31de5923ce4b9d59a7dc6754db88aebe37851f65e2f1fc5c8e46ab41f12f6279cc93b5fb4c6a8df4fb4d0e820f28ec420497374021ece06958"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "040404ffffffffff00000000345fcfa5b2f3412cdfd1ab79c5e01b50"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050404ff000c000000000000345fcfa661206d657373616765206f6620746869727479207468726565206f63746574732e4ae438046b131dbae8c80c38"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050404ff000c000c00000000345fcfa7be8c1cae6a73b0fb034fcadc61206d657373616765206f6620746869727479207468726565206f63746574732e"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050406ff0000000000000000345fcfa8c3642a9ae1e0f70cbb05a9692b1acfc317730c980c348a2d99afd5cef8ef6b1776382b989053913ff25f9ff67c879131490a22b1548ab5ed509789d43de955690d818c0a783cc823cb67780452"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050406ff0000001c00000000345fcfa9ab933585fd92d83e3a407b65ab370b5f959ea2cc2d993379f4bd03996317a3b5ce6f46236a573b3dd0c8b64d1fc828bab9f285000daedb9e9c8630a560cd81ab293817eb80c46fb48b39ec699e"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "040404ffffffffff00000000345fcfaaaf6c1b026807799eaf960f0e"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "",
+     "token": "050405ff000c00000000000033cc598e81d3d892aadb15c248c716ad"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "",
+     "token": "050405ff000c000c0000000033cc598f9f4ce891b432358c91591164"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "",
+     "token": "050407ff000000000000000033cc59901119bbc1452cd1e8d32bda75dbb3ba0d9698cdebd4c77b862533f31e9f5916eb3921053875784023a439c500"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "",
+     "token": "050407ff0000001c0000000033cc59917000c8a0629ea2e3217993988f77113a5f968a46366b3b006aee193bd88635cd8ce0550cac6dc8ffcfd68cd7"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "",
+     "token": "040405ffffffffff0000000033cc5992b3eea27eaad8acab32203fbf"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61",
+     "token": "050405ff000c00000000000033cc599361fb11e206fdb15075be4d6052"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61",
+     "token": "050405ff000c000c0000000033cc59949f3ed38959ff20b5201f80f461"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61",
+     "token": "050407ff000000000000000033cc5995e231f1ce01393673e01cc8fd6e2f61e5c650bc8dae5ab5dd7581510fd2554765733bed43574154ecabd5fc6b36"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61",
+     "token": "050407ff0000001c0000000033cc5996ed5aaf1f38d9c7f9a95d8eff6fdc41c6cdadfd9cabdcf50f9fb2d680a97a3eac1507278213e029ab124e8b7e44"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "61",
+     "token": "040405ffffffffff0000000033cc5997c23826d61b446319b6770ef0"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050405ff000c00000000000033cc59987369787465656e206f63746574732121e017e3f4d42fffbc8b4a5882"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050405ff000c000c0000000033cc5999713deaac1350d75391e683287369787465656e206f63746574732121"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050407ff000000000000000033cc599a0b889aeb21fa9c5092ecb876c5c022d26f175921d0ab3d8783775fe220829ff9c8d47260611e55a833f6c08b9bb01964bd8a4650bf5cd5556cc8ce61"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050407ff0000001c0000000033cc599b293290ecd5ae4e11d34859b486643080fd9dbe449e382b22f19ae4d06563100ce3377a9ccd68bd0f05d125f52969e7a8baff478830fd69710edeb28d"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "040405ffffffffff0000000033cc599c973554dc5e524041e73b141f"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050405ff000c00000000000033cc599d61206d657373616765206f6620746869727479207468726565206f63746574732ed1042f928878bf9482d19991"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050405ff000c000c0000000033cc599e864603e041b35196c9aee0c661206d657373616765206f6620746869727479207468726565206f63746574732e"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050407ff000000000000000033cc599f9726388fdd49266f5975845ae3fc4d10eed35e1ae52a487fda6ac66dc26fce296c08d52cc77c60fec40eb036d67529c4b910fd9708667a3869200451c54da8f223e596cefb013e79b56aa991e6"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050407ff0000001c0000000033cc59a0db1eb34b88600d434e1cb72842fa4ad9b6c369fc8ee10a2579356ca5cbf9fa26842a77a03fd3e6e5699a4340c424106fb49afba50347b99f2501277836b6b42f4238180c1bd1d91cbc64c8842c"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "040405ffffffffff0000000033cc59a1defecd759975dde93ef7a6c5"
+    }
+   ],
+   "protocol": 1,
+   "ctx_key": {
+    "type": 17,
+    "value": "00c0bb7eba2ef624e71dbe2e02404be3"
+   },
+   "acceptor_subkey": {
+    "type": 17,
+    "value": "dfcdc035b6be0b26b911f755e3a3532c"
+   },
+   "have_acceptor_subkey": true,
+   "dce_flag_granted": false,
+   "context": "mutual",
+   "enctype": 17,
+   "enctype_name": "aes128-cts-hmac-sha1-96"
+  },
+  {
+   "mutual": true,
+   "dce": true,
+   "tokens": [
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "",
+     "token": "050404ff000c00000000000011b8db82bbf51006a27aa159d3b97c1b"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "",
+     "token": "050404ff000c000c0000000011b8db834753436d2988dba7f954ff4c"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "",
+     "token": "050406ff000000000000000011b8db846459e1d6801f44b697277ff943d1015779df30b2988409c15aaa6c0776d90ff2e76e0a5826085e3a889470c0"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "",
+     "token": "050406ff0010001c0000000011b8db856dae0c3c57f0c4432d265ab6ec668e23c49abc59a1375018012314a8b5058d33ff99171e089fa884f0c25ed344da105de7145c4f6b98a77ef43d1811"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "",
+     "token": "040404ffffffffff0000000011b8db8605dc95a033d003050f266da8"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61",
+     "token": "050404ff000c00000000000011b8db8761dbee5482be4fd8568e14a295"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61",
+     "token": "050404ff000c000c0000000011b8db88f70c2973d9b4595bdcebf91c61"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61",
+     "token": "050406ff000000000000000011b8db8959104576420595364c531c772bf9bd5ddfa185a6aa0fc750ba20f2a2d954877e0624ed0afbb0445eb7f3c24152"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61",
+     "token": "050406ff0010001c0000000011b8db8ab35039761226540d521781f4fb5c86b7c843ef2bae834da10cbe37ac3f43219106ef975220308aa85af7cc1d7d84bfe88b73037b669db0a14353eba1d8"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "61",
+     "token": "040404ffffffffff0000000011b8db8b73c2781b3478704377fdf4dc"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050404ff000c00000000000011b8db8c7369787465656e206f63746574732121debac62504c6592f468c38f3"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050404ff000c000c0000000011b8db8d9f2c0d984bae1081e6627c8b7369787465656e206f63746574732121"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050406ff000000000000000011b8db8ed66c01bd328bab5497c69f5ed581bebfdb27e7feca1ea345af196dd5698273e9e5bb1c58cd37fa7accf73f8ba16c579f76077bea1e82fc4c7197ad45"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050406ff0010001c0000000011b8db8fc5ece57bc2cd436ae141d806855cd32bf59d07b7d60f7a579bf7c71274d8bdbf685d2411238c8bf3f2ad327f57517fa029e0464805492548b7ea918ca54935a01bd8afb2e6d47bccc3dffb35"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "040404ffffffffff0000000011b8db90cac614b54200bff9ca4167b9"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050404ff000c00000000000011b8db9161206d657373616765206f6620746869727479207468726565206f63746574732e526ffe8b9e3295ad46950afb"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050404ff000c000c0000000011b8db92dfdbdb5748290a18ec7f9c1561206d657373616765206f6620746869727479207468726565206f63746574732e"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050406ff000000000000000011b8db93cb48ac55b8f4680435028f84e81ca856f8663e24ba94094ef8d2b1ff7e87b0f27fa536c37f050453367d4295c6b24bc3f9b839e18c104428ecec9087e1b9babe603cecf1a90e377264651e85f0"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050406ff0010001c0000000011b8db9423b6a4a4e719b954e3f638e5642c20e75884709febf959950274c255540050856cc6c7656b5e0c8d28c5c25600cd57111a544b6384edc55fed0f26b9a9169ee4c1a56976154a07108e7b9e064e2161593dfc6dd17624cc03478e3f2a24"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "040404ffffffffff0000000011b8db953cd8c917d5c72dc0aa1ebf1a"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "",
+     "token": "050405ff000c0000000000001f7b2f71a98b743f95e88b968151242d"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "",
+     "token": "050405ff000c000c000000001f7b2f72eac2fd2ebefdca0e3bfce30c"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "",
+     "token": "050407ff00000000000000001f7b2f73adcfb7b6f24b66b0dc3095ca6a3d0d3feb48d8cf9fe398a1a0a44f66dccb61e26d113c948bbf66dc3f6eed6f"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "",
+     "token": "050407ff0010001c000000001f7b2f7432d27d432dd3ebbdee9a2fdc8b855473820bac94787af112709f420efab49ed678147699acaf46c014e7feedd3eee91bd6282f6426ebe586b1ffcc1e"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "",
+     "token": "040405ffffffffff000000001f7b2f7528f566414626903d8bc067c3"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61",
+     "token": "050405ff000c0000000000001f7b2f76612e41ab885a2bb2af1f42b64b"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61",
+     "token": "050405ff000c000c000000001f7b2f77f7e85def444e024f87318a3061"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61",
+     "token": "050407ff00000000000000001f7b2f7887c7c037fbbeface4dd0b299cf386b17bd65ec6a978dd5b0ad626230aad1b8728aed1643daef4de5080443ad95"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61",
+     "token": "050407ff0010001c000000001f7b2f79b406a943be88808a3deebdf26acb31f1bf8bac4e4e128cfbf6a41308630b5f5e39a685fc1d514bac06276e38ff0cb4eda63d5a75656929c8d3d9fca0dd"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "61",
+     "token": "040405ffffffffff000000001f7b2f7a0e1e8dfeebcb1c501a93e56a"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050405ff000c0000000000001f7b2f7b7369787465656e206f637465747321219a4cf16c5decb52737075589"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050405ff000c000c000000001f7b2f7c6d18042befba64e556b3ccf17369787465656e206f63746574732121"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050407ff00000000000000001f7b2f7defcec434fa996955b5e035c7a4db6dbc9c01d861840919387a5c7863fe86ded7f72cb7d78243032cb5373611ff2c554fa3439ff6a9ae91062d5ee451"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050407ff0010001c000000001f7b2f7e19f3d2f59031138239fb947e6da412687dccd992eddc1a6304ca08d0957dbf282179f4023d55ef7ce36618d97b7ff21b5d5cd1b06ef4c196044addff8812686cedfe5f09ec2895359586db7d"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "040405ffffffffff000000001f7b2f7f662c1ecc4184ca8d97a04f38"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050405ff000c0000000000001f7b2f8061206d657373616765206f6620746869727479207468726565206f63746574732eb9c050bd7b1986af5860def7"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050405ff000c000c000000001f7b2f81a3fb0ca76af1ba9b32b5328561206d657373616765206f6620746869727479207468726565206f63746574732e"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050407ff00000000000000001f7b2f82e9c054706777d029e4b0fcdc108da3691d389687071ec468598b419c386415bab91c1a65d0ebbc7af57ac1b53e236b50423de165d0a3021136ec87c5fcd7ea035cc1354b309446c27faa4b4087"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050407ff0010001c000000001f7b2f8377ba3d846071528d2923cc6027739b9fe4a6132aab6846cfaaa109affa0ea37ad7fb322f8624c6f3b05b09fc7a7d96420cdb3cb2f613ced82612874108ccdb75347717fe8c88c075ed48238f8acfc0e2c8ec3fa1a460cb77288d3465a2"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "040405ffffffffff000000001f7b2f84842bdb2dc9259bfc7af25ee1"
+    }
+   ],
+   "protocol": 1,
+   "ctx_key": {
+    "type": 17,
+    "value": "25912c7af2e89143e259a831de6a32e2"
+   },
+   "acceptor_subkey": {
+    "type": 17,
+    "value": "87838d580242a6acc920a75ce3dbb3e1"
+   },
+   "have_acceptor_subkey": true,
+   "dce_flag_granted": true,
+   "context": "dce",
+   "enctype": 17,
+   "enctype_name": "aes128-cts-hmac-sha1-96"
+  },
+  {
+   "mutual": false,
+   "dce": false,
+   "tokens": [
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "",
+     "token": "050400ff000c0000000000002f406da44c0cb9ad9ec5f54bd1f2bf22"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "",
+     "token": "050400ff000c000c000000002f406da58bea7fe1b7a35a02fde99f3c"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "",
+     "token": "050402ff00000000000000002f406da64ef6f130e402cac699d7296e6a85af43c6f2fbc063715d058eb588eb72f65db5f56ff9f2f2ddd56131dd53e8"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "",
+     "token": "050402ff0000001c000000002f406da7d1fbd3892c6082319ab74c004343d2061c10972a4e37d679f5a2cf14513035d9cb033711cbfc02911bde09d7"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "",
+     "token": "040400ffffffffff000000002f406da89c52684658c32a132c19833c"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61",
+     "token": "050400ff000c0000000000002f406da9619f60088c093c8883c6046039"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61",
+     "token": "050400ff000c000c000000002f406daab63ac3f64be841f91364d53161"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61",
+     "token": "050402ff00000000000000002f406dabb2d580244ca7920ec225ba1470cc32722a2d2132f67d24e9a4dd9aa640732c10f053c4414534ccb871c76d8a1e"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61",
+     "token": "050402ff0000001c000000002f406dace69a6550a8209259bca1de00ecbe30613e8aaa1ac885205b4908c2138d2fe5d24b4d27208a5f1d94e4fc1d0745"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "61",
+     "token": "040400ffffffffff000000002f406dadb4329e533c4fa3efdbab33f9"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050400ff000c0000000000002f406dae7369787465656e206f637465747321219f912e61ccfe10453e3c29fc"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050400ff000c000c000000002f406daf530684a260ac7e206ec2a1887369787465656e206f63746574732121"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050402ff00000000000000002f406db095a1dd41e98583e895360646bbbb3f37139639a9b8e55bd65b75b2ee06b3ffcfe2f4fa7a7440be359c9028d1a53c705e9e9a293e0c5388a1913b5dcf"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050402ff0000001c000000002f406db1fcebca37ae85a96fc4064c7237d16ee906e385b76a238ae56d5005764ad8e4c11fe37f480a8c8b148fc0c39a27d05e555cd027d0f7d6b924a0fc3f05"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "040400ffffffffff000000002f406db2968bcc4b28a4c69f598d92ef"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050400ff000c0000000000002f406db361206d657373616765206f6620746869727479207468726565206f63746574732ea6b5e7244ce1d4b2ecaaae9b"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050400ff000c000c000000002f406db47ac7f46ac65302c983da422661206d657373616765206f6620746869727479207468726565206f63746574732e"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050402ff00000000000000002f406db552b36ac06a3f431e8188f3c7717a9f6de200f7f1ecda5dda35ee0b7bbb2e16793af5ea1a698f6b9cbb8027c3bc9926dcfce5571d88caf5b6da523a8356772040a56dff02995bbe097feb15b5a3"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050402ff0000001c000000002f406db69db1d16e264d2943e0f4765f7d4394acc6a46cd02ff029787d5adaace16af24a946f2321419fae1d749dce3b88287f958bbc7d9915146197567f80ac7cf5960fc574656dfebbf700ca22050d1c"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "040400ffffffffff000000002f406db7e24e6b2ee8f00ca63c77b7dd"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "",
+     "token": "050401ff000c0000000000002f406da4f7bddbea02c38de6465339da"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "",
+     "token": "050401ff000c000c000000002f406da579d0601dbb3b085d91f1bf30"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "",
+     "token": "050403ff00000000000000002f406da6d7cc61755497af9ca7719a71d9fc018748d5d54765c12ac251066d48af5552566b5f03ff417976d6677b1a0b"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "",
+     "token": "050403ff0000001c000000002f406da7f2fe7a9bd3d1fb0dea72e913ce09e3695cf9555cc10a3bd6c111d7d28166294b044bc82ae940ab41e49ee47b"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "",
+     "token": "040401ffffffffff000000002f406da8822af4a9f51e1e48ba8777c1"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61",
+     "token": "050401ff000c0000000000002f406da9617014033775606464785f7b92"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61",
+     "token": "050401ff000c000c000000002f406daa2ac35f8f2a9637e84c1103d961"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61",
+     "token": "050403ff00000000000000002f406dab848ca1e2df27c8385e9fb437928c68380ac9944095036eac1300d43412b5047183d6d859668f046d6780b098b0"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61",
+     "token": "050403ff0000001c000000002f406dacec64646db73b2469529331993d6983bd6d1d33a04620f42b33da280302f7bbfe7c1a4fbea8fde1d3686acb938d"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "61",
+     "token": "040401ffffffffff000000002f406dad7445e5466ac5aa030d20c721"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050401ff000c0000000000002f406dae7369787465656e206f63746574732121e0ab7f34cd4c8ab269724a71"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050401ff000c000c000000002f406daff06d30d5d626ab9e613609b07369787465656e206f63746574732121"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050403ff00000000000000002f406db025a6705bb3276710878e766a5b5a612d9e224655b355e5d93b04524e0065fd7a30afc5f4e8737f3c4d18fe6edffdd948f520bb15d684bb4281c6c503"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050403ff0000001c000000002f406db176fdaeacaf04314339e7fe95d2c00f2dbd3b28cee6a2362ce4399f9569af0bdbcaebff40d6c347f171de19c0c8e24908a925329b52a0694ef46baa03"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "040401ffffffffff000000002f406db2466727692acc3e88de0fd055"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050401ff000c0000000000002f406db361206d657373616765206f6620746869727479207468726565206f63746574732ecd8c24d01f0011deccdf9f32"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050401ff000c000c000000002f406db4cf491f9d09cd4d3bd562ee3261206d657373616765206f6620746869727479207468726565206f63746574732e"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050403ff00000000000000002f406db504d1398256122605e939d31fc09039767da3078dec7a1efa0e251aaeb8e5686386c2853180647cd06450924608d6f2f740238f4c26786bed79b3dd4d0d4ec3a7378767832608e865534cfa02a6"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050403ff0000001c000000002f406db61b2033757ca1c6ec0937a6989c34b6d553c8989cd4d7bb8cbfcc61dcb4769c4261a11408169f78f954622450db0e3742305db0d9280841958e565b49769af93979656bf4f34c3ecabcd8ff80ae"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "040401ffffffffff000000002f406db7446af101712494cec6ad59ef"
+    }
+   ],
+   "protocol": 1,
+   "ctx_key": {
+    "type": 18,
+    "value": "35ee1bd8a8f83e991f215bc265a9aa0c42ea31b8e01d1cd14fdb83735ece7b0a"
+   },
+   "have_acceptor_subkey": false,
+   "dce_flag_granted": false,
+   "context": "initiator-subkey",
+   "enctype": 18,
+   "enctype_name": "aes256-cts-hmac-sha1-96"
+  },
+  {
+   "mutual": true,
+   "dce": false,
+   "tokens": [
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "",
+     "token": "050404ff000c0000000000002fd1d7e0f5d83327670683b5057579b9"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "",
+     "token": "050404ff000c000c000000002fd1d7e1f940fec5d68f28ad0dc9ddb4"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "",
+     "token": "050406ff00000000000000002fd1d7e2a4dd62508a5534d37e59931aa7d993975dcc88cbadfd6cfe04ad56a31948a7cf12ea63493f487b0b05521f0c"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "",
+     "token": "050406ff0000001c000000002fd1d7e34c4f9173a500bde0b2fd4a944ad94afb2df2f475ffb79bcd0b0ae196224c33e491f5c742b480d3a297b5d889"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "",
+     "token": "040404ffffffffff000000002fd1d7e42985cdc487151dedc67d485b"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61",
+     "token": "050404ff000c0000000000002fd1d7e56160786b59783fe273d44e8f3e"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61",
+     "token": "050404ff000c000c000000002fd1d7e6febd0d5090ee433be2c5a29561"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61",
+     "token": "050406ff00000000000000002fd1d7e7f60820519f8ed2aa3f64c3ac32f37fc037e9af25cfedb293330bf4507c17f8c4d54e3251dae689db39be41701a"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61",
+     "token": "050406ff0000001c000000002fd1d7e86a648985286c7cf3af276f6935f110f9b1ff0bb59a5dc4060f6e857ec9bf39c56fcc0ad4119e2ecb60384ef0f9"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "61",
+     "token": "040404ffffffffff000000002fd1d7e93e05671691b21d32c6be655e"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050404ff000c0000000000002fd1d7ea7369787465656e206f6374657473212191b3352e1724931d0a9bb06f"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050404ff000c000c000000002fd1d7eb5f6ca4431484e51ba9c7af777369787465656e206f63746574732121"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050406ff00000000000000002fd1d7ec3ea7098c785ec14692c7eb35b786c1bcff10edf6a2e6a5e7f0e81187024812eac5b7947fde7f37515279e256789bb1ddab757928e5f3f8364dd0d729"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050406ff0000001c000000002fd1d7ed48177f4e5e44783a59ea6c379036bda5e748bc5dcd55558bb06b6e0784e45782b232904f20730450b581b1ae477d6a8175b38b76f3fbbdc2c181fad6"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "040404ffffffffff000000002fd1d7ee37a597cdea9d0b86478db2e6"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050404ff000c0000000000002fd1d7ef61206d657373616765206f6620746869727479207468726565206f63746574732e93f3a7b6f09cc18a02a5a367"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050404ff000c000c000000002fd1d7f0ecf4495a151c515bf7be148e61206d657373616765206f6620746869727479207468726565206f63746574732e"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050406ff00000000000000002fd1d7f105864a6821fa4ba6be6235425784da10d980a2592538ca1785380816d78905ad253fc03b81e95e2324bb09eb86016bc4d71ee250e685aeefd494e7a895d93bf05ce2c0de7d9f842efacf69ae67"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050406ff0000001c000000002fd1d7f2ce1b660aaf2fbdcd61d286f6b46ee83d88bd82bcc8fee55f6d5c251256694dd818c54300ec48c4e682cfbc1393b195066dba574313366bca67dc7b94e04bf54264ea9db55a18132700a01a7b67"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "040404ffffffffff000000002fd1d7f311ad7da6a52001a9a09005ee"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "",
+     "token": "050405ff000c00000000000022190bc8a974fe91d251ebcad55e600c"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "",
+     "token": "050405ff000c000c0000000022190bc9787e5d463983086403a54254"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "",
+     "token": "050407ff000000000000000022190bcac6b4288ba1a9f19d2fbd63cc7bd4fd24c932064e705ae9574922269a4578baa1608eb5a0068321b6d99a6ecd"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "",
+     "token": "050407ff0000001c0000000022190bcb428cf63a146d8c85aeccdce7b973edccb9298d47911bce2edf99a2dcfd4054c16a0f5b730e1640b2de8a7acd"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "",
+     "token": "040405ffffffffff0000000022190bcc1b1fef1fbeda2e8c3bf6635f"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61",
+     "token": "050405ff000c00000000000022190bcd6199d03fc2ecb6febbb8cf55f7"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61",
+     "token": "050405ff000c000c0000000022190bced362d4523152910bb2bae63c61"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61",
+     "token": "050407ff000000000000000022190bcfc333d1c583f467bad0c3d949228bc327b2bd92cde7b494ab709ab8f976852bcdad1464b217a04b1b8f9c2e9213"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61",
+     "token": "050407ff0000001c0000000022190bd0b7ef5c3b2035049d1c2cb7581210aac4effba25c4978c8c8544139597f36098c3032e140e7214a534408fde761"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "61",
+     "token": "040405ffffffffff0000000022190bd18a29fec3ae5c60b9593215f5"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050405ff000c00000000000022190bd27369787465656e206f637465747321219e3e02303c83665713965f1d"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050405ff000c000c0000000022190bd3485c13f642bc08c26f12cd1d7369787465656e206f63746574732121"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050407ff000000000000000022190bd498dc25594797f59343c6a1ada91d721532a44e4b2f6edc46f2e052737395a5f8e53c928d64d570c8c9180ddbfd367d9c66d1eeb8b6ea578b55ba3ce5"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050407ff0000001c0000000022190bd5af1a10c026bd7f6d45cc4ca33b68365204c63e6a0914216416bff8665618d6ac9842f60579e6d59d23037984f08aa819ccb0982598b99a802e43fcf2"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "040405ffffffffff0000000022190bd6c2cc6462f79438499663713e"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050405ff000c00000000000022190bd761206d657373616765206f6620746869727479207468726565206f63746574732e5f6a46c68189c5e7733c3796"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050405ff000c000c0000000022190bd8edc031d1a87f2306c30a145661206d657373616765206f6620746869727479207468726565206f63746574732e"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050407ff000000000000000022190bd9fe83cce9a826440918e3a9a4440a7a1b64d61bbfddd0042f3f8d6d4bc1d9225c3dd75ba9d085c5610cf439c611879024798e62c9a3d96d117384c873fe50bbed137eed49a16663195b1fe1c7c0"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050407ff0000001c0000000022190bda073aee778f828b639e5e22c2540d8c73b0dc037a5f820358f05b04ef321e32adb650021297363936d96e028ef38a029ae3f8adeec86773be70e8bef86ef6adc3351961150c412df49bebc18b8f"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "040405ffffffffff0000000022190bdb93e8d9b3c9801e2141600631"
+    }
+   ],
+   "protocol": 1,
+   "ctx_key": {
+    "type": 18,
+    "value": "af615b4417d9de8a3109ee3b8ba72046023a8f1d61f4fd8e7daaa9cfcf5bb31f"
+   },
+   "acceptor_subkey": {
+    "type": 18,
+    "value": "02fdf1f7e2f05b9d8e674fe205fc68594886dce38dc69a9f022142a244e8b3cf"
+   },
+   "have_acceptor_subkey": true,
+   "dce_flag_granted": false,
+   "context": "mutual",
+   "enctype": 18,
+   "enctype_name": "aes256-cts-hmac-sha1-96"
+  },
+  {
+   "mutual": true,
+   "dce": true,
+   "tokens": [
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "",
+     "token": "050404ff000c000000000000057f97c4a3a585e467677bbefae61e63"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "",
+     "token": "050404ff000c000c00000000057f97c5702f6c3f7729509f094ea92b"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "",
+     "token": "050406ff0000000000000000057f97c666bcbed616bc6a8299c3e6920d99d1c2913db024a6cc81721452860421602c7480a810b5a296b12f84fff672"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "",
+     "token": "050406ff0010001c00000000057f97c7ef52a4ab9af5139d13c13e0642f4954c79b9f8005f72586537fd5d70a90b170198ca0aa35d28541d202dbe9eb234286eaf2eff3c70a7f679198459e6"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "",
+     "token": "040404ffffffffff00000000057f97c8ae55e6a77adaa8c4a515fafc"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61",
+     "token": "050404ff000c000000000000057f97c9611ff4617d81b6f7fbe14f7711"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61",
+     "token": "050404ff000c000c00000000057f97ca3e6f9c4a5c2aaecc5eaa12b661"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61",
+     "token": "050406ff0000000000000000057f97cb1f9b40e0eb1afa83e3b9cda6173e5a64b69228168a39dccbe32f27fabe28c53e64f011b640f207dd0d8acf63a0"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61",
+     "token": "050406ff0010001c00000000057f97cc6af8d14d004fb6e2c929971dc9271505f9facaf486205c000c48c668a774bf6455cea36537677edf7d933e0f242a547387fb72d77401bebe69cfce5383"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "61",
+     "token": "040404ffffffffff00000000057f97cd89942f1be821bed632441980"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050404ff000c000000000000057f97ce7369787465656e206f63746574732121a0a7a40e3bb2cb7ba7a26cd0"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050404ff000c000c00000000057f97cfb41228cbc22fb8dd6cd3b3667369787465656e206f63746574732121"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050406ff0000000000000000057f97d0040b781f462dc0e721636ffccdc23535130b89dcb9810037b1d71a6b80847bc226b3bc93379182682a1f0bd57e49c1a5499f2382f2f2d787849d9aa4"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050406ff0010001c00000000057f97d185607502858c0453dd4c01a2f8090148b9385db85ccab29d85d549a334103953a46ac05a9529991393b438cb049f22357137b8fadc553bf49b583002ba29e9a58bbbd4aa9fdaef9b8228ffb2"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "040404ffffffffff00000000057f97d2f131ff40d1a8e87315eb2a18"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050404ff000c000000000000057f97d361206d657373616765206f6620746869727479207468726565206f63746574732e2a46fa08d4efad8cbedf062c"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050404ff000c000c00000000057f97d41eafa3ec782c5fba4b73d3ae61206d657373616765206f6620746869727479207468726565206f63746574732e"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050406ff0000000000000000057f97d587393785d9abb94963dd15b073b2badcc6982f1de3346f799e6397ea81bd2dd2e5d9718a141a5eaaac944d87909fe1f0f56c735ad69e52f7545c423b080b134b75525b3c6a5c9975cb7395a46b"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050406ff0010001c00000000057f97d6682be0c860957cda34fd8409dc5e099f542096c565a577450df49c769be4486b762b5363cf2bd959a42920b00e2ea29a3e277c15ef2a55a31ae25601fcbe7429a1c5c5ba4bcaecbf5cc215c673919695060d64410920775155ebe92401"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "040404ffffffffff00000000057f97d7010204c90ce778186c947614"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "",
+     "token": "050405ff000c0000000000001c14fa9159f9b242ad578fda48b69839"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "",
+     "token": "050405ff000c000c000000001c14fa923a133809f81da750b44b846d"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "",
+     "token": "050407ff00000000000000001c14fa930f32df0016b8cbb78fe7fdb7a1dac9a1053ea490b7e882d0f7f2ca9d3389cb4a8d49f49b252e19f7c9dcd5f5"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "",
+     "token": "050407ff0010001c000000001c14fa948b7e7dfbad87134762b5960ce9df039ef1761771222aa315b7505711d890290556ffb8cd8af4863b5fa22eefd623605adbc9b88a06256393b7bc58b3"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "",
+     "token": "040405ffffffffff000000001c14fa953c3503be8c775cb7e5ed8f9d"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61",
+     "token": "050405ff000c0000000000001c14fa9661adc567ab979e2739782fcd06"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61",
+     "token": "050405ff000c000c000000001c14fa976f5f08786e239dd2d26a222261"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61",
+     "token": "050407ff00000000000000001c14fa984f13996c2f4cb0487e7ef0134dd9fc59361c793767f361c20e93037ae5558cb0a917d439995ec070d3ca77a7ed"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61",
+     "token": "050407ff0010001c000000001c14fa991e87f37c6c99fb886cf72abf4eada462fd3de647cf208ffe621bde9de37d0286926c5d908f4e1597632bc2db677a31bafe99995ed047a5c62c375a68a1"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "61",
+     "token": "040405ffffffffff000000001c14fa9ab044630acc1e061fb2b8f35a"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050405ff000c0000000000001c14fa9b7369787465656e206f63746574732121ea0c29d16e1978f3fc8cbdc3"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050405ff000c000c000000001c14fa9cefaade31f3e9016eda2dff8f7369787465656e206f63746574732121"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050407ff00000000000000001c14fa9d40d8045984884b2f15095843b62dc91f1814ef0b852314196f71f5b1ca7713c875da521846014a395ff1a57f8047d8fdb799b9c3346ce0cc2751f9e4"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050407ff0010001c000000001c14fa9e2d0336cbfed29a2a38db470e69f6a57a0fbdae6eb72f378735b8428e32ab32cf9eff0a0a077ed93a28712831ddac89e0457eeccf07004759a99fd5fb24852d8743b96b13fb3b7b3bee942f68"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "040405ffffffffff000000001c14fa9f6407c2def8cc6552f143fc3a"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050405ff000c0000000000001c14faa061206d657373616765206f6620746869727479207468726565206f63746574732ee1934dbfffee1ad5285bb049"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050405ff000c000c000000001c14faa1fc8513fa8dc01eabe35b3e9b61206d657373616765206f6620746869727479207468726565206f63746574732e"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050407ff00000000000000001c14faa2a712c7743afbedb8b5ee0b8c866e95e6ae90d64ec68d1e938900c83f7423b9809c68a31118f297a4badefbd21667f986c9ca8f1e9506fcd55442ed3fa02e21e0eb5b0fafbfae33de2bd2bf8583"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050407ff0010001c000000001c14faa387b75081055be9c660430dfd7db159a4cc5f71e9bd800a889699f66a941c5afdfbc1bf4c63ddf2f7ac18bc6208f5197a8b6aa07f0ff4ad02f6ab357a9729d921a7ad267e298eb4b8712c387abe048d86f5cf5e4a50fabf8f7cf5800893"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "040405ffffffffff000000001c14faa4663ea977dcc10223b7dbbfe9"
+    }
+   ],
+   "protocol": 1,
+   "ctx_key": {
+    "type": 18,
+    "value": "a32752190fdfd01ef8bcf3dcd8b443775500caac660a8ed3c6514ab392a075e9"
+   },
+   "acceptor_subkey": {
+    "type": 18,
+    "value": "e921e95425a28f2046daf42dbabdba94ea627de55969fd9415b3c879e7962fcf"
+   },
+   "have_acceptor_subkey": true,
+   "dce_flag_granted": true,
+   "context": "dce",
+   "enctype": 18,
+   "enctype_name": "aes256-cts-hmac-sha1-96"
+  },
+  {
+   "mutual": false,
+   "dce": false,
+   "tokens": [
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "",
+     "token": "050400ff00100000000000003bded09419a24c18e24cb94ef8f48864b8095e0e"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "",
+     "token": "050400ff00100010000000003bded09550dfd32692df603b4803c23b17ab0039"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "",
+     "token": "050402ff00000000000000003bded0961c7ef515d01c138c5e657adc2250b8f84f08664d6ffbb811d9662e7724e7c7d3ca9e943aecc67dd96f02858eca4af881"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "",
+     "token": "050402ff00000020000000003bded09790262641aeb74c08746ef45acb6204f2e20e4aa41f87e8dd9c6e8fd77e5fafc2467192fa0c6519083f4f7e670faab702"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "",
+     "token": "040400ffffffffff000000003bded098c5b3ee0f554abaa3707425f4642337ad"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61",
+     "token": "050400ff00100000000000003bded099619a9f6f202ca0048149589f6bfca4b881"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61",
+     "token": "050400ff00100010000000003bded09a0f8ed7f40602289b119585d85dfadc4861"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61",
+     "token": "050402ff00000000000000003bded09bc1fe8ab26b078aae7edc8121ec798f202a6cdd708afe3f065836c9d804a10eff8b632dfba28df7e162d632e9740946a788"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61",
+     "token": "050402ff00000020000000003bded09cd909ab3a3e439eddf2a4c1098c72df493261d430b3f540f2cc107ba9969fbdfd39e4f9aadd91206411ab0e8b133531b397"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "61",
+     "token": "040400ffffffffff000000003bded09da81e563a3419f78ad7d0b5ec9902112c"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050400ff00100000000000003bded09e7369787465656e206f63746574732121fa7d4c48e22b1efae45ce08324ac8aad"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050400ff00100010000000003bded09f2364af2105b2da34a0ffaf9b2627c2f07369787465656e206f63746574732121"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050402ff00000000000000003bded0a0d5f824e8da5bf528dbd421a279372514ac9872b33a7f1e9c20e63a6f3783c70c8ec74c59078855433096d25565c21eac46d76030a60f9e7e60c7b743706c27fe"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050402ff00000020000000003bded0a14d04b3fabe152967310ac9431e96590eb8afeb4618b75477ea93813e246e8d00c5eb46894122b5eb48507f8e98260e691756dbc4500ac2748c5b879849fc691c"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "040400ffffffffff000000003bded0a29cdb6670f7f26a65e63d9fc9c3f4a280"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050400ff00100000000000003bded0a361206d657373616765206f6620746869727479207468726565206f63746574732e49da0c07dc28739bd7f772315892321d"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050400ff00100010000000003bded0a4eba9c6252933477bcd3105cd17f20fe761206d657373616765206f6620746869727479207468726565206f63746574732e"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050402ff00000000000000003bded0a5e7e3745e105e09043aeb02b17cb6ce616de6fb58d07855b604538c22fa947647c281b4d34890b148aa0d72477b9a89258c5b4a65243ed93c2c3727a5224dbf2ba57763d234dd3018ca7874e287faf0764b"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050402ff00000020000000003bded0a6c3872356a263764c33f34e417fd865b12264a2c6d12ade73667dec24e70b0bd2b1241baba7b4d0f33505cfedec5be79d66db8bca92c85c3853e2eccdb56c68fcf27b9b48b7dab48a02f85c7ab1a9c86cc0"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "040400ffffffffff000000003bded0a71068ac3b064ed98a5b66a9e3c1efbeef"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "",
+     "token": "050401ff00100000000000003bded09426c329532ab27188fa7cbe19eac5cd0a"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "",
+     "token": "050401ff00100010000000003bded0955ebf90d8562e50b31127a30dedd4457b"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "",
+     "token": "050403ff00000000000000003bded09682cea480ad03c7c8e57b5f4c315b00a7fd4ef81d3c2e78276380030a8524ebd4072d37fda10355aa4f3b7f7ce212b371"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "",
+     "token": "050403ff00000020000000003bded0971c6b2a44b770b8d0710c6c34ef24c2f90dabfbb9ba1976b6bd63d2fd53571ae8062d261a6ac1d62bbc459b11d08199f7"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "",
+     "token": "040401ffffffffff000000003bded09814b9cd6756fdd1d09fa8e35e89cfd20e"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61",
+     "token": "050401ff00100000000000003bded099610fea5d73ff9ada43a41bfbb00e822445"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61",
+     "token": "050401ff00100010000000003bded09a164d30d4bdf73ffb2aacd4cc5176850061"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61",
+     "token": "050403ff00000000000000003bded09bd1d674cccd23e361327c103772135fba058853f21195a5192c3199ff46a48b8ead1ebcd00aaa5ccc98e0cb3caeb8f9fe99"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61",
+     "token": "050403ff00000020000000003bded09cffc669c09e7a57ae336c78bc47e802a22c0d2270f64366dd209cc6b7c835b0b62a211ab20fd37949d1d0eb3227bc926282"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "61",
+     "token": "040401ffffffffff000000003bded09d51b7af22dcfce54eb0278ffde8033a2d"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050401ff00100000000000003bded09e7369787465656e206f63746574732121d85dd2e6cd100ed6c85300c8f2f181ff"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050401ff00100010000000003bded09f35ffe41b10d053cb1c380cb3ba05297a7369787465656e206f63746574732121"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050403ff00000000000000003bded0a0af413df90c8d742ee60f62500202a762083d293a026f8e359d1875921d4d829a64d1036af26fc78f6d64b9c6a1065c07e9aee87597e4e70f2d1a10383e90a340"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050403ff00000020000000003bded0a17488172d3f660ded201c7e88ea920d56c091237680481b31238e589efa590c4403dc55f4ba6c1a939c7cfe96357ccefe615459fd98db46283720311a56c02b0a"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "040401ffffffffff000000003bded0a25a7021d82c74e381bc8d1d8d7d716a5b"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050401ff00100000000000003bded0a361206d657373616765206f6620746869727479207468726565206f63746574732e44535269bd9acc23f8747634785d129f"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050401ff00100010000000003bded0a406ef2a0f6b130bfa43f62b312392141461206d657373616765206f6620746869727479207468726565206f63746574732e"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050403ff00000000000000003bded0a59c0c78f61d5aa49d80d88ed40ab36aaa6ee879c7bd482b64307adc4787b45008dfcb50cccd77ad83c0eb1fa28f6928a7aaf4276806ceae9d14d0134afacaf53e84842aada01fd0cd09d806bb3373e308d7"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050403ff00000020000000003bded0a66f5699ac386961ef0d73cbca7e5840802d54575ddf5adb8f585da83bce73c9554292e042b6596732fd726294e6f270a38260fd0d9e4b8f90c88e61036cfe19a99f66abfd1d1a49c09fc3a94d078825a3b5"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "040401ffffffffff000000003bded0a731283f887251c9b7d42a7067e3277d8b"
+    }
+   ],
+   "protocol": 1,
+   "ctx_key": {
+    "type": 19,
+    "value": "c114a054d35076d02c1070a9ad4d70b5"
+   },
+   "have_acceptor_subkey": false,
+   "dce_flag_granted": false,
+   "context": "initiator-subkey",
+   "enctype": 19,
+   "enctype_name": "aes128-cts-hmac-sha256-128"
+  },
+  {
+   "mutual": true,
+   "dce": false,
+   "tokens": [
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "",
+     "token": "050404ff00100000000000003725f14559030266474aeffa3f7aa9459f007651"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "",
+     "token": "050404ff00100010000000003725f146851b47160a9334a8ef47a2dca5ffc635"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "",
+     "token": "050406ff00000000000000003725f1479aa18f3beb3b8a22422db8c02ef33edc5f2c6afb932caf1aafd4f06eaadc0ed5b9dcd2c72adf56d5fa9bbe21e6d2b43e"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "",
+     "token": "050406ff00000020000000003725f1486208b6879c4aa88f57859223b8c965fc10787522d00c58c6a814f09912662aac1e01e59bb9d4ad5f7d509d5d024cf8c0"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "",
+     "token": "040404ffffffffff000000003725f149cbaee9c6e40f63d75034b4619342182e"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61",
+     "token": "050404ff00100000000000003725f14a61d0d794d37be198d4c2d281ab4fa05864"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61",
+     "token": "050404ff00100010000000003725f14be8867c2bad6d7080d7a5cb356dc9233e61"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61",
+     "token": "050406ff00000000000000003725f14c1d0a463fb502284afa2ef8c4cd552a8119d449b180f4a1788e0d74eeddb2d455f09cdc195622532883f9edfbed70e5a24a"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61",
+     "token": "050406ff00000020000000003725f14d4d47cad92bf979cb10c3a24de4a98827c374db51918e0ed4b90d987ce4fb2fb35d98e56c049c4d39f48cf57eda5e6c77e2"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "61",
+     "token": "040404ffffffffff000000003725f14e18fc62413271c722aca10d8ecfc4f2d2"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050404ff00100000000000003725f14f7369787465656e206f63746574732121dc2d1c9d9fb1f02e256c2b280ebedf21"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050404ff00100010000000003725f150096c97c35d81056ead5a96516a577e057369787465656e206f63746574732121"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050406ff00000000000000003725f1512f973d66803dbf4e76fc8d32b1e7df7020b5a4f5bc0fd07d932d008349ff0c232f7a5dd44630d989244402c6aab22b46e9fe489231ba37d34c459f2bc1660862"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050406ff00000020000000003725f15262a0c3f430a8002c585ef524edc27c2cd63feb3f315025e31fb6432d2a5b16ecc6e4484b7e9e0843c52210254bd7dfa0f08dc093dd07118981ded77aab0fd7a3"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "040404ffffffffff000000003725f1539a5ffdf34cdefcab839d170f6a192cf3"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050404ff00100000000000003725f15461206d657373616765206f6620746869727479207468726565206f63746574732e4508645e49f6229050827b73a3c29934"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050404ff00100010000000003725f155edd8327e6564bb3ac0faea73c41a83cb61206d657373616765206f6620746869727479207468726565206f63746574732e"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050406ff00000000000000003725f156773fb1ad3e8aa602c428f755579ac300f8efd9fee872f3d20339d687e7a35c220ba3f22e40e46d7aea084eb315d9adcf4d069331dff831fe0c4ab1b6429c9ce526c7a18464650070c54bb48e5d37b5f6bb"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050406ff00000020000000003725f15738f032fe9eeae5660cc24a1c9e57bad90f3f092c8bc3bbeb6d57d65fe5e2f3dafb0b67a1426c286dc08b1fcf6a5d59bb4f7ea8745644d428ef5dd5d5623b0e1c1610a1041e75693cf536e8cec968cab767"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "040404ffffffffff000000003725f158d28691e346311fb46980a1d17171d9e1"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "",
+     "token": "050405ff00100000000000002687d0bd7d3b0ba7fdf229dea3f9086f3b93f2ff"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "",
+     "token": "050405ff00100010000000002687d0be0355b0ec9aa052d9452454e744a9fbf5"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "",
+     "token": "050407ff00000000000000002687d0bf7488e6b650206ff8068a4ee5585afab0e8e0be96a4dcff67e99e2de53633bfbcc521cc76e67ddfbf3aa0906f530ccdff"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "",
+     "token": "050407ff00000020000000002687d0c07501d7d8b27583e8a9c777c17445ce06b7146dc29cf37c6985131e9217e87e4cef3765973e9a4996b28f45e2184b5f9f"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "",
+     "token": "040405ffffffffff000000002687d0c1bccf34da9ba3278d742c2d9d983cb2d4"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61",
+     "token": "050405ff00100000000000002687d0c261ea0e01d16ace22fed2a52337f5235a7d"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61",
+     "token": "050405ff00100010000000002687d0c376d75ec8fa4d688b4b763bca7aa068ca61"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61",
+     "token": "050407ff00000000000000002687d0c4fc5191bfe6058a35867324e4e57f131c6a2f38b887ac9f2c6199ff76561dce85e1c0392550311831430eb9ef37b09d4ad3"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61",
+     "token": "050407ff00000020000000002687d0c5ec8c95b271a6589e08c17a570318d423dcfe8ca29e3ff41b0029262068b62bee064355219e8e2a8f013bec9b4df7cda0c6"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "61",
+     "token": "040405ffffffffff000000002687d0c6ef39d40c31d36f6024c3dc5e49f9d5ca"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050405ff00100000000000002687d0c77369787465656e206f63746574732121e99cf0cffdfe66f97e95dfa07bbe6605"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050405ff00100010000000002687d0c8814da54a1f5868f6f687360a059fac157369787465656e206f63746574732121"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050407ff00000000000000002687d0c9f3613c19016817c4b3bc3e94b03904f2ef56bcafde257cf82f51cfc82c43a6fd534b04585b99cbaf4ac7ca0089fa4b98e33a43383102a67b2b2bf008e783da8b"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050407ff00000020000000002687d0ca9d8704b872edc9136a23845fb4cd2bc171e9c9b55c9bda26ff57d338bd4665676905f32d52c1c32771f5f60964f5f0a25ed0f9ce02c9133ffe094bcf25ed398e"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "040405ffffffffff000000002687d0cb8dc45d028365644ab46874838f5d4c7f"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050405ff00100000000000002687d0cc61206d657373616765206f6620746869727479207468726565206f63746574732e3359d7ac684c51b6d120c940eb635ba6"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050405ff00100010000000002687d0cd3287e973e4cd9d5990e827449a4a11e861206d657373616765206f6620746869727479207468726565206f63746574732e"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050407ff00000000000000002687d0ce9c35a7c7676a73c9ca078a4bc707f87c202c4f10ef7850864ef74d8e613735031c366d0966e181ab8dcd6615b70e6e62f8721c847087c493af4e79cfe1f095ef6c9fccb3054fd1b98cd37fbdf7d8380868"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050407ff00000020000000002687d0cf9d6aedae357cf549b19f33fe7b5714d9863e24dfdc025357ca4d0f2d2f6ba9859166a8486c761011d3ab8e422f0455c190ed43a13bf4b66832aa6d0801b769a00e272d28152b432c5664b95bdd60be7609"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "040405ffffffffff000000002687d0d070145c57b19e5b3968d72bcaefdd5e47"
+    }
+   ],
+   "protocol": 1,
+   "ctx_key": {
+    "type": 19,
+    "value": "f6849f1ac877b9ed1331dc1db68af35f"
+   },
+   "acceptor_subkey": {
+    "type": 19,
+    "value": "3829a1673a9041136839ad3079286e23"
+   },
+   "have_acceptor_subkey": true,
+   "dce_flag_granted": false,
+   "context": "mutual",
+   "enctype": 19,
+   "enctype_name": "aes128-cts-hmac-sha256-128"
+  },
+  {
+   "mutual": true,
+   "dce": true,
+   "tokens": [
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "",
+     "token": "050404ff0010000000000000197ddb2c0d2f91b919f5a3010885cece2a2d7d10"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "",
+     "token": "050404ff0010001000000000197ddb2df8f27c7c6fc2d8659d4b80986bfa55bb"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "",
+     "token": "050406ff0000000000000000197ddb2ef0dd85cb00883af4affa4772dea46abdead2f7633b2431d80d7c49d8afacb7f61f928cd9edca3d72ba7d365898228b22"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "",
+     "token": "050406ff0010002000000000197ddb2ffd99476de9f258eade0fe74347aae2c6f4dd14b1b8893c311a82346ab14c6feb4b52f1d84c6f26f653fa05eb5657c4cee36aaeadca25272d7011fd9c95c27c61"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "",
+     "token": "040404ffffffffff00000000197ddb30c20d289c44cabde8e25999717975fd31"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61",
+     "token": "050404ff0010000000000000197ddb3161d7b0e34805e3ce467828d3abd8e59109"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61",
+     "token": "050404ff0010001000000000197ddb3257947acda6f5b6ec3ecef358c691573d61"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61",
+     "token": "050406ff0000000000000000197ddb335a2303eb2776ff096fbefde00b1ab2d147994cc4c27d1c11bb29b391394f4abd375524a8fb03e0ab385796212fde135f76"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61",
+     "token": "050406ff0010002000000000197ddb346a55491bfa4db03d01ba8fc793e3e20559cac27d1705434fc26ad17ae70e3cc970465e2e34c37aa2a932e90d39015b7f2f1e7c4b7b23c828b449a4d8266bdb9458"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "61",
+     "token": "040404ffffffffff00000000197ddb357702093c5d688816a204c67bb8f32152"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050404ff0010000000000000197ddb367369787465656e206f63746574732121b59219ab8b50d296d9ff87b252367328"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050404ff0010001000000000197ddb37f3b45f87d0a936daed3ea6d8144c1f557369787465656e206f63746574732121"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050406ff0000000000000000197ddb3862b799dcbf6ec9e616c8c07ead9c7f58eefd2c859037be11ae4a8303b2a89af2a09e5106b5e1100852e347cc987e1ecfa3655ed6bb82143eeb42f1ea3ef7aa37"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050406ff0010002000000000197ddb394a2035fc3f61a8996d1d14cf88eefff19fa78af5215c020849d9979fe5df1b28ffe0d04418492c48d1ce722712c55f0048d731d35863dceb1708af6f5764f2ff73647dd7e78b2145d613111e43297d62"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "040404ffffffffff00000000197ddb3a93655a8e43620eeb6a1b551fd716cb62"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050404ff0010000000000000197ddb3b61206d657373616765206f6620746869727479207468726565206f63746574732ed826bdfe06ad0bdb4e8f2da307a81bf3"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050404ff0010001000000000197ddb3ca8d98ee77ba1118c4a479a20b798973e61206d657373616765206f6620746869727479207468726565206f63746574732e"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050406ff0000000000000000197ddb3d5e676b0a5e2ceadb21478d867a9794cbbf579568114652c779657ce9caf0c8c79eaccdb6297382cb7b33780f2bf44a23d5d20780731f93bc9a747cb553d69814892ca8a6b76d6262f3277f9e01c862f367"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050406ff0010002000000000197ddb3e06de625c3a6ea25206213f1d1c647433b62de2e0a672295104adf999bad207eff7d27afb949aa2b7fb307c84b74acf17ffca840b7cd19b3ea7b1c701a6d40c9ba4b22170da68e49a8821f564faf87752235560658a73c5311a604c65dd354ee009"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "040404ffffffffff00000000197ddb3fc31886cabbbbff96316167cbd6f9bf24"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "",
+     "token": "050405ff001000000000000001a8550fca63f70cf523b135deadf00edb76f67d"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "",
+     "token": "050405ff001000100000000001a85510aab80f148872c89c5bfd1eabd5da186e"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "",
+     "token": "050407ff000000000000000001a855115e7dc67a3233afc1964165511326260cff71eb32d27c51ff4bb46e07c32650a031e576ac65207c93eafb635e262aacac"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "",
+     "token": "050407ff001000200000000001a85512deaf9ede95c28b75b523fbaf59385b38c1d98d18a4b974e5f37923ab25345dd2c83be4d980e08dd6708c079d5f68bc025c29992ed20269988ad0eb0774519b16"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "",
+     "token": "040405ffffffffff0000000001a8551375972612e27945a2901dd93067bee7cd"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61",
+     "token": "050405ff001000000000000001a855146140fbf27ded36c30dc6df1beec42c510b"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61",
+     "token": "050405ff001000100000000001a85515e2123e82356617bdf1ebfd8d6d2623db61"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61",
+     "token": "050407ff000000000000000001a85516085cf3ff0a7e9215c71710f3de856e8dd8ca0901d201cd0a66693edfd572a614fd24bfb044a7a80036b4093e57bdef0fc3"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61",
+     "token": "050407ff001000200000000001a8551743860d32ea065f33d75c202a949db00ee31aed39c66c32124a67fe4135222294aaf18bd24a7acf9f267990a54d784d80e96def21de61c89aa7f6d2cbe5ef7e5a93"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "61",
+     "token": "040405ffffffffff0000000001a855186ea7e2dc383265118e7fbb5a89f5d3c2"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050405ff001000000000000001a855197369787465656e206f63746574732121a6c034660f9c855e718b053aa2def13f"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050405ff001000100000000001a8551a6a5ed4116c1230622686f0d58e29f8927369787465656e206f63746574732121"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050407ff000000000000000001a8551b2142dd0abbe440d15eb46ba58394d56f9d21d0b1641c06999f8c887d884b7a0b83f8b22cb58335bab5681dfa31f7d903479b2bdcaf6faeb1af9367f211c1c8e3"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050407ff001000200000000001a8551c71e945cb96de3b879125d93f185e5ee7f2aaaa8e9b44a98bc88c31cea94a16674a0bca21b612be3d8f428b1a83000a0ee12ccd195f1f7bd1f0760a23a6b0a4439c7acee489acbc42b282a9a58916fe79"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "040405ffffffffff0000000001a8551dad670f2e7af21cc74c575c715d5ef537"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050405ff001000000000000001a8551e61206d657373616765206f6620746869727479207468726565206f63746574732e03cf9b41e4e16bc2ad852a384e4bd8fb"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050405ff001000100000000001a8551f69cb5d7d3e180f82c1e515257a2c2f9b61206d657373616765206f6620746869727479207468726565206f63746574732e"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050407ff000000000000000001a8552024cc8854f358455e60a980c61299d362924d1b067542a737b28d2ebf08aeecc31608da872bf0c826de3c4a58add4a3722676476e0c0e1ccbd756b5ef282671d8ed9bc47e778d4f375f75db1140b0dd07a1"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050407ff001000200000000001a8552196651f20363059336c40ed9a3f25a6bce1222b5351db3e51bec32b0042b0037cc8d243fa99e66d2a09bba20cea63d49ba8aa5655076d8cecf07110e71948f41f17bd19281374841fd17a99eb42da87a5f67854b492ebd3e07f3d6bd0fb05b8641a"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "040405ffffffffff0000000001a85522cc61af2c7cc0bb3bd46f4cd9d5cec87c"
+    }
+   ],
+   "protocol": 1,
+   "ctx_key": {
+    "type": 19,
+    "value": "63b77cee2fc0946b54dd9f1877d6de48"
+   },
+   "acceptor_subkey": {
+    "type": 19,
+    "value": "a0f24de9df6aa700f8996e27527ccf4a"
+   },
+   "have_acceptor_subkey": true,
+   "dce_flag_granted": true,
+   "context": "dce",
+   "enctype": 19,
+   "enctype_name": "aes128-cts-hmac-sha256-128"
+  },
+  {
+   "mutual": false,
+   "dce": false,
+   "tokens": [
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "",
+     "token": "050400ff00180000000000000454486a585636063cf48e659dd943024ba955ff24b7bdb7ca7418d9"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "",
+     "token": "050400ff00180018000000000454486b11b517be928961e02006aaf79a480508cafa85f454d5f1fd"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "",
+     "token": "050402ff00000000000000000454486c2359755253cd1ac53a9d5802c10de054334faa0379aad9b54bd774baec11b241ff77a2d6bd5fc0c4c993b5e9f0de5edc9c18da368bd31158"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "",
+     "token": "050402ff00000028000000000454486d99faef9796a2bbf24b2c331813a41a9e7a369b96df09645511195f7452c3cf429068500e94959c55f96b312bb719c44e91002101baaa749e"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "",
+     "token": "040400ffffffffff000000000454486e33f4a8cd5b8e5e6ce09a054e16c99e14bd16c5777ca84468"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61",
+     "token": "050400ff00180000000000000454486f613f4aaf7c7f76fab2a0469b255f2cba51a4b24f52468b24ef"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61",
+     "token": "050400ff00180018000000000454487012128fbdf6d291c8dc622ce8a1c2e007a2714674adb4a35861"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61",
+     "token": "050402ff0000000000000000045448710f7734c68f7303b6105d0199002d03575ce4f9af0a6208e5464c2332fa41cb998445ae529f9678f426ab0a77f5f72d0e71d333b58ff5e02874"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61",
+     "token": "050402ff0000002800000000045448729a10d2ba04463722ce3ea896d3b3ac002df70ad45bff7888527ad2b852a69fcd2dfa8e2f19e3ed8f5b0898f74f8a34498384a016354393529c"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "61",
+     "token": "040400ffffffffff0000000004544873372cf4019116d77ee28bdbdaddeeb98f408e30450dab1358"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050400ff0018000000000000045448747369787465656e206f637465747321211c0abdfb55921d6ef7c9d271da78cb64965c6e6f0e8dd6dd"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050400ff00180018000000000454487521adb9ef3f59652d0ad7b336e6cc408b3cfbd372a2627bc67369787465656e206f63746574732121"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050402ff00000000000000000454487653aa436fec1fc380c51a043a2525ad724d3aa705f5b68c362e9207c84c4c2d3af9941c9332050f22b16e3d77ac7a9f688e68c505428a1237df4caa29db471ec2fa6d03ed76040857"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050402ff00000028000000000454487765914ae816e1381bd1a80fcad3e3db77cc6722bae845142465ad9fed01f87a1964464ff604f40b61288454bca972c31c6d4343722489bb2c1a8e1d82f686f1457250701805cbd358"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "040400ffffffffff000000000454487877f475704aae8866f9990fd0a7b54f8735bd3552584c7945"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050400ff00180000000000000454487961206d657373616765206f6620746869727479207468726565206f63746574732eefb097b81d8d1cd51f824b805a4fd564ac13471dd5e85bfc"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050400ff00180018000000000454487afd9ad33dfb849fb20fc3f0c12b33e46381f43a73fc2bbe5361206d657373616765206f6620746869727479207468726565206f63746574732e"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050402ff00000000000000000454487bcd1845b8122254a28a81fd0469ea216d8828ece7eb6f011600cda6f9e1530838ee92a6803df95157e584f7db5ee62f4834a2651bfd8e5089d6302c125e86c328838ac5f92d83f6f7c85378fdf1adbc541c28ca5d77b81474b0"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050402ff00000028000000000454487ccf203c54461adfb8c49da0abb95dccfa387cdaace9a9b72a501bfc3ba569dd1afead53f72ad28955ee442582215f110f74d79b4ab65a40da01034b41edda1e6aaaa4b633fa8e8908bba00cc387c683a8c0ddeef50d14d5165b"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "040400ffffffffff000000000454487d83af09308e3fe27342c179d6fd07dab2c2bf6ad0956b2d6c"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "",
+     "token": "050401ff00180000000000000454486a3cda376079b073873d10e27ec04fc7f5df616e97278f6345"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "",
+     "token": "050401ff00180018000000000454486bd03c134e3970407a271f1484a389d8007b716d7662862869"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "",
+     "token": "050403ff00000000000000000454486cc54686a42702ba36cb74981e44297715480310ef794a4282da9eda9f38be473ab45c3bb65ada6dd18ce16d80737a96545d777727665fbdfc"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "",
+     "token": "050403ff00000028000000000454486d30fee3d71bc5f46514b6035513f9055384814693a36a703ea61c328acdac4f4faeafe09eab44e4baf4b6804f9c134892f631818a60deff22"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "",
+     "token": "040401ffffffffff000000000454486e42f733e450fb6a5c97858ad0a8b64844a63c0a0c60fcaf83"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61",
+     "token": "050401ff00180000000000000454486f616e6a6809a093e8e8fb192e230d18f8e7a802e1d84d86f37d"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61",
+     "token": "050401ff001800180000000004544870d4a16d29b7316f07429d0efeb30ba0de42587cc9575773aa61"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61",
+     "token": "050403ff000000000000000004544871455cd0a42d5ba62896b180537945a65dcb2d81492f077a330f25abe3442f43838e71f0fd25cc4ddbf3fab5d33365fa8852b27c0cad0ce3a1d8"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61",
+     "token": "050403ff000000280000000004544872f884494110fddaec5c25f00903fd4d1a55e6db62306fdae2ed9f33664efae7afcd09b9a5cc5c6aad4eb5cefd5f7aa57daeb136bf599d9ebbb6"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "61",
+     "token": "040401ffffffffff0000000004544873be3f2f1c4f73df9e58be5bb9b300e31460fdaec660ef1a51"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050401ff0018000000000000045448747369787465656e206f63746574732121ece90ab3d751cac23c3c0d527fdfa0ff74edb8c3b46c04b0"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050401ff001800180000000004544875efd5c38a0d05c425e65cf9a6fb92abf6f4f20697196285757369787465656e206f63746574732121"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050403ff000000000000000004544876e4cbcf5f212b7c08363523ef8f3ad1b223d9b935ee88e060fc40f1457c1a2c98ecdaa45b5f7b75c3638e43d02e405330367087b320385ba65abeb560f871745b73b6386c9357ffb2"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050403ff000000280000000004544877570236caae7689917d9b74d2617887d4ed76d2763d61858ef4bf073931f24915500ee4de01f6caa90627855e88e57f63739844596cc2ed0ea0344ab46515056715c7e22e2bc598cd"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "040401ffffffffff0000000004544878887ba46c4e06dfe5cdc16bbfeab9602b885ef48718dbcf3f"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050401ff00180000000000000454487961206d657373616765206f6620746869727479207468726565206f63746574732e6feb806504b1a766455dce8d50ac490ca7ac750083503713"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050401ff00180018000000000454487acd764ae94c7a1b9eaad96ef7cfd48d0170a47dafc427deb561206d657373616765206f6620746869727479207468726565206f63746574732e"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050403ff00000000000000000454487b8a3ddd71c162b2a854952a08400e847319b687f2880f26f1085a851bd4cf5de5997a866caa19f32da56fd61f4c7de8fe5d561094d0ffc43ddf3374a61e2a93a6c506761ef468881b4638de9fdbe03063fb51ed7615817a88fa"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050403ff00000028000000000454487c06386b603803b27c0aed8ef88fc8902f2da00a2e5e3846a47335cbb1415a5a32cd97eedd6d53a3596b17cd65a7ce8d8160bcdff605ab98f3d8e8a7738f27194d873fa590dfd8da7627ed2805d52f88fd61904bf149b6f76538"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "040401ffffffffff000000000454487d1a359250d0ba4e6677dc1ec58ce4b309fbf77797e4da08dd"
+    }
+   ],
+   "protocol": 1,
+   "ctx_key": {
+    "type": 20,
+    "value": "ed3d55cb3b694dc57b3e727c4e8c406cf72b06b5cdd76f9f78981db023704f0e"
+   },
+   "have_acceptor_subkey": false,
+   "dce_flag_granted": false,
+   "context": "initiator-subkey",
+   "enctype": 20,
+   "enctype_name": "aes256-cts-hmac-sha384-192"
+  },
+  {
+   "mutual": true,
+   "dce": false,
+   "tokens": [
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "",
+     "token": "050404ff00180000000000000b9a2800f1d59fa72f11ed0179e509ff150ed256f12ca5718b8ca1ba"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "",
+     "token": "050404ff00180018000000000b9a28018b8d290b117859f4c32b7c4886b27663d52dad1fccc3c270"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "",
+     "token": "050406ff00000000000000000b9a2802a92167af85b5078f80504dbb0945e3961093f797b04ecfffb132d49b1cd750ca2aec739f0909bdf1439841ee6538c0c4ae4e4c7733ed2420"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "",
+     "token": "050406ff00000028000000000b9a280329555ee51111bc6c9ed14e804adb34e41746174aae4dbaf5e90a093f6c1c9d0cde5b20482cddd6265338e8c6443b940f902bfeb99d60024f"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "",
+     "token": "040404ffffffffff000000000b9a2804d1d1278fbf0c1e1f67aff1bc8e0116d331050d4db682a3c1"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61",
+     "token": "050404ff00180000000000000b9a2805619cc66e612dbb6fa2b33f0468720d4a732acf3191aa50d375"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61",
+     "token": "050404ff00180018000000000b9a2806a4fcbda83eb7db757aa3e4497d373dca9dab26307272bd4961"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61",
+     "token": "050406ff00000000000000000b9a2807db525704e6a630565c2064ed1df69168fa1f44ef32333a74ad9df9931171c7e33916b100346bda61a3e685f7d2640e8815372b750f361644c2"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61",
+     "token": "050406ff00000028000000000b9a2808b42d5f2facdd70e7c2bcee7c637ea207f42660e3e69696ad842bd9eaefb9fbbd17090a35cd97bf470aae7ab2f1458f476cf9d05a0310918012"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "61",
+     "token": "040404ffffffffff000000000b9a28099e664faaea83fa41bb70da0fcd0ddce52661996b02938930"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050404ff00180000000000000b9a280a7369787465656e206f63746574732121e4d5099e792637867639441a08234691013d6708790a6619"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050404ff00180018000000000b9a280b51207589a875be0b3fce6d1c8c3a0f28649f74c8677988837369787465656e206f63746574732121"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050406ff00000000000000000b9a280c612d016d13aa563f09c8c34f191172f38b4c80bcb3f8df2934a1ea2a0a2578daf3ec14fb09a517a07888d18466d81bd0c93156c7a7fb2d0103c6ec2b84809ac59fe79ea91761a640"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050406ff00000028000000000b9a280d8428f5807c334c9261291c1a8b5663fccc49bd457912c05ceab7d0aa09574dbb64c0870aefc3b31c1ae1f2ba7e3af79620c2a2c8e3dfd17f9b7dc0fa4046634f4a52c49276d15009"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "040404ffffffffff000000000b9a280e269f4ae2aedc5c3864fca2a946fd2cdb312061e763916329"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050404ff00180000000000000b9a280f61206d657373616765206f6620746869727479207468726565206f63746574732e7882449817eddf855f68ba4af9a5a9e1698c0010b45d753d"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050404ff00180018000000000b9a28104262b2e896f9d986294be852d777b9cda5f537604e73b16461206d657373616765206f6620746869727479207468726565206f63746574732e"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050406ff00000000000000000b9a28114a42932ba116eb54d3b96ed52ba1903ca1d03d86ccae106e78033c1b6290ac712f54838d37c6c0e03ebfd3193ba79408f76efe50a7e0e85220f88f24cc320a5fd08f448f1016283997767e4ec9384643e3fdf824b87898ab41"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050406ff00000028000000000b9a2812d55218067ce9ef6e38eec39f12b89482b2e91427465db2728f51199ff6f7ae4bd55d8fdec9bb6a9fe0962d790da5951250e9f7b12f5826ed8c24e92af1a2731100d4988f792f793117d5308179d97b1f9a671dea43bacd603f"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "040404ffffffffff000000000b9a28132b1d30a2d58514436003293cc13a6b69d09a5d438945e4f3"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "",
+     "token": "050405ff0018000000000000393ad8b3b5814051b9fc6988737a95578edfc668c34367fe82fd6637"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "",
+     "token": "050405ff0018001800000000393ad8b435ec8278c0e1f21e8ffde51927bb2718281d37b69d0592e3"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "",
+     "token": "050407ff0000000000000000393ad8b598b7ef299150678f82d9a296a62b6de933f23ec505397e9942fac64d7584ee352db9a7614c8d381a3f2b76a2c3f49449216c3842a31f0fcc"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "",
+     "token": "050407ff0000002800000000393ad8b6994312efd90c23547dfb215420724f54eebd16e56174073ffa523777dad69b4cf5735512bedf4aa0565a883b3a72e49900013835e12beff5"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "",
+     "token": "040405ffffffffff00000000393ad8b74ad50f80e6ecb8b2e99aba70e40e89dd49756c9f3fd86b73"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61",
+     "token": "050405ff0018000000000000393ad8b8618fcad86efbef1de710399d8cf35d65630aedec12d9f77c72"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61",
+     "token": "050405ff0018001800000000393ad8b9663e594e4e9e6fbc2c4e0baed090c611934cbbada242f04f61"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61",
+     "token": "050407ff0000000000000000393ad8ba884734e01851e97b92dea1ee67f866387665352f0c93b42760a20d71f8d3558f830eef5db451c500ada78cb108766ca7d54583f778ef53b53c"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61",
+     "token": "050407ff0000002800000000393ad8bb3692f6d661704c6f40df106d398dbe4228955d8576de62757a7ebb96335d332046ab58218c4eef6ed2383254d566f104c1f106386b588673cf"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "61",
+     "token": "040405ffffffffff00000000393ad8bc3e62bbf953b5397b92fa2d4c2c7674f2abcb50c01e5bd876"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050405ff0018000000000000393ad8bd7369787465656e206f63746574732121b6aaf754c034138cc613171e9a66069c11ef718e2b891ea2"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050405ff0018001800000000393ad8becfebeaeba1d04dc9826ac2cc4bb258080b4a4ccce1a61b327369787465656e206f63746574732121"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050407ff0000000000000000393ad8bf543cd212ef22ca1fc75e98f9f9ffb3d4a0eaa89b3e5c974d1f1135b7cc0b51e18a0cc0be82c1fb58048a29f2c3f881b9086c8db86a2997213754ada25ee008447b0b2dc521bdf40a"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050407ff0000002800000000393ad8c0f4d9b6f2475d4ccbe2be934ba73b4ba69f1e6e75a5dd9325ed63a17a58be839cfe9f150e91cbc3af0a106d08d853cc17da08a2ec8da92870f4048562ab97a14076aaf179c4182d0c"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "040405ffffffffff00000000393ad8c100f23b99d8a3fcbcdb6d195b4a046200e50a96fb0c915f37"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050405ff0018000000000000393ad8c261206d657373616765206f6620746869727479207468726565206f63746574732e5925f19531dc90c1150085cf3af3925879e87285c12e695c"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050405ff0018001800000000393ad8c3b9118c6c49207fa90cf43ee0cb85ad7164bf92d26281327d61206d657373616765206f6620746869727479207468726565206f63746574732e"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050407ff0000000000000000393ad8c44e09245db0ed04700cf285f17a8232554cb6489c9cb994487a6f10c20881273017e323bff01d88f7e247acac36f1730a37b6ab3c8b72f07c4e6cc9e7a9d4774d611c90aa979f3bfd9405935e77322c46a3553c244fecea6195"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050407ff0000002800000000393ad8c5e219b1f5af5f7d4188122b92b232cc54b1ccbe14299948b51de38cdbd376c2698e5b23e0d64a7d66dbb88d4147e39c35c45e7fdd139b4e86eb7ed8a5832ed3f653c0b2027a652e1ebe6066adefe29817c6dfd807486703c27f"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "040405ffffffffff00000000393ad8c6df97d3177e9ea00fcaea22d4489ca47211404985505130cd"
+    }
+   ],
+   "protocol": 1,
+   "ctx_key": {
+    "type": 20,
+    "value": "d101dd29c1cac56f0b33bcf76f59508a131a283c3b133be02d46506987d634cc"
+   },
+   "acceptor_subkey": {
+    "type": 20,
+    "value": "bded50e8b2a6601dc4fbe4f43c387978e857bad9703798f8a8928ff715f51268"
+   },
+   "have_acceptor_subkey": true,
+   "dce_flag_granted": false,
+   "context": "mutual",
+   "enctype": 20,
+   "enctype_name": "aes256-cts-hmac-sha384-192"
+  },
+  {
+   "mutual": true,
+   "dce": true,
+   "tokens": [
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "",
+     "token": "050404ff001800000000000031e675d68cec7d76213e0a566f019a00dff0bb53e58db53ce4faf7a6"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "",
+     "token": "050404ff001800180000000031e675d7725ee24c0dc8387aa2621ef6c6bc8f0b6ce9f3a6cfb003d0"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "",
+     "token": "050406ff000000000000000031e675d826145478614c64dc92c7077a7756773259ba06dc4a671646accfd524c92e2601d3a1be7025ea43f508134ff49803d4a2c3484385a08ea55e"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "",
+     "token": "050406ff001000280000000031e675d9cf836f164ce740e822d2be4e4ce110ff6e54c3ddf9558982d325c77ff5dd16015c06d08f05cb2670e49a846e2ae9ca1147780f9f12eb2e1b852b0e797c086fab6c4d7c973833f95e"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "",
+     "token": "040404ffffffffff0000000031e675da16023d1a34f32bb998a8136c4737876abd4ce15b70f8c288"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61",
+     "token": "050404ff001800000000000031e675db6179be727b59dab13cd39b3f414bce38f569a743997003f241"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61",
+     "token": "050404ff001800180000000031e675dcbccaedcdbc266b89aa8ef5a4102c54017fd141ac7eaf997e61"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61",
+     "token": "050406ff000000000000000031e675dd000235f1e2fb08773c0bd6698194932783475c2d8de90a0e051f5b798165f036d7fce06cb2a1d8025c4ead59c553abbded46d447e646df3008"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61",
+     "token": "050406ff001000280000000031e675de68f9065dc08843c2f74615e97e8259a226067d5eed499f49df3896e265678fea741e12b323b97a4f45f7dc6bc0032720a1581728c604bb53efc625fa734313cd1df47b0eb025965a52"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "61",
+     "token": "040404ffffffffff0000000031e675df3fbeecf52dbf18f5ea2656f9444c812d1ab8af18e719dca7"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050404ff001800000000000031e675e07369787465656e206f637465747321219be60e5d33fc40b2a80a2adc03a09cf1be9e0230722fb1a3"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050404ff001800180000000031e675e1d424aa77c095a186919103be119943e7bb45301e734cc2c17369787465656e206f63746574732121"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050406ff000000000000000031e675e257396cd9426585eaf1234c7b16823833829ca028994dfd19d18160cb42ebbf83e921a19444bcbd340eaa45b4989711e4cbdaf64b2d3c03d0a2124d9cec5fa92cfc86b4644839e756"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050406ff001000280000000031e675e35075b22a396070e17fd4d012928f7a80746726eaaa376be82eddaca47bec514587a842297ceb3c2eb5e1691af6241475d771c049e8236e3343cc12f9867fe99a5be9738331dca3620a5a8a6e9d7c6369712182c25e2fcdfc"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "040404ffffffffff0000000031e675e4e3d2f8ce0ec60ef654646404c1e17451b2cf42ed312d0c62"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050404ff001800000000000031e675e561206d657373616765206f6620746869727479207468726565206f63746574732ef56a0d56855aecbaf10974ba12f22a833f3528e3af10be4e"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050404ff001800180000000031e675e65355808dcaee88307363da947173069391136f2be6c3a46f61206d657373616765206f6620746869727479207468726565206f63746574732e"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050406ff000000000000000031e675e73e3b0e5988f4193bdde2d9eae0383c8bffb85aa183200a3e61aeaffc8b4c186b724bf43e5298aaecfe96ff4369ae613cea1baa855f4c3dde2027e9ebd17940e972a2305abcfd1a00d894545feaf5e9850bfc0fbc46377eaca7"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050406ff001000280000000031e675e8610ee36c2473dd478f0d9b93fc48bc6d68b270ccf19d2fc67861be8bee31e4d4a83baa121625025c24ce30297881581a0a060fc0f61cc8fa8c9d3c720c8bcd741d193f4fe86ddb72be7c0d32a64642b6a9fd1c84ac346ca009b7b070b027421fa18c4a5a62f3db7edd"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "040404ffffffffff0000000031e675e98a5e550e96a8b7358b08565f721b97b866525336f2e8c495"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "",
+     "token": "050405ff0018000000000000394010a14d3b2848b2121857b973c16ea122662b32788aa548061a7d"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "",
+     "token": "050405ff0018001800000000394010a2120c47df2650c72c3f7ab78988c72bae3a96e6c2521f0ff3"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "",
+     "token": "050407ff0000000000000000394010a3e4383f1152b61618bbdf283e352c265c15cb0dcad3c99cef84854cc200b7635007c68ec7b474ae475ac4601aeef731cb7f79669a9609b9e1"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "",
+     "token": "050407ff0010002800000000394010a4109723fc53d3d21e71f6263574a17789fc58b9876fb1c136daed2d44f9640cb7cd8564adcde11086e2b1b4ec6fd12e0ca73668f80b77b435315f09981a6208a48a00d6e3c9a8c98b"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "",
+     "token": "040405ffffffffff00000000394010a5ceec3e070e536ee8ddaa4530a2fa3af377b09ede2ab61ea5"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61",
+     "token": "050405ff0018000000000000394010a661842d599f82bdaa001ec8ba708029506697eb15ffff4296d9"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61",
+     "token": "050405ff0018001800000000394010a7788eb12ec63653fdae57454a8af2070f44b896ab87b0069661"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61",
+     "token": "050407ff0000000000000000394010a886d460fe0775850003a9e12d4bd8d4402d32696cbcb3f3961476677d793d157158e0e07e8a25923a29288d66b66bc1138d22c03be2bbf21ce6"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61",
+     "token": "050407ff0010002800000000394010a9bd3e261d7220e41d06f45adb2f7c617429f7c02d6aa6ada3fb182361793a0912d10e3aae58fa922684274de3ecd481249b6e4559267331b0afea01964a5148cade363ec4d6742c5bc8"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "61",
+     "token": "040405ffffffffff00000000394010aaac723a6b04b81f65d0ae1cf0e6f0a85b7c72b293691d1118"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050405ff0018000000000000394010ab7369787465656e206f637465747321218fc5243cb72ad027502523b4a5a15f4977c8fdac28af6a91"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050405ff0018001800000000394010ac485a365d71454161cdd4d85b2d548d0ed375a4836d0e12297369787465656e206f63746574732121"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050407ff0000000000000000394010adbb75248291aa3358865c15f824584ccd6428246b36b32f982174c28a1861be8fa104c70f21074cf1b7c417b38e2e918695c2b0c3addc62ff2505194172eb8cbc13efd3cb32b73edc"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "050407ff0010002800000000394010aef0233d7dfec07361ba55792c91ecd4e897a633d39f36826bb65d239368a6f3ef97723b4ec2d7ca3ca393f7ab09c9ae9d6000acfaf08ceda51dd4c6eb25aaf218139afe1f0819c2829c9a813aabf3abd00f2e58e79a5922ce"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "040405ffffffffff00000000394010af3ba9e68b4cfabcdc6ddf682452df74a7eb3cdf0cc55be28f"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050405ff0018000000000000394010b061206d657373616765206f6620746869727479207468726565206f63746574732eb8c17de9737d6b52d0881a065356da7e4e5fd2130680944d"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050405ff0018001800000000394010b116a62bcb1cc6d8fdbe0630462ba5cc39b0bf038131d54cb161206d657373616765206f6620746869727479207468726565206f63746574732e"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050407ff0000000000000000394010b2e2dcb166d4866ea51c629608bb0de625ada18c66ffcfe92d3fd50b8264c8318dd5934db4c7effe29e004c0e23e1f70516bf38e185ab853481476c50ef23384ef045cc757877080800fe494a31bcc273905884baa55535fea78"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap_iov",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "050407ff0010002800000000394010b3018520b3d53b7558be9690049d2cf11ae479b35fc528d5fe4d5c2d0811d1418eb8a28bf1a31c28a7e331d21f6eeef4ea21a815235b35fa5c963afef609c081ab0df51629773fa0fd682f77f4f98da9b5237c982a7b93ef574356b3340f0dcdf8751b3d5a7b3c455788"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "040405ffffffffff00000000394010b46d5032fa3da17f40f06d5bc24a22f97ec962dbebebd03e83"
+    }
+   ],
+   "protocol": 1,
+   "ctx_key": {
+    "type": 20,
+    "value": "8fba8fded66a59fb5411093b37d370ffa73ff03af7e639ccf19b65308f9ef869"
+   },
+   "acceptor_subkey": {
+    "type": 20,
+    "value": "fd74b48c0b7b5efeaebdc9f7df439e5bb65c97169939f0cbfd0880f43877ef91"
+   },
+   "have_acceptor_subkey": true,
+   "dce_flag_granted": true,
+   "context": "dce",
+   "enctype": 20,
+   "enctype_name": "aes256-cts-hmac-sha384-192"
+  },
+  {
+   "mutual": false,
+   "dce": false,
+   "tokens": [
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "",
+     "token": "603f06092a864886f71201020202010400ffffffffc58e4748a72923536cca555a51d99f9d86ef761a6d84119dbbfdb4c7cb1dffe4fc58f8150808080808080808"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "",
+     "token": "603f06092a864886f712010202020104000200ffff2d73e0e5240a9dd42ef31c314fef1850ffe832271818f8e54dc2f99a0403e0f78e32268482e9f195d0326ddf"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "",
+     "token": "602f06092a864886f71201020201010400ffffffff72755b72e87553e2afb7a732a3194344fea4bd6767dcc98a980475c8"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61",
+     "token": "603f06092a864886f71201020202010400ffffffffa9a0032afdb53cf7e0f311816e8d8ee4b6bbec44c8339d40719354791f2b2c48f0b376c06107070707070707"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61",
+     "token": "603f06092a864886f712010202020104000200ffff96da628346fdbd7b07f78694987a4c9834676e4c6e75595fa142c56db7039ba829e2f241a3130c4db6c06a4b"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "61",
+     "token": "602f06092a864886f71201020201010400ffffffffe46ad0a971803863e5fed2f421277941c3f4403e418d0c6fcebac576"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "604f06092a864886f71201020202010400ffffffffb50910885fda1b21d9043937cd41ca31edc60fae24f7a3441af28fd01bd8da04ad573a407369787465656e206f637465747321210808080808080808"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "604f06092a864886f712010202020104000200ffffe073c11a47889d392bde39c5076ac11a23bfeafa9da1cca5a4032f577c5bdf2f372532fbb62127b46468970b1e7a216227878b7e530cec3f5efab170"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "602f06092a864886f71201020201010400ffffffff250381822d3d1b4b26420e05057aa1abc576e4cf981d2364cd7b1059"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "605f06092a864886f71201020202010400ffffffff67fb57ad46565968c669e0fc2cd9213d4357ac928d38908762a2845d98039fdd6d7b2e9e61206d657373616765206f6620746869727479207468726565206f63746574732e07070707070707"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "605f06092a864886f712010202020104000200ffff686acc5b0cb0d6c7cf5c2a5a8699d8b560722d75c3ec73504be2ffd5b69539af96d5bd69978cb33eabb98e50694c6e3be2283f493abe76763109095853eb701ff19ba66c4aab12f091e5ae2e"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "602f06092a864886f71201020201010400ffffffff235a86acba5c08e1685b9b3c9d95af9379763c0f642d1c49c92558ca"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "",
+     "token": "603f06092a864886f71201020202010400ffffffff2e35e9468e58783179be0213c657e0d75207362f77428173e188e778e997c71d27a76ae30808080808080808"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "",
+     "token": "603f06092a864886f712010202020104000200ffffbbc4f3c28e876c7df8dbf86a1a802bfd7e37d1316d2ea549c6f924a30022a1077e6f65c0cf67e9b95ddd7ec7"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "",
+     "token": "602f06092a864886f71201020201010400ffffffff8bd13feeaf0a3093afb7a732a3194344fea4bd6767dcc98a980475c8"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61",
+     "token": "603f06092a864886f71201020202010400ffffffffc8a8da37adbe6d4687dfbe2bb3f00cb226650a9dda57be6ec739a3694d7ebe8a2f60b4146107070707070707"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61",
+     "token": "603f06092a864886f712010202020104000200ffffbb399df79098e0496c5b0951cb2ea6a01ac7a52ff0289a4651ccfdf090232a06aeab6aa258dcadd671701d13"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "61",
+     "token": "602f06092a864886f71201020201010400ffffffff1fe60416e2cb2ec6e5fed2f421277941c3f4403e418d0c6fcebac576"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "604f06092a864886f71201020202010400ffffffff5a19451c9660fadc53e1e6093f6918c4b7c56c2421776562423fbf9a2565ede2f467cea77369787465656e206f637465747321210808080808080808"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "604f06092a864886f712010202020104000200ffffef8fac112cb7e6cb24bb4f2adbe7d7651fa41cfab0b5c8210460b9fec3e3b8aacb68ac8f04b28ae6bfa7cb36ded5a5e80da4cbfa4588799c239e2b09"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "602f06092a864886f71201020201010400ffffffff4e51ba75ff6a6db626420e05057aa1abc576e4cf981d2364cd7b1059"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "605f06092a864886f71201020202010400ffffffff115056a10ca23ed52c15cc0b3b4db1f39daf0cbeac54534ff46520f5c17ea54cbb1f841761206d657373616765206f6620746869727479207468726565206f63746574732e07070707070707"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "605f06092a864886f712010202020104000200ffff0b31eda04920d9d5272e2e3e9cce09707377d17f5ad4c9b07ce1e2a45f3b545a14a30ca3f1daf14201aad065bd085a791825e09bdbdfb7c3168788d626154c41f4b04aff96a6dfc1bec4e4c7"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "602f06092a864886f71201020201010400ffffffffa6113c935a71cad9685b9b3c9d95af9379763c0f642d1c49c92558ca"
+    }
+   ],
+   "protocol": 0,
+   "ctx_key": {
+    "type": 6,
+    "value": "2ca84038b5aef4b06e497a91512c071a02df97a2263d259b"
+   },
+   "have_acceptor_subkey": false,
+   "dce_flag_granted": false,
+   "context": "initiator-subkey",
+   "enctype": 16,
+   "enctype_name": "des3-cbc-sha1"
+  },
+  {
+   "mutual": true,
+   "dce": false,
+   "tokens": [
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "",
+     "token": "603f06092a864886f71201020202010400ffffffff5e4e0817e5feeb385459e7a1161f5c812e61a4a9a72820b4319c7ee960fbb33dfd4958660808080808080808"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "",
+     "token": "603f06092a864886f712010202020104000200ffffa96af9b671e599d8970ef367a901b57b9894c2e4b40187747b6fa6eb68e7f509d03c3e8cd4f5fabda32942aa"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "",
+     "token": "602f06092a864886f71201020201010400ffffffff0d68c3f7a9bf58e6f0b1d19f840c899e90382bd011258dd2a187a6d8"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61",
+     "token": "603f06092a864886f71201020202010400ffffffff209b3df1ef75f17ddae01fdbf5b3a1597ff7de1fe8f6fae3954a9a40a50dcd7db5e8649d6107070707070707"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61",
+     "token": "603f06092a864886f712010202020104000200ffffd6f24fb3b5309bef1d92ba4b8158400407922c14fa12d16520d1c1f60080784cf438a733c12ff022dff84541"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "61",
+     "token": "602f06092a864886f71201020201010400fffffffff7bddcc83b3bebab41180609301bba6af70612d4bcc554c832517718"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "604f06092a864886f71201020202010400ffffffffc81f421da43c9030919b3832370a041fd103338652a35e7a4a56dffaa21e468d25f3b3967369787465656e206f637465747321210808080808080808"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "604f06092a864886f712010202020104000200ffff4240e825596358b77ab948831b9fa2158bb405ac714683d25d0cfa0bed15abf8d134a1bcbe0a487b4c0108300d85464bddb05b04e391b143778875cc"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "602f06092a864886f71201020201010400ffffffff32111956b0934355710c7717e7cd8086779b3a3481723a29f0fc6099"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "605f06092a864886f71201020202010400ffffffff63f8d2a9412326da82601fffd1f38dbb80bcb8dae60cf42c05ff3bfaa4e1087eaf8e481161206d657373616765206f6620746869727479207468726565206f63746574732e07070707070707"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "605f06092a864886f712010202020104000200ffffadece876a5fb87ed27dc09346897857508af500df1d6dcdd3b752e3cea049cc1beb30f5513abd2887aa98812359f180edb25f24f76ed78b115f2e7761f609919ed439d22ad7d3554219684c8"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "602f06092a864886f71201020201010400ffffffffff7f6e1d00b4d43b5bd9584b2f25f9e3ebda6543e235138285c32d6c"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "",
+     "token": "603f06092a864886f71201020202010400ffffffff710dc52969329e9005fb07178d053fa447a5ca2eb610b0f2085c571d438211e65bbabf940808080808080808"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "",
+     "token": "603f06092a864886f712010202020104000200ffff60c267ad3239861724628654cf3b7343f8f20b641cf8a3bbf4767835074853c853a1e16e9dcb5ad1c8ba9d94"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "",
+     "token": "602f06092a864886f71201020201010400ffffffff8e806b18ac6aa070f0b1d19f840c899e90382bd011258dd2a187a6d8"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61",
+     "token": "603f06092a864886f71201020202010400ffffffff2e9986626a8c00956522fb0ea09d4e3af17b2fdf0b382d42926a287e4321dc71ca17fe306107070707070707"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61",
+     "token": "603f06092a864886f712010202020104000200ffffeebb2ec3c75c971750352fb62aa8e1d43557a00969a24ac5ee0d152dcea1a848dbb0d431ec4131945f759568"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "61",
+     "token": "602f06092a864886f71201020201010400ffffffff849aa4a6502d12df41180609301bba6af70612d4bcc554c832517718"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "604f06092a864886f71201020202010400ffffffff557c0278af4bf614e2ff1118c1b616f5f2f21fdfcde3019afab8deb14657bdb1a4159e147369787465656e206f637465747321210808080808080808"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "604f06092a864886f712010202020104000200ffff2949c4fefa88db3407b78d3c0785e7696f5901fcc6e424a4a9694c46c9007b0389bd557c65a861a6d632aeb7104071beb8bd621ca44d9f435ebe0eb3"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "602f06092a864886f71201020201010400ffffffff98a9b55cef5ccf76710c7717e7cd8086779b3a3481723a29f0fc6099"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "605f06092a864886f71201020202010400ffffffff75832f156f6a76cd08993db55983239dd46d046de0555cfca2e60ff073d91880bef1cf3c61206d657373616765206f6620746869727479207468726565206f63746574732e07070707070707"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "605f06092a864886f712010202020104000200ffff02127484c06665897476c6975d27f51dc640d7a537445aadb08ec92ea348bae9c7dd99215490b82026ab691309d7ba70a9d023a7ed6e2f0ff35211b21593ce1c17a34e8357177c3575eeaaa3"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "602f06092a864886f71201020201010400ffffffff4189cf717bc0dd355bd9584b2f25f9e3ebda6543e235138285c32d6c"
+    }
+   ],
+   "protocol": 0,
+   "ctx_key": {
+    "type": 6,
+    "value": "8c8f07832a071ac80b2c86aee0dc32525776bf041c4692a8"
+   },
+   "have_acceptor_subkey": false,
+   "dce_flag_granted": false,
+   "context": "mutual",
+   "enctype": 16,
+   "enctype_name": "des3-cbc-sha1"
+  },
+  {
+   "mutual": true,
+   "dce": true,
+   "tokens": [
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "",
+     "token": "603f06092a864886f71201020202010400ffffffff52cb813303c36316fcb96fc1e02466d5cc4631be495c356c1ae674211fb1d4aa793e83280808080808080808"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "",
+     "token": "603f06092a864886f712010202020104000200ffff5884a0ee84bd3093c5943047310854d1bc68698bdb1b409d10664a7096bc6cce77403219660cbf0a286a7f69"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "",
+     "token": "602f06092a864886f71201020201010400ffffffff9e08cf9c3bf91580f4f4250dca1e92c8f0e8188ce1a6d3d53dcf158b"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61",
+     "token": "603f06092a864886f71201020202010400ffffffffc2e1ae6948b63a350ca3948029ff59e992f441439e25035920ff8fa24deddcbaf878cacc6107070707070707"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61",
+     "token": "603f06092a864886f712010202020104000200ffffcdd04d7866cad922241514dd2c7ad9ac935e49f9f92ed36b933e119829fa1e9f4e32cc81727b8803b44e8175"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "61",
+     "token": "602f06092a864886f71201020201010400ffffffffcbbea90a542e4496246c3edd6b09b3a3a87c3dcb68f690cdeef6a583"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "604f06092a864886f71201020202010400ffffffff94c6399a812d1382715fdb618fdb9e806f5dbf9fd41f0a78eeeee8965f354c4784836e8a7369787465656e206f637465747321210808080808080808"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "604f06092a864886f712010202020104000200ffff1721545a215be4940e3d9dd47ad8c03e223f0a0b0a772d269e6a077ca71a6717c2e5349c97b086fc05b053b9b61849b13637362526315f5c39def612"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "602f06092a864886f71201020201010400ffffffff74085150ebf24037b29048f8191286258265d6058e56158dd382ad1c"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "605f06092a864886f71201020202010400ffffffffea4eb92901be5b2e8e345685825d27f98bf0671297aef82f476a1b92fd96b3319e2b827061206d657373616765206f6620746869727479207468726565206f63746574732e07070707070707"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "605f06092a864886f712010202020104000200ffff2ef4795ec470d5278b5517d2bb843eaee9339c6269fb1d3d4c1509418dc5a9d77d2d54a7b68ff6772a7e066c96d52b753aa167662c6e1d05ad46182b914e1c8893a7fe4dc1c1436a7171f019"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "602f06092a864886f71201020201010400ffffffffec4054ce76ed9ea8158464c4e1e0fa7739379cab871b04da82f5a278"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "",
+     "token": "603f06092a864886f71201020202010400ffffffffd1118811535c29900aaac6633a35418149c5a83f92f1e8fdd4c0c9643d964e705201b32e0808080808080808"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "",
+     "token": "603f06092a864886f712010202020104000200ffff7b4b2ed1b5d11837f4fa6523ce18ddbc32b67207394b40ea43356677d163e0d15879a4039fe1847ef0e9a094"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "",
+     "token": "602f06092a864886f71201020201010400ffffffff75170fab99d34854f4f4250dca1e92c8f0e8188ce1a6d3d53dcf158b"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61",
+     "token": "603f06092a864886f71201020202010400ffffffffcfd4361d352687e3b785d3e0fd8a602c9b4e7dde0623f2cca33dc31e6b08402b1c9840e66107070707070707"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61",
+     "token": "603f06092a864886f712010202020104000200ffff1f82144c70db72415dde451de8a70bf5f488087355fb8339b209de04d47168e3a366851c6c6182440b0fd27b"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "61",
+     "token": "602f06092a864886f71201020201010400ffffffff187554188ee12907246c3edd6b09b3a3a87c3dcb68f690cdeef6a583"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "604f06092a864886f71201020202010400ffffffff95e6cd372234c25d08802dcbe90c7741d64b5114b453ebf2ec5ced1ab35613ce50c185a47369787465656e206f637465747321210808080808080808"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "604f06092a864886f712010202020104000200fffffd104640a8665b0722e82f70b1d297cdb72f2f4e2b8b093b99b1c1af350610fcf90a5abdd39a8eacb99413173ef147c9b86739924e373298d0413281"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "602f06092a864886f71201020201010400ffffffffb11aaf44d3fd2639b29048f8191286258265d6058e56158dd382ad1c"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "605f06092a864886f71201020202010400ffffffffcedede792f2e97c99af96290a100c112ea3701ff79b23864b586153bf55636d96230ae7761206d657373616765206f6620746869727479207468726565206f63746574732e07070707070707"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "605f06092a864886f712010202020104000200ffffa4819630de4eae73ed95aa9adda0c19d624320d3ed214ed1d2773a0f869378dfcbf6fd586b8d24e8f905206ca3892807431682ce6e4411f18a911f1a15331ad442e308a10ca375949da61205"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "602f06092a864886f71201020201010400ffffffff0fcaee84cd5f9b4c158464c4e1e0fa7739379cab871b04da82f5a278"
+    }
+   ],
+   "protocol": 0,
+   "ctx_key": {
+    "type": 6,
+    "value": "cb0b8fdfb6024658d6a1d69d1a3145fbda2f7654fe15317f"
+   },
+   "have_acceptor_subkey": false,
+   "dce_flag_granted": true,
+   "context": "dce",
+   "enctype": 16,
+   "enctype_name": "des3-cbc-sha1"
+  },
+  {
+   "mutual": false,
+   "dce": false,
+   "tokens": [
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "",
+     "token": "602c06092a864886f71201020202011100ffffffff039873bfde9f7e3a1934db3ed402f188fda2d198ac2d3c2f01"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "",
+     "token": "602c06092a864886f712010202020111001000ffff9f291442d0910299621c43617b6249c7c2b8422945b6484510"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "",
+     "token": "602306092a864886f71201020201011100ffffffffec4ae80a03fa0dc0b9d5195527faacbd"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61",
+     "token": "602d06092a864886f71201020202011100ffffffffe2c8841a382dd63d83cb4902203a1840889f84456cfb43f16101"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61",
+     "token": "602d06092a864886f712010202020111001000fffff827a7cf4ab3d3b06746879eaa09872b32b2a93e916e4dd24927"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "61",
+     "token": "602306092a864886f71201020201011100ffffffff5cd656b80844ce71a0ee1c48750a110c"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "603c06092a864886f71201020202011100ffffffff60fb810d93a33ec55ffec7ead013eaa6493e47bef59cd00b7369787465656e206f6374657473212101"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "603c06092a864886f712010202020111001000ffffa09d3daf3db5a76b1fd07bbb18847502d169b72eea8f6de684b7dee1df226608b4b00a18dfe8404dc6"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "602306092a864886f71201020201011100ffffffff57018faaa17a3a6f3bc3631de2e34580"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "604d06092a864886f71201020202011100ffffffff043adcff0e66e3b577e8d696ea31334da4e0992a986a4e8161206d657373616765206f6620746869727479207468726565206f63746574732e01"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "604d06092a864886f712010202020111001000ffff65a2258ee91a0a988e6905c5378a493c9fc2aee7f354551c4c906bf5f4d8ec3532036e05bca29e039b25d302b920a2179df04175f0accda63d70"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "602306092a864886f71201020201011100ffffffff3f0e60be5e86407ef1255231438871ac"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "",
+     "token": "602c06092a864886f71201020202011100ffffffff04a1117e7f874c5fe7bc5cbe981c4b2ce6f0272ae2095d0401"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "",
+     "token": "602c06092a864886f712010202020111001000ffff7b774afa06fdb19ddbfef5d1bef1512c21bf6794e939075c10"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "",
+     "token": "602306092a864886f71201020201011100ffffffffec4ae80afc05f23fb9d5195527faacbd"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61",
+     "token": "602d06092a864886f71201020202011100ffffffff58dffaf1b6ea29c00096d192e4fed63839760bf51a0a98406101"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61",
+     "token": "602d06092a864886f712010202020111001000ffff3290a961363ee6951785656c4ea8587fbb353fa774e90e534927"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "61",
+     "token": "602306092a864886f71201020201011100ffffffff5cd656b8f7bb318ea0ee1c48750a110c"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "603c06092a864886f71201020202011100ffffffffd558d78c3633de449513db91aea9305d03a93ec17e19ae7e7369787465656e206f6374657473212101"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "603c06092a864886f712010202020111001000ffff2aa7b90aff8adca95670aadb4604a0d0642ab38e2042138384b7dee1df226608b4b00a18dfe8404dc6"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "602306092a864886f71201020201011100ffffffff57018faa5e85c5903bc3631de2e34580"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "604d06092a864886f71201020202011100ffffffff7b94514621445abe34179444ee53e51f318195ee7f726a6061206d657373616765206f6620746869727479207468726565206f63746574732e01"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "604d06092a864886f712010202020111001000ffff76460c6ad748843443265faf755eb289323fa4508f33c8a84c906bf5f4d8ec3532036e05bca29e039b25d302b920a2179df04175f0accda63d70"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "602306092a864886f71201020201011100ffffffff3f0e60bea179bf81f1255231438871ac"
+    }
+   ],
+   "protocol": 0,
+   "ctx_key": {
+    "type": 23,
+    "value": "2932ec8309ff6b762275c6ac3e9555fe"
+   },
+   "have_acceptor_subkey": false,
+   "dce_flag_granted": false,
+   "context": "initiator-subkey",
+   "enctype": 23,
+   "enctype_name": "arcfour-hmac"
+  },
+  {
+   "mutual": true,
+   "dce": false,
+   "tokens": [
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "",
+     "token": "602c06092a864886f71201020202011100ffffffffc3f349c72fbf0ce34722ecb1de70e7f6f85951b8ee1da5d801"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "",
+     "token": "602c06092a864886f712010202020111001000ffff089abc9a69a469499cc7b49b9b985da6ae85c04e68f1143cbf"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "",
+     "token": "602306092a864886f71201020201011100ffffffff0b6ccc311ed76185f171e74f55487c2e"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61",
+     "token": "602d06092a864886f71201020202011100ffffffff0186c7c47a78885b8631a609b5bb902ecf728452cf0bdc9a6101"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61",
+     "token": "602d06092a864886f712010202020111001000ffff5379c64f8f1d47a2f790a4cb039df7620da31a2420c8d46fc059"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "61",
+     "token": "602306092a864886f71201020201011100ffffffff16c33c0cf3fa9a68ddb7f900fcdde464"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "603c06092a864886f71201020202011100ffffffffacdb241b56a9df2c293cbd4e94278897ae3bfcba002e3ce57369787465656e206f6374657473212101"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "603c06092a864886f712010202020111001000ffff3a553f83ea80d5b4dd220e49b8ab503baf701778a1a2753e9dc8a8f658835436dd6a8e5b0967505e0d"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "602306092a864886f71201020201011100ffffffff5c4dde2f1d661f7fd413c2f1f9e55793"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "604d06092a864886f71201020202011100ffffffff1b74c62af38952b451b7330cd7c9ee27a62515b2ac8d7b0c61206d657373616765206f6620746869727479207468726565206f63746574732e01"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "604d06092a864886f712010202020111001000ffff3929e5b4f7b82521bc3a5a9075d59a07b0f6c662e40c2b8e4bd13f43e650ab9a49622d482b1d4d02d346eb3acf3b50b3868bd16328a192ec4f4b"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "602306092a864886f71201020201011100ffffffff1546b7c4e317b84c7b96133bd30006b8"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "",
+     "token": "602c06092a864886f71201020202011100ffffffff8e1a6cc4e5d56ac2def535eb5e6fd854924424e00d0f457801"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "",
+     "token": "602c06092a864886f712010202020111001000ffffa7ad1c81d4aae4287026e8b41c1f1942b054ebb4a4ac685191"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "",
+     "token": "602306092a864886f71201020201011100ffffffff08f06f8ee1289e7af171e74f55487c2e"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61",
+     "token": "602d06092a864886f71201020202011100ffffffff5d9877f8e56e9a07df25a9ee1af7e79023f49e616d968de46101"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61",
+     "token": "602d06092a864886f712010202020111001000ffff65fdfa6a22206a2f5ac9f2565d9e9b048c9bd69dfb108dfad25d"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "61",
+     "token": "602306092a864886f71201020201011100ffffffff155f9fbd0c056597ddb7f900fcdde464"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "603c06092a864886f71201020202011100ffffffff247f7c6a2ec49c9da4d1d9e3913babb436cffca2107bfb1e7369787465656e206f6374657473212101"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "603c06092a864886f712010202020111001000ffff25d77c3b96cb187e627bc25fd710ffd8aeeaecc98cb8cb61b24d401e11936340d1f41bcb8c693b6efa"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "602306092a864886f71201020201011100ffffffff5fd17d9ce299e080d413c2f1f9e55793"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "604d06092a864886f71201020202011100ffffffff203cf6cd2f590295cb1371183480dedea3cdbe366ead2cdc61206d657373616765206f6620746869727479207468726565206f63746574732e01"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "604d06092a864886f712010202020111001000fffff2702dc4b9fd23e70cad363c558af93ee9a3bec4115e671a64cdf099eb1618b7e7a64ef568aa2f9167fcf848eb770e22d3943f72cc829e9c6f8b"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "602306092a864886f71201020201011100ffffffff16da14151ce847b37b96133bd30006b8"
+    }
+   ],
+   "protocol": 0,
+   "ctx_key": {
+    "type": 23,
+    "value": "cbfc7e6b7a31be30107a62ceff6bb38b"
+   },
+   "have_acceptor_subkey": false,
+   "dce_flag_granted": false,
+   "context": "mutual",
+   "enctype": 23,
+   "enctype_name": "arcfour-hmac"
+  },
+  {
+   "mutual": true,
+   "dce": true,
+   "tokens": [
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "",
+     "token": "602c06092a864886f71201020202011100ffffffff020e3d583b1edf0ea2b43abe0a76683f79d9bbc5664cbb9701"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "",
+     "token": "602c06092a864886f712010202020111001000ffff4136774a1f76b4c52ccf87360132e1f0de30105738ab6f1c68"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "",
+     "token": "602306092a864886f71201020201011100ffffffff19376bb8273efd1e223dcd2be3415b51"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61",
+     "token": "602d06092a864886f71201020202011100ffffffffd2d9963652092f3bea61bfc0d597fecbe578a139215f42eb6101"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61",
+     "token": "602d06092a864886f712010202020111001000ffff829d5376be52535825e7191a755dc81e6f146e414c17cb9d6d68"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "61",
+     "token": "602306092a864886f71201020201011100ffffffffb5e058ffd08408f5c12772e62986861b"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "603c06092a864886f71201020202011100ffffffff667f8d88c9520b547cc6725cd1ec0601dabaea907669ef027369787465656e206f6374657473212101"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "603c06092a864886f712010202020111001000ffff0f1f6c8938fa67b19b78a61dec3f52c55a593ef1b6017855fc026a78d017a5789cb3644a344bdb2e88"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "602306092a864886f71201020201011100ffffffff9e1fc95b151d753e305d0080465a4fa2"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "604d06092a864886f71201020202011100ffffffff47c42c055b6259f63491131f97f3b46792054afd2bf5c3df61206d657373616765206f6620746869727479207468726565206f63746574732e01"
+    },
+    {
+     "sender": "initiator",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "604d06092a864886f712010202020111001000fffffbef82ea82ef380a6e475d957c1443754c92f6ebd185d7f27905598509f4f5e9cdeffd2569e7aa5236093d92fefc1cb05cbfcade4ad3786a8864"
+    },
+    {
+     "sender": "initiator",
+     "kind": "mic",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "602306092a864886f71201020201011100ffffffff2dbad316276fd3b22d99348bc4fa7637"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "",
+     "token": "602c06092a864886f71201020202011100ffffffff79e379c0bda3da12771141876452ade12f713f93729cd81001"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "",
+     "token": "602c06092a864886f712010202020111001000ffffa3611418f22141f050581e71039b376b8f31e42daeaba79f37"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "",
+     "token": "602306092a864886f71201020201011100ffffffff29574e4ed8c102e1223dcd2be3415b51"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61",
+     "token": "602d06092a864886f71201020202011100ffffffff796973efa0e1df25ce8dfb6dd17f51d473c9e568ab626d086101"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61",
+     "token": "602d06092a864886f712010202020111001000ffffa9c2648f288e21e3900cd7548969c96915dd22b4396635df99f5"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "61",
+     "token": "602306092a864886f71201020201011100ffffffff85807d012f7bf70ac12772e62986861b"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "603c06092a864886f71201020202011100ffffffff765ec41a95c208fc9f96aaff627d4b558c18c60d850ad5c07369787465656e206f6374657473212101"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "7369787465656e206f63746574732121",
+     "token": "603c06092a864886f712010202020111001000ffff6fd5ae4eb078fe63a54213a0e668eda2dc63fc029e757ec7c48c82b3e6e30030174e7411af1dc6aff0"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "7369787465656e206f63746574732121",
+     "token": "602306092a864886f71201020201011100ffffffffae7feca1eae28ac1305d0080465a4fa2"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "604d06092a864886f71201020202011100ffffffffbb4e26a5a1c9720ed9950c061de9776c4e548b58c2a0f51161206d657373616765206f6620746869727479207468726565206f63746574732e01"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "wrap",
+     "conf": true,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "604d06092a864886f712010202020111001000ffff9fae2d45409a195060e640ea8e0f034adbeda4e88d2016475ee4c4ad4a04d2d522bdd417852bf5d48e0ca9b7e2ae048a2ee3ec189d4ea9c1a864"
+    },
+    {
+     "sender": "acceptor",
+     "kind": "mic",
+     "conf": false,
+     "message": "61206d657373616765206f6620746869727479207468726565206f63746574732e",
+     "token": "602306092a864886f71201020201011100ffffffff1ddaf11cd8902c4d2d99348bc4fa7637"
+    }
+   ],
+   "protocol": 0,
+   "ctx_key": {
+    "type": 23,
+    "value": "3a3c17537214ef19fe7704b24e1a0f96"
+   },
+   "have_acceptor_subkey": false,
+   "dce_flag_granted": true,
+   "context": "dce",
+   "enctype": 23,
+   "enctype_name": "arcfour-hmac"
+  }
+ ]
+}
