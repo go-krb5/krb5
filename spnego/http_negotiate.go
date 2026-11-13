@@ -48,26 +48,27 @@ func negotiateChallenge(resp *http.Response) ([]byte, bool, error) {
 // one at all.
 //
 // RFC 9110 Section 11.6.1 lets a response carry several challenges, either in several WWW-Authenticate fields or as
-// a comma separated list in one. A challenge carrying a token is preferred over a bare Negotiate, since the token is
-// the target's answer to the leg the client sent and the bare challenge only offers the scheme. Splitting on commas
-// is safe for the token itself, a token68 of RFC 9110 Section 11.2, which cannot contain one.
+// a comma separated list in one, and a challenge may carry a comma separated list of auth-params of its own. An
+// element whose name is followed by "=" is one of those auth-params rather than a new challenge, and a comma inside
+// a quoted string separates nothing. A challenge carrying a token is preferred over a bare Negotiate, since the token
+// is the target's answer to the leg the client sent and the bare challenge only offers the scheme.
 func negotiateHeader(resp *http.Response) ([]byte, bool, error) {
 	var found bool
 
 	for _, h := range resp.Header.Values(HTTPHeaderAuthResponse) {
-		for _, challenge := range strings.Split(h, ",") {
-			scheme, token, _ := strings.Cut(strings.TrimSpace(challenge), " ")
-			if !strings.EqualFold(scheme, HTTPHeaderAuthResponseValueKey) {
+		for _, element := range splitChallengeList(h) {
+			name, rest := challengeName(element)
+			if name == "" || strings.HasPrefix(rest, "=") || !strings.EqualFold(name, HTTPHeaderAuthResponseValueKey) {
 				continue
 			}
 
 			found = true
 
-			if token = strings.TrimSpace(token); token == "" {
+			if rest == "" || isAuthParam(rest) {
 				continue
 			}
 
-			b, err := base64.StdEncoding.DecodeString(token)
+			b, err := base64.StdEncoding.DecodeString(rest)
 			if err != nil {
 				return nil, true, fmt.Errorf("error in base64 decoding the negotiation challenge: %w", err)
 			}
@@ -77,6 +78,63 @@ func negotiateHeader(resp *http.Response) ([]byte, bool, error) {
 	}
 
 	return nil, found, nil
+}
+
+func splitChallengeList(h string) []string {
+	var (
+		elements []string
+		start    int
+		quoted   bool
+	)
+
+	for i := 0; i < len(h); i++ {
+		switch c := h[i]; {
+		case quoted && c == '\\':
+			i++
+		case c == '"':
+			quoted = !quoted
+		case !quoted && c == ',':
+			elements = append(elements, h[start:i])
+			start = i + 1
+		}
+	}
+
+	return append(elements, h[start:])
+}
+
+func challengeName(element string) (string, string) {
+	element = strings.TrimSpace(element)
+
+	end := strings.IndexAny(element, " \t=")
+	if end < 0 {
+		return element, ""
+	}
+
+	return element[:end], strings.TrimLeft(element[end:], " \t")
+}
+
+func isAuthParam(s string) bool {
+	name, rest := challengeName(s)
+
+	return name != "" && strings.HasPrefix(rest, "=") && !isToken68(s)
+}
+
+func isToken68(s string) bool {
+	body := strings.TrimRight(s, "=")
+	if body == "" {
+		return false
+	}
+
+	for _, c := range body {
+		switch {
+		case c >= 'A' && c <= 'Z', c >= 'a' && c <= 'z', c >= '0' && c <= '9':
+		case strings.ContainsRune("-._~+/", c):
+		default:
+			return false
+		}
+	}
+
+	return true
 }
 
 // negotiationNext decides what the client does with the token a target challenged it with.

@@ -212,6 +212,13 @@ func TestNegotiateHeaderReadsEveryChallenge(t *testing.T) {
 		{"ShouldFindATokenInAList", []string{`Basic realm="x", Negotiate dG9rZW4=`}, []byte("token"), true},
 		{"ShouldIgnoreTheSchemeCase", []string{"negotiate dG9rZW4="}, []byte("token"), true},
 		{"ShouldReportNoChallenge", []string{`Basic realm="x"`}, nil, false},
+		{"ShouldNotTakeAnAuthParamForAChallenge", []string{`Basic realm="x", Negotiate = "dG9rZW4="`}, nil, false},
+		{"ShouldNotTakeAnAuthParamWithoutSpacesForAChallenge", []string{`Basic realm="x", negotiate=dG9rZW4=`}, nil, false},
+		{"ShouldNotSplitAQuotedString", []string{`Basic realm="a, Negotiate dG9rZW4="`}, nil, false},
+		{"ShouldNotSplitAnEscapedQuote", []string{`Basic realm="a\", Negotiate dG9rZW4="`}, nil, false},
+		{"ShouldSkipAuthParamsToReachTheChallenge", []string{`Basic realm="x", charset="UTF-8", Negotiate dG9rZW4=`}, []byte("token"), true},
+		{"ShouldNotDecodeTheAuthParamsOfANegotiateChallenge", []string{`Negotiate realm="x", Negotiate dG9rZW4=`}, []byte("token"), true},
+		{"ShouldTreatAuthParamsAsABareChallenge", []string{`Negotiate realm="x"`}, nil, true},
 	}
 
 	for _, tc := range testCases {
