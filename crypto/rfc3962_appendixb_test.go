@@ -24,7 +24,7 @@ type RFC3962AppendixBTestCase struct {
 func HandleTestRFC3962AppendixB(t *testing.T, e etype.EType, tc RFC3962AppendixBTestCase) {
 	assert.Equal(t, tc.pbkdf2, hex.EncodeToString(rfc3962.StringToPBKDF2(tc.phrase, tc.salt, tc.iterations, e)))
 
-	k, err := e.StringToKey(tc.phrase, tc.salt, common.IterationsToS2Kparams(uint32(tc.iterations)))
+	k, err := rfc3962.StringToKey(tc.phrase, tc.salt, common.IterationsToS2Kparams(uint32(tc.iterations)), e) //nolint:gosec // G115: RFC 3962 Appendix B counts.
 	require.NoError(t, err)
 
 	assert.Equal(t, tc.key, hex.EncodeToString(k))

@@ -201,3 +201,9 @@ change will be elaborated on in time):
   `Config.CCacheName`, `Config.KeytabName` and `Config.ClientKeytabName`, which give `KRB5CCNAME`, `KRB5_KTNAME` and
   `KRB5_CLIENT_KTNAME` precedence over the configuration as MIT krb5 does. `krberror.Krberror` now keeps the error it
   was created from, so `errors.As` reaches a `messages.KRBError` returned by the KDC.
+- String-to-key for the RFC 3962 and RFC 8009 encryption types refuses a PBKDF2 iteration count below the encryption
+  type's default, 4096 for `aes128-cts-hmac-sha1-96` and `aes256-cts-hmac-sha1-96` and 32768 for
+  `aes128-cts-hmac-sha256-128` and `aes256-cts-hmac-sha384-192`, as MIT krb5 does. The count reaches a client in
+  PA-ETYPE-INFO2 before pre-authentication, unauthenticated, and a low one makes an offline dictionary attack on the
+  password correspondingly cheaper. Call `crypto.AllowIterationCountsBelowDefault(true)` during application start up
+  to accept lower counts for a realm whose keys use them.

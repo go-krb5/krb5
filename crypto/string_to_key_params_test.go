@@ -36,7 +36,7 @@ func TestGetKeyFromPasswordShouldPreferAnExplicitS2KParamsOverTheDefault(t *test
 	t.Parallel()
 
 	// RFC 4120 Section 5.2.7.5 carries s2kparams for the KDC to state a count that is not the type's default.
-	iterations, err := hex.DecodeString("00001000")
+	iterations, err := hex.DecodeString("00010000")
 	require.NoError(t, err)
 
 	pas := etypeInfo2PAData(t, types.ETypeInfo2{
@@ -49,11 +49,11 @@ func TestGetKeyFromPasswordShouldPreferAnExplicitS2KParamsOverTheDefault(t *test
 	require.NoError(t, err)
 	require.Equal(t, etypeID.AES256_CTS_HMAC_SHA384_192, et.GetETypeID())
 
-	expected, err := et.StringToKey(s2kPassword, s2kSalt, "00001000")
+	expected, err := et.StringToKey(s2kPassword, s2kSalt, "00010000")
 	require.NoError(t, err)
 
 	assert.Equal(t, expected, key.KeyValue)
-	require.NotEqual(t, "00001000", et.GetDefaultStringToKeyParams())
+	require.NotEqual(t, "00010000", et.GetDefaultStringToKeyParams())
 }
 
 func TestGetKeyFromPasswordShouldDeriveWithTheChosenETypesParamsThroughETypeInfo(t *testing.T) {

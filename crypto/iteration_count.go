@@ -1,0 +1,62 @@
+package crypto
+
+import (
+	"fmt"
+	"sync/atomic"
+
+	"github.com/go-krb5/krb5/crypto/etype"
+	"github.com/go-krb5/krb5/crypto/rfc3962"
+)
+
+// AllowIterationCountsBelowDefault sets whether string-to-key accepts a PBKDF2 iteration count below the encryption
+// type's default, 4096 for the RFC 3962 types and 32768 for the RFC 8009 types. It is false unless set, and such a
+// count is then refused.
+//
+// The string-to-key parameters reach a client in PA-ETYPE-INFO2 before pre-authentication, where nothing authenticates
+// them, so a KDC or an attacker posing as one chooses the count. A client that accepts a low count derives its key with
+// little work and then encrypts its pre-authentication timestamp under it, giving the attacker material for an offline
+// dictionary attack thousands of times cheaper than at the default. RFC 3962 Section 8 and RFC 8009 Section 8 treat the
+// count as the work an attacker must do:
+//
+//   - https://www.rfc-editor.org/rfc/rfc3962#section-8
+//   - https://www.rfc-editor.org/rfc/rfc8009#section-8
+//
+// Refusing such counts is a local limit, which RFC 3962 Section 4 allows implementations to set, and MIT krb5 refuses
+// them in the same way with KRB5_ERR_BAD_S2K_PARAMS ("Invalid key generation parameters from KDC"). RFC 3962 Section 4
+// can express counts from 1, and its test vectors use counts of 1 and 2:
+//
+//   - https://www.rfc-editor.org/rfc/rfc3962#section-4
+//
+// Set this to true only to interoperate with a realm whose keys use a lower count. Call it during application start
+// up; it applies to every string-to-key of an RFC 3962 or RFC 8009 encryption type, including those for keytabs.
+func AllowIterationCountsBelowDefault(b bool) {
+	allowIterationCountsBelowDefault.Store(b)
+}
+
+var allowIterationCountsBelowDefault atomic.Bool
+
+// checkIterationCount refuses string-to-key parameters s2kparams of e that ask for fewer iterations than its default,
+// unless AllowIterationCountsBelowDefault is set.
+func checkIterationCount(e etype.EType, s2kparams string) error {
+	// Accepting a count below the default is interoperability with realms that use one when allowed, and RFC 3962
+	// Section 8 treats the count as the work an attacker must do: https://www.rfc-editor.org/rfc/rfc3962#section-8
+	if allowIterationCountsBelowDefault.Load() {
+		return nil
+	}
+
+	i, err := rfc3962.S2KparamsToItertions(s2kparams)
+	if err != nil {
+		return err
+	}
+
+	d, err := rfc3962.S2KparamsToItertions(e.GetDefaultStringToKeyParams())
+	if err != nil {
+		return err
+	}
+
+	if i < d {
+		return fmt.Errorf("s2kparams requests %d iterations, fewer than the default of %d for encryption type %d", i, d, e.GetETypeID())
+	}
+
+	return nil
+}
