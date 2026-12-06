@@ -208,7 +208,14 @@ func exchangeMechListMIC(mic, raw []byte, mechTypes []asn1.ObjectIdentifier, mt 
 		return nil, err
 	}
 
-	return newMechListMIC(payload, key, true)
+	seq, err := mt.acceptorSequenceNumber()
+	if err != nil {
+		return nil, err
+	}
+
+	// The acceptor's MIC is its first per-message token, so it carries the acceptor's initial sequence number,
+	// https://www.rfc-editor.org/rfc/rfc4121#section-4.2.1
+	return newSequencedMechListMIC(payload, key, true, false, seqNum(seq))
 }
 
 // Context returns the SPNEGO context which will contain any verify user identity information.

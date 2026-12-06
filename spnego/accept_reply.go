@@ -33,15 +33,17 @@ func (m *KRB5Token) APRepToken() ([]byte, error) {
 		return nil, errors.New("spnego: the ticket carries no session key; verify the AP-REQ before answering it")
 	}
 
-	// SequenceNumber is echoed only when the initiator sent one. A zero there is not "sequence zero"; the field is
-	// OPTIONAL and the authenticator simply had none; and sending one back that the initiator never chose is a value
-	// it cannot check.
-	enc := messages.EncAPRepPart{
-		CTime: m.APReq.Authenticator.CTime,
-		Cusec: m.APReq.Authenticator.Cusec,
+	// The sequence number is the acceptor's own, for the tokens it sends, and SHOULD be random rather than the
+	// initiator's echoed back, https://www.rfc-editor.org/rfc/rfc4120#section-3.2.4
+	seq, err := m.apRepSequenceNumber()
+	if err != nil {
+		return nil, err
 	}
-	if m.APReq.Authenticator.SeqNumber != 0 {
-		enc.SequenceNumber = m.APReq.Authenticator.SeqNumber
+
+	enc := messages.EncAPRepPart{
+		CTime:          m.APReq.Authenticator.CTime,
+		Cusec:          m.APReq.Authenticator.Cusec,
+		SequenceNumber: seq,
 	}
 
 	plain, err := enc.Marshal()
