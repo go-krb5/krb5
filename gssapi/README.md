@@ -69,22 +69,36 @@ by the first token it receives.
 
 A context established with SPNEGO over HTTP, such as the one WinRM authenticates with before encrypting its messages
 as [MS-WSMV](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-wsmv/) describes, is protected the same
-way. `spnego.Client.NewSecurityLayerSession` returns a session for the context the client last established, using the
-acceptor's subkey and the sequence numbers of the AP_REQ and AP_REP as RFC 4121 section 2 and section 4.2.6 require.
+way. `spnego.Client.NewSecurityLayerSession` returns a session for the context the client last established, keyed and
+sequenced as RFC 4121 section 2 and section 4.2.6 require. The key is the subkey the acceptor asserted in its AP_REP,
+or failing that the subkey of the initiator's AP_REQ, or failing that the session key of the ticket. The session sends
+from the sequence number of the AP_REQ and receives from that of the AP_REP, or from the AP_REQ's where the acceptor
+sent no AP_REP, as MIT krb5 and Windows do for a context established without mutual authentication. A mechListMIC
+exchanged during SPNEGO consumes a sequence number on each side, and the session starts after it.
 
 Two options shape the tokens for Windows peers. `RotateTrailer` puts the trailer of each token directly after its
 header, the layout MIT krb5's `gss_wrap_iov` produces for a context that is not DCE style, so that a protocol can carry
 the header apart from the encrypted message. `DCEStyle` produces and reads the tokens of a context established with
-`GSS_C_DCE_STYLE`, which always carry filler and are rotated by the filler length plus the RRC field. This is also the
-layout Windows produces, as [MS-KILE](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-kile/) section
-3.4.5.4.1 describes, and RFC 4121 section 4.2.5 requires a receiver to accept any rotation. Both options are only
-supported with the AES encryption types of [RFC 3962](https://tools.ietf.org/html/rfc3962) and
-[RFC 8009](https://tools.ietf.org/html/rfc8009), since neither Windows nor MIT krb5 produces RFC 4121 tokens with
-RC4-HMAC or triple DES. The `AcceptorSubkey` option marks a session whose key is the acceptor's subkey, and is set by
-`spnego` where the acceptor asserted one.
+`GSS_C_DCE_STYLE`, whose confidentiality protected tokens always carry filler and are rotated by the filler length plus
+the RRC field; its integrity protected tokens carry no filler and are rotated by the RRC field alone, as with
+`RotateTrailer`. The DCE style layout is also the one Windows produces for confidentiality protected tokens, as
+[MS-KILE](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-kile/) section 3.4.5.4.1 describes, and RFC
+4121 section 4.2.5 requires a receiver to accept any rotation. Both options are only supported with the AES encryption
+types of [RFC 3962](https://tools.ietf.org/html/rfc3962) and [RFC 8009](https://tools.ietf.org/html/rfc8009), since
+neither Windows nor MIT krb5 produces RFC 4121 tokens with RC4-HMAC or triple DES. The `AcceptorSubkey` option marks a
+session whose key is the acceptor's subkey, and is set by `spnego` where the acceptor asserted one.
+
+The two layouts cannot read each other's confidentiality protected tokens, so the session must use the one its peer
+does. For a peer whose context is not DCE style:
 
 ```go
 session, err := spnegoClient.NewSecurityLayerSession(gssapi.SecurityLayerConfidentiality, 0, gssapi.RotateTrailer())
+```
+
+For a peer whose context is DCE style, such as a Windows peer producing the MS-KILE layout:
+
+```go
+session, err := spnegoClient.NewSecurityLayerSession(gssapi.SecurityLayerConfidentiality, 0, gssapi.DCEStyle())
 ```
 
 Note that [MS-ADTS](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-adts/) section 5.1.1.1 forbids a
