@@ -13,21 +13,22 @@ import (
 	"github.com/go-krb5/krb5/iana/nametype"
 )
 
-func TestMITParseSPNString(t *testing.T) {
+func TestMITParsePrincipalName(t *testing.T) {
 	t.Parallel()
 
 	for i, c := range loadMITPrincipals(t).Principals {
 		t.Run(fmt.Sprintf("%02d", i), func(t *testing.T) {
 			t.Parallel()
 
-			pn, realm := ParseSPNString(c.In)
+			pn, realm, err := ParsePrincipalName(c.In)
 
 			if !c.Default.ok() {
-				assert.Failf(t, "MIT rejects the name", "input %q: MIT: %s; ParseSPNString: components %q realm %q", c.In, c.Default.Error, pn.NameString, realm)
+				assert.Error(t, err, "input %q: MIT: %s; ParsePrincipalName: components %q realm %q", c.In, c.Default.Error, pn.NameString, realm)
 
 				return
 			}
 
+			require.NoError(t, err, c.In)
 			assert.Equal(t, c.Default.Components, mitVisibleComponents(pn.NameString), "components of %q", c.In)
 			assert.Equal(t, c.explicitRealm(), realm, "realm of %q", c.In)
 		})

@@ -314,6 +314,10 @@ func mitNegotiationToken(t *testing.T, s *SPNEGO, tok []byte) *SPNEGOToken {
 func negotiateHeaderToken(t *testing.T, header string) []byte {
 	t.Helper()
 
+	if header == "" {
+		return nil
+	}
+
 	v, ok := strings.CutPrefix(header, HTTPHeaderAuthResponseValueKey)
 	require.True(t, ok)
 
