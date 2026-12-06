@@ -284,10 +284,16 @@ func parseCredential(b []byte, p *int, c *CCache, e *binary.ByteOrder) (cred *Cr
 
 	cred.IsSKey = ik != 0
 
-	cred.TicketFlags = types.NewKrbFlags()
-	if cred.TicketFlags.Bytes, err = readBytes(b, p, 4, e); err != nil {
+	// The ticket flags are a 32-bit integer in the file, so versions 1 and 2 hold them in native byte order like
+	// every other integer: https://web.mit.edu/kerberos/krb5-latest/doc/formats/ccache_file_format.html
+	// The bit string keeps them in the big-endian order RFC 4120 Section 5.2.8 numbers them in.
+	flags, err := readInt32(b, p, e)
+	if err != nil {
 		return nil, err
 	}
+
+	cred.TicketFlags = types.NewKrbFlags()
+	binary.BigEndian.PutUint32(cred.TicketFlags.Bytes, uint32(flags)) //nolint:gosec // G115: the flags' bits.
 
 	// The addresses and authorization data are appended rather than pre-allocated from their counts. Both counts
 	// are read from the cache, and the largest asks for a slice of two billion elements; appending makes an
