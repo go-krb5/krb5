@@ -80,6 +80,26 @@ func (pn PrincipalName) PrincipalNameString() string {
 	return sb.String()
 }
 
+// PrincipalNameStringWithRealm returns the PrincipalName and realm in the single string form RFC 1964 Section 2.1.1
+// defines, <component>[/<component>...]@<realm>, which ParsePrincipalName reads back as the same name and realm. The
+// "@" is written even when realm is "", as MIT krb5 writes it, because a name with no "@" names the local realm rather
+// than an empty one; use PrincipalNameString for the name alone.
+//
+// The components are quoted as PrincipalNameString quotes them, and the realm as RFC 1964 Section 2.1.1 item (2)
+// requires: an "@" or "\" within it is preceded by a "\", and a newline, tab or backspace is written as "\n", "\t"
+// or "\b". A "/" or null, which the realm may not contain, is quoted in the same way rather than written as is.
+// https://www.rfc-editor.org/rfc/rfc1964#section-2.1.1
+func (pn PrincipalName) PrincipalNameStringWithRealm(realm string) string {
+	var sb strings.Builder
+
+	sb.WriteString(pn.PrincipalNameString())
+	sb.WriteByte('@')
+
+	quotePrincipalNameComponent(&sb, realm)
+
+	return sb.String()
+}
+
 // ParseSPNString will parse a string in the format <service>/<name>@<realm>
 // a PrincipalName type will be returned with the name type set to KRB_NT_PRINCIPAL(1)
 // and the realm will be returned as a string. If the "@<realm>" suffix
