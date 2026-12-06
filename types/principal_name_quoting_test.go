@@ -140,3 +140,38 @@ func quotingTestCases() []quotingTestCase {
 		{quotingWellKnow + at, []string{quotingWellKnow}, quotingRealm, p, true},
 	}
 }
+
+func TestPrincipalNameStringWithRealmShouldQuoteTheRealm(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		components []string
+		realm      string
+		expected   string
+		unreadable bool
+	}{
+		{[]string{quotingUser}, "REALM.TEST", "user@REALM.TEST", false},
+		{[]string{quotingUser}, "REALM@AT", `user@REALM\@AT`, false},
+		{[]string{quotingUser}, "A\\B", `user@A\\B`, false},
+		{[]string{quotingUser}, "A\nB\tC\bD", `user@A\nB\tC\bD`, false},
+		{[]string{quotingUser}, "A/B", `user@A\/B`, true},
+		{[]string{"a/b", "c@d"}, "WELLKNOWN:ANONYMOUS", `a\/b/c\@d@WELLKNOWN:ANONYMOUS`, false},
+		{[]string{quotingUser}, "", "user@", false},
+	}
+
+	for _, tc := range testCases {
+		pn := PrincipalName{NameType: nametype.KRB_NT_PRINCIPAL, NameString: tc.components}
+
+		s := pn.PrincipalNameStringWithRealm(tc.realm)
+		assert.Equal(t, tc.expected, s)
+
+		if tc.unreadable {
+			continue
+		}
+
+		parsed, realm, err := ParsePrincipalName(s)
+		require.NoError(t, err, s)
+		assert.Equal(t, tc.components, parsed.NameString, s)
+		assert.Equal(t, tc.realm, realm, s)
+	}
+}
