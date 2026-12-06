@@ -113,7 +113,9 @@ func (k *KRBPriv) EncryptEncPart(key types.EncryptionKey) error {
 
 	b = asn1tools.AddASNAppTag(b, asn1apptag.EncKrbPrivPart)
 
-	k.EncPart, err = crypto.GetEncryptedData(b, key, keyusage.KRB_PRIV_ENCPART, 1)
+	// The key is the session key or a subkey, and RFC 4120 Section 5.2.9 has the kvno "only present in messages
+	// encrypted under long lasting keys, such as principals' secret keys", so none is written.
+	k.EncPart, err = crypto.GetEncryptedData(b, key, keyusage.KRB_PRIV_ENCPART, 0)
 	if err != nil {
 		return err
 	}
