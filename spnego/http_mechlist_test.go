@@ -14,6 +14,7 @@ import (
 
 	"github.com/go-krb5/krb5/gssapi"
 	"github.com/go-krb5/krb5/keytab"
+	"github.com/go-krb5/krb5/service"
 )
 
 func TestSPNEGOKRB5AuthenticateReturnsAMechListMIC(t *testing.T) {
@@ -78,7 +79,7 @@ func TestSPNEGOKRB5AuthenticateStillCompletesWithoutAMechListMIC(t *testing.T) {
 	assert.Equal(t, spnegoNegTokenRespKRBAcceptCompleted, resp.Header().Get(HTTPHeaderAuthResponse))
 }
 
-func negotiateOverHTTP(t *testing.T, kt *keytab.Keytab, init NegTokenInit) *httptest.ResponseRecorder {
+func negotiateOverHTTP(t *testing.T, kt *keytab.Keytab, init NegTokenInit, settings ...func(*service.Settings)) *httptest.ResponseRecorder {
 	t.Helper()
 
 	b, err := (&SPNEGOToken{Init: true, NegTokenInit: init}).Marshal()
@@ -93,7 +94,7 @@ func negotiateOverHTTP(t *testing.T, kt *keytab.Keytab, init NegTokenInit) *http
 	})
 
 	w := httptest.NewRecorder()
-	SPNEGOKRB5Authenticate(inner, kt).ServeHTTP(w, r)
+	SPNEGOKRB5Authenticate(inner, kt, settings...).ServeHTTP(w, r)
 
 	return w
 }

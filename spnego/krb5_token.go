@@ -14,8 +14,10 @@ import (
 
 	"github.com/go-krb5/krb5/asn1tools"
 	"github.com/go-krb5/krb5/client"
+	"github.com/go-krb5/krb5/crypto"
 	"github.com/go-krb5/krb5/gssapi"
 	"github.com/go-krb5/krb5/iana/chksumtype"
+	"github.com/go-krb5/krb5/iana/etypeID"
 	"github.com/go-krb5/krb5/iana/flags"
 	"github.com/go-krb5/krb5/iana/msgtype"
 	"github.com/go-krb5/krb5/krberror"
@@ -44,15 +46,17 @@ type KRB5Token struct {
 
 	apRepSeqNum    int64
 	apRepSeqNumSet bool
+	acceptorSubkey types.EncryptionKey
 }
 
 // contextKey returns the key protecting per-message tokens on the context this token establishes, which is what the
 // mechListMIC of RFC 4178 Section 5 is computed with.
 //
-// RFC 4121 Section 4.2.6 signs with the subkey the acceptor asserts when there is one. This library sends no AP_REP
-// and so asserts none, leaving the subkey the initiator put in its authenticator if it sent one, and the ticket
-// session key otherwise. An initiator holds that key directly; an acceptor reads it out of the ticket it decrypted,
-// so this is only meaningful once the AP_REQ has been verified.
+// RFC 4121 Section 4.2.6 signs with the subkey the acceptor asserts when there is one, but the initiator's tokens in
+// the same leg as its AP_REQ precede any AP_REP and so never use it. This is the subkey the initiator put in its
+// authenticator if it sent one, and the ticket session key otherwise. An initiator holds that key directly; an
+// acceptor reads it out of the ticket it decrypted, so this is only meaningful once the AP_REQ has been verified. The
+// acceptor's own tokens use assertedSubkey when it returns one.
 func (m *KRB5Token) contextKey() (types.EncryptionKey, error) {
 	if len(m.key.KeyValue) > 0 {
 		return m.key, nil
@@ -596,4 +600,57 @@ func (m *KRB5Token) acceptorSequenceNumber() (int64, error) {
 	}
 
 	return m.APReq.Authenticator.SeqNumber, nil
+}
+
+// assertedSubkey returns the subkey the acceptor asserts in its AP-REP, or the zero key when it asserts none. It is
+// generated once per token, so the AP-REP and the acceptor's mechListMIC agree however often either is built.
+func (m *KRB5Token) assertedSubkey() (types.EncryptionKey, error) {
+	if len(m.acceptorSubkey.KeyValue) > 0 {
+		return m.acceptorSubkey, nil
+	}
+
+	// Asserting a subkey is optional, https://www.rfc-editor.org/rfc/rfc4121#section-2, and is done only when the
+	// service is configured to and the AP-REQ asks for the AP-REP that carries it.
+	if m.settings == nil || !m.settings.AssertAcceptorSubkey() || !mutualRequested(m) {
+		return types.EncryptionKey{}, nil
+	}
+
+	base := m.APReq.Authenticator.SubKey
+	if len(base.KeyValue) == 0 {
+		base = m.APReq.Ticket.DecryptedEncPart.Key
+	}
+
+	if len(base.KeyValue) == 0 {
+		return types.EncryptionKey{}, errors.New("spnego: the ticket carries no session key; verify the AP-REQ before answering it")
+	}
+
+	// RFC 4121 tokens are only required of the newer encryption types, https://www.rfc-editor.org/rfc/rfc4121#section-1,
+	// and MIT krb5 asserts no subkey for the older ones.
+	if !acceptorSubkeyEType(base.KeyType) {
+		return types.EncryptionKey{}, nil
+	}
+
+	e, err := crypto.GetEType(base.KeyType)
+	if err != nil {
+		return types.EncryptionKey{}, fmt.Errorf("spnego: generate the acceptor subkey: %w", err)
+	}
+
+	seed := make([]byte, e.GetKeySeedBitLength()/8)
+	if _, err = rand.Read(seed); err != nil {
+		return types.EncryptionKey{}, fmt.Errorf("spnego: generate the acceptor subkey: %w", err)
+	}
+
+	m.acceptorSubkey = types.EncryptionKey{KeyType: base.KeyType, KeyValue: e.RandomToKey(seed)}
+
+	return m.acceptorSubkey, nil
+}
+
+func acceptorSubkeyEType(id int32) bool {
+	switch id {
+	case etypeID.AES128_CTS_HMAC_SHA1_96, etypeID.AES256_CTS_HMAC_SHA1_96,
+		etypeID.AES128_CTS_HMAC_SHA256_128, etypeID.AES256_CTS_HMAC_SHA384_192:
+		return true
+	default:
+		return false
+	}
 }

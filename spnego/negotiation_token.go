@@ -208,6 +208,11 @@ func exchangeMechListMIC(mic, raw []byte, mechTypes []asn1.ObjectIdentifier, mt 
 		return nil, err
 	}
 
+	subkey, err := mt.assertedSubkey()
+	if err != nil {
+		return nil, err
+	}
+
 	seq, err := mt.acceptorSequenceNumber()
 	if err != nil {
 		return nil, err
@@ -215,6 +220,14 @@ func exchangeMechListMIC(mic, raw []byte, mechTypes []asn1.ObjectIdentifier, mt 
 
 	// The acceptor's MIC is its first per-message token, so it carries the acceptor's initial sequence number,
 	// https://www.rfc-editor.org/rfc/rfc4121#section-4.2.1
+	//
+	// Once the acceptor asserts a subkey it is the base key of the acceptor's tokens, which are flagged
+	// AcceptorSubkey, https://www.rfc-editor.org/rfc/rfc4121#section-2 and
+	// https://www.rfc-editor.org/rfc/rfc4121#section-4.2.2
+	if len(subkey.KeyValue) > 0 {
+		return newSequencedMechListMIC(payload, subkey, true, true, seqNum(seq))
+	}
+
 	return newSequencedMechListMIC(payload, key, true, false, seqNum(seq))
 }
 

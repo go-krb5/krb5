@@ -46,12 +46,21 @@ func (m *KRB5Token) APRepToken() ([]byte, error) {
 		SequenceNumber: seq,
 	}
 
+	// The subkey the acceptor asserts, when it is configured to, https://www.rfc-editor.org/rfc/rfc4121#section-2
+	subkey, err := m.assertedSubkey()
+	if err != nil {
+		return nil, err
+	}
+
+	enc.Subkey = subkey
+
 	plain, err := enc.Marshal()
 	if err != nil {
 		return nil, fmt.Errorf("spnego: marshal EncAPRepPart: %w", err)
 	}
-	// No subkey is offered, so the AP-REP is encrypted under the ticket's session key. KVNO 0
-	// because a session key has no version: it exists for this one exchange.
+	// The AP-REP is encrypted under the ticket's session key whether or not it asserts a subkey,
+	// https://www.rfc-editor.org/rfc/rfc4120#section-3.2.4. KVNO 0 because a session key has no version: it exists
+	// for this one exchange.
 	ed, err := crypto.GetEncryptedData(plain, key, keyusage.AP_REP_ENCPART, 0)
 	if err != nil {
 		return nil, fmt.Errorf("spnego: encrypt EncAPRepPart: %w", err)
