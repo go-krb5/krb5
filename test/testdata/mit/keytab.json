@@ -1,0 +1,952 @@
+{
+ "generator": "test/mit",
+ "mit_krb5": "Kerberos 5 release 1.22.3",
+ "keytabs": [
+  {
+   "name": "multi",
+   "file": "BQIAAABYAAIAC0tSQlRFU1QuQ09NAANzdmMAEW11bHRpLmtyYnRlc3QuY29tAAAAAWsVQwUCABIAIC9RitvflLtS25UVonBL9wScGZAWz2kZXRmAR5lvMM2FAAAAAgAAAEgAAgALS1JCVEVTVC5DT00AA3N2YwARbXVsdGkua3JidGVzdC5jb20AAAABaxVDBQIAEQAQDyQnoEtP5FovXHcBmWZHiAAAAAIAAABYAAIAC0tSQlRFU1QuQ09NAANzdmMAEW11bHRpLmtyYnRlc3QuY29tAAAAAWsVQwUCABQAIMTYm9/1Jn+9y8bmfC13o8rsc6XVCp7PpGHoHhJ7ZZtqAAAAAgAAAEgAAgALS1JCVEVTVC5DT00AA3N2YwARbXVsdGkua3JidGVzdC5jb20AAAABaxVDBQIAEwAQeRbMJTpAL0BP9XchXn/vaQAAAAIAAABYAAIAC0tSQlRFU1QuQ09NAANzdmMAEW11bHRpLmtyYnRlc3QuY29tAAAAAWsVQwUDABIAIDeEf60prmhoxuW6hl+E3bYIhf/hhBVwP4lyhnrvR9oIAAAAAwAAAEgAAgALS1JCVEVTVC5DT00AA3N2YwARbXVsdGkua3JidGVzdC5jb20AAAABaxVDBQMAEQAQy/rS0vszsXRjQQraNI5U+QAAAAMAAABYAAIAC0tSQlRFU1QuQ09NAANzdmMAEW11bHRpLmtyYnRlc3QuY29tAAAAAWsVQwUDABQAINyiWttR9mU/fE1Sh6l9NDZ9bqYtmO43G3mh43YygUVRAAAAAwAAAEgAAgALS1JCVEVTVC5DT00AA3N2YwARbXVsdGkua3JidGVzdC5jb20AAAABaxVDBQMAEwAQnKW522ysL1HenpJcPJf0MQAAAAMAAABYAAIAC0tSQlRFU1QuQ09NAANzdmMAEW11bHRpLmtyYnRlc3QuY29tAAAAAWsVQwUtABIAIHzX7mNHNE3Iztz7s/OnnVGOk9Ap+9LfRMW4OwRKGFdsAAABLQAAAEgAAgALS1JCVEVTVC5DT00AA3N2YwARbXVsdGkua3JidGVzdC5jb20AAAABaxVDBS0AEQAQ1nwy/9au4hOJWqaxBZ6U+AAAAS0AAABYAAIAC0tSQlRFU1QuQ09NAANzdmMAEW11bHRpLmtyYnRlc3QuY29tAAAAAWsVQwUtABQAIH2vVFrsayjRzw/wYTVxlmr29WOt58i/5HrznuTNtFraAAABLQAAAEgAAgALS1JCVEVTVC5DT00AA3N2YwARbXVsdGkua3JidGVzdC5jb20AAAABaxVDBS0AEwAQziOJCuLBQPq2NaUu0pMB0QAAAS0AAABbAAIAC0tSQlRFU1QuQ09NAANzdmMAFMO8bmljb2RlLmtyYnRlc3QuY29tAAAAAWsVQwUCABIAIMCs848S3OORCq+U5/NM0DfXLIDEGcy1CV9yDztdeBR9AAAAAgAAAEsAAgALS1JCVEVTVC5DT00AA3N2YwAUw7xuaWNvZGUua3JidGVzdC5jb20AAAABaxVDBQIAEQAQTPuS+jBeBovAdnWFkRJMfAAAAAI=",
+   "mit": [
+    {
+     "principal": {
+      "type": 1,
+      "realm": "KRBTEST.COM",
+      "components": [
+       "svc",
+       "multi.krbtest.com"
+      ],
+      "unparsed": "svc/multi.krbtest.com@KRBTEST.COM"
+     },
+     "kvno": 2,
+     "timestamp": 1796555525,
+     "key_type": 18,
+     "key": "2f518adbdf94bb52db9515a2704bf7049c199016cf69195d198047996f30cd85"
+    },
+    {
+     "principal": {
+      "type": 1,
+      "realm": "KRBTEST.COM",
+      "components": [
+       "svc",
+       "multi.krbtest.com"
+      ],
+      "unparsed": "svc/multi.krbtest.com@KRBTEST.COM"
+     },
+     "kvno": 2,
+     "timestamp": 1796555525,
+     "key_type": 17,
+     "key": "0f2427a04b4fe45a2f5c770199664788"
+    },
+    {
+     "principal": {
+      "type": 1,
+      "realm": "KRBTEST.COM",
+      "components": [
+       "svc",
+       "multi.krbtest.com"
+      ],
+      "unparsed": "svc/multi.krbtest.com@KRBTEST.COM"
+     },
+     "kvno": 2,
+     "timestamp": 1796555525,
+     "key_type": 20,
+     "key": "c4d89bdff5267fbdcbc6e67c2d77a3caec73a5d50a9ecfa461e81e127b659b6a"
+    },
+    {
+     "principal": {
+      "type": 1,
+      "realm": "KRBTEST.COM",
+      "components": [
+       "svc",
+       "multi.krbtest.com"
+      ],
+      "unparsed": "svc/multi.krbtest.com@KRBTEST.COM"
+     },
+     "kvno": 2,
+     "timestamp": 1796555525,
+     "key_type": 19,
+     "key": "7916cc253a402f404ff577215e7fef69"
+    },
+    {
+     "principal": {
+      "type": 1,
+      "realm": "KRBTEST.COM",
+      "components": [
+       "svc",
+       "multi.krbtest.com"
+      ],
+      "unparsed": "svc/multi.krbtest.com@KRBTEST.COM"
+     },
+     "kvno": 3,
+     "timestamp": 1796555525,
+     "key_type": 18,
+     "key": "37847fad29ae6868c6e5ba865f84ddb60885ffe18415703f8972867aef47da08"
+    },
+    {
+     "principal": {
+      "type": 1,
+      "realm": "KRBTEST.COM",
+      "components": [
+       "svc",
+       "multi.krbtest.com"
+      ],
+      "unparsed": "svc/multi.krbtest.com@KRBTEST.COM"
+     },
+     "kvno": 3,
+     "timestamp": 1796555525,
+     "key_type": 17,
+     "key": "cbfad2d2fb33b17463410ada348e54f9"
+    },
+    {
+     "principal": {
+      "type": 1,
+      "realm": "KRBTEST.COM",
+      "components": [
+       "svc",
+       "multi.krbtest.com"
+      ],
+      "unparsed": "svc/multi.krbtest.com@KRBTEST.COM"
+     },
+     "kvno": 3,
+     "timestamp": 1796555525,
+     "key_type": 20,
+     "key": "dca25adb51f6653f7c4d5287a97d34367d6ea62d98ee371b79a1e37632814551"
+    },
+    {
+     "principal": {
+      "type": 1,
+      "realm": "KRBTEST.COM",
+      "components": [
+       "svc",
+       "multi.krbtest.com"
+      ],
+      "unparsed": "svc/multi.krbtest.com@KRBTEST.COM"
+     },
+     "kvno": 3,
+     "timestamp": 1796555525,
+     "key_type": 19,
+     "key": "9ca5b9db6cac2f51de9e925c3c97f431"
+    },
+    {
+     "principal": {
+      "type": 1,
+      "realm": "KRBTEST.COM",
+      "components": [
+       "svc",
+       "multi.krbtest.com"
+      ],
+      "unparsed": "svc/multi.krbtest.com@KRBTEST.COM"
+     },
+     "kvno": 301,
+     "timestamp": 1796555525,
+     "key_type": 18,
+     "key": "7cd7ee6347344dc8cedcfbb3f3a79d518e93d029fbd2df44c5b83b044a18576c"
+    },
+    {
+     "principal": {
+      "type": 1,
+      "realm": "KRBTEST.COM",
+      "components": [
+       "svc",
+       "multi.krbtest.com"
+      ],
+      "unparsed": "svc/multi.krbtest.com@KRBTEST.COM"
+     },
+     "kvno": 301,
+     "timestamp": 1796555525,
+     "key_type": 17,
+     "key": "d67c32ffd6aee213895aa6b1059e94f8"
+    },
+    {
+     "principal": {
+      "type": 1,
+      "realm": "KRBTEST.COM",
+      "components": [
+       "svc",
+       "multi.krbtest.com"
+      ],
+      "unparsed": "svc/multi.krbtest.com@KRBTEST.COM"
+     },
+     "kvno": 301,
+     "timestamp": 1796555525,
+     "key_type": 20,
+     "key": "7daf545aec6b28d1cf0ff0613571966af6f563ade7c8bfe47af39ee4cdb45ada"
+    },
+    {
+     "principal": {
+      "type": 1,
+      "realm": "KRBTEST.COM",
+      "components": [
+       "svc",
+       "multi.krbtest.com"
+      ],
+      "unparsed": "svc/multi.krbtest.com@KRBTEST.COM"
+     },
+     "kvno": 301,
+     "timestamp": 1796555525,
+     "key_type": 19,
+     "key": "ce23890ae2c140fab635a52ed29301d1"
+    },
+    {
+     "principal": {
+      "type": 1,
+      "realm": "KRBTEST.COM",
+      "components": [
+       "svc",
+       "\u00fcnicode.krbtest.com"
+      ],
+      "unparsed": "svc/\u00fcnicode.krbtest.com@KRBTEST.COM"
+     },
+     "kvno": 2,
+     "timestamp": 1796555525,
+     "key_type": 18,
+     "key": "c0acf38f12dce3910aaf94e7f34cd037d72c80c419ccb5095f720f3b5d78147d"
+    },
+    {
+     "principal": {
+      "type": 1,
+      "realm": "KRBTEST.COM",
+      "components": [
+       "svc",
+       "\u00fcnicode.krbtest.com"
+      ],
+      "unparsed": "svc/\u00fcnicode.krbtest.com@KRBTEST.COM"
+     },
+     "kvno": 2,
+     "timestamp": 1796555525,
+     "key_type": 17,
+     "key": "4cfb92fa305e068bc076758591124c7c"
+    }
+   ]
+  }
+ ],
+ "string_to_key": [
+  {
+   "enctype": 17,
+   "password": "password",
+   "salt": "ATHENA.MIT.EDUraeburn",
+   "params": "00000001",
+   "error": "Invalid key generation parameters from KDC"
+  },
+  {
+   "enctype": 18,
+   "password": "password",
+   "salt": "ATHENA.MIT.EDUraeburn",
+   "params": "00000002",
+   "error": "Invalid key generation parameters from KDC"
+  },
+  {
+   "enctype": 19,
+   "password": "password",
+   "salt": "10DF9DD783E5BC8ACEA1730E74355F61ATHENA.MIT.EDUraeburn",
+   "params": "00008000",
+   "key": "0435404795e584857569c843c18508c9"
+  },
+  {
+   "enctype": 20,
+   "password": "password",
+   "salt": "10DF9DD783E5BC8ACEA1730E74355F61ATHENA.MIT.EDUraeburn",
+   "params": "00008000",
+   "key": "4440f2b667de99316eeddde4d21b6dc0ba57b08168d4ee623866eff844b6f500"
+  },
+  {
+   "enctype": 17,
+   "password": "passwordvalue",
+   "salt": "KRBTEST.COMuser",
+   "params": "",
+   "key": "699f22fa94e5cabd28c847018ea80e90"
+  },
+  {
+   "enctype": 17,
+   "password": "passwordvalue",
+   "salt": "KRBTEST.COMhosthost.krbtest.com",
+   "params": "",
+   "key": "5e06263eec799a04e4281099fa62a4d9"
+  },
+  {
+   "enctype": 17,
+   "password": "passwordvalue",
+   "salt": "",
+   "params": "",
+   "key": "77b5e4f5ff9ffd5137711bc06ecb15b4"
+  },
+  {
+   "enctype": 17,
+   "password": "passwordvalue",
+   "salt": "KRBTEST.COMHTTPweb.krbtest.com",
+   "params": "",
+   "key": "d5f14a99e2a0d97e372e554993f389c7"
+  },
+  {
+   "enctype": 17,
+   "password": "p\u00e4ssw\u00f6rd",
+   "salt": "KRBTEST.COMuser",
+   "params": "",
+   "key": "bda4c5da87c24cc29cffc0f934984591"
+  },
+  {
+   "enctype": 17,
+   "password": "p\u00e4ssw\u00f6rd",
+   "salt": "KRBTEST.COMhosthost.krbtest.com",
+   "params": "",
+   "key": "cf9ec73ebc61fb964c92088a347165c4"
+  },
+  {
+   "enctype": 17,
+   "password": "p\u00e4ssw\u00f6rd",
+   "salt": "",
+   "params": "",
+   "key": "30bcde21101334b23d7b9108818cf0b7"
+  },
+  {
+   "enctype": 17,
+   "password": "p\u00e4ssw\u00f6rd",
+   "salt": "KRBTEST.COMHTTPweb.krbtest.com",
+   "params": "",
+   "key": "58a934fdc7ba1e49d2f6c733bfddae32"
+  },
+  {
+   "enctype": 17,
+   "password": "",
+   "salt": "KRBTEST.COMuser",
+   "params": "",
+   "key": "c62beddd03ec4bc24e5a46e2e7010b7e"
+  },
+  {
+   "enctype": 17,
+   "password": "",
+   "salt": "KRBTEST.COMhosthost.krbtest.com",
+   "params": "",
+   "key": "c60ebff5bb77d21b102c094bab9b824a"
+  },
+  {
+   "enctype": 17,
+   "password": "",
+   "salt": "",
+   "params": "",
+   "key": "20d8569f7c56dae3717a54aee72077ba"
+  },
+  {
+   "enctype": 17,
+   "password": "",
+   "salt": "KRBTEST.COMHTTPweb.krbtest.com",
+   "params": "",
+   "key": "495556a9c4abd8cf10e3dc82a8b7daca"
+  },
+  {
+   "enctype": 17,
+   "password": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "salt": "KRBTEST.COMuser",
+   "params": "",
+   "key": "dcc486a5676e73fa6e1afa8f872f2b63"
+  },
+  {
+   "enctype": 17,
+   "password": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "salt": "KRBTEST.COMhosthost.krbtest.com",
+   "params": "",
+   "key": "5a2a38db9341e8f07be279bd0fd5bc74"
+  },
+  {
+   "enctype": 17,
+   "password": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "salt": "",
+   "params": "",
+   "key": "0a1b9a363472de0026c3e8390e84b917"
+  },
+  {
+   "enctype": 17,
+   "password": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "salt": "KRBTEST.COMHTTPweb.krbtest.com",
+   "params": "",
+   "key": "0391996f19a0a59ffe30929494c4bd8d"
+  },
+  {
+   "enctype": 17,
+   "password": "passwordvalue",
+   "salt": "KRBTEST.COMuser",
+   "params": "00001000",
+   "key": "699f22fa94e5cabd28c847018ea80e90"
+  },
+  {
+   "enctype": 18,
+   "password": "passwordvalue",
+   "salt": "KRBTEST.COMuser",
+   "params": "",
+   "key": "a4b4f55e82bd81343775ad4f5bbab5cf56988cd51dac8d3008ee343d639a9aa1"
+  },
+  {
+   "enctype": 18,
+   "password": "passwordvalue",
+   "salt": "KRBTEST.COMhosthost.krbtest.com",
+   "params": "",
+   "key": "a59d4bb33e515bc28c103ceec040bc7c95e16e5df62413cf08d2a60ab7344c93"
+  },
+  {
+   "enctype": 18,
+   "password": "passwordvalue",
+   "salt": "",
+   "params": "",
+   "key": "819eb73985d228a62e0af233004160fb123cba3c0f188a17266ded8e9f016307"
+  },
+  {
+   "enctype": 18,
+   "password": "passwordvalue",
+   "salt": "KRBTEST.COMHTTPweb.krbtest.com",
+   "params": "",
+   "key": "fbdc6ed94b1c6619b8cb3dd31e5fd041497a62a2447b118d0b71101385940ae9"
+  },
+  {
+   "enctype": 18,
+   "password": "p\u00e4ssw\u00f6rd",
+   "salt": "KRBTEST.COMuser",
+   "params": "",
+   "key": "11a349867db4c589088d742260433cb17ef8bc61c1746f5c35899b38f7d5b50c"
+  },
+  {
+   "enctype": 18,
+   "password": "p\u00e4ssw\u00f6rd",
+   "salt": "KRBTEST.COMhosthost.krbtest.com",
+   "params": "",
+   "key": "ebc17e7bb9f8260d14887c8ed392ddac2c8d6c23d7e9198bfcb23061b7968a26"
+  },
+  {
+   "enctype": 18,
+   "password": "p\u00e4ssw\u00f6rd",
+   "salt": "",
+   "params": "",
+   "key": "5b879feef8e36b457b3ae89f84aa6f611c8b76f12814e970af8c39546e0c2036"
+  },
+  {
+   "enctype": 18,
+   "password": "p\u00e4ssw\u00f6rd",
+   "salt": "KRBTEST.COMHTTPweb.krbtest.com",
+   "params": "",
+   "key": "0e5abdc9690d1d05f7baaaf5405048afe78215b3208e18c14d5673f0364f4831"
+  },
+  {
+   "enctype": 18,
+   "password": "",
+   "salt": "KRBTEST.COMuser",
+   "params": "",
+   "key": "a14a345272695025c7a8035a346ba3f49c3236003f7e9fa89e00de35a0e02c95"
+  },
+  {
+   "enctype": 18,
+   "password": "",
+   "salt": "KRBTEST.COMhosthost.krbtest.com",
+   "params": "",
+   "key": "7f418f111322c658c2daa312d91e13bdceeffcddb07e38afc9fb799011222316"
+  },
+  {
+   "enctype": 18,
+   "password": "",
+   "salt": "",
+   "params": "",
+   "key": "1cb078c5b84b834951102ad2124ac71a32613d763c65ea76de41941e559ead20"
+  },
+  {
+   "enctype": 18,
+   "password": "",
+   "salt": "KRBTEST.COMHTTPweb.krbtest.com",
+   "params": "",
+   "key": "440d21c4c52734cb89cf0ffe59d754bf5201bd44ab16e4d96fce4b7e902251fb"
+  },
+  {
+   "enctype": 18,
+   "password": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "salt": "KRBTEST.COMuser",
+   "params": "",
+   "key": "77a8e135549decbd62090f9a93afc4f4db394cc7b3630316a2a19739258f423a"
+  },
+  {
+   "enctype": 18,
+   "password": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "salt": "KRBTEST.COMhosthost.krbtest.com",
+   "params": "",
+   "key": "9e72f5e90d6ac899e0825ea2a3414f4a5951dcc8a57d8a9ac3f4fb58396c25a1"
+  },
+  {
+   "enctype": 18,
+   "password": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "salt": "",
+   "params": "",
+   "key": "b400c95cbf9356ec3a613ad2adbd53528e1b7535b4c33c60eec0cb2854cbbbc2"
+  },
+  {
+   "enctype": 18,
+   "password": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "salt": "KRBTEST.COMHTTPweb.krbtest.com",
+   "params": "",
+   "key": "49e9b126dc9f92a79b674d7d951695a2d364fd3a05e878fe5f257babd069e0ce"
+  },
+  {
+   "enctype": 18,
+   "password": "passwordvalue",
+   "salt": "KRBTEST.COMuser",
+   "params": "00001000",
+   "key": "a4b4f55e82bd81343775ad4f5bbab5cf56988cd51dac8d3008ee343d639a9aa1"
+  },
+  {
+   "enctype": 19,
+   "password": "passwordvalue",
+   "salt": "KRBTEST.COMuser",
+   "params": "",
+   "key": "267596d2dfb1e19d416cbc5370998adf"
+  },
+  {
+   "enctype": 19,
+   "password": "passwordvalue",
+   "salt": "KRBTEST.COMhosthost.krbtest.com",
+   "params": "",
+   "key": "58741f4d2153e08e238285782c7f00da"
+  },
+  {
+   "enctype": 19,
+   "password": "passwordvalue",
+   "salt": "",
+   "params": "",
+   "key": "1f652f736a10d7428f9331f5c74bf2b4"
+  },
+  {
+   "enctype": 19,
+   "password": "passwordvalue",
+   "salt": "KRBTEST.COMHTTPweb.krbtest.com",
+   "params": "",
+   "key": "8a649bb440cb8bac40bf7ce9852fad1e"
+  },
+  {
+   "enctype": 19,
+   "password": "p\u00e4ssw\u00f6rd",
+   "salt": "KRBTEST.COMuser",
+   "params": "",
+   "key": "f1627fb5c788f5a078b42c6a8af520da"
+  },
+  {
+   "enctype": 19,
+   "password": "p\u00e4ssw\u00f6rd",
+   "salt": "KRBTEST.COMhosthost.krbtest.com",
+   "params": "",
+   "key": "3869d4328d47c71696268fae7641dc31"
+  },
+  {
+   "enctype": 19,
+   "password": "p\u00e4ssw\u00f6rd",
+   "salt": "",
+   "params": "",
+   "key": "96e7886effac966500aef154f616d4a8"
+  },
+  {
+   "enctype": 19,
+   "password": "p\u00e4ssw\u00f6rd",
+   "salt": "KRBTEST.COMHTTPweb.krbtest.com",
+   "params": "",
+   "key": "04583a741064db52645e8fd31cbd892c"
+  },
+  {
+   "enctype": 19,
+   "password": "",
+   "salt": "KRBTEST.COMuser",
+   "params": "",
+   "key": "3f7a1cde0ebc889bec02690e5c043511"
+  },
+  {
+   "enctype": 19,
+   "password": "",
+   "salt": "KRBTEST.COMhosthost.krbtest.com",
+   "params": "",
+   "key": "cc2c666255a6337ad0a7177052d1eca2"
+  },
+  {
+   "enctype": 19,
+   "password": "",
+   "salt": "",
+   "params": "",
+   "key": "17f9e9ec849ddd6942f18b74c1319663"
+  },
+  {
+   "enctype": 19,
+   "password": "",
+   "salt": "KRBTEST.COMHTTPweb.krbtest.com",
+   "params": "",
+   "key": "647389a8016fbc9f120dac425fd0a735"
+  },
+  {
+   "enctype": 19,
+   "password": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "salt": "KRBTEST.COMuser",
+   "params": "",
+   "key": "18a1f60cc25ae5852d72cd3c02319af3"
+  },
+  {
+   "enctype": 19,
+   "password": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "salt": "KRBTEST.COMhosthost.krbtest.com",
+   "params": "",
+   "key": "1a0da7a81c7d7a58981c43d7c3d15c16"
+  },
+  {
+   "enctype": 19,
+   "password": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "salt": "",
+   "params": "",
+   "key": "f2a34e37bbfa378ee97ecf0ee355b923"
+  },
+  {
+   "enctype": 19,
+   "password": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "salt": "KRBTEST.COMHTTPweb.krbtest.com",
+   "params": "",
+   "key": "2b9ca8f75e375a124b9036453c4171a6"
+  },
+  {
+   "enctype": 19,
+   "password": "passwordvalue",
+   "salt": "KRBTEST.COMuser",
+   "params": "00010000",
+   "key": "292a331f9d534f3b30f46b8b38f3cfb1"
+  },
+  {
+   "enctype": 20,
+   "password": "passwordvalue",
+   "salt": "KRBTEST.COMuser",
+   "params": "",
+   "key": "cfe6ed424c49895b9e4f81b6e4d046c57193f11d86dca061e858f6480ae5f508"
+  },
+  {
+   "enctype": 20,
+   "password": "passwordvalue",
+   "salt": "KRBTEST.COMhosthost.krbtest.com",
+   "params": "",
+   "key": "976fe6a6e83995a3f498adab4f0cec9134f12c24638885be9b222a967238e2e9"
+  },
+  {
+   "enctype": 20,
+   "password": "passwordvalue",
+   "salt": "",
+   "params": "",
+   "key": "ebcc73f458453da67d353467bb57b7523a0ef38077ae49715a497b6db5c5fa4f"
+  },
+  {
+   "enctype": 20,
+   "password": "passwordvalue",
+   "salt": "KRBTEST.COMHTTPweb.krbtest.com",
+   "params": "",
+   "key": "26201942c8f20e8394eed6e0c98d01e85952ea46e45893593b21553da6d9c276"
+  },
+  {
+   "enctype": 20,
+   "password": "p\u00e4ssw\u00f6rd",
+   "salt": "KRBTEST.COMuser",
+   "params": "",
+   "key": "7ff0dcbd347694f777be75df8f0ad9d8a37a8ce8bdf6a6d9586183d65f76a03c"
+  },
+  {
+   "enctype": 20,
+   "password": "p\u00e4ssw\u00f6rd",
+   "salt": "KRBTEST.COMhosthost.krbtest.com",
+   "params": "",
+   "key": "404288f1392cb0d6fc1ebe6e3b62f13fffac88c1b4658c78878c5a7156b99303"
+  },
+  {
+   "enctype": 20,
+   "password": "p\u00e4ssw\u00f6rd",
+   "salt": "",
+   "params": "",
+   "key": "6df22c769b6da28783e0a4124a18dc37f9200e8cbdd7399d5b9025033de97830"
+  },
+  {
+   "enctype": 20,
+   "password": "p\u00e4ssw\u00f6rd",
+   "salt": "KRBTEST.COMHTTPweb.krbtest.com",
+   "params": "",
+   "key": "66631fbd0b54ea210f07ba4dd702ae1ddd73f357bf531c81a5650617b3a9e37a"
+  },
+  {
+   "enctype": 20,
+   "password": "",
+   "salt": "KRBTEST.COMuser",
+   "params": "",
+   "key": "44a7f9b048eaa8c67e82a6c25a89013e46f95d5f109012b05e3e7e711c530a91"
+  },
+  {
+   "enctype": 20,
+   "password": "",
+   "salt": "KRBTEST.COMhosthost.krbtest.com",
+   "params": "",
+   "key": "b11075f9b7878b8178c5ea48d9e328b46b20eb3877ed951c8210b15cc70314b9"
+  },
+  {
+   "enctype": 20,
+   "password": "",
+   "salt": "",
+   "params": "",
+   "key": "bef43d96b331356d5e9e01a4509b31fac529bf01c1509db1d216fba59b1fbe82"
+  },
+  {
+   "enctype": 20,
+   "password": "",
+   "salt": "KRBTEST.COMHTTPweb.krbtest.com",
+   "params": "",
+   "key": "478daccc93d55f811c01afd3b702ab51516881359322fa5e33bbc742d2566009"
+  },
+  {
+   "enctype": 20,
+   "password": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "salt": "KRBTEST.COMuser",
+   "params": "",
+   "key": "bc0498a6947b9b33acd88cce36d7b4199534c494d23ec9e9f9ad46c0714cdd9b"
+  },
+  {
+   "enctype": 20,
+   "password": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "salt": "KRBTEST.COMhosthost.krbtest.com",
+   "params": "",
+   "key": "129a45ff58b68bd373b532af7ae35c8818768c1aeb6adf09ecc3c4a1228b8797"
+  },
+  {
+   "enctype": 20,
+   "password": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "salt": "",
+   "params": "",
+   "key": "294b3d1a8dbee0c155f38d4e8c2e646d0ecf372b37ae5385210aeb1d1419cd7a"
+  },
+  {
+   "enctype": 20,
+   "password": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "salt": "KRBTEST.COMHTTPweb.krbtest.com",
+   "params": "",
+   "key": "a2fe89ba238aa516aaf998a81a2207d0144f99160bbe5806e4c7b09093ee55c0"
+  },
+  {
+   "enctype": 20,
+   "password": "passwordvalue",
+   "salt": "KRBTEST.COMuser",
+   "params": "00010000",
+   "key": "d323537eba3904674d2a5bb8c6cbbe485aef9c07100124def18cc112c3d96ec5"
+  },
+  {
+   "enctype": 16,
+   "password": "passwordvalue",
+   "salt": "KRBTEST.COMuser",
+   "params": "",
+   "key": "0bcdadd55db6983ebc2f0d23ce5e6d46865879bff4a2f47c"
+  },
+  {
+   "enctype": 16,
+   "password": "passwordvalue",
+   "salt": "KRBTEST.COMhosthost.krbtest.com",
+   "params": "",
+   "key": "01a4795ecd617ac49be9850219348fe3e90df898e35bbfa7"
+  },
+  {
+   "enctype": 16,
+   "password": "passwordvalue",
+   "salt": "",
+   "params": "",
+   "key": "d56bd051b34675d0b6c225ba64daa401b63464e9a1616d1f"
+  },
+  {
+   "enctype": 16,
+   "password": "passwordvalue",
+   "salt": "KRBTEST.COMHTTPweb.krbtest.com",
+   "params": "",
+   "key": "344558231f2ab6ae5db99745490832f2041c7ae9e0c24ff7"
+  },
+  {
+   "enctype": 16,
+   "password": "p\u00e4ssw\u00f6rd",
+   "salt": "KRBTEST.COMuser",
+   "params": "",
+   "key": "1532c832d6e525236768b56b08bca8fec71f01102a8a5b94"
+  },
+  {
+   "enctype": 16,
+   "password": "p\u00e4ssw\u00f6rd",
+   "salt": "KRBTEST.COMhosthost.krbtest.com",
+   "params": "",
+   "key": "bc76fb19bcaeabbca1fed09b977f4f70f4d0b068c120807c"
+  },
+  {
+   "enctype": 16,
+   "password": "p\u00e4ssw\u00f6rd",
+   "salt": "",
+   "params": "",
+   "key": "d010a2bcb3f131546df7c44c9d9ebc92b5139b32df16da80"
+  },
+  {
+   "enctype": 16,
+   "password": "p\u00e4ssw\u00f6rd",
+   "salt": "KRBTEST.COMHTTPweb.krbtest.com",
+   "params": "",
+   "key": "c45e91d57ad63d4cae64ae9d85a892b958c20132cec4f4f4"
+  },
+  {
+   "enctype": 16,
+   "password": "",
+   "salt": "KRBTEST.COMuser",
+   "params": "",
+   "key": "e6b00b29759e0716e91ace31ab324a921310706edc295ddc"
+  },
+  {
+   "enctype": 16,
+   "password": "",
+   "salt": "KRBTEST.COMhosthost.krbtest.com",
+   "params": "",
+   "key": "4fe05243b0c7d9ab75835b1315f48c1c1991514ccb02202c"
+  },
+  {
+   "enctype": 16,
+   "password": "",
+   "salt": "",
+   "params": "",
+   "error": "DES key is a weak key"
+  },
+  {
+   "enctype": 16,
+   "password": "",
+   "salt": "KRBTEST.COMHTTPweb.krbtest.com",
+   "params": "",
+   "key": "a1ecfe9de5074c5dfe624f464a3db33d3b1097c294dcc8fe"
+  },
+  {
+   "enctype": 16,
+   "password": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "salt": "KRBTEST.COMuser",
+   "params": "",
+   "key": "df672aec6102a1ba7ca1137f894c32830707d937adfe6179"
+  },
+  {
+   "enctype": 16,
+   "password": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "salt": "KRBTEST.COMhosthost.krbtest.com",
+   "params": "",
+   "key": "3ee6f8bfef75ce1ffd62df5238028662ea387a5225672af2"
+  },
+  {
+   "enctype": 16,
+   "password": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "salt": "",
+   "params": "",
+   "key": "327c0875a410689ed0f2d697451c5d9bce43028975160780"
+  },
+  {
+   "enctype": 16,
+   "password": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "salt": "KRBTEST.COMHTTPweb.krbtest.com",
+   "params": "",
+   "key": "bc311932d9209de91545d038fbc246f2d3862c7a97bf43a7"
+  },
+  {
+   "enctype": 23,
+   "password": "passwordvalue",
+   "salt": "KRBTEST.COMuser",
+   "params": "",
+   "key": "084768c373663b3bef1f6385883cf7ff"
+  },
+  {
+   "enctype": 23,
+   "password": "passwordvalue",
+   "salt": "KRBTEST.COMhosthost.krbtest.com",
+   "params": "",
+   "key": "084768c373663b3bef1f6385883cf7ff"
+  },
+  {
+   "enctype": 23,
+   "password": "passwordvalue",
+   "salt": "",
+   "params": "",
+   "key": "084768c373663b3bef1f6385883cf7ff"
+  },
+  {
+   "enctype": 23,
+   "password": "passwordvalue",
+   "salt": "KRBTEST.COMHTTPweb.krbtest.com",
+   "params": "",
+   "key": "084768c373663b3bef1f6385883cf7ff"
+  },
+  {
+   "enctype": 23,
+   "password": "p\u00e4ssw\u00f6rd",
+   "salt": "KRBTEST.COMuser",
+   "params": "",
+   "key": "0553152250ac01adb4213cb9938663e4"
+  },
+  {
+   "enctype": 23,
+   "password": "p\u00e4ssw\u00f6rd",
+   "salt": "KRBTEST.COMhosthost.krbtest.com",
+   "params": "",
+   "key": "0553152250ac01adb4213cb9938663e4"
+  },
+  {
+   "enctype": 23,
+   "password": "p\u00e4ssw\u00f6rd",
+   "salt": "",
+   "params": "",
+   "key": "0553152250ac01adb4213cb9938663e4"
+  },
+  {
+   "enctype": 23,
+   "password": "p\u00e4ssw\u00f6rd",
+   "salt": "KRBTEST.COMHTTPweb.krbtest.com",
+   "params": "",
+   "key": "0553152250ac01adb4213cb9938663e4"
+  },
+  {
+   "enctype": 23,
+   "password": "",
+   "salt": "KRBTEST.COMuser",
+   "params": "",
+   "key": "31d6cfe0d16ae931b73c59d7e0c089c0"
+  },
+  {
+   "enctype": 23,
+   "password": "",
+   "salt": "KRBTEST.COMhosthost.krbtest.com",
+   "params": "",
+   "key": "31d6cfe0d16ae931b73c59d7e0c089c0"
+  },
+  {
+   "enctype": 23,
+   "password": "",
+   "salt": "",
+   "params": "",
+   "key": "31d6cfe0d16ae931b73c59d7e0c089c0"
+  },
+  {
+   "enctype": 23,
+   "password": "",
+   "salt": "KRBTEST.COMHTTPweb.krbtest.com",
+   "params": "",
+   "key": "31d6cfe0d16ae931b73c59d7e0c089c0"
+  },
+  {
+   "enctype": 23,
+   "password": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "salt": "KRBTEST.COMuser",
+   "params": "",
+   "key": "b1b3356e5e05046ffe6d3f87ae2f8c12"
+  },
+  {
+   "enctype": 23,
+   "password": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "salt": "KRBTEST.COMhosthost.krbtest.com",
+   "params": "",
+   "key": "b1b3356e5e05046ffe6d3f87ae2f8c12"
+  },
+  {
+   "enctype": 23,
+   "password": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "salt": "",
+   "params": "",
+   "key": "b1b3356e5e05046ffe6d3f87ae2f8c12"
+  },
+  {
+   "enctype": 23,
+   "password": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "salt": "KRBTEST.COMHTTPweb.krbtest.com",
+   "params": "",
+   "key": "b1b3356e5e05046ffe6d3f87ae2f8c12"
+  }
+ ]
+}

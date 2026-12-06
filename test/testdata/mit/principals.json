@@ -1,0 +1,797 @@
+{
+ "generator": "test/mit",
+ "mit_krb5": "Kerberos 5 release 1.22.3",
+ "default_realm": "KRBTEST.COM",
+ "principals": [
+  {
+   "in": "user",
+   "default": {
+    "type": 1,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "user"
+    ],
+    "unparsed": "user@KRBTEST.COM"
+   },
+   "no_realm": {
+    "type": 1,
+    "realm": "",
+    "components": [
+     "user"
+    ],
+    "unparsed": "user@"
+   },
+   "require_realm": {
+    "code": -1765328250,
+    "error": "Principal user is missing required realm"
+   },
+   "enterprise": {
+    "type": 10,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "user"
+    ],
+    "unparsed": "user@KRBTEST.COM"
+   }
+  },
+  {
+   "in": "user@KRBTEST.COM",
+   "default": {
+    "type": 1,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "user"
+    ],
+    "unparsed": "user@KRBTEST.COM"
+   },
+   "no_realm": {
+    "code": -1765328250,
+    "error": "Principal user@KRBTEST.COM has realm present"
+   },
+   "require_realm": {
+    "type": 1,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "user"
+    ],
+    "unparsed": "user@KRBTEST.COM"
+   },
+   "enterprise": {
+    "type": 10,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "user@KRBTEST.COM"
+    ],
+    "unparsed": "user\\@KRBTEST.COM@KRBTEST.COM"
+   }
+  },
+  {
+   "in": "user@OTHER.REALM",
+   "default": {
+    "type": 1,
+    "realm": "OTHER.REALM",
+    "components": [
+     "user"
+    ],
+    "unparsed": "user@OTHER.REALM"
+   },
+   "no_realm": {
+    "code": -1765328250,
+    "error": "Principal user@OTHER.REALM has realm present"
+   },
+   "require_realm": {
+    "type": 1,
+    "realm": "OTHER.REALM",
+    "components": [
+     "user"
+    ],
+    "unparsed": "user@OTHER.REALM"
+   },
+   "enterprise": {
+    "type": 10,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "user@OTHER.REALM"
+    ],
+    "unparsed": "user\\@OTHER.REALM@KRBTEST.COM"
+   }
+  },
+  {
+   "in": "host/host.example.com",
+   "default": {
+    "type": 1,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "host",
+     "host.example.com"
+    ],
+    "unparsed": "host/host.example.com@KRBTEST.COM"
+   },
+   "no_realm": {
+    "type": 1,
+    "realm": "",
+    "components": [
+     "host",
+     "host.example.com"
+    ],
+    "unparsed": "host/host.example.com@"
+   },
+   "require_realm": {
+    "code": -1765328250,
+    "error": "Principal host/host.example.com is missing required realm"
+   },
+   "enterprise": {
+    "type": 10,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "host/host.example.com"
+    ],
+    "unparsed": "host\\/host.example.com@KRBTEST.COM"
+   }
+  },
+  {
+   "in": "host/host.example.com@KRBTEST.COM",
+   "default": {
+    "type": 1,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "host",
+     "host.example.com"
+    ],
+    "unparsed": "host/host.example.com@KRBTEST.COM"
+   },
+   "no_realm": {
+    "code": -1765328250,
+    "error": "Principal host/host.example.com@KRBTEST.COM has realm present"
+   },
+   "require_realm": {
+    "type": 1,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "host",
+     "host.example.com"
+    ],
+    "unparsed": "host/host.example.com@KRBTEST.COM"
+   },
+   "enterprise": {
+    "type": 10,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "host/host.example.com@KRBTEST.COM"
+    ],
+    "unparsed": "host\\/host.example.com\\@KRBTEST.COM@KRBTEST.COM"
+   }
+  },
+  {
+   "in": "a/b/c@KRBTEST.COM",
+   "default": {
+    "type": 1,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "a",
+     "b",
+     "c"
+    ],
+    "unparsed": "a/b/c@KRBTEST.COM"
+   },
+   "no_realm": {
+    "code": -1765328250,
+    "error": "Principal a/b/c@KRBTEST.COM has realm present"
+   },
+   "require_realm": {
+    "type": 1,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "a",
+     "b",
+     "c"
+    ],
+    "unparsed": "a/b/c@KRBTEST.COM"
+   },
+   "enterprise": {
+    "type": 10,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "a/b/c@KRBTEST.COM"
+    ],
+    "unparsed": "a\\/b\\/c\\@KRBTEST.COM@KRBTEST.COM"
+   }
+  },
+  {
+   "in": "a\\/b@KRBTEST.COM",
+   "default": {
+    "type": 1,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "a/b"
+    ],
+    "unparsed": "a\\/b@KRBTEST.COM"
+   },
+   "no_realm": {
+    "code": -1765328250,
+    "error": "Principal a\\/b@KRBTEST.COM has realm present"
+   },
+   "require_realm": {
+    "type": 1,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "a/b"
+    ],
+    "unparsed": "a\\/b@KRBTEST.COM"
+   },
+   "enterprise": {
+    "type": 10,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "a/b@KRBTEST.COM"
+    ],
+    "unparsed": "a\\/b\\@KRBTEST.COM@KRBTEST.COM"
+   }
+  },
+  {
+   "in": "a\\@b@KRBTEST.COM",
+   "default": {
+    "type": 1,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "a@b"
+    ],
+    "unparsed": "a\\@b@KRBTEST.COM"
+   },
+   "no_realm": {
+    "code": -1765328250,
+    "error": "Principal a\\@b@KRBTEST.COM has realm present"
+   },
+   "require_realm": {
+    "type": 1,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "a@b"
+    ],
+    "unparsed": "a\\@b@KRBTEST.COM"
+   },
+   "enterprise": {
+    "type": 10,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "a@b@KRBTEST.COM"
+    ],
+    "unparsed": "a\\@b\\@KRBTEST.COM@KRBTEST.COM"
+   }
+  },
+  {
+   "in": "a\\\\b@KRBTEST.COM",
+   "default": {
+    "type": 1,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "a\\b"
+    ],
+    "unparsed": "a\\\\b@KRBTEST.COM"
+   },
+   "no_realm": {
+    "code": -1765328250,
+    "error": "Principal a\\\\b@KRBTEST.COM has realm present"
+   },
+   "require_realm": {
+    "type": 1,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "a\\b"
+    ],
+    "unparsed": "a\\\\b@KRBTEST.COM"
+   },
+   "enterprise": {
+    "type": 10,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "a\\b@KRBTEST.COM"
+    ],
+    "unparsed": "a\\\\b\\@KRBTEST.COM@KRBTEST.COM"
+   }
+  },
+  {
+   "in": "a\\nb\\tc\\bd\\0e",
+   "default": {
+    "type": 1,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "a\nb\tc\bd\u0000e"
+    ],
+    "unparsed": "a\\nb\\tc\\bd\\0e@KRBTEST.COM"
+   },
+   "no_realm": {
+    "type": 1,
+    "realm": "",
+    "components": [
+     "a\nb\tc\bd\u0000e"
+    ],
+    "unparsed": "a\\nb\\tc\\bd\\0e@"
+   },
+   "require_realm": {
+    "code": -1765328250,
+    "error": "Principal a\\nb\\tc\\bd\\0e is missing required realm"
+   },
+   "enterprise": {
+    "type": 10,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "a\nb\tc\bd\u0000e"
+    ],
+    "unparsed": "a\\nb\\tc\\bd\\0e@KRBTEST.COM"
+   }
+  },
+  {
+   "in": "a@b@KRBTEST.COM",
+   "default": {
+    "code": -1765328250,
+    "error": "Malformed representation of principal"
+   },
+   "no_realm": {
+    "code": -1765328250,
+    "error": "Malformed representation of principal"
+   },
+   "require_realm": {
+    "code": -1765328250,
+    "error": "Malformed representation of principal"
+   },
+   "enterprise": {
+    "type": 10,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "a@b"
+    ],
+    "unparsed": "a\\@b@KRBTEST.COM"
+   }
+  },
+  {
+   "in": "user@example.com",
+   "default": {
+    "type": 1,
+    "realm": "example.com",
+    "components": [
+     "user"
+    ],
+    "unparsed": "user@example.com"
+   },
+   "no_realm": {
+    "code": -1765328250,
+    "error": "Principal user@example.com has realm present"
+   },
+   "require_realm": {
+    "type": 1,
+    "realm": "example.com",
+    "components": [
+     "user"
+    ],
+    "unparsed": "user@example.com"
+   },
+   "enterprise": {
+    "type": 10,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "user@example.com"
+    ],
+    "unparsed": "user\\@example.com@KRBTEST.COM"
+   }
+  },
+  {
+   "in": "user@example.com@KRBTEST.COM",
+   "default": {
+    "code": -1765328250,
+    "error": "Malformed representation of principal"
+   },
+   "no_realm": {
+    "code": -1765328250,
+    "error": "Malformed representation of principal"
+   },
+   "require_realm": {
+    "code": -1765328250,
+    "error": "Malformed representation of principal"
+   },
+   "enterprise": {
+    "type": 10,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "user@example.com"
+    ],
+    "unparsed": "user\\@example.com@KRBTEST.COM"
+   }
+  },
+  {
+   "in": "@KRBTEST.COM",
+   "default": {
+    "type": 1,
+    "realm": "KRBTEST.COM",
+    "components": [
+     ""
+    ],
+    "unparsed": "@KRBTEST.COM"
+   },
+   "no_realm": {
+    "code": -1765328250,
+    "error": "Principal @KRBTEST.COM has realm present"
+   },
+   "require_realm": {
+    "type": 1,
+    "realm": "KRBTEST.COM",
+    "components": [
+     ""
+    ],
+    "unparsed": "@KRBTEST.COM"
+   },
+   "enterprise": {
+    "type": 10,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "@KRBTEST.COM"
+    ],
+    "unparsed": "\\@KRBTEST.COM@KRBTEST.COM"
+   }
+  },
+  {
+   "in": "",
+   "default": {
+    "type": 1,
+    "realm": "KRBTEST.COM",
+    "components": [
+     ""
+    ],
+    "unparsed": "@KRBTEST.COM"
+   },
+   "no_realm": {
+    "type": 1,
+    "realm": "",
+    "components": [
+     ""
+    ],
+    "unparsed": "@"
+   },
+   "require_realm": {
+    "code": -1765328250,
+    "error": "Principal  is missing required realm"
+   },
+   "enterprise": {
+    "type": 10,
+    "realm": "KRBTEST.COM",
+    "components": [
+     ""
+    ],
+    "unparsed": "@KRBTEST.COM"
+   }
+  },
+  {
+   "in": "user@",
+   "default": {
+    "type": 1,
+    "realm": "",
+    "components": [
+     "user"
+    ],
+    "unparsed": "user@"
+   },
+   "no_realm": {
+    "code": -1765328250,
+    "error": "Principal user@ has realm present"
+   },
+   "require_realm": {
+    "type": 1,
+    "realm": "",
+    "components": [
+     "user"
+    ],
+    "unparsed": "user@"
+   },
+   "enterprise": {
+    "type": 10,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "user@"
+    ],
+    "unparsed": "user\\@@KRBTEST.COM"
+   }
+  },
+  {
+   "in": "/user",
+   "default": {
+    "type": 1,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "",
+     "user"
+    ],
+    "unparsed": "/user@KRBTEST.COM"
+   },
+   "no_realm": {
+    "type": 1,
+    "realm": "",
+    "components": [
+     "",
+     "user"
+    ],
+    "unparsed": "/user@"
+   },
+   "require_realm": {
+    "code": -1765328250,
+    "error": "Principal /user is missing required realm"
+   },
+   "enterprise": {
+    "type": 10,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "/user"
+    ],
+    "unparsed": "\\/user@KRBTEST.COM"
+   }
+  },
+  {
+   "in": "user/",
+   "default": {
+    "type": 1,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "user",
+     ""
+    ],
+    "unparsed": "user/@KRBTEST.COM"
+   },
+   "no_realm": {
+    "type": 1,
+    "realm": "",
+    "components": [
+     "user",
+     ""
+    ],
+    "unparsed": "user/@"
+   },
+   "require_realm": {
+    "code": -1765328250,
+    "error": "Principal user/ is missing required realm"
+   },
+   "enterprise": {
+    "type": 10,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "user/"
+    ],
+    "unparsed": "user\\/@KRBTEST.COM"
+   }
+  },
+  {
+   "in": "a//b",
+   "default": {
+    "type": 1,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "a",
+     "",
+     "b"
+    ],
+    "unparsed": "a//b@KRBTEST.COM"
+   },
+   "no_realm": {
+    "type": 1,
+    "realm": "",
+    "components": [
+     "a",
+     "",
+     "b"
+    ],
+    "unparsed": "a//b@"
+   },
+   "require_realm": {
+    "code": -1765328250,
+    "error": "Principal a//b is missing required realm"
+   },
+   "enterprise": {
+    "type": 10,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "a//b"
+    ],
+    "unparsed": "a\\/\\/b@KRBTEST.COM"
+   }
+  },
+  {
+   "in": "user@REALM/WITH/SLASH",
+   "default": {
+    "code": -1765328250,
+    "error": "Malformed representation of principal"
+   },
+   "no_realm": {
+    "code": -1765328250,
+    "error": "Malformed representation of principal"
+   },
+   "require_realm": {
+    "code": -1765328250,
+    "error": "Malformed representation of principal"
+   },
+   "enterprise": {
+    "type": 10,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "user@REALM/WITH/SLASH"
+    ],
+    "unparsed": "user\\@REALM\\/WITH\\/SLASH@KRBTEST.COM"
+   }
+  },
+  {
+   "in": "user@REALM\\@AT",
+   "default": {
+    "type": 1,
+    "realm": "REALM@AT",
+    "components": [
+     "user"
+    ],
+    "unparsed": "user@REALM\\@AT"
+   },
+   "no_realm": {
+    "code": -1765328250,
+    "error": "Principal user@REALM\\@AT has realm present"
+   },
+   "require_realm": {
+    "type": 1,
+    "realm": "REALM@AT",
+    "components": [
+     "user"
+    ],
+    "unparsed": "user@REALM\\@AT"
+   },
+   "enterprise": {
+    "type": 10,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "user@REALM@AT"
+    ],
+    "unparsed": "user\\@REALM\\@AT@KRBTEST.COM"
+   }
+  },
+  {
+   "in": "\u00fcser@KRBTEST.COM",
+   "default": {
+    "type": 1,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "\u00fcser"
+    ],
+    "unparsed": "\u00fcser@KRBTEST.COM"
+   },
+   "no_realm": {
+    "code": -1765328250,
+    "error": "Principal \u00fcser@KRBTEST.COM has realm present"
+   },
+   "require_realm": {
+    "type": 1,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "\u00fcser"
+    ],
+    "unparsed": "\u00fcser@KRBTEST.COM"
+   },
+   "enterprise": {
+    "type": 10,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "\u00fcser@KRBTEST.COM"
+    ],
+    "unparsed": "\u00fcser\\@KRBTEST.COM@KRBTEST.COM"
+   }
+  },
+  {
+   "in": "krbtgt/KRBTEST.COM@KRBTEST.COM",
+   "default": {
+    "type": 2,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "krbtgt",
+     "KRBTEST.COM"
+    ],
+    "unparsed": "krbtgt/KRBTEST.COM@KRBTEST.COM"
+   },
+   "no_realm": {
+    "code": -1765328250,
+    "error": "Principal krbtgt/KRBTEST.COM@KRBTEST.COM has realm present"
+   },
+   "require_realm": {
+    "type": 2,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "krbtgt",
+     "KRBTEST.COM"
+    ],
+    "unparsed": "krbtgt/KRBTEST.COM@KRBTEST.COM"
+   },
+   "enterprise": {
+    "type": 10,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "krbtgt/KRBTEST.COM@KRBTEST.COM"
+    ],
+    "unparsed": "krbtgt\\/KRBTEST.COM\\@KRBTEST.COM@KRBTEST.COM"
+   }
+  },
+  {
+   "in": "a\\",
+   "default": {
+    "code": -1765328250,
+    "error": "Malformed representation of principal"
+   },
+   "no_realm": {
+    "code": -1765328250,
+    "error": "Malformed representation of principal"
+   },
+   "require_realm": {
+    "code": -1765328250,
+    "error": "Malformed representation of principal"
+   },
+   "enterprise": {
+    "code": -1765328250,
+    "error": "Malformed representation of principal"
+   }
+  },
+  {
+   "in": "a\\x",
+   "default": {
+    "type": 1,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "ax"
+    ],
+    "unparsed": "ax@KRBTEST.COM"
+   },
+   "no_realm": {
+    "type": 1,
+    "realm": "",
+    "components": [
+     "ax"
+    ],
+    "unparsed": "ax@"
+   },
+   "require_realm": {
+    "code": -1765328250,
+    "error": "Principal a\\x is missing required realm"
+   },
+   "enterprise": {
+    "type": 10,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "ax"
+    ],
+    "unparsed": "ax@KRBTEST.COM"
+   }
+  },
+  {
+   "in": "WELLKNOWN/ANONYMOUS@WELLKNOWN:ANONYMOUS",
+   "default": {
+    "type": 11,
+    "realm": "WELLKNOWN:ANONYMOUS",
+    "components": [
+     "WELLKNOWN",
+     "ANONYMOUS"
+    ],
+    "unparsed": "WELLKNOWN/ANONYMOUS@WELLKNOWN:ANONYMOUS"
+   },
+   "no_realm": {
+    "code": -1765328250,
+    "error": "Principal WELLKNOWN/ANONYMOUS@WELLKNOWN:ANONYMOUS has realm present"
+   },
+   "require_realm": {
+    "type": 11,
+    "realm": "WELLKNOWN:ANONYMOUS",
+    "components": [
+     "WELLKNOWN",
+     "ANONYMOUS"
+    ],
+    "unparsed": "WELLKNOWN/ANONYMOUS@WELLKNOWN:ANONYMOUS"
+   },
+   "enterprise": {
+    "type": 10,
+    "realm": "KRBTEST.COM",
+    "components": [
+     "WELLKNOWN/ANONYMOUS@WELLKNOWN:ANONYMOUS"
+    ],
+    "unparsed": "WELLKNOWN\\/ANONYMOUS\\@WELLKNOWN:ANONYMOUS@KRBTEST.COM"
+   }
+  }
+ ]
+}

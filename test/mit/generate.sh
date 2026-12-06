@@ -1,0 +1,10 @@
+#!/bin/sh
+# Regenerates the fixtures in test/testdata/mit with MIT krb5 in a container.
+set -eu
+
+dir=$(cd "$(dirname "$0")" && pwd)
+out="$dir/../testdata/mit"
+
+mkdir -p "$out"
+docker build -q -t go-krb5-mit-fixtures "$dir" >/dev/null
+docker run --rm -v "$out:/out" go-krb5-mit-fixtures

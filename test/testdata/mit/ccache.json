@@ -1,0 +1,566 @@
+{
+ "generator": "test/mit",
+ "mit_krb5": "Kerberos 5 release 1.22.3",
+ "realm": "KRBTEST.COM",
+ "caches": [
+  {
+   "name": "v1",
+   "file": "BQECAAAACwAAAEtSQlRFU1QuQ09NBAAAAHVzZXICAAAACwAAAEtSQlRFU1QuQ09NBAAAAHVzZXIEAAAADAAAAFgtQ0FDSEVDT05GOhUAAABrcmI1X2NjYWNoZV9jb25mX2RhdGEKAAAAZmFzdF9hdmFpbB4AAABrcmJ0Z3QvS1JCVEVTVC5DT01AS1JCVEVTVC5DT00AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMAAAB5ZXMAAAAAAgAAAAsAAABLUkJURVNULkNPTQQAAAB1c2VyAwAAAAsAAABLUkJURVNULkNPTQYAAABrcmJ0Z3QLAAAAS1JCVEVTVC5DT00SACAAAAD68Il8f8+eAkchA5fSv2pylYw6pSuP4coMHaDH2PB7dgVDFWsFQxVrhZQWa4V9HmsAAADBUAEAAAACAAQAAACsEQACAAAAAL4BAABhggG6MIIBtqADAgEFoQ0bC0tSQlRFU1QuQ09NoiAwHqADAgECoRcwFRsGa3JidGd0GwtLUkJURVNULkNPTaOCAXwwggF4oAMCARKhAwIBAaKCAWoEggFmDu+GR/g/VeuxCZP6NRnMf3g43Oy0dSnLCALp79u0egUTyOgbWJB+L22cAEdcoXZpO2za0X1Fej9Fh5gxlL6hzmN0HJ/t+//+0xIy8F7XgCBBKYsCQrtZDr/iLQh51+RNVxGVbJUbYVKCc3x2syrWUFlMNDMPO2dfQNO+JbSSN+bCDU9u8sh1HkW8qd4qZk2uNpLan72PcrXslG03ULSLBlBl9UYipRiizOB39S+3kQz17NYEBU0xeZLpZ0XIUIUSyZ0TmMShaLLZ3YhSXNNCfOWCwPP2RIflD6n/KqfVaJ/1e/9g9AiM6RkVX2ZlP2hlblywsoB3OzIOQ3365gKoHs/UVWghzhle6junoNbKKexgEjYgMYQO3b513a7oz1+gZ0myDKWmV+N4RoxgGrAqM0O5otAWZATSL6iHnNltBmeQo/C5H5qO+2ksd45zrDR0ZjX2PcREFuOsqUQgdE53oKKzllepHwAAAAACAAAACwAAAEtSQlRFU1QuQ09NBAAAAHVzZXIDAAAACwAAAEtSQlRFU1QuQ09NBAAAAGhvc3QMAAAAOTIxNGFlNjY0Y2MyEgAgAAAAxsEln0VMV3JDhuk0YiZ0JNe7461zXsO0LmqmkH5jztMFQxVrBUMVa4WUFmuFfR5rAAAAiVABAAAAAgAEAAAArBEAAgAAAAACAgAAYYIB/jCCAfqgAwIBBaENGwtLUkJURVNULkNPTaIfMB2gAwIBAaEWMBQbBGhvc3QbDDkyMTRhZTY2NGNjMqOCAcEwggG9oAMCARKhAwIBAaKCAa8EggGrV0pD/itK5MjvTbSwUj9eVxCvrYhXKohVP22hzyBwjyeG5Qq4PXX3ZhjnnfM4R0l1QgsGr035ZouWjw8151b6v2j6ro9NkXWVnEE2UNYQmEoVEmoWYJf7vwyj+98TnhfrSdVTnPFhGPXYuPwvvYjBedZxi3coHr1gYGEav05wRXabhBkY0rj879N1NONrZ88tZIza1J4RFJP5erv2zH4jbUh2oQPHZFhJDFEp4u+JtAkWdFEqJ4L8iu1dZ8UflMd9ag8EKO6c8ls1++ipLunHxQcWzTGvmJ6GWwzvPxKnaRKyuET+u5L9770c3m7bYxds7Hdqx0b6avBVG4vpsp+2llcYkicUgRm78VySbUFS2IpPpvXSKBE5APs4ORr+nxS+2YTrB/EuzdXVj5gPDEmZc7Ic7LLMlEuX32T7CWnjD0fu8aw3TTOpOrZip8BuI/IFUoFUHegbwatncARXttshLW9P+ExmC679hyts/J4pRASuA16aK8f70G1TcddLiIhvPVyZTK1VT4uHKHsZTADFTBSySzUHzv6VWqQyiE8A91VkUMUmYHNPj+C/YgAAAAA=",
+   "mit": {
+    "principal": {
+     "type": 0,
+     "realm": "KRBTEST.COM",
+     "components": [
+      "user"
+     ],
+     "unparsed": "user@KRBTEST.COM"
+    },
+    "credentials": [
+     {
+      "client": {
+       "type": 0,
+       "realm": "KRBTEST.COM",
+       "components": [
+        "user"
+       ],
+       "unparsed": "user@KRBTEST.COM"
+      },
+      "server": {
+       "type": 0,
+       "realm": "X-CACHECONF:",
+       "components": [
+        "krb5_ccache_conf_data",
+        "fast_avail",
+        "krbtgt/KRBTEST.COM@KRBTEST.COM"
+       ],
+       "unparsed": "krb5_ccache_conf_data/fast_avail/krbtgt\\/KRBTEST.COM\\@KRBTEST.COM@X-CACHECONF:"
+      },
+      "key_type": 0,
+      "key": "",
+      "authtime": 0,
+      "starttime": 0,
+      "endtime": 0,
+      "renew_till": 0,
+      "is_skey": false,
+      "flags": 0,
+      "addresses": [],
+      "authdata": [],
+      "ticket": "796573",
+      "second_ticket": ""
+     },
+     {
+      "client": {
+       "type": 0,
+       "realm": "KRBTEST.COM",
+       "components": [
+        "user"
+       ],
+       "unparsed": "user@KRBTEST.COM"
+      },
+      "server": {
+       "type": 0,
+       "realm": "KRBTEST.COM",
+       "components": [
+        "krbtgt",
+        "KRBTEST.COM"
+       ],
+       "unparsed": "krbtgt/KRBTEST.COM@KRBTEST.COM"
+      },
+      "key_type": 18,
+      "key": "faf0897c7fcf9e0247210397d2bf6a72958c3aa52b8fe1ca0c1da0c7d8f07b76",
+      "authtime": 1796555525,
+      "starttime": 1796555525,
+      "endtime": 1796641925,
+      "renew_till": 1797160325,
+      "is_skey": false,
+      "flags": 1354825728,
+      "addresses": [
+       {
+        "type": 2,
+        "value": "ac110002"
+       }
+      ],
+      "authdata": [],
+      "ticket": "618201ba308201b6a003020105a10d1b0b4b5242544553542e434f4da220301ea003020102a11730151b066b72627467741b0b4b5242544553542e434f4da382017c30820178a003020112a103020101a282016a048201660eef8647f83f55ebb10993fa3519cc7f7838dcecb47529cb0802e9efdbb47a0513c8e81b58907e2f6d9c00475ca176693b6cdad17d457a3f4587983194bea1ce63741c9fedfbfffed31232f05ed7802041298b0242bb590ebfe22d0879d7e44d5711956c951b615282737c76b32ad650594c34330f3b675f40d3be25b49237e6c20d4f6ef2c8751e45bca9de2a664dae3692da9fbd8f72b5ec946d3750b48b065065f54622a518a2cce077f52fb7910cf5ecd604054d317992e96745c8508512c99d1398c4a168b2d9dd88525cd3427ce582c0f3f64487e50fa9ff2aa7d5689ff57bff60f4088ce919155f66653f68656e5cb0b280773b320e437dfae602a81ecfd4556821ce195eea3ba7a0d6ca29ec6012362031840eddbe75ddaee8cf5fa06749b20ca5a657e378468c601ab02a3343b9a2d0166404d22fa8879cd96d066790a3f0b91f9a8efb692c778e73ac34746635f63dc44416e3aca94420744e77a0a2b39657a91f",
+      "second_ticket": ""
+     },
+     {
+      "client": {
+       "type": 0,
+       "realm": "KRBTEST.COM",
+       "components": [
+        "user"
+       ],
+       "unparsed": "user@KRBTEST.COM"
+      },
+      "server": {
+       "type": 0,
+       "realm": "KRBTEST.COM",
+       "components": [
+        "host",
+        "9214ae664cc2"
+       ],
+       "unparsed": "host/9214ae664cc2@KRBTEST.COM"
+      },
+      "key_type": 18,
+      "key": "c6c1259f454c57724386e93462267424d7bbe3ad735ec3b42e6aa6907e63ced3",
+      "authtime": 1796555525,
+      "starttime": 1796555525,
+      "endtime": 1796641925,
+      "renew_till": 1797160325,
+      "is_skey": false,
+      "flags": 1351155712,
+      "addresses": [
+       {
+        "type": 2,
+        "value": "ac110002"
+       }
+      ],
+      "authdata": [],
+      "ticket": "618201fe308201faa003020105a10d1b0b4b5242544553542e434f4da21f301da003020101a11630141b04686f73741b0c393231346165363634636332a38201c1308201bda003020112a103020101a28201af048201ab574a43fe2b4ae4c8ef4db4b0523f5e5710afad88572a88553f6da1cf20708f2786e50ab83d75f76618e79df338474975420b06af4df9668b968f0f35e756fabf68faae8f4d9175959c413650d610984a15126a166097fbbf0ca3fbdf139e17eb49d5539cf16118f5d8b8fc2fbd88c179d6718b77281ebd6060611abf4e7045769b841918d2b8fcefd37534e36b67cf2d648cdad49e111493f97abbf6cc7e236d4876a103c76458490c5129e2ef89b4091674512a2782fc8aed5d67c51f94c77d6a0f0428ee9cf25b35fbe8a92ee9c7c50716cd31af989e865b0cef3f12a76912b2b844febb92fdefbd1cde6edb63176cec776ac746fa6af0551b8be9b29fb69657189227148119bbf15c926d4152d88a4fa6f5d228113900fb38391afe9f14bed984eb07f12ecdd5d58f980f0c499973b21cecb2cc944b97df64fb0969e30f47eef1ac374d33a93ab662a7c06e23f2055281541de81bc1ab67700457b6db212d6f4ff84c660baefd872b6cfc9e294404ae035e9a2bc7fbd06d5371d74b88886f3d5c994cad554f8b87287b194c00c54c14b24b3507cefe955aa432884f00f7556450c52660734f8fe0bf62",
+      "second_ticket": ""
+     }
+    ]
+   }
+  },
+  {
+   "name": "v2",
+   "file": "BQIBAAAAAQAAAAsAAABLUkJURVNULkNPTQQAAAB1c2VyAQAAAAEAAAALAAAAS1JCVEVTVC5DT00EAAAAdXNlcgEAAAADAAAADAAAAFgtQ0FDSEVDT05GOhUAAABrcmI1X2NjYWNoZV9jb25mX2RhdGEKAAAAZmFzdF9hdmFpbB4AAABrcmJ0Z3QvS1JCVEVTVC5DT01AS1JCVEVTVC5DT00AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMAAAB5ZXMAAAAAAQAAAAEAAAALAAAAS1JCVEVTVC5DT00EAAAAdXNlcgIAAAACAAAACwAAAEtSQlRFU1QuQ09NBgAAAGtyYnRndAsAAABLUkJURVNULkNPTRIAIAAAACpeBGaWgybekkkoc0OajCLa2cyLIx3TnB3upRTsGTUKBUMVawVDFWuFlBZrhX0eawAAAMFQAQAAAAIABAAAAKwRAAIAAAAAvgEAAGGCAbowggG2oAMCAQWhDRsLS1JCVEVTVC5DT02iIDAeoAMCAQKhFzAVGwZrcmJ0Z3QbC0tSQlRFU1QuQ09No4IBfDCCAXigAwIBEqEDAgEBooIBagSCAWbz6jj3RqYTQ/pfqcTllN388Tor6TzTe85k5bxgbKEybb01kiTeS5kI3GUbLWIabEYiqNXodj3eyXnFl4jeeX+7+IHqNTFDDaTUesFzYbpJCaqN7aQSluL3tx6uJF36c6WQFyzMR0ydBiein4J+rxFRJpJztW/8CVnwjWirW9OD4gBl6zlZo1CCXPzmZwv9dyjx1zCy8VvqRC0v3crL9bJkf00AjUszL9B2Bf19K564L1Eqh1DKi+y6is2YLYKoZgGmG6SkJ0lqFQKSkaVC+8GRB988C4xxuONteYi+8OdpDqRVgqmxLSCOrS9ucg23W07y2FRns+6lThBX+OggFy7+Kq0Zcy7mzGHM7wH3KRoBoQF51NA6LUkjmHJjrPgmi+5uwdGex1do+RAAChEWEYl+wJOoZj03de2BghleuJEbKSjd7sWmUJEvcC+NRZc8mOm+OebtVyZGHJ+mfA+2YHKwlg6SCNIPAAAAAAEAAAABAAAACwAAAEtSQlRFU1QuQ09NBAAAAHVzZXIBAAAAAgAAAAsAAABLUkJURVNULkNPTQQAAABob3N0DAAAADkyMTRhZTY2NGNjMhIAIAAAAF/CdVNuPf6unvdRFkm/GzT5lB1h4jENyxsP0DNkea17BUMVawVDFWuFlBZrhX0eawAAAIlQAQAAAAIABAAAAKwRAAIAAAAAAgIAAGGCAf4wggH6oAMCAQWhDRsLS1JCVEVTVC5DT02iHzAdoAMCAQGhFjAUGwRob3N0Gww5MjE0YWU2NjRjYzKjggHBMIIBvaADAgESoQMCAQGiggGvBIIBq/KU6bz+n83rUp4UV3CGLJH7o4di7RpRoSXJIn2JMfdzTF88nxKaycDQn2bGxUbdBZivEVb2d4DmVpdTr/N6Pm0p0ipbDxkkKshlEOJp8OclnqIlwR22X7Hizfc1rgl+j63uh6AHhie75nCOBNDeT7W1hcnDTVq1r7viDoA9Y89v2zyCkqRKJcoBWYIRDpgyBVP3IZcswolZJj6Sll3F4xLuVORB8gfGsn/T7qsoeWniYJrWejDvNCY8mbqhqn9xbc5xJ2RSKUngDBkdypfLhAbe7/zdnKImH5QCFazfUX3JIaT34nl9lYCZIt8YB1IF1mw01SQQutQrTOkWgQTiLlWPW+olfqKXxH7UWAK9N4PaTl5eM8cUWjJOj7qzCd/GycChCdqrEML+FrDSJ6r8cW2BlJtG+XZpRuG8CYzJcBBCvUIiqfXG9p/vgEU1xOe9epOinoq6yl76EUQY38N5qw4P/uaQqfy4j6BQuqg9sO0/GoJAB+nGO6lv7lUyymQDrBO3+7OZpbg2mJ219kMUh5wT5av9owJLOMc/5taWWvkmx0wmeRtSYRLjvawAAAAA",
+   "mit": {
+    "principal": {
+     "type": 1,
+     "realm": "KRBTEST.COM",
+     "components": [
+      "user"
+     ],
+     "unparsed": "user@KRBTEST.COM"
+    },
+    "credentials": [
+     {
+      "client": {
+       "type": 1,
+       "realm": "KRBTEST.COM",
+       "components": [
+        "user"
+       ],
+       "unparsed": "user@KRBTEST.COM"
+      },
+      "server": {
+       "type": 1,
+       "realm": "X-CACHECONF:",
+       "components": [
+        "krb5_ccache_conf_data",
+        "fast_avail",
+        "krbtgt/KRBTEST.COM@KRBTEST.COM"
+       ],
+       "unparsed": "krb5_ccache_conf_data/fast_avail/krbtgt\\/KRBTEST.COM\\@KRBTEST.COM@X-CACHECONF:"
+      },
+      "key_type": 0,
+      "key": "",
+      "authtime": 0,
+      "starttime": 0,
+      "endtime": 0,
+      "renew_till": 0,
+      "is_skey": false,
+      "flags": 0,
+      "addresses": [],
+      "authdata": [],
+      "ticket": "796573",
+      "second_ticket": ""
+     },
+     {
+      "client": {
+       "type": 1,
+       "realm": "KRBTEST.COM",
+       "components": [
+        "user"
+       ],
+       "unparsed": "user@KRBTEST.COM"
+      },
+      "server": {
+       "type": 2,
+       "realm": "KRBTEST.COM",
+       "components": [
+        "krbtgt",
+        "KRBTEST.COM"
+       ],
+       "unparsed": "krbtgt/KRBTEST.COM@KRBTEST.COM"
+      },
+      "key_type": 18,
+      "key": "2a5e0466968326de92492873439a8c22dad9cc8b231dd39c1deea514ec19350a",
+      "authtime": 1796555525,
+      "starttime": 1796555525,
+      "endtime": 1796641925,
+      "renew_till": 1797160325,
+      "is_skey": false,
+      "flags": 1354825728,
+      "addresses": [
+       {
+        "type": 2,
+        "value": "ac110002"
+       }
+      ],
+      "authdata": [],
+      "ticket": "618201ba308201b6a003020105a10d1b0b4b5242544553542e434f4da220301ea003020102a11730151b066b72627467741b0b4b5242544553542e434f4da382017c30820178a003020112a103020101a282016a04820166f3ea38f746a61343fa5fa9c4e594ddfcf13a2be93cd37bce64e5bc606ca1326dbd359224de4b9908dc651b2d621a6c4622a8d5e8763ddec979c59788de797fbbf881ea3531430da4d47ac17361ba4909aa8deda41296e2f7b71eae245dfa73a590172ccc474c9d0627a29f827eaf1151269273b56ffc0959f08d68ab5bd383e20065eb3959a350825cfce6670bfd7728f1d730b2f15bea442d2fddcacbf5b2647f4d008d4b332fd07605fd7d2b9eb82f512a8750ca8becba8acd982d82a86601a61ba4a427496a15029291a542fbc19107df3c0b8c71b8e36d7988bef0e7690ea45582a9b12d208ead2f6e720db75b4ef2d85467b3eea54e1057f8e820172efe2aad19732ee6cc61ccef01f7291a01a10179d4d03a2d4923987263acf8268bee6ec1d19ec75768f910000a111611897ec093a8663d3775ed8182195eb8911b2928ddeec5a650912f702f8d45973c98e9be39e6ed5726461c9fa67c0fb66072b0960e9208d20f",
+      "second_ticket": ""
+     },
+     {
+      "client": {
+       "type": 1,
+       "realm": "KRBTEST.COM",
+       "components": [
+        "user"
+       ],
+       "unparsed": "user@KRBTEST.COM"
+      },
+      "server": {
+       "type": 1,
+       "realm": "KRBTEST.COM",
+       "components": [
+        "host",
+        "9214ae664cc2"
+       ],
+       "unparsed": "host/9214ae664cc2@KRBTEST.COM"
+      },
+      "key_type": 18,
+      "key": "5fc275536e3dfeae9ef7511649bf1b34f9941d61e2310dcb1b0fd0336479ad7b",
+      "authtime": 1796555525,
+      "starttime": 1796555525,
+      "endtime": 1796641925,
+      "renew_till": 1797160325,
+      "is_skey": false,
+      "flags": 1351155712,
+      "addresses": [
+       {
+        "type": 2,
+        "value": "ac110002"
+       }
+      ],
+      "authdata": [],
+      "ticket": "618201fe308201faa003020105a10d1b0b4b5242544553542e434f4da21f301da003020101a11630141b04686f73741b0c393231346165363634636332a38201c1308201bda003020112a103020101a28201af048201abf294e9bcfe9fcdeb529e145770862c91fba38762ed1a51a125c9227d8931f7734c5f3c9f129ac9c0d09f66c6c546dd0598af1156f67780e6569753aff37a3e6d29d22a5b0f19242ac86510e269f0e7259ea225c11db65fb1e2cdf735ae097e8fadee87a0078627bbe6708e04d0de4fb5b585c9c34d5ab5afbbe20e803d63cf6fdb3c8292a44a25ca015982110e98320553f721972cc28959263e92965dc5e312ee54e441f207c6b27fd3eeab287969e2609ad67a30ef34263c99baa1aa7f716dce712764522949e00c191dca97cb8406deeffcdd9ca2261f940215acdf517dc921a4f7e2797d95809922df18075205d66c34d52410bad42b4ce9168104e22e558f5bea257ea297c47ed45802bd3783da4e5e5e33c7145a324e8fbab309dfc6c9c0a109daab10c2fe16b0d227aafc716d81949b46f9766946e1bc098cc9701042bd4222a9f5c6f69fef804535c4e7bd7a93a29e8abaca5efa114418dfc379ab0e0ffee690a9fcb88fa050baa83db0ed3f1a824007e9c63ba96fee5532ca6403ac13b7fbb399a5b836989db5f64314879c13e5abfda3024b38c73fe6d6965af926c74c26791b526112e3bdac",
+      "second_ticket": ""
+     }
+    ]
+   }
+  },
+  {
+   "name": "v3",
+   "file": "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",
+   "mit": {
+    "principal": {
+     "type": 1,
+     "realm": "KRBTEST.COM",
+     "components": [
+      "user"
+     ],
+     "unparsed": "user@KRBTEST.COM"
+    },
+    "credentials": [
+     {
+      "client": {
+       "type": 1,
+       "realm": "KRBTEST.COM",
+       "components": [
+        "user"
+       ],
+       "unparsed": "user@KRBTEST.COM"
+      },
+      "server": {
+       "type": 1,
+       "realm": "X-CACHECONF:",
+       "components": [
+        "krb5_ccache_conf_data",
+        "fast_avail",
+        "krbtgt/KRBTEST.COM@KRBTEST.COM"
+       ],
+       "unparsed": "krb5_ccache_conf_data/fast_avail/krbtgt\\/KRBTEST.COM\\@KRBTEST.COM@X-CACHECONF:"
+      },
+      "key_type": 0,
+      "key": "",
+      "authtime": 0,
+      "starttime": 0,
+      "endtime": 0,
+      "renew_till": 0,
+      "is_skey": false,
+      "flags": 0,
+      "addresses": [],
+      "authdata": [],
+      "ticket": "796573",
+      "second_ticket": ""
+     },
+     {
+      "client": {
+       "type": 1,
+       "realm": "KRBTEST.COM",
+       "components": [
+        "user"
+       ],
+       "unparsed": "user@KRBTEST.COM"
+      },
+      "server": {
+       "type": 2,
+       "realm": "KRBTEST.COM",
+       "components": [
+        "krbtgt",
+        "KRBTEST.COM"
+       ],
+       "unparsed": "krbtgt/KRBTEST.COM@KRBTEST.COM"
+      },
+      "key_type": 18,
+      "key": "a0d8b8f4bef7615794d541381d0754898a57656674110c285eeea8c011e0f450",
+      "authtime": 1796555525,
+      "starttime": 1796555525,
+      "endtime": 1796641925,
+      "renew_till": 1797160325,
+      "is_skey": false,
+      "flags": 1354825728,
+      "addresses": [
+       {
+        "type": 2,
+        "value": "ac110002"
+       }
+      ],
+      "authdata": [],
+      "ticket": "618201ba308201b6a003020105a10d1b0b4b5242544553542e434f4da220301ea003020102a11730151b066b72627467741b0b4b5242544553542e434f4da382017c30820178a003020112a103020101a282016a0482016687b697256b16a7587b0a119ebf1067f0dc0e259dba6d5b7fd6256f7d6a2b26cc1a29a06040a8ac9e7623057b8c9a8b8a5da029e75a1605f1887d37c35fd912c40767e0e807bf84d0c72003c23d2d24272f5c6f3e1b0d7f18a4b13af3291250f2723b84b2838396e2e31b90b7496ae871c340ef2b0c9ced22e0ce3876814a87821f06301de39febbc5bad556a0d1793b5d3ab8575c48958a131d1f20ad302bb0f6fa80d4ca3078d69565ce657dba45e33e969ac9d28d078cea4b19cb7f3aa1431a744f051e5daf3a971b46002091d4e5f9ece968c2a1f23a99637552b18e909d89a54bd156d2247f00ea486414fb8a994f1755d1036a59575f69fd9daed0a7cb258d7c201c5ba24a4ee563031545b4e127c31f5682e3320070cd263c8101c43ac8cc5e86e36e42a5a0cfb5fcd170f6b3853069fcd1669e79a04023cfbf3000c16fb5f616d85285899ce49e3b58669b5f51cd28d27eaf908633e23b092646ebe9c8d2cf037b71f",
+      "second_ticket": ""
+     },
+     {
+      "client": {
+       "type": 1,
+       "realm": "KRBTEST.COM",
+       "components": [
+        "user"
+       ],
+       "unparsed": "user@KRBTEST.COM"
+      },
+      "server": {
+       "type": 1,
+       "realm": "KRBTEST.COM",
+       "components": [
+        "host",
+        "9214ae664cc2"
+       ],
+       "unparsed": "host/9214ae664cc2@KRBTEST.COM"
+      },
+      "key_type": 18,
+      "key": "78a6d3e4e9e17cbd01c989798ba595475b1a425e7e2b0beebe85a573bf512618",
+      "authtime": 1796555525,
+      "starttime": 1796555525,
+      "endtime": 1796641925,
+      "renew_till": 1797160325,
+      "is_skey": false,
+      "flags": 1351155712,
+      "addresses": [
+       {
+        "type": 2,
+        "value": "ac110002"
+       }
+      ],
+      "authdata": [],
+      "ticket": "618201fe308201faa003020105a10d1b0b4b5242544553542e434f4da21f301da003020101a11630141b04686f73741b0c393231346165363634636332a38201c1308201bda003020112a103020101a28201af048201ab821e1213d105ee2515a9890aafd4b871e2cfa87c2547212131ab3f9a799939e965b350ef86e49b0f9286372a3ced8ff4d42b632d67a8301341e313760ca08e9ab8e4e86a6e2819327520fb56b6fc882e8ff912792c5b4c6aa64fbd887bbafb059e3b3d65cf3222e64829ef32d7660bad8af72002bd6ea51da2b721451aba17f84ab711ecea13fe9dce9de11cee48582e48d706c90a4db239da79b9b91c9a0052a53b74293adf7166f1f66151f355255f4a391a8a2de1ba39244af69f9abaa8ccef6b67f40405b6e744c74a0e3bb7ad6059a4bc916b8c3449e87235bd65df17d899a507439c4636f4ff3cd3dccaae4e46e818a84717e59ce6178bb1076f6c12016572e49a0a4268c1b7a5e38b4ff58a7cf3e2e5f1bf4b5de7093edc3e0bca1dd4a7140b8c2ae038f29fe63d75c3972665d278d24e3d669e38d9bfa4b37044c4162bdfc81b181a43d1563541cfd98047c623bb190dde39862147c40b857329fbc7d4f1d4b2cde17e44497ce6f79e07e52756b55a39fe6c2de0d6b2c7b6d42a4c782191eb9d6f61e25eb4227f9c2af4c5076dd712cce03ed2cc78876e2638746ef3cf1b1c5d6890eed0a72fa1",
+      "second_ticket": ""
+     }
+    ]
+   }
+  },
+  {
+   "name": "v4",
+   "file": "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",
+   "mit": {
+    "principal": {
+     "type": 1,
+     "realm": "KRBTEST.COM",
+     "components": [
+      "user"
+     ],
+     "unparsed": "user@KRBTEST.COM"
+    },
+    "credentials": [
+     {
+      "client": {
+       "type": 1,
+       "realm": "KRBTEST.COM",
+       "components": [
+        "user"
+       ],
+       "unparsed": "user@KRBTEST.COM"
+      },
+      "server": {
+       "type": 1,
+       "realm": "X-CACHECONF:",
+       "components": [
+        "krb5_ccache_conf_data",
+        "fast_avail",
+        "krbtgt/KRBTEST.COM@KRBTEST.COM"
+       ],
+       "unparsed": "krb5_ccache_conf_data/fast_avail/krbtgt\\/KRBTEST.COM\\@KRBTEST.COM@X-CACHECONF:"
+      },
+      "key_type": 0,
+      "key": "",
+      "authtime": 0,
+      "starttime": 0,
+      "endtime": 0,
+      "renew_till": 0,
+      "is_skey": false,
+      "flags": 0,
+      "addresses": [],
+      "authdata": [],
+      "ticket": "796573",
+      "second_ticket": ""
+     },
+     {
+      "client": {
+       "type": 1,
+       "realm": "KRBTEST.COM",
+       "components": [
+        "user"
+       ],
+       "unparsed": "user@KRBTEST.COM"
+      },
+      "server": {
+       "type": 2,
+       "realm": "KRBTEST.COM",
+       "components": [
+        "krbtgt",
+        "KRBTEST.COM"
+       ],
+       "unparsed": "krbtgt/KRBTEST.COM@KRBTEST.COM"
+      },
+      "key_type": 18,
+      "key": "58e221a19ed8a9e9252ddd12f3d89efe10c953bcd4fff2df449afae96c295ff9",
+      "authtime": 1796555525,
+      "starttime": 1796555525,
+      "endtime": 1796641925,
+      "renew_till": 1797160325,
+      "is_skey": false,
+      "flags": 1354825728,
+      "addresses": [
+       {
+        "type": 2,
+        "value": "ac110002"
+       }
+      ],
+      "authdata": [],
+      "ticket": "618201ba308201b6a003020105a10d1b0b4b5242544553542e434f4da220301ea003020102a11730151b066b72627467741b0b4b5242544553542e434f4da382017c30820178a003020112a103020101a282016a048201662594e1fca8ac1530af65c2100569a6d3e61a877c74705147a0b88c46f239baa7e12695c20be5a37da08088bf26a025c8906d1575901be11b655c47fd15821b3836fa37994399444a792602a022b839c73dad444fc33033cdd259c992e5457893ed958a2cf9782e1c3fea901d9efe747ec4d453376babe1768b4aebce3deae4abdb74533cdcd4f5b71063415b6b8cfa15d4f234d2cf2bf8b06e526dab06fcb80c53e8af83a74ed7f76c6cd02119912cde94ea645566df94619a9431dd5a2b32720bb592da2665cb94374626c12c05e662cb8df8aa39c9449bca5c7eeff7866b72a1740c241ddc85d5695f9c8b90ffac1cde96a6bff532cad6feb59c418f2d0a4c0bf121ae244dc9b07c3d26c7f9474e8844dbd9031c0e5ba9ef7eff6fae2163856f997e9899d42e200738b3094861399b7a09a1f7628c7addb4e26f95a42c6a6a9381cc2b03a4d2b92759ea9981d47db7f6dae85dff873ef7955b96ebb8c88c3075a8d3978bd7",
+      "second_ticket": ""
+     },
+     {
+      "client": {
+       "type": 1,
+       "realm": "KRBTEST.COM",
+       "components": [
+        "user"
+       ],
+       "unparsed": "user@KRBTEST.COM"
+      },
+      "server": {
+       "type": 1,
+       "realm": "KRBTEST.COM",
+       "components": [
+        "host",
+        "9214ae664cc2"
+       ],
+       "unparsed": "host/9214ae664cc2@KRBTEST.COM"
+      },
+      "key_type": 18,
+      "key": "ae50fb8b09befdded2c1329a9e1474bb7ce76d37f293984a7c4ee14b7dc6c8cc",
+      "authtime": 1796555525,
+      "starttime": 1796555525,
+      "endtime": 1796641925,
+      "renew_till": 1797160325,
+      "is_skey": false,
+      "flags": 1351155712,
+      "addresses": [
+       {
+        "type": 2,
+        "value": "ac110002"
+       }
+      ],
+      "authdata": [],
+      "ticket": "618201fe308201faa003020105a10d1b0b4b5242544553542e434f4da21f301da003020101a11630141b04686f73741b0c393231346165363634636332a38201c1308201bda003020112a103020101a28201af048201ab91848b7379f4635cdc6db2656738c8cfbf8e46c598df63b445a0c2f86fe226c0de1f50f0edd0c2573ae0a86a33242cc455ffcbb14527158c50ce0af35c258b74385c47eead2ca303c0269039f649ed45434c249c1926b406b0012da19d4a241786a474084d1b9c8cf5b04a40680c645c6d14afef31fffa75176187a0824b9b66ab260add18c58e18df37f4a8a8df19bc3309b0272ab0ba10dc3e60ee41254ea351e320ead57c777c840ea9e37d254d439e54ad6ee02db6e98ba0f73ede6d4053e49b0c4aefb8a1b335c15a7d185737b7afa19169d7af6440bc46ec53ebb6c4c225ec399c476af31f9ab208ea6ba750a2b0aa896ee4bf6dcea8d7121782528ee059e16c909f8c531455de9eb6f840d54a65b5799aa52339689b84eb366fcdfa86b879265e033eeb35fd262520b4756b232bfd3f440a4baa84ee1d23d7a39093bad38c7bf2bba62a5f22b76cbb28f578ae8655620be7622b134ab8ffd0b750a12e5a49303790cc6486a821e81d4e3c05866eb23197e4d1300d4d22cea0a07312e85004d10dc1108a4ddf03a18f2c54aea5643c8c6b1b1cd66471b7acd1677a2ac29ccd03825c7593648c3482",
+      "second_ticket": ""
+     }
+    ]
+   }
+  },
+  {
+   "name": "not-forwardable",
+   "file": "BQQADAABAAgAAAAAAAAAAAAAAAEAAAABAAAAC0tSQlRFU1QuQ09NAAAABHVzZXIAAAABAAAAAQAAAAtLUkJURVNULkNPTQAAAAR1c2VyAAAAAQAAAAMAAAAMWC1DQUNIRUNPTkY6AAAAFWtyYjVfY2NhY2hlX2NvbmZfZGF0YQAAAApmYXN0X2F2YWlsAAAAHmtyYnRndC9LUkJURVNULkNPTUBLUkJURVNULkNPTQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA3llcwAAAAAAAAABAAAAAQAAAAtLUkJURVNULkNPTQAAAAR1c2VyAAAAAgAAAAIAAAALS1JCVEVTVC5DT00AAAAGa3JidGd0AAAAC0tSQlRFU1QuQ09NABIAAAAg1ls8oqp9pNcy7J0KOXHZqavrSDrb+nanncmT55VSA/NrFUMFaxVDBX3hRgV94UYFAADBAAAAAAAAAAAAAAAAAathggGnMIIBo6ADAgEFoQ0bC0tSQlRFU1QuQ09NoiAwHqADAgECoRcwFRsGa3JidGd0GwtLUkJURVNULkNPTaOCAWkwggFloAMCARKhAwIBAaKCAVcEggFT032un7KfT0zU1zxmJ35O5+nvvzNRqOFIPAdqhRE+6Xt3Nzzn5epLNO/IjbpK7RPZP1DGus6n7e81X051SP7Q/JBMvAIyE4NzaqnM8ZKaPZ4tW6DeruL/irxlVaVGWGUoCweyXak1p6rby6cu2JIj5VPYKwHL1SEQ9dvREHTgDE2pc2Z5fC0yq2YtU5yfZPVIxnvc+VXaigS60YTfP6keCXob1xFEgCaQwI4PlnlROXXE0grRfnGZ7kL65tcuM2mdaUfkCtqpp3NqgvH2R0DrmrHyyl857yAeoQHnrb14zu1Uhro8tsAAbYqra5pYB0ka8sB+mcS+1cf8GxvEgZJRFd6uxWm86NA+RhiOX8ynL2375dULivzJD6a/B7UqrWZtYTSbMMRW5P6qmFvjcYpEr+H7ux62AhAjvm6sh1wWsngUqJ2kHdliqLI1XfbhdS7DO+XuAAAAAA==",
+   "mit": {
+    "principal": {
+     "type": 1,
+     "realm": "KRBTEST.COM",
+     "components": [
+      "user"
+     ],
+     "unparsed": "user@KRBTEST.COM"
+    },
+    "credentials": [
+     {
+      "client": {
+       "type": 1,
+       "realm": "KRBTEST.COM",
+       "components": [
+        "user"
+       ],
+       "unparsed": "user@KRBTEST.COM"
+      },
+      "server": {
+       "type": 1,
+       "realm": "X-CACHECONF:",
+       "components": [
+        "krb5_ccache_conf_data",
+        "fast_avail",
+        "krbtgt/KRBTEST.COM@KRBTEST.COM"
+       ],
+       "unparsed": "krb5_ccache_conf_data/fast_avail/krbtgt\\/KRBTEST.COM\\@KRBTEST.COM@X-CACHECONF:"
+      },
+      "key_type": 0,
+      "key": "",
+      "authtime": 0,
+      "starttime": 0,
+      "endtime": 0,
+      "renew_till": 0,
+      "is_skey": false,
+      "flags": 0,
+      "addresses": [],
+      "authdata": [],
+      "ticket": "796573",
+      "second_ticket": ""
+     },
+     {
+      "client": {
+       "type": 1,
+       "realm": "KRBTEST.COM",
+       "components": [
+        "user"
+       ],
+       "unparsed": "user@KRBTEST.COM"
+      },
+      "server": {
+       "type": 2,
+       "realm": "KRBTEST.COM",
+       "components": [
+        "krbtgt",
+        "KRBTEST.COM"
+       ],
+       "unparsed": "krbtgt/KRBTEST.COM@KRBTEST.COM"
+      },
+      "key_type": 18,
+      "key": "d65b3ca2aa7da4d732ec9d0a3971d9a9abeb483adbfa76a79dc993e7955203f3",
+      "authtime": 1796555525,
+      "starttime": 1796555525,
+      "endtime": 2111915525,
+      "renew_till": 2111915525,
+      "is_skey": false,
+      "flags": 12648448,
+      "addresses": [],
+      "authdata": [],
+      "ticket": "618201a7308201a3a003020105a10d1b0b4b5242544553542e434f4da220301ea003020102a11730151b066b72627467741b0b4b5242544553542e434f4da382016930820165a003020112a103020101a282015704820153d37dae9fb29f4f4cd4d73c66277e4ee7e9efbf3351a8e1483c076a85113ee97b77373ce7e5ea4b34efc88dba4aed13d93f50c6bacea7edef355f4e7548fed0fc904cbc02321383736aa9ccf1929a3d9e2d5ba0deaee2ff8abc6555a5465865280b07b25da935a7aadbcba72ed89223e553d82b01cbd52110f5dbd11074e00c4da97366797c2d32ab662d539c9f64f548c67bdcf955da8a04bad184df3fa91e097a1bd71144802690c08e0f9679513975c4d20ad17e7199ee42fae6d72e33699d6947e40adaa9a7736a82f1f64740eb9ab1f2ca5f39ef201ea101e7adbd78ceed5486ba3cb6c0006d8aab6b9a5807491af2c07e99c4bed5c7fc1b1bc481925115deaec569bce8d03e46188e5fcca72f6dfbe5d50b8afcc90fa6bf07b52aad666d61349b30c456e4feaa985be3718a44afe1fbbb1eb6021023be6eac875c16b27814a89da41dd962a8b2355df6e1752ec33be5ee",
+      "second_ticket": ""
+     }
+    ]
+   }
+  }
+ ]
+}

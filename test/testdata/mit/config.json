@@ -1,0 +1,5683 @@
+{
+ "generator": "test/mit",
+ "mit_krb5": "Kerberos 5 release 1.22.3",
+ "uid": 0,
+ "euid": 0,
+ "hosts": [
+  "host.example.com",
+  "example.com",
+  "a.b.example.com",
+  "host.dev.example.com",
+  "dev.example.com",
+  "crash.example.com",
+  "notexample.com",
+  "10.0.0.1",
+  "HOST.EXAMPLE.COM",
+  "host.example.com.",
+  "unmapped.test"
+ ],
+ "files": {
+  "realms.conf": "[realms]\n EXAMPLE.REALM = {\n  kdc = kdc.example.com\n }\n",
+  "conf.d/10_first": "[realms]\n EXAMPLE.REALM = {\n  kdc = kdc1.example.com\n }\n",
+  "conf.d/20-second.conf": "[realms]\n EXAMPLE.REALM = {\n  kdc = kdc2.example.com\n }\n",
+  "conf.d/.hidden.conf": "[realms]\n EXAMPLE.REALM = {\n  kdc = hidden.example.com\n }\n",
+  "conf.d/30-third.rpmsave": "[realms]\n EXAMPLE.REALM = {\n  kdc = rpmsave.example.com\n }\n",
+  "conf.d/40-fourth.conf~": "[realms]\n EXAMPLE.REALM = {\n  kdc = backup.example.com\n }\n",
+  "conf.d/50-settings": "[libdefaults]\n default_realm = EXAMPLE.REALM\n"
+ },
+ "cases": [
+  {
+   "name": "minimal",
+   "config": "[libdefaults]\n default_realm = EXAMPLE.REALM\n",
+   "mit": {
+    "init_error": null,
+    "default_realm": "EXAMPLE.REALM",
+    "permitted": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tkt": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tgs": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "ccache_name": "FILE:/tmp/krb5cc_0",
+    "keytab_name": "FILE:/etc/krb5.keytab",
+    "client_keytab_name": "FILE:/usr/local/var/krb5/user/0/client.keytab",
+    "libdefaults": {
+     "allow_weak_crypto": [],
+     "canonicalize": [],
+     "ccache_type": [],
+     "clockskew": [],
+     "default_ccache_name": [],
+     "default_client_keytab_name": [],
+     "default_keytab_name": [],
+     "default_realm": [
+      "EXAMPLE.REALM"
+     ],
+     "default_tgs_enctypes": [],
+     "default_tkt_enctypes": [],
+     "dns_canonicalize_hostname": [],
+     "dns_fallback": [],
+     "dns_lookup_kdc": [],
+     "dns_lookup_realm": [],
+     "extra_addresses": [],
+     "forwardable": [],
+     "ignore_acceptor_hostname": [],
+     "k5login_authoritative": [],
+     "k5login_directory": [],
+     "kdc_default_options": [],
+     "kdc_timesync": [],
+     "noaddresses": [],
+     "permitted_enctypes": [],
+     "preferred_preauth_types": [],
+     "proxiable": [],
+     "rdns": [],
+     "realm_try_domains": [],
+     "renew_lifetime": [],
+     "ticket_lifetime": [],
+     "udp_preference_limit": [],
+     "verify_ap_req_nofail": []
+    },
+    "booleans": {
+     "allow_weak_crypto": null,
+     "canonicalize": null,
+     "forwardable": null,
+     "ignore_acceptor_hostname": null,
+     "k5login_authoritative": null,
+     "noaddresses": null,
+     "proxiable": null,
+     "rdns": null,
+     "verify_ap_req_nofail": null
+    },
+    "integers": {
+     "ccache_type": null,
+     "clockskew": null,
+     "kdc_default_options": null,
+     "kdc_timesync": null,
+     "realm_try_domains": null,
+     "udp_preference_limit": null
+    },
+    "realms": {},
+    "host_realms": {
+     "host.example.com": "",
+     "example.com": "",
+     "a.b.example.com": "",
+     "host.dev.example.com": "",
+     "dev.example.com": "",
+     "crash.example.com": "",
+     "notexample.com": "",
+     "10.0.0.1": "",
+     "HOST.EXAMPLE.COM": "",
+     "host.example.com.": "",
+     "unmapped.test": ""
+    }
+   }
+  },
+  {
+   "name": "inline_comment",
+   "config": "[libdefaults]\n default_realm = EXAMPLE.REALM # not a comment\n forwardable = true ; neither\n",
+   "mit": {
+    "init_error": null,
+    "default_realm": "EXAMPLE.REALM # not a comment",
+    "permitted": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tkt": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tgs": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "ccache_name": "FILE:/tmp/krb5cc_0",
+    "keytab_name": "FILE:/etc/krb5.keytab",
+    "client_keytab_name": "FILE:/usr/local/var/krb5/user/0/client.keytab",
+    "libdefaults": {
+     "allow_weak_crypto": [],
+     "canonicalize": [],
+     "ccache_type": [],
+     "clockskew": [],
+     "default_ccache_name": [],
+     "default_client_keytab_name": [],
+     "default_keytab_name": [],
+     "default_realm": [
+      "EXAMPLE.REALM # not a comment"
+     ],
+     "default_tgs_enctypes": [],
+     "default_tkt_enctypes": [],
+     "dns_canonicalize_hostname": [],
+     "dns_fallback": [],
+     "dns_lookup_kdc": [],
+     "dns_lookup_realm": [],
+     "extra_addresses": [],
+     "forwardable": [
+      "true ; neither"
+     ],
+     "ignore_acceptor_hostname": [],
+     "k5login_authoritative": [],
+     "k5login_directory": [],
+     "kdc_default_options": [],
+     "kdc_timesync": [],
+     "noaddresses": [],
+     "permitted_enctypes": [],
+     "preferred_preauth_types": [],
+     "proxiable": [],
+     "rdns": [],
+     "realm_try_domains": [],
+     "renew_lifetime": [],
+     "ticket_lifetime": [],
+     "udp_preference_limit": [],
+     "verify_ap_req_nofail": []
+    },
+    "booleans": {
+     "allow_weak_crypto": null,
+     "canonicalize": null,
+     "forwardable": "error",
+     "ignore_acceptor_hostname": null,
+     "k5login_authoritative": null,
+     "noaddresses": null,
+     "proxiable": null,
+     "rdns": null,
+     "verify_ap_req_nofail": null
+    },
+    "integers": {
+     "ccache_type": null,
+     "clockskew": null,
+     "kdc_default_options": null,
+     "kdc_timesync": null,
+     "realm_try_domains": null,
+     "udp_preference_limit": null
+    },
+    "realms": {},
+    "host_realms": {
+     "host.example.com": "",
+     "example.com": "",
+     "a.b.example.com": "",
+     "host.dev.example.com": "",
+     "dev.example.com": "",
+     "crash.example.com": "",
+     "notexample.com": "",
+     "10.0.0.1": "",
+     "HOST.EXAMPLE.COM": "",
+     "host.example.com.": "",
+     "unmapped.test": ""
+    }
+   }
+  },
+  {
+   "name": "comment_lines",
+   "config": "[libdefaults]\n # default_realm = COMMENTED.OUT\n ; default_realm = COMMENTED.OUT\n default_realm = EXAMPLE.REALM\n",
+   "mit": {
+    "init_error": null,
+    "default_realm": "EXAMPLE.REALM",
+    "permitted": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tkt": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tgs": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "ccache_name": "FILE:/tmp/krb5cc_0",
+    "keytab_name": "FILE:/etc/krb5.keytab",
+    "client_keytab_name": "FILE:/usr/local/var/krb5/user/0/client.keytab",
+    "libdefaults": {
+     "allow_weak_crypto": [],
+     "canonicalize": [],
+     "ccache_type": [],
+     "clockskew": [],
+     "default_ccache_name": [],
+     "default_client_keytab_name": [],
+     "default_keytab_name": [],
+     "default_realm": [
+      "EXAMPLE.REALM"
+     ],
+     "default_tgs_enctypes": [],
+     "default_tkt_enctypes": [],
+     "dns_canonicalize_hostname": [],
+     "dns_fallback": [],
+     "dns_lookup_kdc": [],
+     "dns_lookup_realm": [],
+     "extra_addresses": [],
+     "forwardable": [],
+     "ignore_acceptor_hostname": [],
+     "k5login_authoritative": [],
+     "k5login_directory": [],
+     "kdc_default_options": [],
+     "kdc_timesync": [],
+     "noaddresses": [],
+     "permitted_enctypes": [],
+     "preferred_preauth_types": [],
+     "proxiable": [],
+     "rdns": [],
+     "realm_try_domains": [],
+     "renew_lifetime": [],
+     "ticket_lifetime": [],
+     "udp_preference_limit": [],
+     "verify_ap_req_nofail": []
+    },
+    "booleans": {
+     "allow_weak_crypto": null,
+     "canonicalize": null,
+     "forwardable": null,
+     "ignore_acceptor_hostname": null,
+     "k5login_authoritative": null,
+     "noaddresses": null,
+     "proxiable": null,
+     "rdns": null,
+     "verify_ap_req_nofail": null
+    },
+    "integers": {
+     "ccache_type": null,
+     "clockskew": null,
+     "kdc_default_options": null,
+     "kdc_timesync": null,
+     "realm_try_domains": null,
+     "udp_preference_limit": null
+    },
+    "realms": {},
+    "host_realms": {
+     "host.example.com": "",
+     "example.com": "",
+     "a.b.example.com": "",
+     "host.dev.example.com": "",
+     "dev.example.com": "",
+     "crash.example.com": "",
+     "notexample.com": "",
+     "10.0.0.1": "",
+     "HOST.EXAMPLE.COM": "",
+     "host.example.com.": "",
+     "unmapped.test": ""
+    }
+   }
+  },
+  {
+   "name": "first_value_wins",
+   "config": "[libdefaults]\n default_realm = FIRST.REALM\n forwardable = true\n[realms]\n[libdefaults]\n default_realm = SECOND.REALM\n forwardable = false\n",
+   "mit": {
+    "init_error": null,
+    "default_realm": "FIRST.REALM",
+    "permitted": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tkt": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tgs": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "ccache_name": "FILE:/tmp/krb5cc_0",
+    "keytab_name": "FILE:/etc/krb5.keytab",
+    "client_keytab_name": "FILE:/usr/local/var/krb5/user/0/client.keytab",
+    "libdefaults": {
+     "allow_weak_crypto": [],
+     "canonicalize": [],
+     "ccache_type": [],
+     "clockskew": [],
+     "default_ccache_name": [],
+     "default_client_keytab_name": [],
+     "default_keytab_name": [],
+     "default_realm": [
+      "FIRST.REALM",
+      "SECOND.REALM"
+     ],
+     "default_tgs_enctypes": [],
+     "default_tkt_enctypes": [],
+     "dns_canonicalize_hostname": [],
+     "dns_fallback": [],
+     "dns_lookup_kdc": [],
+     "dns_lookup_realm": [],
+     "extra_addresses": [],
+     "forwardable": [
+      "true",
+      "false"
+     ],
+     "ignore_acceptor_hostname": [],
+     "k5login_authoritative": [],
+     "k5login_directory": [],
+     "kdc_default_options": [],
+     "kdc_timesync": [],
+     "noaddresses": [],
+     "permitted_enctypes": [],
+     "preferred_preauth_types": [],
+     "proxiable": [],
+     "rdns": [],
+     "realm_try_domains": [],
+     "renew_lifetime": [],
+     "ticket_lifetime": [],
+     "udp_preference_limit": [],
+     "verify_ap_req_nofail": []
+    },
+    "booleans": {
+     "allow_weak_crypto": null,
+     "canonicalize": null,
+     "forwardable": true,
+     "ignore_acceptor_hostname": null,
+     "k5login_authoritative": null,
+     "noaddresses": null,
+     "proxiable": null,
+     "rdns": null,
+     "verify_ap_req_nofail": null
+    },
+    "integers": {
+     "ccache_type": null,
+     "clockskew": null,
+     "kdc_default_options": null,
+     "kdc_timesync": null,
+     "realm_try_domains": null,
+     "udp_preference_limit": null
+    },
+    "realms": {},
+    "host_realms": {
+     "host.example.com": "",
+     "example.com": "",
+     "a.b.example.com": "",
+     "host.dev.example.com": "",
+     "dev.example.com": "",
+     "crash.example.com": "",
+     "notexample.com": "",
+     "10.0.0.1": "",
+     "HOST.EXAMPLE.COM": "",
+     "host.example.com.": "",
+     "unmapped.test": ""
+    }
+   }
+  },
+  {
+   "name": "before_first_section",
+   "config": "default_realm = IGNORED.REALM\n[libdefaults]\n default_realm = EXAMPLE.REALM\n",
+   "mit": {
+    "init_error": null,
+    "default_realm": "EXAMPLE.REALM",
+    "permitted": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tkt": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tgs": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "ccache_name": "FILE:/tmp/krb5cc_0",
+    "keytab_name": "FILE:/etc/krb5.keytab",
+    "client_keytab_name": "FILE:/usr/local/var/krb5/user/0/client.keytab",
+    "libdefaults": {
+     "allow_weak_crypto": [],
+     "canonicalize": [],
+     "ccache_type": [],
+     "clockskew": [],
+     "default_ccache_name": [],
+     "default_client_keytab_name": [],
+     "default_keytab_name": [],
+     "default_realm": [
+      "EXAMPLE.REALM"
+     ],
+     "default_tgs_enctypes": [],
+     "default_tkt_enctypes": [],
+     "dns_canonicalize_hostname": [],
+     "dns_fallback": [],
+     "dns_lookup_kdc": [],
+     "dns_lookup_realm": [],
+     "extra_addresses": [],
+     "forwardable": [],
+     "ignore_acceptor_hostname": [],
+     "k5login_authoritative": [],
+     "k5login_directory": [],
+     "kdc_default_options": [],
+     "kdc_timesync": [],
+     "noaddresses": [],
+     "permitted_enctypes": [],
+     "preferred_preauth_types": [],
+     "proxiable": [],
+     "rdns": [],
+     "realm_try_domains": [],
+     "renew_lifetime": [],
+     "ticket_lifetime": [],
+     "udp_preference_limit": [],
+     "verify_ap_req_nofail": []
+    },
+    "booleans": {
+     "allow_weak_crypto": null,
+     "canonicalize": null,
+     "forwardable": null,
+     "ignore_acceptor_hostname": null,
+     "k5login_authoritative": null,
+     "noaddresses": null,
+     "proxiable": null,
+     "rdns": null,
+     "verify_ap_req_nofail": null
+    },
+    "integers": {
+     "ccache_type": null,
+     "clockskew": null,
+     "kdc_default_options": null,
+     "kdc_timesync": null,
+     "realm_try_domains": null,
+     "udp_preference_limit": null
+    },
+    "realms": {},
+    "host_realms": {
+     "host.example.com": "",
+     "example.com": "",
+     "a.b.example.com": "",
+     "host.dev.example.com": "",
+     "dev.example.com": "",
+     "crash.example.com": "",
+     "notexample.com": "",
+     "10.0.0.1": "",
+     "HOST.EXAMPLE.COM": "",
+     "host.example.com.": "",
+     "unmapped.test": ""
+    }
+   }
+  },
+  {
+   "name": "indented_first_section",
+   "config": " [libdefaults]\n default_realm = IGNORED.REALM\n[realms]\n EXAMPLE.REALM = {\n  kdc = kdc.example.com\n }\n",
+   "mit": {
+    "init_error": null,
+    "default_realm": null,
+    "permitted": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tkt": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tgs": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "ccache_name": "FILE:/tmp/krb5cc_0",
+    "keytab_name": "FILE:/etc/krb5.keytab",
+    "client_keytab_name": "FILE:/usr/local/var/krb5/user/0/client.keytab",
+    "libdefaults": {
+     "allow_weak_crypto": [],
+     "canonicalize": [],
+     "ccache_type": [],
+     "clockskew": [],
+     "default_ccache_name": [],
+     "default_client_keytab_name": [],
+     "default_keytab_name": [],
+     "default_realm": [],
+     "default_tgs_enctypes": [],
+     "default_tkt_enctypes": [],
+     "dns_canonicalize_hostname": [],
+     "dns_fallback": [],
+     "dns_lookup_kdc": [],
+     "dns_lookup_realm": [],
+     "extra_addresses": [],
+     "forwardable": [],
+     "ignore_acceptor_hostname": [],
+     "k5login_authoritative": [],
+     "k5login_directory": [],
+     "kdc_default_options": [],
+     "kdc_timesync": [],
+     "noaddresses": [],
+     "permitted_enctypes": [],
+     "preferred_preauth_types": [],
+     "proxiable": [],
+     "rdns": [],
+     "realm_try_domains": [],
+     "renew_lifetime": [],
+     "ticket_lifetime": [],
+     "udp_preference_limit": [],
+     "verify_ap_req_nofail": []
+    },
+    "booleans": {
+     "allow_weak_crypto": null,
+     "canonicalize": null,
+     "forwardable": null,
+     "ignore_acceptor_hostname": null,
+     "k5login_authoritative": null,
+     "noaddresses": null,
+     "proxiable": null,
+     "rdns": null,
+     "verify_ap_req_nofail": null
+    },
+    "integers": {
+     "ccache_type": null,
+     "clockskew": null,
+     "kdc_default_options": null,
+     "kdc_timesync": null,
+     "realm_try_domains": null,
+     "udp_preference_limit": null
+    },
+    "realms": {
+     "EXAMPLE.REALM": {
+      "admin_server": [],
+      "default_domain": [],
+      "kdc": [
+       "kdc.example.com"
+      ],
+      "kpasswd_server": [],
+      "master_kdc": [],
+      "primary_kdc": []
+     }
+    },
+    "host_realms": {
+     "host.example.com": "",
+     "example.com": "",
+     "a.b.example.com": "",
+     "host.dev.example.com": "",
+     "dev.example.com": "",
+     "crash.example.com": "",
+     "notexample.com": "",
+     "10.0.0.1": "",
+     "HOST.EXAMPLE.COM": "",
+     "host.example.com.": "",
+     "unmapped.test": ""
+    }
+   }
+  },
+  {
+   "name": "quoted",
+   "config": "[libdefaults]\n default_realm = \"  EXAMPLE.REALM  \" trailing\n default_keytab_name = \"FILE:/a\\tb\"\n",
+   "mit": {
+    "init_error": null,
+    "default_realm": "  EXAMPLE.REALM  ",
+    "permitted": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tkt": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tgs": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "ccache_name": "FILE:/tmp/krb5cc_0",
+    "keytab_name": "FILE:/a\tb",
+    "client_keytab_name": "FILE:/usr/local/var/krb5/user/0/client.keytab",
+    "libdefaults": {
+     "allow_weak_crypto": [],
+     "canonicalize": [],
+     "ccache_type": [],
+     "clockskew": [],
+     "default_ccache_name": [],
+     "default_client_keytab_name": [],
+     "default_keytab_name": [
+      "FILE:/a\tb"
+     ],
+     "default_realm": [
+      "  EXAMPLE.REALM  "
+     ],
+     "default_tgs_enctypes": [],
+     "default_tkt_enctypes": [],
+     "dns_canonicalize_hostname": [],
+     "dns_fallback": [],
+     "dns_lookup_kdc": [],
+     "dns_lookup_realm": [],
+     "extra_addresses": [],
+     "forwardable": [],
+     "ignore_acceptor_hostname": [],
+     "k5login_authoritative": [],
+     "k5login_directory": [],
+     "kdc_default_options": [],
+     "kdc_timesync": [],
+     "noaddresses": [],
+     "permitted_enctypes": [],
+     "preferred_preauth_types": [],
+     "proxiable": [],
+     "rdns": [],
+     "realm_try_domains": [],
+     "renew_lifetime": [],
+     "ticket_lifetime": [],
+     "udp_preference_limit": [],
+     "verify_ap_req_nofail": []
+    },
+    "booleans": {
+     "allow_weak_crypto": null,
+     "canonicalize": null,
+     "forwardable": null,
+     "ignore_acceptor_hostname": null,
+     "k5login_authoritative": null,
+     "noaddresses": null,
+     "proxiable": null,
+     "rdns": null,
+     "verify_ap_req_nofail": null
+    },
+    "integers": {
+     "ccache_type": null,
+     "clockskew": null,
+     "kdc_default_options": null,
+     "kdc_timesync": null,
+     "realm_try_domains": null,
+     "udp_preference_limit": null
+    },
+    "realms": {},
+    "host_realms": {
+     "host.example.com": "",
+     "example.com": "",
+     "a.b.example.com": "",
+     "host.dev.example.com": "",
+     "dev.example.com": "",
+     "crash.example.com": "",
+     "notexample.com": "",
+     "10.0.0.1": "",
+     "HOST.EXAMPLE.COM": "",
+     "host.example.com.": "",
+     "unmapped.test": ""
+    }
+   }
+  },
+  {
+   "name": "brace_next_line",
+   "config": "[realms]\n EXAMPLE.REALM =\n {\n  kdc = kdc.example.com\n }\n",
+   "mit": {
+    "init_error": null,
+    "default_realm": null,
+    "permitted": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tkt": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tgs": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "ccache_name": "FILE:/tmp/krb5cc_0",
+    "keytab_name": "FILE:/etc/krb5.keytab",
+    "client_keytab_name": "FILE:/usr/local/var/krb5/user/0/client.keytab",
+    "libdefaults": {
+     "allow_weak_crypto": [],
+     "canonicalize": [],
+     "ccache_type": [],
+     "clockskew": [],
+     "default_ccache_name": [],
+     "default_client_keytab_name": [],
+     "default_keytab_name": [],
+     "default_realm": [],
+     "default_tgs_enctypes": [],
+     "default_tkt_enctypes": [],
+     "dns_canonicalize_hostname": [],
+     "dns_fallback": [],
+     "dns_lookup_kdc": [],
+     "dns_lookup_realm": [],
+     "extra_addresses": [],
+     "forwardable": [],
+     "ignore_acceptor_hostname": [],
+     "k5login_authoritative": [],
+     "k5login_directory": [],
+     "kdc_default_options": [],
+     "kdc_timesync": [],
+     "noaddresses": [],
+     "permitted_enctypes": [],
+     "preferred_preauth_types": [],
+     "proxiable": [],
+     "rdns": [],
+     "realm_try_domains": [],
+     "renew_lifetime": [],
+     "ticket_lifetime": [],
+     "udp_preference_limit": [],
+     "verify_ap_req_nofail": []
+    },
+    "booleans": {
+     "allow_weak_crypto": null,
+     "canonicalize": null,
+     "forwardable": null,
+     "ignore_acceptor_hostname": null,
+     "k5login_authoritative": null,
+     "noaddresses": null,
+     "proxiable": null,
+     "rdns": null,
+     "verify_ap_req_nofail": null
+    },
+    "integers": {
+     "ccache_type": null,
+     "clockskew": null,
+     "kdc_default_options": null,
+     "kdc_timesync": null,
+     "realm_try_domains": null,
+     "udp_preference_limit": null
+    },
+    "realms": {
+     "EXAMPLE.REALM": {
+      "admin_server": [],
+      "default_domain": [],
+      "kdc": [
+       "kdc.example.com"
+      ],
+      "kpasswd_server": [],
+      "master_kdc": [],
+      "primary_kdc": []
+     }
+    },
+    "host_realms": {
+     "host.example.com": "",
+     "example.com": "",
+     "a.b.example.com": "",
+     "host.dev.example.com": "",
+     "dev.example.com": "",
+     "crash.example.com": "",
+     "notexample.com": "",
+     "10.0.0.1": "",
+     "HOST.EXAMPLE.COM": "",
+     "host.example.com.": "",
+     "unmapped.test": ""
+    }
+   }
+  },
+  {
+   "name": "realm_on_one_line",
+   "config": "[realms]\n EXAMPLE.REALM = { kdc = kdc.example.com }\n",
+   "mit": {
+    "init_error": null,
+    "default_realm": null,
+    "permitted": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tkt": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tgs": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "ccache_name": "FILE:/tmp/krb5cc_0",
+    "keytab_name": "FILE:/etc/krb5.keytab",
+    "client_keytab_name": "FILE:/usr/local/var/krb5/user/0/client.keytab",
+    "libdefaults": {
+     "allow_weak_crypto": [],
+     "canonicalize": [],
+     "ccache_type": [],
+     "clockskew": [],
+     "default_ccache_name": [],
+     "default_client_keytab_name": [],
+     "default_keytab_name": [],
+     "default_realm": [],
+     "default_tgs_enctypes": [],
+     "default_tkt_enctypes": [],
+     "dns_canonicalize_hostname": [],
+     "dns_fallback": [],
+     "dns_lookup_kdc": [],
+     "dns_lookup_realm": [],
+     "extra_addresses": [],
+     "forwardable": [],
+     "ignore_acceptor_hostname": [],
+     "k5login_authoritative": [],
+     "k5login_directory": [],
+     "kdc_default_options": [],
+     "kdc_timesync": [],
+     "noaddresses": [],
+     "permitted_enctypes": [],
+     "preferred_preauth_types": [],
+     "proxiable": [],
+     "rdns": [],
+     "realm_try_domains": [],
+     "renew_lifetime": [],
+     "ticket_lifetime": [],
+     "udp_preference_limit": [],
+     "verify_ap_req_nofail": []
+    },
+    "booleans": {
+     "allow_weak_crypto": null,
+     "canonicalize": null,
+     "forwardable": null,
+     "ignore_acceptor_hostname": null,
+     "k5login_authoritative": null,
+     "noaddresses": null,
+     "proxiable": null,
+     "rdns": null,
+     "verify_ap_req_nofail": null
+    },
+    "integers": {
+     "ccache_type": null,
+     "clockskew": null,
+     "kdc_default_options": null,
+     "kdc_timesync": null,
+     "realm_try_domains": null,
+     "udp_preference_limit": null
+    },
+    "realms": {},
+    "host_realms": {
+     "host.example.com": "",
+     "example.com": "",
+     "a.b.example.com": "",
+     "host.dev.example.com": "",
+     "dev.example.com": "",
+     "crash.example.com": "",
+     "notexample.com": "",
+     "10.0.0.1": "",
+     "HOST.EXAMPLE.COM": "",
+     "host.example.com.": "",
+     "unmapped.test": ""
+    }
+   }
+  },
+  {
+   "name": "double_close",
+   "config": "[realms]\n EXAMPLE.REALM = {\n  kdc = kdc1.example.com\n  sub = {\n   x = 1\n  }}\n OTHER.REALM = {\n  kdc = kdc.other.realm\n }\n",
+   "mit": {
+    "init_error": null,
+    "default_realm": null,
+    "permitted": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tkt": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tgs": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "ccache_name": "FILE:/tmp/krb5cc_0",
+    "keytab_name": "FILE:/etc/krb5.keytab",
+    "client_keytab_name": "FILE:/usr/local/var/krb5/user/0/client.keytab",
+    "libdefaults": {
+     "allow_weak_crypto": [],
+     "canonicalize": [],
+     "ccache_type": [],
+     "clockskew": [],
+     "default_ccache_name": [],
+     "default_client_keytab_name": [],
+     "default_keytab_name": [],
+     "default_realm": [],
+     "default_tgs_enctypes": [],
+     "default_tkt_enctypes": [],
+     "dns_canonicalize_hostname": [],
+     "dns_fallback": [],
+     "dns_lookup_kdc": [],
+     "dns_lookup_realm": [],
+     "extra_addresses": [],
+     "forwardable": [],
+     "ignore_acceptor_hostname": [],
+     "k5login_authoritative": [],
+     "k5login_directory": [],
+     "kdc_default_options": [],
+     "kdc_timesync": [],
+     "noaddresses": [],
+     "permitted_enctypes": [],
+     "preferred_preauth_types": [],
+     "proxiable": [],
+     "rdns": [],
+     "realm_try_domains": [],
+     "renew_lifetime": [],
+     "ticket_lifetime": [],
+     "udp_preference_limit": [],
+     "verify_ap_req_nofail": []
+    },
+    "booleans": {
+     "allow_weak_crypto": null,
+     "canonicalize": null,
+     "forwardable": null,
+     "ignore_acceptor_hostname": null,
+     "k5login_authoritative": null,
+     "noaddresses": null,
+     "proxiable": null,
+     "rdns": null,
+     "verify_ap_req_nofail": null
+    },
+    "integers": {
+     "ccache_type": null,
+     "clockskew": null,
+     "kdc_default_options": null,
+     "kdc_timesync": null,
+     "realm_try_domains": null,
+     "udp_preference_limit": null
+    },
+    "realms": {
+     "EXAMPLE.REALM": {
+      "admin_server": [],
+      "default_domain": [],
+      "kdc": [
+       "kdc1.example.com"
+      ],
+      "kpasswd_server": [],
+      "master_kdc": [],
+      "primary_kdc": []
+     }
+    },
+    "host_realms": {
+     "host.example.com": "",
+     "example.com": "",
+     "a.b.example.com": "",
+     "host.dev.example.com": "",
+     "dev.example.com": "",
+     "crash.example.com": "",
+     "notexample.com": "",
+     "10.0.0.1": "",
+     "HOST.EXAMPLE.COM": "",
+     "host.example.com.": "",
+     "unmapped.test": ""
+    }
+   }
+  },
+  {
+   "name": "extra_close",
+   "config": "[realms]\n EXAMPLE.REALM = {\n  kdc = kdc.example.com\n }\n }\n",
+   "mit": {
+    "init_error": "Improper format of Kerberos configuration file"
+   }
+  },
+  {
+   "name": "section_in_subsection",
+   "config": "[realms]\n EXAMPLE.REALM = {\n  sub = {\n[libdefaults]\n",
+   "mit": {
+    "init_error": "Improper format of Kerberos configuration file"
+   }
+  },
+  {
+   "name": "tag_with_space",
+   "config": "[libdefaults]\n default realm = EXAMPLE.REALM\n",
+   "mit": {
+    "init_error": "Improper format of Kerberos configuration file"
+   }
+  },
+  {
+   "name": "text_after_header",
+   "config": "[libdefaults] extra\n default_realm = EXAMPLE.REALM\n",
+   "mit": {
+    "init_error": "Improper format of Kerberos configuration file"
+   }
+  },
+  {
+   "name": "missing_brace",
+   "config": "[realms]\n EXAMPLE.REALM =\n kdc = kdc.example.com\n",
+   "mit": {
+    "init_error": "Improper format of Kerberos configuration file"
+   }
+  },
+  {
+   "name": "merged_realms",
+   "config": "[realms]\n EXAMPLE.REALM = {\n  kdc = kdc1.example.com\n }\n[domain_realm]\n[realms]\n EXAMPLE.REALM = {\n  kdc = kdc2.example.com\n }\n",
+   "mit": {
+    "init_error": null,
+    "default_realm": null,
+    "permitted": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tkt": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tgs": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "ccache_name": "FILE:/tmp/krb5cc_0",
+    "keytab_name": "FILE:/etc/krb5.keytab",
+    "client_keytab_name": "FILE:/usr/local/var/krb5/user/0/client.keytab",
+    "libdefaults": {
+     "allow_weak_crypto": [],
+     "canonicalize": [],
+     "ccache_type": [],
+     "clockskew": [],
+     "default_ccache_name": [],
+     "default_client_keytab_name": [],
+     "default_keytab_name": [],
+     "default_realm": [],
+     "default_tgs_enctypes": [],
+     "default_tkt_enctypes": [],
+     "dns_canonicalize_hostname": [],
+     "dns_fallback": [],
+     "dns_lookup_kdc": [],
+     "dns_lookup_realm": [],
+     "extra_addresses": [],
+     "forwardable": [],
+     "ignore_acceptor_hostname": [],
+     "k5login_authoritative": [],
+     "k5login_directory": [],
+     "kdc_default_options": [],
+     "kdc_timesync": [],
+     "noaddresses": [],
+     "permitted_enctypes": [],
+     "preferred_preauth_types": [],
+     "proxiable": [],
+     "rdns": [],
+     "realm_try_domains": [],
+     "renew_lifetime": [],
+     "ticket_lifetime": [],
+     "udp_preference_limit": [],
+     "verify_ap_req_nofail": []
+    },
+    "booleans": {
+     "allow_weak_crypto": null,
+     "canonicalize": null,
+     "forwardable": null,
+     "ignore_acceptor_hostname": null,
+     "k5login_authoritative": null,
+     "noaddresses": null,
+     "proxiable": null,
+     "rdns": null,
+     "verify_ap_req_nofail": null
+    },
+    "integers": {
+     "ccache_type": null,
+     "clockskew": null,
+     "kdc_default_options": null,
+     "kdc_timesync": null,
+     "realm_try_domains": null,
+     "udp_preference_limit": null
+    },
+    "realms": {
+     "EXAMPLE.REALM": {
+      "admin_server": [],
+      "default_domain": [],
+      "kdc": [
+       "kdc1.example.com",
+       "kdc2.example.com"
+      ],
+      "kpasswd_server": [],
+      "master_kdc": [],
+      "primary_kdc": []
+     }
+    },
+    "host_realms": {
+     "host.example.com": "",
+     "example.com": "",
+     "a.b.example.com": "",
+     "host.dev.example.com": "",
+     "dev.example.com": "",
+     "crash.example.com": "",
+     "notexample.com": "",
+     "10.0.0.1": "",
+     "HOST.EXAMPLE.COM": "",
+     "host.example.com.": "",
+     "unmapped.test": ""
+    }
+   }
+  },
+  {
+   "name": "final_relation",
+   "config": "[realms]\n EXAMPLE.REALM = {\n  kdc* = kdc1.example.com\n  kdc = kdc2.example.com\n }\n",
+   "mit": {
+    "init_error": null,
+    "default_realm": null,
+    "permitted": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tkt": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tgs": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "ccache_name": "FILE:/tmp/krb5cc_0",
+    "keytab_name": "FILE:/etc/krb5.keytab",
+    "client_keytab_name": "FILE:/usr/local/var/krb5/user/0/client.keytab",
+    "libdefaults": {
+     "allow_weak_crypto": [],
+     "canonicalize": [],
+     "ccache_type": [],
+     "clockskew": [],
+     "default_ccache_name": [],
+     "default_client_keytab_name": [],
+     "default_keytab_name": [],
+     "default_realm": [],
+     "default_tgs_enctypes": [],
+     "default_tkt_enctypes": [],
+     "dns_canonicalize_hostname": [],
+     "dns_fallback": [],
+     "dns_lookup_kdc": [],
+     "dns_lookup_realm": [],
+     "extra_addresses": [],
+     "forwardable": [],
+     "ignore_acceptor_hostname": [],
+     "k5login_authoritative": [],
+     "k5login_directory": [],
+     "kdc_default_options": [],
+     "kdc_timesync": [],
+     "noaddresses": [],
+     "permitted_enctypes": [],
+     "preferred_preauth_types": [],
+     "proxiable": [],
+     "rdns": [],
+     "realm_try_domains": [],
+     "renew_lifetime": [],
+     "ticket_lifetime": [],
+     "udp_preference_limit": [],
+     "verify_ap_req_nofail": []
+    },
+    "booleans": {
+     "allow_weak_crypto": null,
+     "canonicalize": null,
+     "forwardable": null,
+     "ignore_acceptor_hostname": null,
+     "k5login_authoritative": null,
+     "noaddresses": null,
+     "proxiable": null,
+     "rdns": null,
+     "verify_ap_req_nofail": null
+    },
+    "integers": {
+     "ccache_type": null,
+     "clockskew": null,
+     "kdc_default_options": null,
+     "kdc_timesync": null,
+     "realm_try_domains": null,
+     "udp_preference_limit": null
+    },
+    "realms": {
+     "EXAMPLE.REALM": {
+      "admin_server": [],
+      "default_domain": [],
+      "kdc": [
+       "kdc1.example.com"
+      ],
+      "kpasswd_server": [],
+      "master_kdc": [],
+      "primary_kdc": []
+     }
+    },
+    "host_realms": {
+     "host.example.com": "",
+     "example.com": "",
+     "a.b.example.com": "",
+     "host.dev.example.com": "",
+     "dev.example.com": "",
+     "crash.example.com": "",
+     "notexample.com": "",
+     "10.0.0.1": "",
+     "HOST.EXAMPLE.COM": "",
+     "host.example.com.": "",
+     "unmapped.test": ""
+    }
+   }
+  },
+  {
+   "name": "final_value_star",
+   "config": "[realms]\n EXAMPLE.REALM = {\n  kdc = kdc1.example.com*\n  kdc = kdc2.example.com\n }\n",
+   "mit": {
+    "init_error": null,
+    "default_realm": null,
+    "permitted": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tkt": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tgs": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "ccache_name": "FILE:/tmp/krb5cc_0",
+    "keytab_name": "FILE:/etc/krb5.keytab",
+    "client_keytab_name": "FILE:/usr/local/var/krb5/user/0/client.keytab",
+    "libdefaults": {
+     "allow_weak_crypto": [],
+     "canonicalize": [],
+     "ccache_type": [],
+     "clockskew": [],
+     "default_ccache_name": [],
+     "default_client_keytab_name": [],
+     "default_keytab_name": [],
+     "default_realm": [],
+     "default_tgs_enctypes": [],
+     "default_tkt_enctypes": [],
+     "dns_canonicalize_hostname": [],
+     "dns_fallback": [],
+     "dns_lookup_kdc": [],
+     "dns_lookup_realm": [],
+     "extra_addresses": [],
+     "forwardable": [],
+     "ignore_acceptor_hostname": [],
+     "k5login_authoritative": [],
+     "k5login_directory": [],
+     "kdc_default_options": [],
+     "kdc_timesync": [],
+     "noaddresses": [],
+     "permitted_enctypes": [],
+     "preferred_preauth_types": [],
+     "proxiable": [],
+     "rdns": [],
+     "realm_try_domains": [],
+     "renew_lifetime": [],
+     "ticket_lifetime": [],
+     "udp_preference_limit": [],
+     "verify_ap_req_nofail": []
+    },
+    "booleans": {
+     "allow_weak_crypto": null,
+     "canonicalize": null,
+     "forwardable": null,
+     "ignore_acceptor_hostname": null,
+     "k5login_authoritative": null,
+     "noaddresses": null,
+     "proxiable": null,
+     "rdns": null,
+     "verify_ap_req_nofail": null
+    },
+    "integers": {
+     "ccache_type": null,
+     "clockskew": null,
+     "kdc_default_options": null,
+     "kdc_timesync": null,
+     "realm_try_domains": null,
+     "udp_preference_limit": null
+    },
+    "realms": {
+     "EXAMPLE.REALM": {
+      "admin_server": [],
+      "default_domain": [],
+      "kdc": [
+       "kdc1.example.com*",
+       "kdc2.example.com"
+      ],
+      "kpasswd_server": [],
+      "master_kdc": [],
+      "primary_kdc": []
+     }
+    },
+    "host_realms": {
+     "host.example.com": "",
+     "example.com": "",
+     "a.b.example.com": "",
+     "host.dev.example.com": "",
+     "dev.example.com": "",
+     "crash.example.com": "",
+     "notexample.com": "",
+     "10.0.0.1": "",
+     "HOST.EXAMPLE.COM": "",
+     "host.example.com.": "",
+     "unmapped.test": ""
+    }
+   }
+  },
+  {
+   "name": "final_subsection_tag",
+   "config": "[realms]\n EXAMPLE.REALM* = {\n  kdc = kdc1.example.com\n }\n EXAMPLE.REALM = {\n  kdc = kdc2.example.com\n }\n",
+   "mit": {
+    "init_error": null,
+    "default_realm": null,
+    "permitted": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tkt": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tgs": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "ccache_name": "FILE:/tmp/krb5cc_0",
+    "keytab_name": "FILE:/etc/krb5.keytab",
+    "client_keytab_name": "FILE:/usr/local/var/krb5/user/0/client.keytab",
+    "libdefaults": {
+     "allow_weak_crypto": [],
+     "canonicalize": [],
+     "ccache_type": [],
+     "clockskew": [],
+     "default_ccache_name": [],
+     "default_client_keytab_name": [],
+     "default_keytab_name": [],
+     "default_realm": [],
+     "default_tgs_enctypes": [],
+     "default_tkt_enctypes": [],
+     "dns_canonicalize_hostname": [],
+     "dns_fallback": [],
+     "dns_lookup_kdc": [],
+     "dns_lookup_realm": [],
+     "extra_addresses": [],
+     "forwardable": [],
+     "ignore_acceptor_hostname": [],
+     "k5login_authoritative": [],
+     "k5login_directory": [],
+     "kdc_default_options": [],
+     "kdc_timesync": [],
+     "noaddresses": [],
+     "permitted_enctypes": [],
+     "preferred_preauth_types": [],
+     "proxiable": [],
+     "rdns": [],
+     "realm_try_domains": [],
+     "renew_lifetime": [],
+     "ticket_lifetime": [],
+     "udp_preference_limit": [],
+     "verify_ap_req_nofail": []
+    },
+    "booleans": {
+     "allow_weak_crypto": null,
+     "canonicalize": null,
+     "forwardable": null,
+     "ignore_acceptor_hostname": null,
+     "k5login_authoritative": null,
+     "noaddresses": null,
+     "proxiable": null,
+     "rdns": null,
+     "verify_ap_req_nofail": null
+    },
+    "integers": {
+     "ccache_type": null,
+     "clockskew": null,
+     "kdc_default_options": null,
+     "kdc_timesync": null,
+     "realm_try_domains": null,
+     "udp_preference_limit": null
+    },
+    "realms": {
+     "EXAMPLE.REALM": {
+      "admin_server": [],
+      "default_domain": [],
+      "kdc": [
+       "kdc1.example.com"
+      ],
+      "kpasswd_server": [],
+      "master_kdc": [],
+      "primary_kdc": []
+     }
+    },
+    "host_realms": {
+     "host.example.com": "",
+     "example.com": "",
+     "a.b.example.com": "",
+     "host.dev.example.com": "",
+     "dev.example.com": "",
+     "crash.example.com": "",
+     "notexample.com": "",
+     "10.0.0.1": "",
+     "HOST.EXAMPLE.COM": "",
+     "host.example.com.": "",
+     "unmapped.test": ""
+    }
+   }
+  },
+  {
+   "name": "final_subsection_brace",
+   "config": "[realms]\n EXAMPLE.REALM = {\n  kdc = kdc1.example.com\n }*\n EXAMPLE.REALM = {\n  kdc = kdc2.example.com\n }\n",
+   "mit": {
+    "init_error": null,
+    "default_realm": null,
+    "permitted": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tkt": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tgs": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "ccache_name": "FILE:/tmp/krb5cc_0",
+    "keytab_name": "FILE:/etc/krb5.keytab",
+    "client_keytab_name": "FILE:/usr/local/var/krb5/user/0/client.keytab",
+    "libdefaults": {
+     "allow_weak_crypto": [],
+     "canonicalize": [],
+     "ccache_type": [],
+     "clockskew": [],
+     "default_ccache_name": [],
+     "default_client_keytab_name": [],
+     "default_keytab_name": [],
+     "default_realm": [],
+     "default_tgs_enctypes": [],
+     "default_tkt_enctypes": [],
+     "dns_canonicalize_hostname": [],
+     "dns_fallback": [],
+     "dns_lookup_kdc": [],
+     "dns_lookup_realm": [],
+     "extra_addresses": [],
+     "forwardable": [],
+     "ignore_acceptor_hostname": [],
+     "k5login_authoritative": [],
+     "k5login_directory": [],
+     "kdc_default_options": [],
+     "kdc_timesync": [],
+     "noaddresses": [],
+     "permitted_enctypes": [],
+     "preferred_preauth_types": [],
+     "proxiable": [],
+     "rdns": [],
+     "realm_try_domains": [],
+     "renew_lifetime": [],
+     "ticket_lifetime": [],
+     "udp_preference_limit": [],
+     "verify_ap_req_nofail": []
+    },
+    "booleans": {
+     "allow_weak_crypto": null,
+     "canonicalize": null,
+     "forwardable": null,
+     "ignore_acceptor_hostname": null,
+     "k5login_authoritative": null,
+     "noaddresses": null,
+     "proxiable": null,
+     "rdns": null,
+     "verify_ap_req_nofail": null
+    },
+    "integers": {
+     "ccache_type": null,
+     "clockskew": null,
+     "kdc_default_options": null,
+     "kdc_timesync": null,
+     "realm_try_domains": null,
+     "udp_preference_limit": null
+    },
+    "realms": {
+     "EXAMPLE.REALM": {
+      "admin_server": [],
+      "default_domain": [],
+      "kdc": [
+       "kdc1.example.com"
+      ],
+      "kpasswd_server": [],
+      "master_kdc": [],
+      "primary_kdc": []
+     }
+    },
+    "host_realms": {
+     "host.example.com": "",
+     "example.com": "",
+     "a.b.example.com": "",
+     "host.dev.example.com": "",
+     "dev.example.com": "",
+     "crash.example.com": "",
+     "notexample.com": "",
+     "10.0.0.1": "",
+     "HOST.EXAMPLE.COM": "",
+     "host.example.com.": "",
+     "unmapped.test": ""
+    }
+   }
+  },
+  {
+   "name": "final_section",
+   "config": "[realms]*\n EXAMPLE.REALM = {\n  kdc = kdc1.example.com\n }\n[realms]\n EXAMPLE.REALM = {\n  kdc = kdc2.example.com\n }\n",
+   "mit": {
+    "init_error": null,
+    "default_realm": null,
+    "permitted": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tkt": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tgs": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "ccache_name": "FILE:/tmp/krb5cc_0",
+    "keytab_name": "FILE:/etc/krb5.keytab",
+    "client_keytab_name": "FILE:/usr/local/var/krb5/user/0/client.keytab",
+    "libdefaults": {
+     "allow_weak_crypto": [],
+     "canonicalize": [],
+     "ccache_type": [],
+     "clockskew": [],
+     "default_ccache_name": [],
+     "default_client_keytab_name": [],
+     "default_keytab_name": [],
+     "default_realm": [],
+     "default_tgs_enctypes": [],
+     "default_tkt_enctypes": [],
+     "dns_canonicalize_hostname": [],
+     "dns_fallback": [],
+     "dns_lookup_kdc": [],
+     "dns_lookup_realm": [],
+     "extra_addresses": [],
+     "forwardable": [],
+     "ignore_acceptor_hostname": [],
+     "k5login_authoritative": [],
+     "k5login_directory": [],
+     "kdc_default_options": [],
+     "kdc_timesync": [],
+     "noaddresses": [],
+     "permitted_enctypes": [],
+     "preferred_preauth_types": [],
+     "proxiable": [],
+     "rdns": [],
+     "realm_try_domains": [],
+     "renew_lifetime": [],
+     "ticket_lifetime": [],
+     "udp_preference_limit": [],
+     "verify_ap_req_nofail": []
+    },
+    "booleans": {
+     "allow_weak_crypto": null,
+     "canonicalize": null,
+     "forwardable": null,
+     "ignore_acceptor_hostname": null,
+     "k5login_authoritative": null,
+     "noaddresses": null,
+     "proxiable": null,
+     "rdns": null,
+     "verify_ap_req_nofail": null
+    },
+    "integers": {
+     "ccache_type": null,
+     "clockskew": null,
+     "kdc_default_options": null,
+     "kdc_timesync": null,
+     "realm_try_domains": null,
+     "udp_preference_limit": null
+    },
+    "realms": {
+     "EXAMPLE.REALM": {
+      "admin_server": [],
+      "default_domain": [],
+      "kdc": [
+       "kdc1.example.com"
+      ],
+      "kpasswd_server": [],
+      "master_kdc": [],
+      "primary_kdc": []
+     }
+    },
+    "host_realms": {
+     "host.example.com": "",
+     "example.com": "",
+     "a.b.example.com": "",
+     "host.dev.example.com": "",
+     "dev.example.com": "",
+     "crash.example.com": "",
+     "notexample.com": "",
+     "10.0.0.1": "",
+     "HOST.EXAMPLE.COM": "",
+     "host.example.com.": "",
+     "unmapped.test": ""
+    }
+   }
+  },
+  {
+   "name": "booleans",
+   "config": "[libdefaults]\n forwardable = on\n proxiable = T\n canonicalize = nil\n noaddresses = OFF\n rdns = 1\n verify_ap_req_nofail = Yes\n",
+   "mit": {
+    "init_error": null,
+    "default_realm": null,
+    "permitted": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tkt": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tgs": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "ccache_name": "FILE:/tmp/krb5cc_0",
+    "keytab_name": "FILE:/etc/krb5.keytab",
+    "client_keytab_name": "FILE:/usr/local/var/krb5/user/0/client.keytab",
+    "libdefaults": {
+     "allow_weak_crypto": [],
+     "canonicalize": [
+      "nil"
+     ],
+     "ccache_type": [],
+     "clockskew": [],
+     "default_ccache_name": [],
+     "default_client_keytab_name": [],
+     "default_keytab_name": [],
+     "default_realm": [],
+     "default_tgs_enctypes": [],
+     "default_tkt_enctypes": [],
+     "dns_canonicalize_hostname": [],
+     "dns_fallback": [],
+     "dns_lookup_kdc": [],
+     "dns_lookup_realm": [],
+     "extra_addresses": [],
+     "forwardable": [
+      "on"
+     ],
+     "ignore_acceptor_hostname": [],
+     "k5login_authoritative": [],
+     "k5login_directory": [],
+     "kdc_default_options": [],
+     "kdc_timesync": [],
+     "noaddresses": [
+      "OFF"
+     ],
+     "permitted_enctypes": [],
+     "preferred_preauth_types": [],
+     "proxiable": [
+      "T"
+     ],
+     "rdns": [
+      "1"
+     ],
+     "realm_try_domains": [],
+     "renew_lifetime": [],
+     "ticket_lifetime": [],
+     "udp_preference_limit": [],
+     "verify_ap_req_nofail": [
+      "Yes"
+     ]
+    },
+    "booleans": {
+     "allow_weak_crypto": null,
+     "canonicalize": false,
+     "forwardable": true,
+     "ignore_acceptor_hostname": null,
+     "k5login_authoritative": null,
+     "noaddresses": false,
+     "proxiable": true,
+     "rdns": true,
+     "verify_ap_req_nofail": true
+    },
+    "integers": {
+     "ccache_type": null,
+     "clockskew": null,
+     "kdc_default_options": null,
+     "kdc_timesync": null,
+     "realm_try_domains": null,
+     "udp_preference_limit": null
+    },
+    "realms": {},
+    "host_realms": {
+     "host.example.com": "",
+     "example.com": "",
+     "a.b.example.com": "",
+     "host.dev.example.com": "",
+     "dev.example.com": "",
+     "crash.example.com": "",
+     "notexample.com": "",
+     "10.0.0.1": "",
+     "HOST.EXAMPLE.COM": "",
+     "host.example.com.": "",
+     "unmapped.test": ""
+    }
+   }
+  },
+  {
+   "name": "bad_boolean",
+   "config": "[libdefaults]\n forwardable = maybe\n",
+   "mit": {
+    "init_error": null,
+    "default_realm": null,
+    "permitted": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tkt": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tgs": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "ccache_name": "FILE:/tmp/krb5cc_0",
+    "keytab_name": "FILE:/etc/krb5.keytab",
+    "client_keytab_name": "FILE:/usr/local/var/krb5/user/0/client.keytab",
+    "libdefaults": {
+     "allow_weak_crypto": [],
+     "canonicalize": [],
+     "ccache_type": [],
+     "clockskew": [],
+     "default_ccache_name": [],
+     "default_client_keytab_name": [],
+     "default_keytab_name": [],
+     "default_realm": [],
+     "default_tgs_enctypes": [],
+     "default_tkt_enctypes": [],
+     "dns_canonicalize_hostname": [],
+     "dns_fallback": [],
+     "dns_lookup_kdc": [],
+     "dns_lookup_realm": [],
+     "extra_addresses": [],
+     "forwardable": [
+      "maybe"
+     ],
+     "ignore_acceptor_hostname": [],
+     "k5login_authoritative": [],
+     "k5login_directory": [],
+     "kdc_default_options": [],
+     "kdc_timesync": [],
+     "noaddresses": [],
+     "permitted_enctypes": [],
+     "preferred_preauth_types": [],
+     "proxiable": [],
+     "rdns": [],
+     "realm_try_domains": [],
+     "renew_lifetime": [],
+     "ticket_lifetime": [],
+     "udp_preference_limit": [],
+     "verify_ap_req_nofail": []
+    },
+    "booleans": {
+     "allow_weak_crypto": null,
+     "canonicalize": null,
+     "forwardable": "error",
+     "ignore_acceptor_hostname": null,
+     "k5login_authoritative": null,
+     "noaddresses": null,
+     "proxiable": null,
+     "rdns": null,
+     "verify_ap_req_nofail": null
+    },
+    "integers": {
+     "ccache_type": null,
+     "clockskew": null,
+     "kdc_default_options": null,
+     "kdc_timesync": null,
+     "realm_try_domains": null,
+     "udp_preference_limit": null
+    },
+    "realms": {},
+    "host_realms": {
+     "host.example.com": "",
+     "example.com": "",
+     "a.b.example.com": "",
+     "host.dev.example.com": "",
+     "dev.example.com": "",
+     "crash.example.com": "",
+     "notexample.com": "",
+     "10.0.0.1": "",
+     "HOST.EXAMPLE.COM": "",
+     "host.example.com.": "",
+     "unmapped.test": ""
+    }
+   }
+  },
+  {
+   "name": "bad_boolean_init",
+   "config": "[libdefaults]\n allow_weak_crypto = maybe\n",
+   "mit": {
+    "init_error": "Invalid boolean value"
+   }
+  },
+  {
+   "name": "dns_fallback",
+   "config": "[libdefaults]\n dns_canonicalize_hostname = fallback\n dns_fallback = yes\n dns_lookup_kdc = no\n",
+   "mit": {
+    "init_error": null,
+    "default_realm": null,
+    "permitted": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tkt": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tgs": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "ccache_name": "FILE:/tmp/krb5cc_0",
+    "keytab_name": "FILE:/etc/krb5.keytab",
+    "client_keytab_name": "FILE:/usr/local/var/krb5/user/0/client.keytab",
+    "libdefaults": {
+     "allow_weak_crypto": [],
+     "canonicalize": [],
+     "ccache_type": [],
+     "clockskew": [],
+     "default_ccache_name": [],
+     "default_client_keytab_name": [],
+     "default_keytab_name": [],
+     "default_realm": [],
+     "default_tgs_enctypes": [],
+     "default_tkt_enctypes": [],
+     "dns_canonicalize_hostname": [
+      "fallback"
+     ],
+     "dns_fallback": [
+      "yes"
+     ],
+     "dns_lookup_kdc": [
+      "no"
+     ],
+     "dns_lookup_realm": [],
+     "extra_addresses": [],
+     "forwardable": [],
+     "ignore_acceptor_hostname": [],
+     "k5login_authoritative": [],
+     "k5login_directory": [],
+     "kdc_default_options": [],
+     "kdc_timesync": [],
+     "noaddresses": [],
+     "permitted_enctypes": [],
+     "preferred_preauth_types": [],
+     "proxiable": [],
+     "rdns": [],
+     "realm_try_domains": [],
+     "renew_lifetime": [],
+     "ticket_lifetime": [],
+     "udp_preference_limit": [],
+     "verify_ap_req_nofail": []
+    },
+    "booleans": {
+     "allow_weak_crypto": null,
+     "canonicalize": null,
+     "forwardable": null,
+     "ignore_acceptor_hostname": null,
+     "k5login_authoritative": null,
+     "noaddresses": null,
+     "proxiable": null,
+     "rdns": null,
+     "verify_ap_req_nofail": null
+    },
+    "integers": {
+     "ccache_type": null,
+     "clockskew": null,
+     "kdc_default_options": null,
+     "kdc_timesync": null,
+     "realm_try_domains": null,
+     "udp_preference_limit": null
+    },
+    "realms": {},
+    "host_realms": {
+     "host.example.com": "",
+     "example.com": "",
+     "a.b.example.com": "",
+     "host.dev.example.com": "",
+     "dev.example.com": "",
+     "crash.example.com": "",
+     "notexample.com": "",
+     "10.0.0.1": "",
+     "HOST.EXAMPLE.COM": "",
+     "host.example.com.": "",
+     "unmapped.test": ""
+    }
+   }
+  },
+  {
+   "name": "integers",
+   "config": "[libdefaults]\n clockskew = 600\n kdc_default_options = 1073741840\n udp_preference_limit = 100000\n kdc_timesync = 0\n ccache_type = 3\n realm_try_domains = 1\n",
+   "mit": {
+    "init_error": null,
+    "default_realm": null,
+    "permitted": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tkt": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tgs": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "ccache_name": "FILE:/tmp/krb5cc_0",
+    "keytab_name": "FILE:/etc/krb5.keytab",
+    "client_keytab_name": "FILE:/usr/local/var/krb5/user/0/client.keytab",
+    "libdefaults": {
+     "allow_weak_crypto": [],
+     "canonicalize": [],
+     "ccache_type": [
+      "3"
+     ],
+     "clockskew": [
+      "600"
+     ],
+     "default_ccache_name": [],
+     "default_client_keytab_name": [],
+     "default_keytab_name": [],
+     "default_realm": [],
+     "default_tgs_enctypes": [],
+     "default_tkt_enctypes": [],
+     "dns_canonicalize_hostname": [],
+     "dns_fallback": [],
+     "dns_lookup_kdc": [],
+     "dns_lookup_realm": [],
+     "extra_addresses": [],
+     "forwardable": [],
+     "ignore_acceptor_hostname": [],
+     "k5login_authoritative": [],
+     "k5login_directory": [],
+     "kdc_default_options": [
+      "1073741840"
+     ],
+     "kdc_timesync": [
+      "0"
+     ],
+     "noaddresses": [],
+     "permitted_enctypes": [],
+     "preferred_preauth_types": [],
+     "proxiable": [],
+     "rdns": [],
+     "realm_try_domains": [
+      "1"
+     ],
+     "renew_lifetime": [],
+     "ticket_lifetime": [],
+     "udp_preference_limit": [
+      "100000"
+     ],
+     "verify_ap_req_nofail": []
+    },
+    "booleans": {
+     "allow_weak_crypto": null,
+     "canonicalize": null,
+     "forwardable": null,
+     "ignore_acceptor_hostname": null,
+     "k5login_authoritative": null,
+     "noaddresses": null,
+     "proxiable": null,
+     "rdns": null,
+     "verify_ap_req_nofail": null
+    },
+    "integers": {
+     "ccache_type": 3,
+     "clockskew": 600,
+     "kdc_default_options": 1073741840,
+     "kdc_timesync": 0,
+     "realm_try_domains": 1,
+     "udp_preference_limit": 100000
+    },
+    "realms": {},
+    "host_realms": {
+     "host.example.com": "",
+     "example.com": "",
+     "a.b.example.com": "",
+     "host.dev.example.com": "",
+     "dev.example.com": "",
+     "crash.example.com": "",
+     "notexample.com": "",
+     "10.0.0.1": "",
+     "HOST.EXAMPLE.COM": "",
+     "host.example.com.": "",
+     "unmapped.test": ""
+    }
+   }
+  },
+  {
+   "name": "integer_hex",
+   "config": "[libdefaults]\n kdc_default_options = 0x40000010\n clockskew = 5m\n",
+   "mit": {
+    "init_error": null,
+    "default_realm": null,
+    "permitted": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tkt": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tgs": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "ccache_name": "FILE:/tmp/krb5cc_0",
+    "keytab_name": "FILE:/etc/krb5.keytab",
+    "client_keytab_name": "FILE:/usr/local/var/krb5/user/0/client.keytab",
+    "libdefaults": {
+     "allow_weak_crypto": [],
+     "canonicalize": [],
+     "ccache_type": [],
+     "clockskew": [
+      "5m"
+     ],
+     "default_ccache_name": [],
+     "default_client_keytab_name": [],
+     "default_keytab_name": [],
+     "default_realm": [],
+     "default_tgs_enctypes": [],
+     "default_tkt_enctypes": [],
+     "dns_canonicalize_hostname": [],
+     "dns_fallback": [],
+     "dns_lookup_kdc": [],
+     "dns_lookup_realm": [],
+     "extra_addresses": [],
+     "forwardable": [],
+     "ignore_acceptor_hostname": [],
+     "k5login_authoritative": [],
+     "k5login_directory": [],
+     "kdc_default_options": [
+      "0x40000010"
+     ],
+     "kdc_timesync": [],
+     "noaddresses": [],
+     "permitted_enctypes": [],
+     "preferred_preauth_types": [],
+     "proxiable": [],
+     "rdns": [],
+     "realm_try_domains": [],
+     "renew_lifetime": [],
+     "ticket_lifetime": [],
+     "udp_preference_limit": [],
+     "verify_ap_req_nofail": []
+    },
+    "booleans": {
+     "allow_weak_crypto": null,
+     "canonicalize": null,
+     "forwardable": null,
+     "ignore_acceptor_hostname": null,
+     "k5login_authoritative": null,
+     "noaddresses": null,
+     "proxiable": null,
+     "rdns": null,
+     "verify_ap_req_nofail": null
+    },
+    "integers": {
+     "ccache_type": null,
+     "clockskew": "error",
+     "kdc_default_options": "error",
+     "kdc_timesync": null,
+     "realm_try_domains": null,
+     "udp_preference_limit": null
+    },
+    "realms": {},
+    "host_realms": {
+     "host.example.com": "",
+     "example.com": "",
+     "a.b.example.com": "",
+     "host.dev.example.com": "",
+     "dev.example.com": "",
+     "crash.example.com": "",
+     "notexample.com": "",
+     "10.0.0.1": "",
+     "HOST.EXAMPLE.COM": "",
+     "host.example.com.": "",
+     "unmapped.test": ""
+    }
+   }
+  },
+  {
+   "name": "enctype_lists",
+   "config": "[libdefaults]\n permitted_enctypes = DEFAULT -aes128-cts\n default_tgs_enctypes = aes -aes256-sha1 +AES256-CTS\n default_tkt_enctypes = aes256-cts-hmac-sha1-96,aes128-cts-hmac-sha1-96\n",
+   "mit": {
+    "init_error": null,
+    "default_realm": null,
+    "permitted": [
+     18,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tkt": [
+     18,
+     17
+    ],
+    "tgs": [
+     17,
+     20,
+     19,
+     18
+    ],
+    "ccache_name": "FILE:/tmp/krb5cc_0",
+    "keytab_name": "FILE:/etc/krb5.keytab",
+    "client_keytab_name": "FILE:/usr/local/var/krb5/user/0/client.keytab",
+    "libdefaults": {
+     "allow_weak_crypto": [],
+     "canonicalize": [],
+     "ccache_type": [],
+     "clockskew": [],
+     "default_ccache_name": [],
+     "default_client_keytab_name": [],
+     "default_keytab_name": [],
+     "default_realm": [],
+     "default_tgs_enctypes": [
+      "aes -aes256-sha1 +AES256-CTS"
+     ],
+     "default_tkt_enctypes": [
+      "aes256-cts-hmac-sha1-96,aes128-cts-hmac-sha1-96"
+     ],
+     "dns_canonicalize_hostname": [],
+     "dns_fallback": [],
+     "dns_lookup_kdc": [],
+     "dns_lookup_realm": [],
+     "extra_addresses": [],
+     "forwardable": [],
+     "ignore_acceptor_hostname": [],
+     "k5login_authoritative": [],
+     "k5login_directory": [],
+     "kdc_default_options": [],
+     "kdc_timesync": [],
+     "noaddresses": [],
+     "permitted_enctypes": [
+      "DEFAULT -aes128-cts"
+     ],
+     "preferred_preauth_types": [],
+     "proxiable": [],
+     "rdns": [],
+     "realm_try_domains": [],
+     "renew_lifetime": [],
+     "ticket_lifetime": [],
+     "udp_preference_limit": [],
+     "verify_ap_req_nofail": []
+    },
+    "booleans": {
+     "allow_weak_crypto": null,
+     "canonicalize": null,
+     "forwardable": null,
+     "ignore_acceptor_hostname": null,
+     "k5login_authoritative": null,
+     "noaddresses": null,
+     "proxiable": null,
+     "rdns": null,
+     "verify_ap_req_nofail": null
+    },
+    "integers": {
+     "ccache_type": null,
+     "clockskew": null,
+     "kdc_default_options": null,
+     "kdc_timesync": null,
+     "realm_try_domains": null,
+     "udp_preference_limit": null
+    },
+    "realms": {},
+    "host_realms": {
+     "host.example.com": "",
+     "example.com": "",
+     "a.b.example.com": "",
+     "host.dev.example.com": "",
+     "dev.example.com": "",
+     "crash.example.com": "",
+     "notexample.com": "",
+     "10.0.0.1": "",
+     "HOST.EXAMPLE.COM": "",
+     "host.example.com.": "",
+     "unmapped.test": ""
+    }
+   }
+  },
+  {
+   "name": "permitted_default",
+   "config": "[libdefaults]\n permitted_enctypes = aes256-sha2 aes128-sha2\n",
+   "mit": {
+    "init_error": null,
+    "default_realm": null,
+    "permitted": [
+     20,
+     19
+    ],
+    "tkt": [
+     20,
+     19
+    ],
+    "tgs": [
+     20,
+     19
+    ],
+    "ccache_name": "FILE:/tmp/krb5cc_0",
+    "keytab_name": "FILE:/etc/krb5.keytab",
+    "client_keytab_name": "FILE:/usr/local/var/krb5/user/0/client.keytab",
+    "libdefaults": {
+     "allow_weak_crypto": [],
+     "canonicalize": [],
+     "ccache_type": [],
+     "clockskew": [],
+     "default_ccache_name": [],
+     "default_client_keytab_name": [],
+     "default_keytab_name": [],
+     "default_realm": [],
+     "default_tgs_enctypes": [],
+     "default_tkt_enctypes": [],
+     "dns_canonicalize_hostname": [],
+     "dns_fallback": [],
+     "dns_lookup_kdc": [],
+     "dns_lookup_realm": [],
+     "extra_addresses": [],
+     "forwardable": [],
+     "ignore_acceptor_hostname": [],
+     "k5login_authoritative": [],
+     "k5login_directory": [],
+     "kdc_default_options": [],
+     "kdc_timesync": [],
+     "noaddresses": [],
+     "permitted_enctypes": [
+      "aes256-sha2 aes128-sha2"
+     ],
+     "preferred_preauth_types": [],
+     "proxiable": [],
+     "rdns": [],
+     "realm_try_domains": [],
+     "renew_lifetime": [],
+     "ticket_lifetime": [],
+     "udp_preference_limit": [],
+     "verify_ap_req_nofail": []
+    },
+    "booleans": {
+     "allow_weak_crypto": null,
+     "canonicalize": null,
+     "forwardable": null,
+     "ignore_acceptor_hostname": null,
+     "k5login_authoritative": null,
+     "noaddresses": null,
+     "proxiable": null,
+     "rdns": null,
+     "verify_ap_req_nofail": null
+    },
+    "integers": {
+     "ccache_type": null,
+     "clockskew": null,
+     "kdc_default_options": null,
+     "kdc_timesync": null,
+     "realm_try_domains": null,
+     "udp_preference_limit": null
+    },
+    "realms": {},
+    "host_realms": {
+     "host.example.com": "",
+     "example.com": "",
+     "a.b.example.com": "",
+     "host.dev.example.com": "",
+     "dev.example.com": "",
+     "crash.example.com": "",
+     "notexample.com": "",
+     "10.0.0.1": "",
+     "HOST.EXAMPLE.COM": "",
+     "host.example.com.": "",
+     "unmapped.test": ""
+    }
+   }
+  },
+  {
+   "name": "enctype_families",
+   "config": "[libdefaults]\n permitted_enctypes = camellia aes rc4 des3\n allow_weak_crypto = true\n",
+   "mit": {
+    "init_error": null,
+    "default_realm": null,
+    "permitted": [
+     26,
+     25,
+     18,
+     17,
+     20,
+     19,
+     23,
+     16
+    ],
+    "tkt": [
+     26,
+     25,
+     18,
+     17,
+     20,
+     19,
+     23,
+     16
+    ],
+    "tgs": [
+     26,
+     25,
+     18,
+     17,
+     20,
+     19,
+     23,
+     16
+    ],
+    "ccache_name": "FILE:/tmp/krb5cc_0",
+    "keytab_name": "FILE:/etc/krb5.keytab",
+    "client_keytab_name": "FILE:/usr/local/var/krb5/user/0/client.keytab",
+    "libdefaults": {
+     "allow_weak_crypto": [
+      "true"
+     ],
+     "canonicalize": [],
+     "ccache_type": [],
+     "clockskew": [],
+     "default_ccache_name": [],
+     "default_client_keytab_name": [],
+     "default_keytab_name": [],
+     "default_realm": [],
+     "default_tgs_enctypes": [],
+     "default_tkt_enctypes": [],
+     "dns_canonicalize_hostname": [],
+     "dns_fallback": [],
+     "dns_lookup_kdc": [],
+     "dns_lookup_realm": [],
+     "extra_addresses": [],
+     "forwardable": [],
+     "ignore_acceptor_hostname": [],
+     "k5login_authoritative": [],
+     "k5login_directory": [],
+     "kdc_default_options": [],
+     "kdc_timesync": [],
+     "noaddresses": [],
+     "permitted_enctypes": [
+      "camellia aes rc4 des3"
+     ],
+     "preferred_preauth_types": [],
+     "proxiable": [],
+     "rdns": [],
+     "realm_try_domains": [],
+     "renew_lifetime": [],
+     "ticket_lifetime": [],
+     "udp_preference_limit": [],
+     "verify_ap_req_nofail": []
+    },
+    "booleans": {
+     "allow_weak_crypto": true,
+     "canonicalize": null,
+     "forwardable": null,
+     "ignore_acceptor_hostname": null,
+     "k5login_authoritative": null,
+     "noaddresses": null,
+     "proxiable": null,
+     "rdns": null,
+     "verify_ap_req_nofail": null
+    },
+    "integers": {
+     "ccache_type": null,
+     "clockskew": null,
+     "kdc_default_options": null,
+     "kdc_timesync": null,
+     "realm_try_domains": null,
+     "udp_preference_limit": null
+    },
+    "realms": {},
+    "host_realms": {
+     "host.example.com": "",
+     "example.com": "",
+     "a.b.example.com": "",
+     "host.dev.example.com": "",
+     "dev.example.com": "",
+     "crash.example.com": "",
+     "notexample.com": "",
+     "10.0.0.1": "",
+     "HOST.EXAMPLE.COM": "",
+     "host.example.com.": "",
+     "unmapped.test": ""
+    }
+   }
+  },
+  {
+   "name": "enctype_names",
+   "config": "[libdefaults]\n permitted_enctypes = des3-hmac-sha1 ARCFOUR-HMAC aes128-cts camellia256-cts unknown-type\n",
+   "mit": {
+    "init_error": null,
+    "default_realm": null,
+    "permitted": [
+     16,
+     23,
+     17,
+     26
+    ],
+    "tkt": [
+     16,
+     23,
+     17,
+     26
+    ],
+    "tgs": [
+     16,
+     23,
+     17,
+     26
+    ],
+    "ccache_name": "FILE:/tmp/krb5cc_0",
+    "keytab_name": "FILE:/etc/krb5.keytab",
+    "client_keytab_name": "FILE:/usr/local/var/krb5/user/0/client.keytab",
+    "libdefaults": {
+     "allow_weak_crypto": [],
+     "canonicalize": [],
+     "ccache_type": [],
+     "clockskew": [],
+     "default_ccache_name": [],
+     "default_client_keytab_name": [],
+     "default_keytab_name": [],
+     "default_realm": [],
+     "default_tgs_enctypes": [],
+     "default_tkt_enctypes": [],
+     "dns_canonicalize_hostname": [],
+     "dns_fallback": [],
+     "dns_lookup_kdc": [],
+     "dns_lookup_realm": [],
+     "extra_addresses": [],
+     "forwardable": [],
+     "ignore_acceptor_hostname": [],
+     "k5login_authoritative": [],
+     "k5login_directory": [],
+     "kdc_default_options": [],
+     "kdc_timesync": [],
+     "noaddresses": [],
+     "permitted_enctypes": [
+      "des3-hmac-sha1 ARCFOUR-HMAC aes128-cts camellia256-cts unknown-type"
+     ],
+     "preferred_preauth_types": [],
+     "proxiable": [],
+     "rdns": [],
+     "realm_try_domains": [],
+     "renew_lifetime": [],
+     "ticket_lifetime": [],
+     "udp_preference_limit": [],
+     "verify_ap_req_nofail": []
+    },
+    "booleans": {
+     "allow_weak_crypto": null,
+     "canonicalize": null,
+     "forwardable": null,
+     "ignore_acceptor_hostname": null,
+     "k5login_authoritative": null,
+     "noaddresses": null,
+     "proxiable": null,
+     "rdns": null,
+     "verify_ap_req_nofail": null
+    },
+    "integers": {
+     "ccache_type": null,
+     "clockskew": null,
+     "kdc_default_options": null,
+     "kdc_timesync": null,
+     "realm_try_domains": null,
+     "udp_preference_limit": null
+    },
+    "realms": {},
+    "host_realms": {
+     "host.example.com": "",
+     "example.com": "",
+     "a.b.example.com": "",
+     "host.dev.example.com": "",
+     "dev.example.com": "",
+     "crash.example.com": "",
+     "notexample.com": "",
+     "10.0.0.1": "",
+     "HOST.EXAMPLE.COM": "",
+     "host.example.com.": "",
+     "unmapped.test": ""
+    }
+   }
+  },
+  {
+   "name": "realm_addresses",
+   "config": "[realms]\n EXAMPLE.REALM = {\n  kdc = kdc1.example.com\n  kdc = kdc2.example.com:750\n  kdc = [2001:db8::1]\n  kdc = [2001:db8::2]:750\n  admin_server = [2001:db8::3]:749\n  primary_kdc = primary.example.com\n  master_kdc = master.example.com\n  default_domain = example.com\n }\n OTHER.REALM = {\n  kpasswd_server = kpasswd.other.realm\n  master_kdc = master.other.realm\n }\n",
+   "mit": {
+    "init_error": null,
+    "default_realm": null,
+    "permitted": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tkt": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tgs": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "ccache_name": "FILE:/tmp/krb5cc_0",
+    "keytab_name": "FILE:/etc/krb5.keytab",
+    "client_keytab_name": "FILE:/usr/local/var/krb5/user/0/client.keytab",
+    "libdefaults": {
+     "allow_weak_crypto": [],
+     "canonicalize": [],
+     "ccache_type": [],
+     "clockskew": [],
+     "default_ccache_name": [],
+     "default_client_keytab_name": [],
+     "default_keytab_name": [],
+     "default_realm": [],
+     "default_tgs_enctypes": [],
+     "default_tkt_enctypes": [],
+     "dns_canonicalize_hostname": [],
+     "dns_fallback": [],
+     "dns_lookup_kdc": [],
+     "dns_lookup_realm": [],
+     "extra_addresses": [],
+     "forwardable": [],
+     "ignore_acceptor_hostname": [],
+     "k5login_authoritative": [],
+     "k5login_directory": [],
+     "kdc_default_options": [],
+     "kdc_timesync": [],
+     "noaddresses": [],
+     "permitted_enctypes": [],
+     "preferred_preauth_types": [],
+     "proxiable": [],
+     "rdns": [],
+     "realm_try_domains": [],
+     "renew_lifetime": [],
+     "ticket_lifetime": [],
+     "udp_preference_limit": [],
+     "verify_ap_req_nofail": []
+    },
+    "booleans": {
+     "allow_weak_crypto": null,
+     "canonicalize": null,
+     "forwardable": null,
+     "ignore_acceptor_hostname": null,
+     "k5login_authoritative": null,
+     "noaddresses": null,
+     "proxiable": null,
+     "rdns": null,
+     "verify_ap_req_nofail": null
+    },
+    "integers": {
+     "ccache_type": null,
+     "clockskew": null,
+     "kdc_default_options": null,
+     "kdc_timesync": null,
+     "realm_try_domains": null,
+     "udp_preference_limit": null
+    },
+    "realms": {
+     "EXAMPLE.REALM": {
+      "admin_server": [
+       "[2001:db8::3]:749"
+      ],
+      "default_domain": [
+       "example.com"
+      ],
+      "kdc": [
+       "kdc1.example.com",
+       "kdc2.example.com:750",
+       "[2001:db8::1]",
+       "[2001:db8::2]:750"
+      ],
+      "kpasswd_server": [],
+      "master_kdc": [
+       "master.example.com"
+      ],
+      "primary_kdc": [
+       "primary.example.com"
+      ]
+     },
+     "OTHER.REALM": {
+      "admin_server": [],
+      "default_domain": [],
+      "kdc": [],
+      "kpasswd_server": [
+       "kpasswd.other.realm"
+      ],
+      "master_kdc": [
+       "master.other.realm"
+      ],
+      "primary_kdc": []
+     }
+    },
+    "host_realms": {
+     "host.example.com": "",
+     "example.com": "",
+     "a.b.example.com": "",
+     "host.dev.example.com": "",
+     "dev.example.com": "",
+     "crash.example.com": "",
+     "notexample.com": "",
+     "10.0.0.1": "",
+     "HOST.EXAMPLE.COM": "",
+     "host.example.com.": "",
+     "unmapped.test": ""
+    }
+   }
+  },
+  {
+   "name": "realm_libdefaults",
+   "config": "[libdefaults]\n forwardable = false\n ticket_lifetime = 10h\n EXAMPLE.REALM = {\n  forwardable = true\n  ticket_lifetime = 1h\n }\n",
+   "mit": {
+    "init_error": null,
+    "default_realm": null,
+    "permitted": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tkt": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tgs": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "ccache_name": "FILE:/tmp/krb5cc_0",
+    "keytab_name": "FILE:/etc/krb5.keytab",
+    "client_keytab_name": "FILE:/usr/local/var/krb5/user/0/client.keytab",
+    "libdefaults": {
+     "allow_weak_crypto": [],
+     "canonicalize": [],
+     "ccache_type": [],
+     "clockskew": [],
+     "default_ccache_name": [],
+     "default_client_keytab_name": [],
+     "default_keytab_name": [],
+     "default_realm": [],
+     "default_tgs_enctypes": [],
+     "default_tkt_enctypes": [],
+     "dns_canonicalize_hostname": [],
+     "dns_fallback": [],
+     "dns_lookup_kdc": [],
+     "dns_lookup_realm": [],
+     "extra_addresses": [],
+     "forwardable": [
+      "false"
+     ],
+     "ignore_acceptor_hostname": [],
+     "k5login_authoritative": [],
+     "k5login_directory": [],
+     "kdc_default_options": [],
+     "kdc_timesync": [],
+     "noaddresses": [],
+     "permitted_enctypes": [],
+     "preferred_preauth_types": [],
+     "proxiable": [],
+     "rdns": [],
+     "realm_try_domains": [],
+     "renew_lifetime": [],
+     "ticket_lifetime": [
+      "10h"
+     ],
+     "udp_preference_limit": [],
+     "verify_ap_req_nofail": []
+    },
+    "booleans": {
+     "allow_weak_crypto": null,
+     "canonicalize": null,
+     "forwardable": false,
+     "ignore_acceptor_hostname": null,
+     "k5login_authoritative": null,
+     "noaddresses": null,
+     "proxiable": null,
+     "rdns": null,
+     "verify_ap_req_nofail": null
+    },
+    "integers": {
+     "ccache_type": null,
+     "clockskew": null,
+     "kdc_default_options": null,
+     "kdc_timesync": null,
+     "realm_try_domains": null,
+     "udp_preference_limit": null
+    },
+    "realms": {},
+    "host_realms": {
+     "host.example.com": "",
+     "example.com": "",
+     "a.b.example.com": "",
+     "host.dev.example.com": "",
+     "dev.example.com": "",
+     "crash.example.com": "",
+     "notexample.com": "",
+     "10.0.0.1": "",
+     "HOST.EXAMPLE.COM": "",
+     "host.example.com.": "",
+     "unmapped.test": ""
+    }
+   }
+  },
+  {
+   "name": "paths",
+   "config": "[libdefaults]\n default_ccache_name = FILE:/run/user/%{uid}/krb5cc\n default_keytab_name = FILE:/etc/%{euid}.keytab\n default_client_keytab_name = FILE:%{TEMP}/%{null}client.keytab\n",
+   "mit": {
+    "init_error": null,
+    "default_realm": null,
+    "permitted": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tkt": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tgs": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "ccache_name": "FILE:/run/user/0/krb5cc",
+    "keytab_name": "FILE:/etc/0.keytab",
+    "client_keytab_name": "FILE:/tmp/client.keytab",
+    "libdefaults": {
+     "allow_weak_crypto": [],
+     "canonicalize": [],
+     "ccache_type": [],
+     "clockskew": [],
+     "default_ccache_name": [
+      "FILE:/run/user/%{uid}/krb5cc"
+     ],
+     "default_client_keytab_name": [
+      "FILE:%{TEMP}/%{null}client.keytab"
+     ],
+     "default_keytab_name": [
+      "FILE:/etc/%{euid}.keytab"
+     ],
+     "default_realm": [],
+     "default_tgs_enctypes": [],
+     "default_tkt_enctypes": [],
+     "dns_canonicalize_hostname": [],
+     "dns_fallback": [],
+     "dns_lookup_kdc": [],
+     "dns_lookup_realm": [],
+     "extra_addresses": [],
+     "forwardable": [],
+     "ignore_acceptor_hostname": [],
+     "k5login_authoritative": [],
+     "k5login_directory": [],
+     "kdc_default_options": [],
+     "kdc_timesync": [],
+     "noaddresses": [],
+     "permitted_enctypes": [],
+     "preferred_preauth_types": [],
+     "proxiable": [],
+     "rdns": [],
+     "realm_try_domains": [],
+     "renew_lifetime": [],
+     "ticket_lifetime": [],
+     "udp_preference_limit": [],
+     "verify_ap_req_nofail": []
+    },
+    "booleans": {
+     "allow_weak_crypto": null,
+     "canonicalize": null,
+     "forwardable": null,
+     "ignore_acceptor_hostname": null,
+     "k5login_authoritative": null,
+     "noaddresses": null,
+     "proxiable": null,
+     "rdns": null,
+     "verify_ap_req_nofail": null
+    },
+    "integers": {
+     "ccache_type": null,
+     "clockskew": null,
+     "kdc_default_options": null,
+     "kdc_timesync": null,
+     "realm_try_domains": null,
+     "udp_preference_limit": null
+    },
+    "realms": {},
+    "host_realms": {
+     "host.example.com": "",
+     "example.com": "",
+     "a.b.example.com": "",
+     "host.dev.example.com": "",
+     "dev.example.com": "",
+     "crash.example.com": "",
+     "notexample.com": "",
+     "10.0.0.1": "",
+     "HOST.EXAMPLE.COM": "",
+     "host.example.com.": "",
+     "unmapped.test": ""
+    }
+   }
+  },
+  {
+   "name": "include",
+   "config": "[libdefaults]\n default_realm = EXAMPLE.REALM\ninclude @DIR@/realms.conf\n[domain_realm]\n .example.com = EXAMPLE.REALM\n",
+   "mit": {
+    "init_error": null,
+    "default_realm": "EXAMPLE.REALM",
+    "permitted": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tkt": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tgs": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "ccache_name": "FILE:/tmp/krb5cc_0",
+    "keytab_name": "FILE:/etc/krb5.keytab",
+    "client_keytab_name": "FILE:/usr/local/var/krb5/user/0/client.keytab",
+    "libdefaults": {
+     "allow_weak_crypto": [],
+     "canonicalize": [],
+     "ccache_type": [],
+     "clockskew": [],
+     "default_ccache_name": [],
+     "default_client_keytab_name": [],
+     "default_keytab_name": [],
+     "default_realm": [
+      "EXAMPLE.REALM"
+     ],
+     "default_tgs_enctypes": [],
+     "default_tkt_enctypes": [],
+     "dns_canonicalize_hostname": [],
+     "dns_fallback": [],
+     "dns_lookup_kdc": [],
+     "dns_lookup_realm": [],
+     "extra_addresses": [],
+     "forwardable": [],
+     "ignore_acceptor_hostname": [],
+     "k5login_authoritative": [],
+     "k5login_directory": [],
+     "kdc_default_options": [],
+     "kdc_timesync": [],
+     "noaddresses": [],
+     "permitted_enctypes": [],
+     "preferred_preauth_types": [],
+     "proxiable": [],
+     "rdns": [],
+     "realm_try_domains": [],
+     "renew_lifetime": [],
+     "ticket_lifetime": [],
+     "udp_preference_limit": [],
+     "verify_ap_req_nofail": []
+    },
+    "booleans": {
+     "allow_weak_crypto": null,
+     "canonicalize": null,
+     "forwardable": null,
+     "ignore_acceptor_hostname": null,
+     "k5login_authoritative": null,
+     "noaddresses": null,
+     "proxiable": null,
+     "rdns": null,
+     "verify_ap_req_nofail": null
+    },
+    "integers": {
+     "ccache_type": null,
+     "clockskew": null,
+     "kdc_default_options": null,
+     "kdc_timesync": null,
+     "realm_try_domains": null,
+     "udp_preference_limit": null
+    },
+    "realms": {
+     "EXAMPLE.REALM": {
+      "admin_server": [],
+      "default_domain": [],
+      "kdc": [
+       "kdc.example.com"
+      ],
+      "kpasswd_server": [],
+      "master_kdc": [],
+      "primary_kdc": []
+     }
+    },
+    "host_realms": {
+     "host.example.com": "EXAMPLE.REALM",
+     "example.com": "",
+     "a.b.example.com": "EXAMPLE.REALM",
+     "host.dev.example.com": "EXAMPLE.REALM",
+     "dev.example.com": "EXAMPLE.REALM",
+     "crash.example.com": "EXAMPLE.REALM",
+     "notexample.com": "",
+     "10.0.0.1": "",
+     "HOST.EXAMPLE.COM": "EXAMPLE.REALM",
+     "host.example.com.": "EXAMPLE.REALM",
+     "unmapped.test": ""
+    }
+   }
+  },
+  {
+   "name": "includedir",
+   "config": "includedir @DIR@/conf.d\n",
+   "mit": {
+    "init_error": null,
+    "default_realm": "EXAMPLE.REALM",
+    "permitted": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tkt": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tgs": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "ccache_name": "FILE:/tmp/krb5cc_0",
+    "keytab_name": "FILE:/etc/krb5.keytab",
+    "client_keytab_name": "FILE:/usr/local/var/krb5/user/0/client.keytab",
+    "libdefaults": {
+     "allow_weak_crypto": [],
+     "canonicalize": [],
+     "ccache_type": [],
+     "clockskew": [],
+     "default_ccache_name": [],
+     "default_client_keytab_name": [],
+     "default_keytab_name": [],
+     "default_realm": [
+      "EXAMPLE.REALM"
+     ],
+     "default_tgs_enctypes": [],
+     "default_tkt_enctypes": [],
+     "dns_canonicalize_hostname": [],
+     "dns_fallback": [],
+     "dns_lookup_kdc": [],
+     "dns_lookup_realm": [],
+     "extra_addresses": [],
+     "forwardable": [],
+     "ignore_acceptor_hostname": [],
+     "k5login_authoritative": [],
+     "k5login_directory": [],
+     "kdc_default_options": [],
+     "kdc_timesync": [],
+     "noaddresses": [],
+     "permitted_enctypes": [],
+     "preferred_preauth_types": [],
+     "proxiable": [],
+     "rdns": [],
+     "realm_try_domains": [],
+     "renew_lifetime": [],
+     "ticket_lifetime": [],
+     "udp_preference_limit": [],
+     "verify_ap_req_nofail": []
+    },
+    "booleans": {
+     "allow_weak_crypto": null,
+     "canonicalize": null,
+     "forwardable": null,
+     "ignore_acceptor_hostname": null,
+     "k5login_authoritative": null,
+     "noaddresses": null,
+     "proxiable": null,
+     "rdns": null,
+     "verify_ap_req_nofail": null
+    },
+    "integers": {
+     "ccache_type": null,
+     "clockskew": null,
+     "kdc_default_options": null,
+     "kdc_timesync": null,
+     "realm_try_domains": null,
+     "udp_preference_limit": null
+    },
+    "realms": {
+     "EXAMPLE.REALM": {
+      "admin_server": [],
+      "default_domain": [],
+      "kdc": [
+       "kdc1.example.com",
+       "kdc2.example.com"
+      ],
+      "kpasswd_server": [],
+      "master_kdc": [],
+      "primary_kdc": []
+     }
+    },
+    "host_realms": {
+     "host.example.com": "",
+     "example.com": "",
+     "a.b.example.com": "",
+     "host.dev.example.com": "",
+     "dev.example.com": "",
+     "crash.example.com": "",
+     "notexample.com": "",
+     "10.0.0.1": "",
+     "HOST.EXAMPLE.COM": "",
+     "host.example.com.": "",
+     "unmapped.test": ""
+    }
+   }
+  },
+  {
+   "name": "include_missing",
+   "config": "[libdefaults]\ninclude @DIR@/missing.conf\n",
+   "mit": {
+    "init_error": "Included profile file could not be read"
+   }
+  },
+  {
+   "name": "includedir_missing",
+   "config": "includedir @DIR@/missing.d\n",
+   "mit": {
+    "init_error": "Included profile directory could not be read"
+   }
+  },
+  {
+   "name": "include_indented",
+   "config": "[libdefaults]\n include @DIR@/realms.conf\n",
+   "mit": {
+    "init_error": "Improper format of Kerberos configuration file"
+   }
+  },
+  {
+   "name": "module",
+   "config": "module /nonexistent/profile.so:residual\n[libdefaults]\n default_realm = EXAMPLE.REALM\n",
+   "mit": {
+    "init_error": null,
+    "default_realm": null,
+    "permitted": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tkt": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tgs": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "ccache_name": "FILE:/tmp/krb5cc_0",
+    "keytab_name": "FILE:/etc/krb5.keytab",
+    "client_keytab_name": "FILE:/usr/local/var/krb5/user/0/client.keytab",
+    "libdefaults": {
+     "allow_weak_crypto": [],
+     "canonicalize": [],
+     "ccache_type": [],
+     "clockskew": [],
+     "default_ccache_name": [],
+     "default_client_keytab_name": [],
+     "default_keytab_name": [],
+     "default_realm": [],
+     "default_tgs_enctypes": [],
+     "default_tkt_enctypes": [],
+     "dns_canonicalize_hostname": [],
+     "dns_fallback": [],
+     "dns_lookup_kdc": [],
+     "dns_lookup_realm": [],
+     "extra_addresses": [],
+     "forwardable": [],
+     "ignore_acceptor_hostname": [],
+     "k5login_authoritative": [],
+     "k5login_directory": [],
+     "kdc_default_options": [],
+     "kdc_timesync": [],
+     "noaddresses": [],
+     "permitted_enctypes": [],
+     "preferred_preauth_types": [],
+     "proxiable": [],
+     "rdns": [],
+     "realm_try_domains": [],
+     "renew_lifetime": [],
+     "ticket_lifetime": [],
+     "udp_preference_limit": [],
+     "verify_ap_req_nofail": []
+    },
+    "booleans": {
+     "allow_weak_crypto": null,
+     "canonicalize": null,
+     "forwardable": null,
+     "ignore_acceptor_hostname": null,
+     "k5login_authoritative": null,
+     "noaddresses": null,
+     "proxiable": null,
+     "rdns": null,
+     "verify_ap_req_nofail": null
+    },
+    "integers": {
+     "ccache_type": null,
+     "clockskew": null,
+     "kdc_default_options": null,
+     "kdc_timesync": null,
+     "realm_try_domains": null,
+     "udp_preference_limit": null
+    },
+    "realms": {},
+    "host_realms": {
+     "host.example.com": "",
+     "example.com": "",
+     "a.b.example.com": "",
+     "host.dev.example.com": "",
+     "dev.example.com": "",
+     "crash.example.com": "",
+     "notexample.com": "",
+     "10.0.0.1": "",
+     "HOST.EXAMPLE.COM": "",
+     "host.example.com.": "",
+     "unmapped.test": ""
+    }
+   }
+  },
+  {
+   "name": "domain_realm",
+   "config": "[libdefaults]\n default_realm = EXAMPLE.REALM\n\n[domain_realm]\n crash.example.com = CRASH.REALM\n .dev.example.com = DEV.REALM\n example.com = EXAMPLE.REALM\n example.com = SECOND.REALM\n",
+   "mit": {
+    "init_error": null,
+    "default_realm": "EXAMPLE.REALM",
+    "permitted": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tkt": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "tgs": [
+     18,
+     17,
+     20,
+     19,
+     16,
+     23,
+     25,
+     26
+    ],
+    "ccache_name": "FILE:/tmp/krb5cc_0",
+    "keytab_name": "FILE:/etc/krb5.keytab",
+    "client_keytab_name": "FILE:/usr/local/var/krb5/user/0/client.keytab",
+    "libdefaults": {
+     "allow_weak_crypto": [],
+     "canonicalize": [],
+     "ccache_type": [],
+     "clockskew": [],
+     "default_ccache_name": [],
+     "default_client_keytab_name": [],
+     "default_keytab_name": [],
+     "default_realm": [
+      "EXAMPLE.REALM"
+     ],
+     "default_tgs_enctypes": [],
+     "default_tkt_enctypes": [],
+     "dns_canonicalize_hostname": [],
+     "dns_fallback": [],
+     "dns_lookup_kdc": [],
+     "dns_lookup_realm": [],
+     "extra_addresses": [],
+     "forwardable": [],
+     "ignore_acceptor_hostname": [],
+     "k5login_authoritative": [],
+     "k5login_directory": [],
+     "kdc_default_options": [],
+     "kdc_timesync": [],
+     "noaddresses": [],
+     "permitted_enctypes": [],
+     "preferred_preauth_types": [],
+     "proxiable": [],
+     "rdns": [],
+     "realm_try_domains": [],
+     "renew_lifetime": [],
+     "ticket_lifetime": [],
+     "udp_preference_limit": [],
+     "verify_ap_req_nofail": []
+    },
+    "booleans": {
+     "allow_weak_crypto": null,
+     "canonicalize": null,
+     "forwardable": null,
+     "ignore_acceptor_hostname": null,
+     "k5login_authoritative": null,
+     "noaddresses": null,
+     "proxiable": null,
+     "rdns": null,
+     "verify_ap_req_nofail": null
+    },
+    "integers": {
+     "ccache_type": null,
+     "clockskew": null,
+     "kdc_default_options": null,
+     "kdc_timesync": null,
+     "realm_try_domains": null,
+     "udp_preference_limit": null
+    },
+    "realms": {},
+    "host_realms": {
+     "host.example.com": "EXAMPLE.REALM",
+     "example.com": "EXAMPLE.REALM",
+     "a.b.example.com": "EXAMPLE.REALM",
+     "host.dev.example.com": "DEV.REALM",
+     "dev.example.com": "EXAMPLE.REALM",
+     "crash.example.com": "CRASH.REALM",
+     "notexample.com": "",
+     "10.0.0.1": "",
+     "HOST.EXAMPLE.COM": "EXAMPLE.REALM",
+     "host.example.com.": "EXAMPLE.REALM",
+     "unmapped.test": ""
+    }
+   }
+  }
+ ],
+ "durations": [
+  {
+   "in": "28s",
+   "ok": true,
+   "seconds": 28
+  },
+  {
+   "in": "7m ",
+   "ok": true,
+   "seconds": 420
+  },
+  {
+   "in": "6m 9s",
+   "ok": true,
+   "seconds": 369
+  },
+  {
+   "in": "2h",
+   "ok": true,
+   "seconds": 7200
+  },
+  {
+   "in": "2h-5s",
+   "ok": true,
+   "seconds": 7195
+  },
+  {
+   "in": "2h3m",
+   "ok": true,
+   "seconds": 7380
+  },
+  {
+   "in": "2h3m5s",
+   "ok": true,
+   "seconds": 7385
+  },
+  {
+   "in": "5d ",
+   "ok": true,
+   "seconds": 432000
+  },
+  {
+   "in": "5d-48s",
+   "ok": true,
+   "seconds": 431952
+  },
+  {
+   "in": "5d18m",
+   "ok": true,
+   "seconds": 433080
+  },
+  {
+   "in": "5d -6m56s",
+   "ok": true,
+   "seconds": 431696
+  },
+  {
+   "in": "5d4h",
+   "ok": true,
+   "seconds": 446400
+  },
+  {
+   "in": "5d4h 1s",
+   "ok": true,
+   "seconds": 446401
+  },
+  {
+   "in": "5d4h3m",
+   "ok": true,
+   "seconds": 446580
+  },
+  {
+   "in": " \t 15d \n 4h  3m  2s",
+   "ok": true,
+   "seconds": 1310582
+  },
+  {
+   "in": "10-8:45:0",
+   "ok": true,
+   "seconds": 895500
+  },
+  {
+   "in": "1000:67:99",
+   "ok": true,
+   "seconds": 3604119
+  },
+  {
+   "in": "999:11",
+   "ok": true,
+   "seconds": 3597060
+  },
+  {
+   "in": "382512",
+   "ok": true,
+   "seconds": 382512
+  },
+  {
+   "in": "12:30",
+   "ok": true,
+   "seconds": 45000
+  },
+  {
+   "in": "12:30:15",
+   "ok": true,
+   "seconds": 45015
+  },
+  {
+   "in": "1d12h30m15s",
+   "ok": true,
+   "seconds": 131415
+  },
+  {
+   "in": "1d",
+   "ok": true,
+   "seconds": 86400
+  },
+  {
+   "in": "0",
+   "ok": true,
+   "seconds": 0
+  },
+  {
+   "in": "-5",
+   "ok": true,
+   "seconds": -5
+  },
+  {
+   "in": "+5",
+   "ok": false
+  },
+  {
+   "in": "1.5h",
+   "ok": true,
+   "seconds": 1
+  },
+  {
+   "in": "300ms",
+   "ok": false
+  },
+  {
+   "in": "2s ",
+   "ok": false
+  },
+  {
+   "in": "1m1h",
+   "ok": false
+  },
+  {
+   "in": "1:2:3:4",
+   "ok": false
+  },
+  {
+   "in": "1:234",
+   "ok": false
+  },
+  {
+   "in": "1d1d",
+   "ok": false
+  },
+  {
+   "in": "abc",
+   "ok": false
+  },
+  {
+   "in": "",
+   "ok": false
+  },
+  {
+   "in": " ",
+   "ok": false
+  },
+  {
+   "in": "24855d",
+   "ok": true,
+   "seconds": 2147472000
+  },
+  {
+   "in": "24856d",
+   "ok": false
+  },
+  {
+   "in": "2147483647",
+   "ok": true,
+   "seconds": 2147483647
+  },
+  {
+   "in": "2147483648",
+   "ok": false
+  },
+  {
+   "in": "-2147483648",
+   "ok": false
+  },
+  {
+   "in": "596523h",
+   "ok": true,
+   "seconds": 2147482800
+  },
+  {
+   "in": "596524h",
+   "ok": false
+  },
+  {
+   "in": "1h 2",
+   "ok": false
+  },
+  {
+   "in": "1 h",
+   "ok": false
+  },
+  {
+   "in": "1d-1",
+   "ok": false
+  },
+  {
+   "in": "1d-1:2:3",
+   "ok": false
+  },
+  {
+   "in": "1:2:3",
+   "ok": true,
+   "seconds": 3723
+  },
+  {
+   "in": "1:02",
+   "ok": true,
+   "seconds": 3720
+  },
+  {
+   "in": "01:02:03",
+   "ok": true,
+   "seconds": 3723
+  },
+  {
+   "in": "100:100",
+   "ok": false
+  },
+  {
+   "in": "1:1:1",
+   "ok": true,
+   "seconds": 3661
+  },
+  {
+   "in": "1d 1h 1m 1s",
+   "ok": true,
+   "seconds": 90061
+  },
+  {
+   "in": "1s1m",
+   "ok": false
+  },
+  {
+   "in": "1d1s",
+   "ok": true,
+   "seconds": 86401
+  },
+  {
+   "in": "1h1s",
+   "ok": true,
+   "seconds": 3601
+  },
+  {
+   "in": "37:",
+   "ok": false
+  },
+  {
+   "in": "-h7 1285",
+   "ok": false
+  },
+  {
+   "in": "m6h9:9",
+   "ok": false
+  },
+  {
+   "in": ":9-3mm",
+   "ok": false
+  },
+  {
+   "in": "m",
+   "ok": false
+  },
+  {
+   "in": "3:259",
+   "ok": false
+  },
+  {
+   "in": "-",
+   "ok": false
+  },
+  {
+   "in": "sss7mh--",
+   "ok": false
+  },
+  {
+   "in": "mm s7776",
+   "ok": false
+  },
+  {
+   "in": "9\tm-20s:",
+   "ok": false
+  },
+  {
+   "in": "d17",
+   "ok": false
+  },
+  {
+   "in": "dhh",
+   "ok": false
+  },
+  {
+   "in": "7-22 ",
+   "ok": false
+  },
+  {
+   "in": "8",
+   "ok": true,
+   "seconds": 8
+  },
+  {
+   "in": "221\ts",
+   "ok": false
+  },
+  {
+   "in": "2309-",
+   "ok": false
+  },
+  {
+   "in": "s4-\t3h63",
+   "ok": false
+  },
+  {
+   "in": "m46272",
+   "ok": false
+  },
+  {
+   "in": "h10m:5m8",
+   "ok": false
+  },
+  {
+   "in": "\t344",
+   "ok": true,
+   "seconds": 344
+  },
+  {
+   "in": "-",
+   "ok": false
+  },
+  {
+   "in": ":710:3",
+   "ok": false
+  },
+  {
+   "in": "9m13:",
+   "ok": false
+  },
+  {
+   "in": "763 2",
+   "ok": false
+  },
+  {
+   "in": "1s22",
+   "ok": false
+  },
+  {
+   "in": "387ms\t0",
+   "ok": false
+  },
+  {
+   "in": "7526h",
+   "ok": true,
+   "seconds": 27093600
+  },
+  {
+   "in": "s1h3",
+   "ok": false
+  },
+  {
+   "in": "\t :",
+   "ok": false
+  },
+  {
+   "in": "d9",
+   "ok": false
+  },
+  {
+   "in": "11d",
+   "ok": true,
+   "seconds": 950400
+  },
+  {
+   "in": "2 ",
+   "ok": false
+  },
+  {
+   "in": "1985dh3",
+   "ok": false
+  },
+  {
+   "in": "21",
+   "ok": true,
+   "seconds": 21
+  },
+  {
+   "in": "368d859",
+   "ok": false
+  },
+  {
+   "in": "\t8s",
+   "ok": true,
+   "seconds": 8
+  },
+  {
+   "in": "m\ts3",
+   "ok": false
+  },
+  {
+   "in": "7h68 ",
+   "ok": false
+  },
+  {
+   "in": "-hs",
+   "ok": false
+  },
+  {
+   "in": "87h3-51",
+   "ok": false
+  },
+  {
+   "in": ":6hh",
+   "ok": false
+  },
+  {
+   "in": "07",
+   "ok": true,
+   "seconds": 7
+  },
+  {
+   "in": "54:m827",
+   "ok": false
+  },
+  {
+   "in": "m:8-07",
+   "ok": false
+  },
+  {
+   "in": "2-54s",
+   "ok": false
+  },
+  {
+   "in": "9m43",
+   "ok": false
+  },
+  {
+   "in": "-598 h54",
+   "ok": false
+  },
+  {
+   "in": ":2m36",
+   "ok": false
+  },
+  {
+   "in": "07",
+   "ok": true,
+   "seconds": 7
+  },
+  {
+   "in": "m3742",
+   "ok": false
+  },
+  {
+   "in": "0",
+   "ok": true,
+   "seconds": 0
+  },
+  {
+   "in": "26 51\t",
+   "ok": false
+  },
+  {
+   "in": "873-8",
+   "ok": false
+  },
+  {
+   "in": "5",
+   "ok": true,
+   "seconds": 5
+  },
+  {
+   "in": "6h6",
+   "ok": false
+  },
+  {
+   "in": "d9h",
+   "ok": false
+  },
+  {
+   "in": "1639-5 ",
+   "ok": false
+  },
+  {
+   "in": "6\t\t",
+   "ok": false
+  },
+  {
+   "in": " ",
+   "ok": false
+  },
+  {
+   "in": "737dd ",
+   "ok": false
+  },
+  {
+   "in": "9-9m",
+   "ok": false
+  },
+  {
+   "in": "s71d5m",
+   "ok": false
+  },
+  {
+   "in": "\t",
+   "ok": false
+  },
+  {
+   "in": "047 350",
+   "ok": false
+  },
+  {
+   "in": "h\t\th111",
+   "ok": false
+  },
+  {
+   "in": ":6s6",
+   "ok": false
+  },
+  {
+   "in": "h 22",
+   "ok": false
+  },
+  {
+   "in": "\t3-9-\t\t ",
+   "ok": false
+  },
+  {
+   "in": "6d\t1",
+   "ok": false
+  },
+  {
+   "in": "4: h47s5",
+   "ok": false
+  },
+  {
+   "in": "d 6",
+   "ok": false
+  },
+  {
+   "in": "71-\th",
+   "ok": false
+  },
+  {
+   "in": "84d1s4",
+   "ok": false
+  },
+  {
+   "in": "8s3",
+   "ok": false
+  },
+  {
+   "in": "030704s",
+   "ok": true,
+   "seconds": 30704
+  },
+  {
+   "in": "1",
+   "ok": true,
+   "seconds": 1
+  },
+  {
+   "in": "7-09",
+   "ok": false
+  },
+  {
+   "in": "d",
+   "ok": false
+  },
+  {
+   "in": "\t-",
+   "ok": false
+  },
+  {
+   "in": "h4\t",
+   "ok": false
+  },
+  {
+   "in": "s3s0\tm",
+   "ok": false
+  },
+  {
+   "in": "4640",
+   "ok": true,
+   "seconds": 4640
+  },
+  {
+   "in": "d1:",
+   "ok": false
+  },
+  {
+   "in": "\t479  1",
+   "ok": false
+  },
+  {
+   "in": "3 \t46hd",
+   "ok": false
+  },
+  {
+   "in": "17-s",
+   "ok": false
+  },
+  {
+   "in": "s3s245",
+   "ok": false
+  },
+  {
+   "in": "-m:",
+   "ok": false
+  },
+  {
+   "in": " 04",
+   "ok": true,
+   "seconds": 4
+  },
+  {
+   "in": "546d877",
+   "ok": false
+  },
+  {
+   "in": ":m394d12",
+   "ok": false
+  },
+  {
+   "in": "\t6189",
+   "ok": true,
+   "seconds": 6189
+  },
+  {
+   "in": "h9d",
+   "ok": false
+  },
+  {
+   "in": " 00-\t",
+   "ok": false
+  },
+  {
+   "in": "1ds",
+   "ok": false
+  },
+  {
+   "in": "259:2",
+   "ok": true,
+   "seconds": 932520
+  },
+  {
+   "in": "3\t:h4",
+   "ok": false
+  },
+  {
+   "in": "ms511d07",
+   "ok": false
+  },
+  {
+   "in": "51d60s\t",
+   "ok": false
+  },
+  {
+   "in": "8\t4",
+   "ok": false
+  },
+  {
+   "in": "128d ",
+   "ok": true,
+   "seconds": 11059200
+  },
+  {
+   "in": "77 ",
+   "ok": false
+  },
+  {
+   "in": "d ",
+   "ok": false
+  },
+  {
+   "in": "-31:s79",
+   "ok": false
+  },
+  {
+   "in": "5",
+   "ok": true,
+   "seconds": 5
+  },
+  {
+   "in": "765-86",
+   "ok": false
+  },
+  {
+   "in": "m1\ts5",
+   "ok": false
+  },
+  {
+   "in": "m1mm8",
+   "ok": false
+  },
+  {
+   "in": "3-:",
+   "ok": false
+  },
+  {
+   "in": "1-",
+   "ok": false
+  },
+  {
+   "in": ":010\t15",
+   "ok": false
+  },
+  {
+   "in": "5-s140:",
+   "ok": false
+  },
+  {
+   "in": " 65309",
+   "ok": true,
+   "seconds": 65309
+  },
+  {
+   "in": "872",
+   "ok": true,
+   "seconds": 872
+  },
+  {
+   "in": "1",
+   "ok": true,
+   "seconds": 1
+  },
+  {
+   "in": "  5\t",
+   "ok": false
+  },
+  {
+   "in": "m\t5-dm",
+   "ok": false
+  },
+  {
+   "in": "77\t 9-1",
+   "ok": false
+  },
+  {
+   "in": ":8008",
+   "ok": false
+  },
+  {
+   "in": "9",
+   "ok": true,
+   "seconds": 9
+  },
+  {
+   "in": "\tm\t0d",
+   "ok": false
+  },
+  {
+   "in": "m387smm3",
+   "ok": false
+  },
+  {
+   "in": "69",
+   "ok": true,
+   "seconds": 69
+  },
+  {
+   "in": "3m7",
+   "ok": false
+  },
+  {
+   "in": "47869",
+   "ok": true,
+   "seconds": 47869
+  },
+  {
+   "in": "hd0",
+   "ok": false
+  },
+  {
+   "in": "039",
+   "ok": true,
+   "seconds": 39
+  },
+  {
+   "in": "\thd7",
+   "ok": false
+  },
+  {
+   "in": "5h88m\t\t1",
+   "ok": false
+  },
+  {
+   "in": "03d",
+   "ok": true,
+   "seconds": 259200
+  },
+  {
+   "in": "3069",
+   "ok": true,
+   "seconds": 3069
+  },
+  {
+   "in": "6h:85774",
+   "ok": false
+  },
+  {
+   "in": "6::",
+   "ok": false
+  },
+  {
+   "in": "\t8",
+   "ok": true,
+   "seconds": 8
+  },
+  {
+   "in": "534\t813",
+   "ok": false
+  },
+  {
+   "in": "10-\t4",
+   "ok": false
+  },
+  {
+   "in": "d3s929hh",
+   "ok": false
+  },
+  {
+   "in": "3: -:d\t2",
+   "ok": false
+  },
+  {
+   "in": "h7-65",
+   "ok": false
+  },
+  {
+   "in": "93d:",
+   "ok": false
+  },
+  {
+   "in": "3",
+   "ok": true,
+   "seconds": 3
+  },
+  {
+   "in": ":-3",
+   "ok": false
+  },
+  {
+   "in": "556",
+   "ok": true,
+   "seconds": 556
+  },
+  {
+   "in": " 1",
+   "ok": true,
+   "seconds": 1
+  },
+  {
+   "in": "0 1h917",
+   "ok": false
+  },
+  {
+   "in": "0",
+   "ok": true,
+   "seconds": 0
+  },
+  {
+   "in": "2:5-:9",
+   "ok": false
+  },
+  {
+   "in": "1",
+   "ok": true,
+   "seconds": 1
+  },
+  {
+   "in": "35",
+   "ok": true,
+   "seconds": 35
+  },
+  {
+   "in": "\th302",
+   "ok": false
+  },
+  {
+   "in": "-9",
+   "ok": true,
+   "seconds": -9
+  },
+  {
+   "in": "26h-3s",
+   "ok": true,
+   "seconds": 93597
+  },
+  {
+   "in": "\t\t-68 89",
+   "ok": false
+  },
+  {
+   "in": "d- dd0d",
+   "ok": false
+  },
+  {
+   "in": "\t372",
+   "ok": true,
+   "seconds": 372
+  },
+  {
+   "in": "4sh",
+   "ok": false
+  },
+  {
+   "in": "m6",
+   "ok": false
+  },
+  {
+   "in": "6-d2",
+   "ok": false
+  },
+  {
+   "in": "-9 -",
+   "ok": false
+  },
+  {
+   "in": "772",
+   "ok": true,
+   "seconds": 772
+  },
+  {
+   "in": "62d7-s",
+   "ok": false
+  },
+  {
+   "in": " s\t 47-\t",
+   "ok": false
+  },
+  {
+   "in": "12d05\t-",
+   "ok": false
+  },
+  {
+   "in": "h70",
+   "ok": false
+  },
+  {
+   "in": "3\t46h",
+   "ok": false
+  },
+  {
+   "in": "9h",
+   "ok": true,
+   "seconds": 32400
+  },
+  {
+   "in": "h:\ts0:d7",
+   "ok": false
+  },
+  {
+   "in": "-95\t",
+   "ok": false
+  },
+  {
+   "in": "h02-7s6",
+   "ok": false
+  },
+  {
+   "in": ":d5s1",
+   "ok": false
+  },
+  {
+   "in": "s1m076",
+   "ok": false
+  },
+  {
+   "in": "d3\t",
+   "ok": false
+  },
+  {
+   "in": "8hdd \t",
+   "ok": false
+  },
+  {
+   "in": "3207h",
+   "ok": true,
+   "seconds": 11545200
+  },
+  {
+   "in": "ds",
+   "ok": false
+  },
+  {
+   "in": "411hd4",
+   "ok": false
+  },
+  {
+   "in": "9h551",
+   "ok": false
+  },
+  {
+   "in": "99mdd019",
+   "ok": false
+  },
+  {
+   "in": "292\t-:5",
+   "ok": false
+  },
+  {
+   "in": "s3",
+   "ok": false
+  },
+  {
+   "in": "2",
+   "ok": true,
+   "seconds": 2
+  },
+  {
+   "in": " m01",
+   "ok": false
+  },
+  {
+   "in": "\t0",
+   "ok": true,
+   "seconds": 0
+  },
+  {
+   "in": "0",
+   "ok": true,
+   "seconds": 0
+  },
+  {
+   "in": "\t57\t-",
+   "ok": false
+  },
+  {
+   "in": "185h",
+   "ok": true,
+   "seconds": 666000
+  },
+  {
+   "in": "d0660",
+   "ok": false
+  },
+  {
+   "in": "511h ",
+   "ok": true,
+   "seconds": 1839600
+  },
+  {
+   "in": "m",
+   "ok": false
+  },
+  {
+   "in": "s:914727",
+   "ok": false
+  },
+  {
+   "in": "5-m03",
+   "ok": false
+  },
+  {
+   "in": "s69 ",
+   "ok": false
+  },
+  {
+   "in": "5s83-d0",
+   "ok": false
+  },
+  {
+   "in": "445h:m0\t",
+   "ok": false
+  },
+  {
+   "in": "-7\t0d",
+   "ok": false
+  },
+  {
+   "in": "\td78dd",
+   "ok": false
+  },
+  {
+   "in": "04:s 61",
+   "ok": false
+  },
+  {
+   "in": "01",
+   "ok": true,
+   "seconds": 1
+  },
+  {
+   "in": "0h:- sh",
+   "ok": false
+  },
+  {
+   "in": "594h",
+   "ok": true,
+   "seconds": 2138400
+  },
+  {
+   "in": "d692855m",
+   "ok": false
+  },
+  {
+   "in": "d0 ",
+   "ok": false
+  },
+  {
+   "in": "111-m2h0",
+   "ok": false
+  },
+  {
+   "in": ":864",
+   "ok": false
+  },
+  {
+   "in": "d-27",
+   "ok": false
+  },
+  {
+   "in": "389hs9-",
+   "ok": false
+  },
+  {
+   "in": " ss:3",
+   "ok": false
+  },
+  {
+   "in": "3",
+   "ok": true,
+   "seconds": 3
+  },
+  {
+   "in": "m-",
+   "ok": false
+  },
+  {
+   "in": "m-",
+   "ok": false
+  },
+  {
+   "in": "81d0:\t",
+   "ok": false
+  },
+  {
+   "in": "66s5-h4",
+   "ok": false
+  },
+  {
+   "in": "\tm6h",
+   "ok": false
+  },
+  {
+   "in": "7291 ",
+   "ok": false
+  },
+  {
+   "in": "3  5h",
+   "ok": false
+  },
+  {
+   "in": "m3:d4:1",
+   "ok": false
+  },
+  {
+   "in": "mmh\t\t",
+   "ok": false
+  },
+  {
+   "in": "1d 90h6s",
+   "ok": true,
+   "seconds": 410406
+  },
+  {
+   "in": "4\t9864",
+   "ok": false
+  },
+  {
+   "in": "831s:674",
+   "ok": false
+  },
+  {
+   "in": "h:577h",
+   "ok": false
+  },
+  {
+   "in": "6h1mm88h",
+   "ok": false
+  },
+  {
+   "in": "8",
+   "ok": true,
+   "seconds": 8
+  },
+  {
+   "in": "3 :",
+   "ok": false
+  },
+  {
+   "in": "9",
+   "ok": true,
+   "seconds": 9
+  },
+  {
+   "in": "8",
+   "ok": true,
+   "seconds": 8
+  },
+  {
+   "in": "0d92-\t",
+   "ok": false
+  },
+  {
+   "in": "\t4-0:1",
+   "ok": false
+  },
+  {
+   "in": "7:0536",
+   "ok": false
+  },
+  {
+   "in": " 89-d:69",
+   "ok": false
+  },
+  {
+   "in": "738:m",
+   "ok": false
+  },
+  {
+   "in": "23 :m9-",
+   "ok": false
+  },
+  {
+   "in": " ",
+   "ok": false
+  },
+  {
+   "in": "8h7-\t9m",
+   "ok": false
+  },
+  {
+   "in": "d59mh 0",
+   "ok": false
+  },
+  {
+   "in": "67:45",
+   "ok": true,
+   "seconds": 243900
+  },
+  {
+   "in": "2s -:2",
+   "ok": false
+  },
+  {
+   "in": "5ms6d9 ",
+   "ok": false
+  },
+  {
+   "in": "d\t",
+   "ok": false
+  },
+  {
+   "in": "25m",
+   "ok": true,
+   "seconds": 1500
+  },
+  {
+   "in": "8044",
+   "ok": true,
+   "seconds": 8044
+  },
+  {
+   "in": " ",
+   "ok": false
+  },
+  {
+   "in": "7",
+   "ok": true,
+   "seconds": 7
+  },
+  {
+   "in": "2s568sh1",
+   "ok": false
+  },
+  {
+   "in": " ",
+   "ok": false
+  },
+  {
+   "in": "7",
+   "ok": true,
+   "seconds": 7
+  },
+  {
+   "in": "279 ",
+   "ok": false
+  },
+  {
+   "in": "\th-s",
+   "ok": false
+  },
+  {
+   "in": "m5 2:8m5",
+   "ok": false
+  },
+  {
+   "in": "2m-78d8",
+   "ok": false
+  },
+  {
+   "in": "-::d",
+   "ok": false
+  },
+  {
+   "in": "2s:02:0",
+   "ok": false
+  },
+  {
+   "in": ":m:-76  ",
+   "ok": false
+  },
+  {
+   "in": "3-9h90",
+   "ok": false
+  },
+  {
+   "in": "93",
+   "ok": true,
+   "seconds": 93
+  },
+  {
+   "in": "396h3m",
+   "ok": true,
+   "seconds": 1425780
+  },
+  {
+   "in": " 0\t376- ",
+   "ok": false
+  },
+  {
+   "in": "2",
+   "ok": true,
+   "seconds": 2
+  },
+  {
+   "in": "-8h59",
+   "ok": false
+  },
+  {
+   "in": "0h",
+   "ok": true,
+   "seconds": 0
+  },
+  {
+   "in": "1-",
+   "ok": false
+  },
+  {
+   "in": "85 7-1",
+   "ok": false
+  },
+  {
+   "in": "s6",
+   "ok": false
+  },
+  {
+   "in": "33hs3\t 9",
+   "ok": false
+  },
+  {
+   "in": ":026sdhm",
+   "ok": false
+  },
+  {
+   "in": "8s",
+   "ok": true,
+   "seconds": 8
+  },
+  {
+   "in": "97s66",
+   "ok": false
+  },
+  {
+   "in": "s-",
+   "ok": false
+  },
+  {
+   "in": "s6-1",
+   "ok": false
+  },
+  {
+   "in": "8",
+   "ok": true,
+   "seconds": 8
+  },
+  {
+   "in": "\th5294",
+   "ok": false
+  },
+  {
+   "in": "\t3",
+   "ok": true,
+   "seconds": 3
+  },
+  {
+   "in": "\th ",
+   "ok": false
+  },
+  {
+   "in": "0-81",
+   "ok": false
+  },
+  {
+   "in": "h",
+   "ok": false
+  },
+  {
+   "in": "66995-s2",
+   "ok": false
+  },
+  {
+   "in": "-36",
+   "ok": true,
+   "seconds": -36
+  },
+  {
+   "in": "41s-",
+   "ok": false
+  },
+  {
+   "in": "h",
+   "ok": false
+  },
+  {
+   "in": "dmd",
+   "ok": false
+  },
+  {
+   "in": "974s",
+   "ok": true,
+   "seconds": 974
+  },
+  {
+   "in": "4h9:dd2",
+   "ok": false
+  },
+  {
+   "in": "m  s\t",
+   "ok": false
+  },
+  {
+   "in": "1\t47s",
+   "ok": false
+  },
+  {
+   "in": "-0",
+   "ok": true,
+   "seconds": 0
+  },
+  {
+   "in": "\t9:0:\th",
+   "ok": false
+  },
+  {
+   "in": "-",
+   "ok": false
+  },
+  {
+   "in": "\th1dm6\t",
+   "ok": false
+  },
+  {
+   "in": "s:91",
+   "ok": false
+  },
+  {
+   "in": "3 : 2-99",
+   "ok": false
+  },
+  {
+   "in": "s7 9523:",
+   "ok": false
+  },
+  {
+   "in": "3sh",
+   "ok": false
+  },
+  {
+   "in": "4\t",
+   "ok": false
+  },
+  {
+   "in": "0 8\t4",
+   "ok": false
+  },
+  {
+   "in": "-401:",
+   "ok": false
+  },
+  {
+   "in": "0",
+   "ok": true,
+   "seconds": 0
+  },
+  {
+   "in": "2",
+   "ok": true,
+   "seconds": 2
+  },
+  {
+   "in": "6052",
+   "ok": true,
+   "seconds": 6052
+  },
+  {
+   "in": "0180",
+   "ok": true,
+   "seconds": 180
+  },
+  {
+   "in": "78:3",
+   "ok": true,
+   "seconds": 280980
+  },
+  {
+   "in": "sm35sd",
+   "ok": false
+  },
+  {
+   "in": " h5s9",
+   "ok": false
+  },
+  {
+   "in": "::7",
+   "ok": false
+  },
+  {
+   "in": "8757",
+   "ok": true,
+   "seconds": 8757
+  },
+  {
+   "in": " \t6:",
+   "ok": false
+  },
+  {
+   "in": "\t5",
+   "ok": true,
+   "seconds": 5
+  },
+  {
+   "in": "5362s0s6",
+   "ok": false
+  },
+  {
+   "in": "931-2139",
+   "ok": false
+  },
+  {
+   "in": "424",
+   "ok": true,
+   "seconds": 424
+  },
+  {
+   "in": "51",
+   "ok": true,
+   "seconds": 51
+  },
+  {
+   "in": "m ",
+   "ok": false
+  },
+  {
+   "in": "0:5-7",
+   "ok": false
+  },
+  {
+   "in": "31:",
+   "ok": false
+  },
+  {
+   "in": "9",
+   "ok": true,
+   "seconds": 9
+  },
+  {
+   "in": "4m4:800",
+   "ok": false
+  },
+  {
+   "in": "\t m--",
+   "ok": false
+  },
+  {
+   "in": "8m \t:s4",
+   "ok": false
+  },
+  {
+   "in": " 81-932",
+   "ok": false
+  },
+  {
+   "in": "dh243d",
+   "ok": false
+  },
+  {
+   "in": "2889-s",
+   "ok": false
+  },
+  {
+   "in": "62",
+   "ok": true,
+   "seconds": 62
+  },
+  {
+   "in": "5-: 0:4",
+   "ok": false
+  },
+  {
+   "in": "819",
+   "ok": true,
+   "seconds": 819
+  },
+  {
+   "in": "4h",
+   "ok": true,
+   "seconds": 14400
+  },
+  {
+   "in": "9m081\t",
+   "ok": false
+  },
+  {
+   "in": "2:dd ",
+   "ok": false
+  },
+  {
+   "in": " 0:95",
+   "ok": true,
+   "seconds": 5700
+  },
+  {
+   "in": "-d82s87",
+   "ok": false
+  },
+  {
+   "in": ":9s",
+   "ok": false
+  },
+  {
+   "in": "7md002s2",
+   "ok": false
+  },
+  {
+   "in": "s2:5",
+   "ok": false
+  },
+  {
+   "in": "m75-5:",
+   "ok": false
+  },
+  {
+   "in": "88h-2",
+   "ok": false
+  },
+  {
+   "in": "6dd8:",
+   "ok": false
+  },
+  {
+   "in": "78",
+   "ok": true,
+   "seconds": 78
+  },
+  {
+   "in": "2",
+   "ok": true,
+   "seconds": 2
+  },
+  {
+   "in": "1",
+   "ok": true,
+   "seconds": 1
+  },
+  {
+   "in": "7ddm9d",
+   "ok": false
+  },
+  {
+   "in": "56h2d",
+   "ok": false
+  },
+  {
+   "in": "9",
+   "ok": true,
+   "seconds": 9
+  },
+  {
+   "in": "d829\t ",
+   "ok": false
+  },
+  {
+   "in": "6-h 2",
+   "ok": false
+  },
+  {
+   "in": "84",
+   "ok": true,
+   "seconds": 84
+  },
+  {
+   "in": "\t2",
+   "ok": true,
+   "seconds": 2
+  },
+  {
+   "in": "680s31",
+   "ok": false
+  },
+  {
+   "in": "h45",
+   "ok": false
+  },
+  {
+   "in": "289-83 ",
+   "ok": false
+  },
+  {
+   "in": "9 7s4",
+   "ok": false
+  },
+  {
+   "in": "38s",
+   "ok": true,
+   "seconds": 38
+  },
+  {
+   "in": "1::3",
+   "ok": false
+  },
+  {
+   "in": "d",
+   "ok": false
+  },
+  {
+   "in": "8m",
+   "ok": true,
+   "seconds": 480
+  },
+  {
+   "in": "5",
+   "ok": true,
+   "seconds": 5
+  },
+  {
+   "in": "25 h d3",
+   "ok": false
+  },
+  {
+   "in": "5m",
+   "ok": true,
+   "seconds": 300
+  },
+  {
+   "in": "sh2\t",
+   "ok": false
+  },
+  {
+   "in": "33h",
+   "ok": true,
+   "seconds": 118800
+  },
+  {
+   "in": "d\t:",
+   "ok": false
+  },
+  {
+   "in": "h",
+   "ok": false
+  },
+  {
+   "in": "5:",
+   "ok": false
+  },
+  {
+   "in": " ",
+   "ok": false
+  },
+  {
+   "in": "9mssd8s",
+   "ok": false
+  },
+  {
+   "in": "4:47 :6",
+   "ok": false
+  },
+  {
+   "in": "d",
+   "ok": false
+  },
+  {
+   "in": "1",
+   "ok": true,
+   "seconds": 1
+  },
+  {
+   "in": "d",
+   "ok": false
+  },
+  {
+   "in": "1h 0243",
+   "ok": false
+  },
+  {
+   "in": "875",
+   "ok": true,
+   "seconds": 875
+  },
+  {
+   "in": "d89",
+   "ok": false
+  },
+  {
+   "in": "h",
+   "ok": false
+  },
+  {
+   "in": "00",
+   "ok": true,
+   "seconds": 0
+  },
+  {
+   "in": "4mm0d-05",
+   "ok": false
+  },
+  {
+   "in": "0",
+   "ok": true,
+   "seconds": 0
+  },
+  {
+   "in": "1h9dd ",
+   "ok": false
+  },
+  {
+   "in": "35mm7h",
+   "ok": false
+  },
+  {
+   "in": ":h92\t9h:",
+   "ok": false
+  },
+  {
+   "in": "718mmdh9",
+   "ok": false
+  },
+  {
+   "in": "03h",
+   "ok": true,
+   "seconds": 10800
+  },
+  {
+   "in": "49d",
+   "ok": true,
+   "seconds": 4233600
+  },
+  {
+   "in": "\tm1:--",
+   "ok": false
+  },
+  {
+   "in": "0hssm\th2",
+   "ok": false
+  },
+  {
+   "in": "hhd: 0:8",
+   "ok": false
+  },
+  {
+   "in": "6",
+   "ok": true,
+   "seconds": 6
+  },
+  {
+   "in": "53s0",
+   "ok": false
+  },
+  {
+   "in": ":5s:d9",
+   "ok": false
+  },
+  {
+   "in": "31s:7",
+   "ok": false
+  },
+  {
+   "in": "s\t672524",
+   "ok": false
+  },
+  {
+   "in": "\ts58\t52",
+   "ok": false
+  },
+  {
+   "in": "6 748-",
+   "ok": false
+  },
+  {
+   "in": "90s:3708",
+   "ok": false
+  },
+  {
+   "in": "45-29dds",
+   "ok": false
+  },
+  {
+   "in": "-5048682",
+   "ok": true,
+   "seconds": -5048682
+  },
+  {
+   "in": "44m9",
+   "ok": false
+  },
+  {
+   "in": "0 \t93",
+   "ok": false
+  },
+  {
+   "in": "12s780",
+   "ok": false
+  },
+  {
+   "in": "h0m\t31",
+   "ok": false
+  },
+  {
+   "in": "5863s5",
+   "ok": false
+  },
+  {
+   "in": "63500",
+   "ok": true,
+   "seconds": 63500
+  },
+  {
+   "in": ":d0hh5",
+   "ok": false
+  },
+  {
+   "in": "m5",
+   "ok": false
+  }
+ ]
+}
