@@ -26,6 +26,7 @@ type Settings struct {
 
 	acceptPACWithoutLogonInfo                 bool
 	ignoreTicketAddressesWithoutClientAddress bool
+	assertAcceptorSubkey                      bool
 }
 
 // NewSettings creates a new service Settings.
@@ -114,6 +115,35 @@ func IgnoreTicketAddressesWithoutClientAddress(b bool) func(*Settings) {
 // when the client's address is not known.
 func (s *Settings) IgnoreTicketAddressesWithoutClientAddress() bool {
 	return s.ignoreTicketAddressesWithoutClientAddress
+}
+
+// AssertAcceptorSubkey configures the service to assert a subkey of its own in the AP-REP it returns when the AP-REQ
+// asks for mutual authentication. It is false unless set, and the AP-REP then carries no subkey.
+//
+// Both behaviours meet the specification. RFC 4121 Section 2 says "the acceptor MAY assert a subkey in the AP-REP
+// message. If the acceptor asserts a subkey, the base key is the acceptor-asserted subkey and subsequent per-message
+// tokens MUST be flagged with "AcceptorSubkey"", https://www.rfc-editor.org/rfc/rfc4121#section-2, and RFC 4120
+// Section 3.2.4 says "A subkey MAY be included if the server desires to negotiate a different subkey",
+// https://www.rfc-editor.org/rfc/rfc4120#section-3.2.4
+//
+// MIT krb5 and Windows assert one whenever mutual authentication is requested. The subkey is a random key of the
+// encryption type of the initiator's subkey, or of the ticket session key when the initiator sent none, and is only
+// asserted for the AES encryption types, which RFC 4121 Section 1 counts as newer encryption types,
+// https://www.rfc-editor.org/rfc/rfc4121#section-1, as MIT krb5 asserts none for triple DES or RC4-HMAC. The
+// mechListMIC the service returns is then protected with the subkey. This library offers no per-message protection
+// on the acceptor's side of a context, so the subkey serves only that mechListMIC and the initiator's later tokens,
+// and the reply carrying the AP-REP must reach the initiator for it to learn the key.
+//
+// s := NewSettings(kt, AssertAcceptorSubkey(true)).
+func AssertAcceptorSubkey(b bool) func(*Settings) {
+	return func(s *Settings) {
+		s.assertAcceptorSubkey = b
+	}
+}
+
+// AssertAcceptorSubkey indicates whether the service asserts a subkey in the AP-REP it returns.
+func (s *Settings) AssertAcceptorSubkey() bool {
+	return s.assertAcceptorSubkey
 }
 
 // ClientAddress used to configure service side with the clients host address to be used during validation.
