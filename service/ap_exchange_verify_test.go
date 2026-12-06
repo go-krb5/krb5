@@ -13,6 +13,7 @@ import (
 	"github.com/go-krb5/krb5/iana/nametype"
 	"github.com/go-krb5/krb5/keytab"
 	"github.com/go-krb5/krb5/messages"
+	"github.com/go-krb5/krb5/pac"
 	"github.com/go-krb5/krb5/test/testdata"
 	"github.com/go-krb5/krb5/types"
 )
@@ -31,6 +32,28 @@ func TestVerifyAPREQShouldReturnNoCredentialsWithAnError(t *testing.T) {
 	assert.False(t, ok)
 	assert.Error(t, err)
 	assert.Nil(t, creds)
+}
+
+func TestSettingsInteroperabilityOptionsShouldDefaultToTheSpecification(t *testing.T) {
+	t.Parallel()
+
+	s := NewSettings(keytab.New())
+	assert.False(t, s.AcceptPACWithoutLogonInfo())
+
+	s = NewSettings(keytab.New(), AcceptPACWithoutLogonInfo(true))
+	assert.True(t, s.AcceptPACWithoutLogonInfo())
+}
+
+func TestADCredentialsShouldAcceptAPACWithoutLogonInfo(t *testing.T) {
+	t.Parallel()
+
+	p := pac.PACType{S4UDelegationInfo: &pac.S4UDelegationInfo{}}
+
+	require.NotPanics(t, func() {
+		ad := adCredentials(p)
+		assert.Empty(t, ad.EffectiveName)
+		assert.Empty(t, ad.GroupMembershipSIDs)
+	})
 }
 
 func interopAPReq(t *testing.T, edit func(etp *messages.EncTicketPart)) (*messages.APReq, *keytab.Keytab) {

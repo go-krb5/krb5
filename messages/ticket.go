@@ -291,7 +291,7 @@ func (t *Ticket) Decrypt(key types.EncryptionKey) error {
 var discardLogger = log.New(io.Discard, "", 0)
 
 // GetPACType returns a Microsoft PAC that has been extracted from the ticket and processed.
-func (t *Ticket) GetPACType(keytab *keytab.Keytab, sname *types.PrincipalName, l *log.Logger) (bool, pac.PACType, error) {
+func (t *Ticket) GetPACType(keytab *keytab.Keytab, sname *types.PrincipalName, l *log.Logger, opts ...pac.ProcessOption) (bool, pac.PACType, error) {
 	if l == nil {
 		l = discardLogger
 	}
@@ -336,7 +336,7 @@ func (t *Ticket) GetPACType(keytab *keytab.Keytab, sname *types.PrincipalName, l
 				return isPAC, p, NewKRBError(t.SName, t.Realm, errorcode.KRB_AP_ERR_NOKEY, fmt.Sprintf("Could not get key from keytab: %v", err))
 			}
 
-			err = p.ProcessPACInfoBuffers(key, l)
+			err = p.ProcessPACInfoBuffers(key, l, opts...)
 
 			return isPAC, p, err
 		}

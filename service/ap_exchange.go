@@ -59,7 +59,15 @@ func VerifyAPREQ(APReq *messages.APReq, s *Settings) (bool, *credentials.Credent
 
 	// PAC decoding.
 	if !s.disablePACDecoding {
-		isPAC, p, err := APReq.Ticket.GetPACType(s.Keytab, s.KeytabPrincipal(), s.Logger())
+		var popts []pac.ProcessOption
+
+		if s.AcceptPACWithoutLogonInfo() {
+			// Interoperability with MIT krb5 1.20 and later, not MS-PAC Section 2.4, which requires the logon
+			// information buffer: https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-pac/3341cfa2-6ef5-42e0-b7bc-4544884bf399
+			popts = append(popts, pac.AllowMissingLogonInfo())
+		}
+
+		isPAC, p, err := APReq.Ticket.GetPACType(s.Keytab, s.KeytabPrincipal(), s.Logger(), popts...)
 		if isPAC && err != nil {
 			return false, nil, err
 		}
@@ -310,18 +318,23 @@ func verifyChannelBindingSupport(APReq *messages.APReq) error {
 }
 
 func adCredentials(p pac.PACType) credentials.ADCredentials {
-	ad := credentials.ADCredentials{
-		GroupMembershipSIDs: p.KerbValidationInfo.GetGroupMembershipSIDs(),
-		LogOnTime:           p.KerbValidationInfo.LogOnTime.Time(),
-		LogOffTime:          p.KerbValidationInfo.LogOffTime.Time(),
-		PasswordLastSet:     p.KerbValidationInfo.PasswordLastSet.Time(),
-		EffectiveName:       p.KerbValidationInfo.EffectiveName.Value,
-		FullName:            p.KerbValidationInfo.FullName.Value,
-		UserID:              int(p.KerbValidationInfo.UserID),
-		PrimaryGroupID:      int(p.KerbValidationInfo.PrimaryGroupID),
-		LogonServer:         p.KerbValidationInfo.LogonServer.Value,
-		LogonDomainName:     p.KerbValidationInfo.LogonDomainName.Value,
-		LogonDomainID:       p.KerbValidationInfo.LogonDomainID.String(),
+	var ad credentials.ADCredentials
+
+	// The logon information is absent only from a PAC accepted with AcceptPACWithoutLogonInfo.
+	if v := p.KerbValidationInfo; v != nil {
+		ad = credentials.ADCredentials{
+			GroupMembershipSIDs: v.GetGroupMembershipSIDs(),
+			LogOnTime:           v.LogOnTime.Time(),
+			LogOffTime:          v.LogOffTime.Time(),
+			PasswordLastSet:     v.PasswordLastSet.Time(),
+			EffectiveName:       v.EffectiveName.Value,
+			FullName:            v.FullName.Value,
+			UserID:              int(v.UserID),
+			PrimaryGroupID:      int(v.PrimaryGroupID),
+			LogonServer:         v.LogonServer.Value,
+			LogonDomainName:     v.LogonDomainName.Value,
+			LogonDomainID:       v.LogonDomainID.String(),
+		}
 	}
 
 	if d := p.S4UDelegationInfo; d != nil {

@@ -23,6 +23,8 @@ type Settings struct {
 	sessionMgr            SessionMgr
 	channelBinding        *gssapi.ChannelBinding
 	channelBindingSupport bool
+
+	acceptPACWithoutLogonInfo bool
 }
 
 // NewSettings creates a new service Settings.
@@ -64,6 +66,29 @@ func DecodePAC(b bool) func(*Settings) {
 // DecodePAC indicates whether the service should decode any PAC information present in the ticket.
 func (s *Settings) DecodePAC() bool {
 	return !s.disablePACDecoding
+}
+
+// AcceptPACWithoutLogonInfo configures the service to accept a PAC that carries no logon information
+// (KERB_VALIDATION_INFO) buffer. It is false unless set, and a ticket with such a PAC is then refused while PAC
+// decoding is enabled.
+//
+// This is an interoperability option, not part of the specification. MS-PAC Section 2.4 requires the buffer: "PAC
+// structures MUST contain one buffer of this type", https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-pac/3341cfa2-6ef5-42e0-b7bc-4544884bf399
+//
+// MIT krb5 KDCs from release 1.20 put a PAC with no logon information in every ticket, so a service that decodes PACs
+// refuses every ticket from such a realm unless this is set, or PAC decoding is disabled with DecodePAC. The
+// credentials of a ticket accepted this way carry no ADCredentials from the logon information.
+//
+// s := NewSettings(kt, AcceptPACWithoutLogonInfo(true)).
+func AcceptPACWithoutLogonInfo(b bool) func(*Settings) {
+	return func(s *Settings) {
+		s.acceptPACWithoutLogonInfo = b
+	}
+}
+
+// AcceptPACWithoutLogonInfo indicates whether the service accepts a PAC that carries no logon information buffer.
+func (s *Settings) AcceptPACWithoutLogonInfo() bool {
+	return s.acceptPACWithoutLogonInfo
 }
 
 // ClientAddress used to configure service side with the clients host address to be used during validation.
