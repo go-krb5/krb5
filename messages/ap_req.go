@@ -165,9 +165,38 @@ func (a *APReq) Marshal() ([]byte, error) {
 	return mk, nil
 }
 
+// VerifyOption configures APReq.Verify.
+type VerifyOption func(*verifyOptions)
+
+type verifyOptions struct {
+	ignoreTicketAddressesWithoutClientAddress bool
+}
+
+// IgnoreTicketAddressesWithoutClientAddress skips the check of the ticket's addresses when no client address is
+// given to Verify. Without it a ticket that carries addresses is refused with KRB_AP_ERR_BADADDR when the client
+// address is not known, as no address can match.
+//
+// This is an interoperability option, not part of the specification. RFC 4120 Section 3.2.3 has the addresses in the
+// ticket "searched for an address matching the operating-system reported address of the client" and the
+// KRB_AP_ERR_BADADDR error returned if "no match is found", https://www.rfc-editor.org/rfc/rfc4120#section-3.2.3
+//
+// MIT krb5 compares the addresses only when the application has given it the client's address, so an acceptor that
+// does not know it, such as one behind a proxy or one fed tokens by another protocol, accepts such tickets.
+func IgnoreTicketAddressesWithoutClientAddress() VerifyOption {
+	return func(o *verifyOptions) {
+		o.ignoreTicketAddressesWithoutClientAddress = true
+	}
+}
+
 // Verify an AP_REQ using service's keytab, spn and max acceptable clock skew duration.
 // The service ticket encrypted part and authenticator will be decrypted as part of this operation.
-func (a *APReq) Verify(kt *keytab.Keytab, d time.Duration, cAddr types.HostAddress, snameOverride *types.PrincipalName) (bool, error) {
+func (a *APReq) Verify(kt *keytab.Keytab, d time.Duration, cAddr types.HostAddress, snameOverride *types.PrincipalName, opts ...VerifyOption) (bool, error) {
+	var o verifyOptions
+
+	for _, opt := range opts {
+		opt(&o)
+	}
+
 	// Decrypt ticket's encrypted part with service key
 	// TODO decrypt with service's session key from its TGT is use-to-user. Need to figure out how to get TGT.
 	// if types.IsFlagSet(&a.APOptions, flags.APOptionUseSessionKey) {
@@ -197,8 +226,11 @@ func (a *APReq) Verify(kt *keytab.Keytab, d time.Duration, cAddr types.HostAddre
 		return ok, err
 	}
 
-	// Check client's address is listed in the client addresses in the ticket.
-	if len(a.Ticket.DecryptedEncPart.CAddr) > 0 {
+	// Check client's address is listed in the client addresses in the ticket. Skipping the check when the client's
+	// address is not known is interoperability with MIT krb5 when allowed, not RFC 4120 Section 3.2.3:
+	// https://www.rfc-editor.org/rfc/rfc4120#section-3.2.3
+	ignore := o.ignoreTicketAddressesWithoutClientAddress && len(cAddr.Address) == 0
+	if len(a.Ticket.DecryptedEncPart.CAddr) > 0 && !ignore {
 		// If client addresses are present check if any of them match the source IP that sent the APReq
 		// If there is no match return KRB_AP_ERR_BADADDR error.
 		if !types.HostAddressesContains(a.Ticket.DecryptedEncPart.CAddr, cAddr) {

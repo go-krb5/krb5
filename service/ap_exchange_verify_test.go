@@ -10,6 +10,7 @@ import (
 
 	"github.com/go-krb5/krb5/asn1tools"
 	"github.com/go-krb5/krb5/iana/adtype"
+	"github.com/go-krb5/krb5/iana/errorcode"
 	"github.com/go-krb5/krb5/iana/nametype"
 	"github.com/go-krb5/krb5/keytab"
 	"github.com/go-krb5/krb5/messages"
@@ -17,6 +18,51 @@ import (
 	"github.com/go-krb5/krb5/test/testdata"
 	"github.com/go-krb5/krb5/types"
 )
+
+func TestVerifyAPREQShouldRefuseAnAddressedTicketWithoutAClientAddress(t *testing.T) {
+	t.Parallel()
+
+	req, kt := interopAPReq(t, func(etp *messages.EncTicketPart) {
+		etp.CAddr = types.HostAddresses{types.HostAddressFromNetIP([]byte{192, 0, 2, 1})}
+	})
+
+	ok, creds, err := VerifyAPREQ(req, NewSettings(kt))
+	assert.False(t, ok)
+	assert.Nil(t, creds)
+	require.Error(t, err)
+	assert.Equal(t, errorcode.KRB_AP_ERR_BADADDR, err.(messages.KRBError).ErrorCode)
+}
+
+func TestVerifyAPREQShouldIgnoreTicketAddressesWithoutAClientAddressWhenSet(t *testing.T) {
+	t.Parallel()
+
+	req, kt := interopAPReq(t, func(etp *messages.EncTicketPart) {
+		etp.CAddr = types.HostAddresses{types.HostAddressFromNetIP([]byte{192, 0, 2, 1})}
+	})
+
+	ok, creds, err := VerifyAPREQ(req, NewSettings(kt, IgnoreTicketAddressesWithoutClientAddress(true)))
+	require.NoError(t, err)
+	assert.True(t, ok)
+	require.NotNil(t, creds)
+	assert.True(t, creds.Authenticated())
+}
+
+func TestVerifyAPREQShouldStillCheckTicketAddressesAgainstAKnownClientAddressWhenIgnoring(t *testing.T) {
+	t.Parallel()
+
+	req, kt := interopAPReq(t, func(etp *messages.EncTicketPart) {
+		etp.CAddr = types.HostAddresses{types.HostAddressFromNetIP([]byte{192, 0, 2, 1})}
+	})
+
+	h, err := types.GetHostAddress("198.51.100.7:1234")
+	require.NoError(t, err)
+
+	ok, creds, err := VerifyAPREQ(req, NewSettings(kt, ClientAddress(h), IgnoreTicketAddressesWithoutClientAddress(true)))
+	assert.False(t, ok)
+	assert.Nil(t, creds)
+	require.Error(t, err)
+	assert.Equal(t, errorcode.KRB_AP_ERR_BADADDR, err.(messages.KRBError).ErrorCode)
+}
 
 func TestVerifyAPREQShouldReturnNoCredentialsWithAnError(t *testing.T) {
 	t.Parallel()
@@ -39,9 +85,11 @@ func TestSettingsInteroperabilityOptionsShouldDefaultToTheSpecification(t *testi
 
 	s := NewSettings(keytab.New())
 	assert.False(t, s.AcceptPACWithoutLogonInfo())
+	assert.False(t, s.IgnoreTicketAddressesWithoutClientAddress())
 
-	s = NewSettings(keytab.New(), AcceptPACWithoutLogonInfo(true))
+	s = NewSettings(keytab.New(), AcceptPACWithoutLogonInfo(true), IgnoreTicketAddressesWithoutClientAddress(true))
 	assert.True(t, s.AcceptPACWithoutLogonInfo())
+	assert.True(t, s.IgnoreTicketAddressesWithoutClientAddress())
 }
 
 func TestADCredentialsShouldAcceptAPACWithoutLogonInfo(t *testing.T) {

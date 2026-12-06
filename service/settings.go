@@ -24,7 +24,8 @@ type Settings struct {
 	channelBinding        *gssapi.ChannelBinding
 	channelBindingSupport bool
 
-	acceptPACWithoutLogonInfo bool
+	acceptPACWithoutLogonInfo                 bool
+	ignoreTicketAddressesWithoutClientAddress bool
 }
 
 // NewSettings creates a new service Settings.
@@ -89,6 +90,30 @@ func AcceptPACWithoutLogonInfo(b bool) func(*Settings) {
 // AcceptPACWithoutLogonInfo indicates whether the service accepts a PAC that carries no logon information buffer.
 func (s *Settings) AcceptPACWithoutLogonInfo() bool {
 	return s.acceptPACWithoutLogonInfo
+}
+
+// IgnoreTicketAddressesWithoutClientAddress configures the service to skip the check of a ticket's addresses when no
+// client address has been set with ClientAddress. It is false unless set, and a ticket that carries addresses is then
+// refused with KRB_AP_ERR_BADADDR when the client's address is not known.
+//
+// This is an interoperability option, not part of the specification. RFC 4120 Section 3.2.3 has the addresses in the
+// ticket "searched for an address matching the operating-system reported address of the client" and the
+// KRB_AP_ERR_BADADDR error returned if "no match is found", https://www.rfc-editor.org/rfc/rfc4120#section-3.2.3
+//
+// MIT krb5 compares the addresses only when the application has given it the client's address, so it accepts such
+// tickets from a client whose address it does not know.
+//
+// s := NewSettings(kt, IgnoreTicketAddressesWithoutClientAddress(true)).
+func IgnoreTicketAddressesWithoutClientAddress(b bool) func(*Settings) {
+	return func(s *Settings) {
+		s.ignoreTicketAddressesWithoutClientAddress = b
+	}
+}
+
+// IgnoreTicketAddressesWithoutClientAddress indicates whether the service skips the check of a ticket's addresses
+// when the client's address is not known.
+func (s *Settings) IgnoreTicketAddressesWithoutClientAddress() bool {
+	return s.ignoreTicketAddressesWithoutClientAddress
 }
 
 // ClientAddress used to configure service side with the clients host address to be used during validation.

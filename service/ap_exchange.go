@@ -20,7 +20,15 @@ import (
 // The credentials are returned only when the AP_REQ is valid. When it is not, they are nil, so that nothing marked
 // authenticated is handed back together with an error.
 func VerifyAPREQ(APReq *messages.APReq, s *Settings) (bool, *credentials.Credentials, error) {
-	ok, err := APReq.Verify(s.Keytab, s.MaxClockSkew(), s.ClientAddress(), s.KeytabPrincipal())
+	var opts []messages.VerifyOption
+
+	if s.IgnoreTicketAddressesWithoutClientAddress() {
+		// Interoperability with MIT krb5, not RFC 4120 Section 3.2.3, which checks the ticket's addresses against the
+		// client's: https://www.rfc-editor.org/rfc/rfc4120#section-3.2.3
+		opts = append(opts, messages.IgnoreTicketAddressesWithoutClientAddress())
+	}
+
+	ok, err := APReq.Verify(s.Keytab, s.MaxClockSkew(), s.ClientAddress(), s.KeytabPrincipal(), opts...)
 	if err != nil || !ok {
 		return false, nil, err
 	}
