@@ -477,6 +477,19 @@ func TestLibDefaultsReadDNSFallback(t *testing.T) {
 	}
 }
 
+func TestClockskewShouldBeANumberOfSeconds(t *testing.T) {
+	t.Parallel()
+
+	c, err := NewFromString("[libdefaults]\n clockskew = 120\n")
+	require.NoError(t, err)
+	assert.Equal(t, 120*time.Second, c.LibDefaults.Clockskew)
+
+	for _, v := range []string{"5m", "2m30s", "1:00", "2d", "300s"} {
+		_, err = NewFromString("[libdefaults]\n clockskew = " + v + "\n")
+		assert.Error(t, err, v)
+	}
+}
+
 func TestLibDefaultsReadMITKeysAndValues(t *testing.T) {
 	t.Parallel()
 

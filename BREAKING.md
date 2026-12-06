@@ -171,6 +171,8 @@ change will be elaborated on in time):
     so a `clockskew` setting was silently ignored. `config.ConfigKeyClockSkew` changes accordingly. A `clock_skew`
     setting is now ignored in turn, as MIT krb5 ignores it, so the skew allowed returns to the default of 300 seconds
     without an error. Rename `clock_skew` to `clockskew` to keep the value.
+  - `clockskew` is a number of seconds, as the MIT krb5 documentation defines it and as MIT krb5 reads it, where any
+    duration was accepted. A value with units such as `5m` is now an error; write it as `300`.
   - `dns_lookup_kdc` defaults to `true` and `k5login_authoritative` to `true`, as they do in MIT krb5.
     `dns_lookup_kdc` and `dns_lookup_realm` fall back to `dns_fallback`. A realm without `kdc` entries is now
     located with DNS SRV records unless `dns_lookup_kdc = false` is set. `GetKpasswdServers` consults the

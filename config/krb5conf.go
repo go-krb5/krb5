@@ -67,7 +67,7 @@ type LibDefaults struct {
 	CCacheType int
 
 	// Clockskew is the max allowed skew and has a default value of 300 seconds. It is read from the clockskew
-	// relation.
+	// relation, which is a number of seconds rather than a time duration string.
 	Clockskew time.Duration
 
 	// DefaultCCacheName is the name of the default credential cache, with its parameters expanded. It has a default
@@ -308,7 +308,9 @@ var libDefaultSetters = map[string]libDefaultSetter{
 	ConfigKeyCredentialCacheType: integerSetter(func(l *LibDefaults, v int) {
 		l.CCacheType = v
 	}),
-	ConfigKeyClockSkew:               durationSetter(func(l *LibDefaults, v time.Duration) { l.Clockskew = v }),
+	// The krb5.conf documentation sets the clockskew relation "in seconds" rather than as a time duration string:
+	// https://web.mit.edu/kerberos/krb5-latest/doc/admin/conf_files/krb5_conf.html#libdefaults
+	ConfigKeyClockSkew:               integerSetter(func(l *LibDefaults, v int) { l.Clockskew = time.Duration(v) * time.Second }),
 	ConfigKeyDefaultCCacheName:       pathSetter(func(l *LibDefaults, v string) { l.DefaultCCacheName = v }),
 	ConfigKeyDefaultClientKeytabName: pathSetter(func(l *LibDefaults, v string) { l.DefaultClientKeytabName = v }),
 	ConfigKeyDefaultKeytabName:       pathSetter(func(l *LibDefaults, v string) { l.DefaultKeytabName = v }),
