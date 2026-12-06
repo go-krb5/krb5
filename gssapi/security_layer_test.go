@@ -434,8 +434,6 @@ func TestSecurityLayerSessionUnwrapRejections(t *testing.T) {
 	})
 
 	t.Run("ShouldAcceptASealedTokenWhenIntegrityWasNegotiated", func(t *testing.T) {
-		// A stronger protection than the one negotiated, which the session's key opens: as a SASL GSSAPI client
-		// that seals its selection sends it (ldap3), and Cyrus SASL takes it.
 		key := testSecurityLayerKey(t, etypeID.AES256_CTS_HMAC_SHA1_96)
 
 		initiator, err := NewSecurityLayerSession(key, SecurityLayerConfidentiality, true, 0)
@@ -451,11 +449,12 @@ func TestSecurityLayerSessionUnwrapRejections(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, message, got)
 
-		// The next one, signed, follows it in sequence.
 		signer, err := NewSecurityLayerSession(key, SecurityLayerIntegrity, true, 0, InitialSendSequenceNumber(1))
 		require.NoError(t, err)
+
 		next, err := signer.Wrap(message)
 		require.NoError(t, err)
+
 		got, err = acceptor.Unwrap(next)
 		require.NoError(t, err)
 		assert.Equal(t, message, got)
@@ -472,6 +471,7 @@ func TestSecurityLayerSessionUnwrapRejections(t *testing.T) {
 
 		token, err := initiator.Wrap(message)
 		require.NoError(t, err)
+
 		token[len(token)-1] ^= 0xFF
 
 		_, err = acceptor.Unwrap(token)
