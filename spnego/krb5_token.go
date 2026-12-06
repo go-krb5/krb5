@@ -2,9 +2,12 @@ package spnego
 
 import (
 	"context"
+	"crypto/rand"
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"math"
+	"math/big"
 	"slices"
 
 	"github.com/go-krb5/x/encoding/asn1"
@@ -38,6 +41,9 @@ type KRB5Token struct {
 	settings *service.Settings
 	context  context.Context
 	key      types.EncryptionKey
+
+	apRepSeqNum    int64
+	apRepSeqNumSet bool
 }
 
 // contextKey returns the key protecting per-message tokens on the context this token establishes, which is what the
@@ -559,4 +565,35 @@ func kerberosMechIndex(mechTypes []asn1.ObjectIdentifier) int {
 	}
 
 	return -1
+}
+
+// apRepSequenceNumber returns the acceptor's initial sequence number for the AP-REP that answers this token. It is
+// chosen at random, https://www.rfc-editor.org/rfc/rfc4120#section-3.2.4, once per token, so the AP-REP and the
+// acceptor's mechListMIC agree however often either is built.
+func (m *KRB5Token) apRepSequenceNumber() (int64, error) {
+	if m.apRepSeqNumSet {
+		return m.apRepSeqNum, nil
+	}
+
+	n, err := rand.Int(rand.Reader, big.NewInt(math.MaxUint32))
+	if err != nil {
+		return 0, fmt.Errorf("spnego: generate the acceptor sequence number: %w", err)
+	}
+
+	// Kept to 30 bits as for the authenticator, for peers that encode sequence numbers as signed.
+	m.apRepSeqNum, m.apRepSeqNumSet = n.Int64()&0x3fffffff, true
+
+	return m.apRepSeqNum, nil
+}
+
+// acceptorSequenceNumber returns the sequence number of the acceptor's first per-message token on the context this
+// token establishes: the one in the AP-REP where mutual authentication was requested,
+// https://www.rfc-editor.org/rfc/rfc4120#section-5.5.2, and otherwise the initiator's own, as MIT krb5 and Windows
+// use where the acceptor sends no AP-REP.
+func (m *KRB5Token) acceptorSequenceNumber() (int64, error) {
+	if mutualRequested(m) {
+		return m.apRepSequenceNumber()
+	}
+
+	return m.APReq.Authenticator.SeqNumber, nil
 }
