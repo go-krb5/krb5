@@ -146,7 +146,12 @@ change will be elaborated on in time):
   instead of the defaults.
 - The `config` package now reads `krb5.conf` as MIT krb5's profile library does, from the MIT krb5 sources, and takes
   its defaults from those sources rather than from the documentation. A configuration that MIT krb5 accepts now
-  loads with the same meaning, which changes how some configurations that were written for this library are read:
+  loads with the same meaning, which changes how some configurations that were written for this library are read.
+  Some of these changes make a configuration that was accepted an error, but five keep it loading with a different
+  meaning and nothing to say so, and a configuration written for this library should be checked for each of them
+  before upgrading: a `clock_skew` setting, a trailing `#` or `;` comment, a relation that takes a single value set
+  more than once, a `kdc_default_options` value without a `0x` prefix, and a realm without `kdc` entries where
+  `dns_lookup_kdc` is not set. Each is described below.
 
   - Only a line whose first non-blank character is `#` or `;` is a comment. A `#` or `;` later in a line is part of
     the value, as it is for MIT krb5, where `auth_to_local` rules commonly contain `;`. Configurations that relied on
@@ -160,9 +165,12 @@ change will be elaborated on in time):
     `[` in its first column. A closing brace closes one subsection whatever follows it on the line, a section header
     inside a subsection is an error, and `REALM = { kdc = host }` written on one line is a relation, not a realm.
   - `include` and `includedir` are now honoured where they were silently ignored, and a file or directory they name
-    that does not exist is an error. A `module` directive is an error, since this library cannot load one.
+    that does not exist is an error. A directory that `include` names, or that `includedir` finds, is skipped, as it
+    is for MIT krb5. A `module` directive is an error, since this library cannot load one.
   - The clock skew is read from `clockskew`, the name MIT krb5 uses, where the fork had renamed it to `clock_skew`,
-    so a `clockskew` setting was silently ignored. `config.ConfigKeyClockSkew` changes accordingly.
+    so a `clockskew` setting was silently ignored. `config.ConfigKeyClockSkew` changes accordingly. A `clock_skew`
+    setting is now ignored in turn, as MIT krb5 ignores it, so the skew allowed returns to the default of 300 seconds
+    without an error. Rename `clock_skew` to `clockskew` to keep the value.
   - `dns_lookup_kdc` defaults to `true` and `k5login_authoritative` to `true`, as they do in MIT krb5.
     `dns_lookup_kdc` and `dns_lookup_realm` fall back to `dns_fallback`. A realm without `kdc` entries is now
     located with DNS SRV records unless `dns_lookup_kdc = false` is set. `GetKpasswdServers` consults the
