@@ -132,10 +132,38 @@ func (pac *PACType) Unmarshal(b []byte) (err error) {
 // a logger was configured.
 var discardLogger = log.New(io.Discard, "", 0)
 
+// ProcessOption configures ProcessPACInfoBuffers.
+type ProcessOption func(*processOptions)
+
+type processOptions struct {
+	allowMissingLogonInfo bool
+}
+
+// AllowMissingLogonInfo accepts a PAC that carries no logon information (KERB_VALIDATION_INFO) buffer. Without it such
+// a PAC is refused.
+//
+// This is an interoperability option, not part of the specification. MS-PAC Section 2.4 requires the buffer: "PAC
+// structures MUST contain one buffer of this type", https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-pac/3341cfa2-6ef5-42e0-b7bc-4544884bf399
+//
+// MIT krb5 KDCs from release 1.20 issue a PAC in every ticket with the client information, the checksums and no logon
+// information, so a service that decodes PACs refuses every ticket from such a realm unless this is set. A PAC
+// accepted this way has a nil KerbValidationInfo.
+func AllowMissingLogonInfo() ProcessOption {
+	return func(o *processOptions) {
+		o.allowMissingLogonInfo = true
+	}
+}
+
 // ProcessPACInfoBuffers processes the PAC Info Buffers.
 //
 // Reference: https://msdn.microsoft.com/en-us/library/cc237954.aspx
-func (pac *PACType) ProcessPACInfoBuffers(key types.EncryptionKey, l *log.Logger) error {
+func (pac *PACType) ProcessPACInfoBuffers(key types.EncryptionKey, l *log.Logger, opts ...ProcessOption) error { //nolint:gocyclo // One case per buffer type, unchanged by the options.
+	var o processOptions
+
+	for _, opt := range opts {
+		opt(&o)
+	}
+
 	if l == nil {
 		l = discardLogger
 	}
@@ -303,15 +331,17 @@ func (pac *PACType) ProcessPACInfoBuffers(key types.EncryptionKey, l *log.Logger
 		}
 	}
 
-	if ok, err := pac.verify(key); !ok {
+	if ok, err := pac.verify(key, o); !ok {
 		return err
 	}
 
 	return nil
 }
 
-func (pac *PACType) verify(key types.EncryptionKey) (bool, error) {
-	if pac.KerbValidationInfo == nil {
+func (pac *PACType) verify(key types.EncryptionKey, o processOptions) (bool, error) {
+	// Interoperability with MIT krb5 1.20 and later when allowed, not MS-PAC Section 2.4, which requires the buffer:
+	// https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-pac/3341cfa2-6ef5-42e0-b7bc-4544884bf399
+	if pac.KerbValidationInfo == nil && !o.allowMissingLogonInfo {
 		return false, errors.New("PAC Info Buffers does not contain a KerbValidationInfo")
 	}
 

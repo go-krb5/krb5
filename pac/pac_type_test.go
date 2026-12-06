@@ -62,7 +62,7 @@ func TestPACTypeVerify(t *testing.T) {
 	}
 
 	for _, s := range pacs {
-		v, err := s.pac.verify(key)
+		v, err := s.pac.verify(key, processOptions{})
 		assert.False(t, v)
 		assert.Error(t, err)
 	}
@@ -133,6 +133,50 @@ func TestProcessPACInfoBuffersRejectsShortZeroSigData(t *testing.T) {
 		err := pac.ProcessPACInfoBuffers(types.EncryptionKey{}, log.New(w, "", 0))
 		assert.ErrorContains(t, err, "must be the same length")
 	})
+}
+
+func TestPACTypeVerifyShouldAcceptAMissingLogonInfoOnlyWhenAllowed(t *testing.T) {
+	t.Parallel()
+
+	b, err := hex.DecodeString(testdata.MarshaledPAC_AD_WIN2K_PAC)
+	require.NoError(t, err)
+
+	var pac PACType
+
+	require.NoError(t, pac.Unmarshal(b))
+
+	b, err = hex.DecodeString(testdata.KEYTAB_SYSHTTP_TEST_GOKRB5)
+	require.NoError(t, err)
+
+	kt := keytab.New()
+	require.NoError(t, kt.Unmarshal(b))
+
+	pn, _ := types.ParseSPNString("sysHTTP")
+
+	key, _, err := kt.GetEncryptionKey(pn, "TEST.GOKRB5", 2, 18)
+	require.NoError(t, err)
+
+	require.NoError(t, pac.ProcessPACInfoBuffers(key, nil))
+
+	pac.KerbValidationInfo = nil
+
+	ok, err := pac.verify(key, processOptions{})
+	assert.False(t, ok)
+	assert.Error(t, err)
+
+	var o processOptions
+
+	AllowMissingLogonInfo()(&o)
+
+	ok, err = pac.verify(key, o)
+	assert.True(t, ok)
+	assert.NoError(t, err)
+
+	pac.ServerChecksum.Signature[0] ^= 0xFF
+
+	ok, err = pac.verify(key, o)
+	assert.False(t, ok)
+	assert.Error(t, err)
 }
 
 func pacWithBuffer(total int, ulType, size uint32, offset uint64) []byte {

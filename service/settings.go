@@ -23,6 +23,9 @@ type Settings struct {
 	sessionMgr            SessionMgr
 	channelBinding        *gssapi.ChannelBinding
 	channelBindingSupport bool
+
+	acceptPACWithoutLogonInfo                 bool
+	ignoreTicketAddressesWithoutClientAddress bool
 }
 
 // NewSettings creates a new service Settings.
@@ -64,6 +67,53 @@ func DecodePAC(b bool) func(*Settings) {
 // DecodePAC indicates whether the service should decode any PAC information present in the ticket.
 func (s *Settings) DecodePAC() bool {
 	return !s.disablePACDecoding
+}
+
+// AcceptPACWithoutLogonInfo configures the service to accept a PAC that carries no logon information
+// (KERB_VALIDATION_INFO) buffer. It is false unless set, and a ticket with such a PAC is then refused while PAC
+// decoding is enabled.
+//
+// This is an interoperability option, not part of the specification. MS-PAC Section 2.4 requires the buffer: "PAC
+// structures MUST contain one buffer of this type", https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-pac/3341cfa2-6ef5-42e0-b7bc-4544884bf399
+//
+// MIT krb5 KDCs from release 1.20 put a PAC with no logon information in every ticket, so a service that decodes PACs
+// refuses every ticket from such a realm unless this is set, or PAC decoding is disabled with DecodePAC. The
+// credentials of a ticket accepted this way carry no ADCredentials from the logon information.
+//
+// s := NewSettings(kt, AcceptPACWithoutLogonInfo(true)).
+func AcceptPACWithoutLogonInfo(b bool) func(*Settings) {
+	return func(s *Settings) {
+		s.acceptPACWithoutLogonInfo = b
+	}
+}
+
+// AcceptPACWithoutLogonInfo indicates whether the service accepts a PAC that carries no logon information buffer.
+func (s *Settings) AcceptPACWithoutLogonInfo() bool {
+	return s.acceptPACWithoutLogonInfo
+}
+
+// IgnoreTicketAddressesWithoutClientAddress configures the service to skip the check of a ticket's addresses when no
+// client address has been set with ClientAddress. It is false unless set, and a ticket that carries addresses is then
+// refused with KRB_AP_ERR_BADADDR when the client's address is not known.
+//
+// This is an interoperability option, not part of the specification. RFC 4120 Section 3.2.3 has the addresses in the
+// ticket "searched for an address matching the operating-system reported address of the client" and the
+// KRB_AP_ERR_BADADDR error returned if "no match is found", https://www.rfc-editor.org/rfc/rfc4120#section-3.2.3
+//
+// MIT krb5 compares the addresses only when the application has given it the client's address, so it accepts such
+// tickets from a client whose address it does not know.
+//
+// s := NewSettings(kt, IgnoreTicketAddressesWithoutClientAddress(true)).
+func IgnoreTicketAddressesWithoutClientAddress(b bool) func(*Settings) {
+	return func(s *Settings) {
+		s.ignoreTicketAddressesWithoutClientAddress = b
+	}
+}
+
+// IgnoreTicketAddressesWithoutClientAddress indicates whether the service skips the check of a ticket's addresses
+// when the client's address is not known.
+func (s *Settings) IgnoreTicketAddressesWithoutClientAddress() bool {
+	return s.ignoreTicketAddressesWithoutClientAddress
 }
 
 // ClientAddress used to configure service side with the clients host address to be used during validation.

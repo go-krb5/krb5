@@ -16,26 +16,35 @@ import (
 )
 
 // VerifyAPREQ verifies an AP_REQ sent to the service. Returns a boolean for if the AP_REQ is valid and the client's principal name and realm.
+//
+// The credentials are returned only when the AP_REQ is valid. When it is not, they are nil, so that nothing marked
+// authenticated is handed back together with an error.
 func VerifyAPREQ(APReq *messages.APReq, s *Settings) (bool, *credentials.Credentials, error) {
-	var creds *credentials.Credentials
+	var opts []messages.VerifyOption
 
-	ok, err := APReq.Verify(s.Keytab, s.MaxClockSkew(), s.ClientAddress(), s.KeytabPrincipal())
+	if s.IgnoreTicketAddressesWithoutClientAddress() {
+		// Interoperability with MIT krb5, not RFC 4120 Section 3.2.3, which checks the ticket's addresses against the
+		// client's: https://www.rfc-editor.org/rfc/rfc4120#section-3.2.3
+		opts = append(opts, messages.IgnoreTicketAddressesWithoutClientAddress())
+	}
+
+	ok, err := APReq.Verify(s.Keytab, s.MaxClockSkew(), s.ClientAddress(), s.KeytabPrincipal(), opts...)
 	if err != nil || !ok {
-		return false, creds, err
+		return false, nil, err
 	}
 
 	if s.RequireHostAddr() && len(APReq.Ticket.DecryptedEncPart.CAddr) < 1 {
-		return false, creds,
+		return false, nil,
 			messages.NewKRBError(APReq.Ticket.SName, APReq.Ticket.Realm, errorcode.KRB_AP_ERR_BADADDR, "ticket does not contain HostAddress values required")
 	}
 
 	if cb := s.RequireChannelBinding(); cb != nil {
 		if err = verifyChannelBinding(APReq, cb); err != nil {
-			return false, creds, err
+			return false, nil, err
 		}
 	} else if s.RequireChannelBindingSupport() {
 		if err = verifyChannelBindingSupport(APReq); err != nil {
-			return false, creds, err
+			return false, nil, err
 		}
 	}
 
@@ -44,32 +53,40 @@ func VerifyAPREQ(APReq *messages.APReq, s *Settings) (bool, *credentials.Credent
 
 	rc := GetReplayCache(s.MaxClockSkew())
 	if rc.IsReplay(sname, srealm, APReq.Authenticator) {
-		return false, creds,
+		return false, nil,
 			messages.NewKRBError(APReq.Ticket.SName, APReq.Ticket.Realm, errorcode.KRB_AP_ERR_REPEAT, "replay detected")
 	}
 
-	c := credentials.NewFromPrincipalName(APReq.Ticket.DecryptedEncPart.CName, APReq.Ticket.DecryptedEncPart.CRealm)
-	creds = c
+	creds := credentials.NewFromPrincipalName(APReq.Ticket.DecryptedEncPart.CName, APReq.Ticket.DecryptedEncPart.CRealm)
 	creds.SetAuthTime(time.Now().UTC())
-	creds.SetAuthenticated(true)
 	creds.SetValidUntil(APReq.Ticket.DecryptedEncPart.EndTime)
 
 	if err = extractDelegatedCredential(APReq, creds); err != nil {
-		return false, creds, err
+		return false, nil, err
 	}
 
 	// PAC decoding.
 	if !s.disablePACDecoding {
-		isPAC, pac, err := APReq.Ticket.GetPACType(s.Keytab, s.KeytabPrincipal(), s.Logger())
+		var popts []pac.ProcessOption
+
+		if s.AcceptPACWithoutLogonInfo() {
+			// Interoperability with MIT krb5 1.20 and later, not MS-PAC Section 2.4, which requires the logon
+			// information buffer: https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-pac/3341cfa2-6ef5-42e0-b7bc-4544884bf399
+			popts = append(popts, pac.AllowMissingLogonInfo())
+		}
+
+		isPAC, p, err := APReq.Ticket.GetPACType(s.Keytab, s.KeytabPrincipal(), s.Logger(), popts...)
 		if isPAC && err != nil {
-			return false, creds, err
+			return false, nil, err
 		}
 
 		if isPAC {
 			// There is a valid PAC. Adding attributes to creds.
-			creds.SetADCredentials(adCredentials(pac))
+			creds.SetADCredentials(adCredentials(p))
 		}
 	}
+
+	creds.SetAuthenticated(true)
 
 	return true, creds, nil
 }
@@ -309,18 +326,23 @@ func verifyChannelBindingSupport(APReq *messages.APReq) error {
 }
 
 func adCredentials(p pac.PACType) credentials.ADCredentials {
-	ad := credentials.ADCredentials{
-		GroupMembershipSIDs: p.KerbValidationInfo.GetGroupMembershipSIDs(),
-		LogOnTime:           p.KerbValidationInfo.LogOnTime.Time(),
-		LogOffTime:          p.KerbValidationInfo.LogOffTime.Time(),
-		PasswordLastSet:     p.KerbValidationInfo.PasswordLastSet.Time(),
-		EffectiveName:       p.KerbValidationInfo.EffectiveName.Value,
-		FullName:            p.KerbValidationInfo.FullName.Value,
-		UserID:              int(p.KerbValidationInfo.UserID),
-		PrimaryGroupID:      int(p.KerbValidationInfo.PrimaryGroupID),
-		LogonServer:         p.KerbValidationInfo.LogonServer.Value,
-		LogonDomainName:     p.KerbValidationInfo.LogonDomainName.Value,
-		LogonDomainID:       p.KerbValidationInfo.LogonDomainID.String(),
+	var ad credentials.ADCredentials
+
+	// The logon information is absent only from a PAC accepted with AcceptPACWithoutLogonInfo.
+	if v := p.KerbValidationInfo; v != nil {
+		ad = credentials.ADCredentials{
+			GroupMembershipSIDs: v.GetGroupMembershipSIDs(),
+			LogOnTime:           v.LogOnTime.Time(),
+			LogOffTime:          v.LogOffTime.Time(),
+			PasswordLastSet:     v.PasswordLastSet.Time(),
+			EffectiveName:       v.EffectiveName.Value,
+			FullName:            v.FullName.Value,
+			UserID:              int(v.UserID),
+			PrimaryGroupID:      int(v.PrimaryGroupID),
+			LogonServer:         v.LogonServer.Value,
+			LogonDomainName:     v.LogonDomainName.Value,
+			LogonDomainID:       v.LogonDomainID.String(),
+		}
 	}
 
 	if d := p.S4UDelegationInfo; d != nil {
