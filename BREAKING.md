@@ -207,3 +207,13 @@ change will be elaborated on in time):
   PA-ETYPE-INFO2 before pre-authentication, unauthenticated, and a low one makes an offline dictionary attack on the
   password correspondingly cheaper. Call `crypto.AllowIterationCountsBelowDefault(true)` during application start up
   to accept lower counts for a realm whose keys use them.
+- Principal names in string form are read and written with the quoting RFC 1964 Section 2.1.1 defines, as MIT krb5
+  reads and writes them. `types.NewPrincipalName` and `types.ParseSPNString` treat a `\` as quoting the character after
+  it, so `a\/b` is the single component `a/b`, `\n`, `\t`, `\b` and `\0` are a newline, tab, backspace and null, and a
+  `\` before any other character is dropped: a name given as `DOMAIN\user` is now `DOMAINuser`, as it is for MIT krb5.
+  Write `DOMAIN\\user` to keep the `\`. `PrincipalName.PrincipalNameString` quotes a `/`, `@` or `\` in a component
+  with a `\` and writes those four characters as escapes, so it reads back as the same components.
+  `types.ParseSPNString` gives `krbtgt/REALM` the name type `KRB_NT_SRV_INST` (RFC 4120 Section 7.3) and a name
+  beginning `WELLKNOWN/` the name type `KRB_NT_WELLKNOWN` (RFC 6111 Section 3.1), where both were `KRB_NT_PRINCIPAL`.
+  The new `types.ParsePrincipalName` also refuses a name with a second unquoted `@`, a realm containing an unquoted `/`
+  or a null, and a trailing unpaired `\`, which `types.ParseSPNString` still reads as it did before.

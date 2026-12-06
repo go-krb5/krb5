@@ -29,4 +29,7 @@ const (
 
 	// Enterprise name; may be mapped to principal name.
 	KRB_NT_ENTERPRISE int32 = 10
+
+	// Well-known principal name, such as WELLKNOWN/ANONYMOUS; RFC 6111 Section 3.1.
+	KRB_NT_WELLKNOWN int32 = 11
 )
