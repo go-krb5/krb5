@@ -1,37 +1,33 @@
 package rfc4757
 
 import (
-	"bytes"
-	"encoding/hex"
+	"encoding/binary"
 	"errors"
-	"fmt"
-	"io"
+	"unicode/utf16"
+	"unicode/utf8"
 
 	"golang.org/x/crypto/md4" //nolint:gosec,staticcheck // TODO: Ensure this is not registered by default.
 )
 
 // StringToKey returns a key derived from the string provided according to the definition in RFC 4757.
+//
+// RFC 4757 Section 2 takes the MD4 hash of the password's "Windows UNICODE" form, each character "encoded in
+// little-endian format of 2 octets each", which is UTF-16LE. A character outside the Basic Multilingual Plane takes a
+// surrogate pair, and a password that is not valid UTF-8 has no such form and is refused.
 func StringToKey(secret string) ([]byte, error) {
-	b := make([]byte, len(secret)*2)
-	for i, r := range secret {
-		u := fmt.Sprintf("%04x", r)
-
-		c, err := hex.DecodeString(u)
-		if err != nil {
-			return []byte{}, errors.New("character could not be encoded")
-		}
-		// Swap round the two bytes to make little endian as we put into byte slice.
-		b[2*i] = c[1]
-		b[2*i+1] = c[0]
+	if !utf8.ValidString(secret) {
+		return nil, errors.New("rc4-hmac string-to-key requires a password that is valid UTF-8")
 	}
 
-	r := bytes.NewReader(b)
-	h := md4.New()
+	u := utf16.Encode([]rune(secret))
+	b := make([]byte, 0, len(u)*2)
 
-	_, err := io.Copy(h, r)
-	if err != nil {
-		return []byte{}, err
+	for _, c := range u {
+		b = binary.LittleEndian.AppendUint16(b, c)
 	}
+
+	h := md4.New() //nolint:gosec // RFC 4757 Section 2 defines the key as an MD4 hash.
+	_, _ = h.Write(b)
 
 	return h.Sum(nil), nil
 }

@@ -2,6 +2,7 @@ package rfc3961
 
 import (
 	"bytes"
+	"errors"
 
 	"github.com/go-krb5/krb5/crypto/etype"
 )
@@ -72,8 +73,16 @@ func DES3RandomToKey(b []byte) []byte {
 }
 
 // DES3StringToKey returns a key derived from the string provided according to the definition in RFC 3961 for DES3 etypes.
+//
+// RFC 3961 Section 6.3.1 takes the 168-fold of the password concatenated with the salt, and Section 5.1 defines n-fold
+// by the least common multiple of n and the input's length, which an empty input does not have. An empty password and
+// salt is refused rather than given a key.
 func DES3StringToKey(secret, salt string, e etype.EType) ([]byte, error) {
 	s := secret + salt
+	if len(s) == 0 {
+		return nil, errors.New("des3 string-to-key is undefined for an empty password and salt")
+	}
+
 	tkey := e.RandomToKey(Nfold([]byte(s), e.GetKeySeedBitLength()))
 
 	return e.DeriveKey(tkey, []byte("kerberos"))

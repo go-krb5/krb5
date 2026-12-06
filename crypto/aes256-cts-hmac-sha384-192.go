@@ -74,6 +74,10 @@ func (e Aes256CtsHmacSha384192) GetCypherBlockBitLength() int {
 
 // StringToKey returns a key derived from the string provided.
 func (e Aes256CtsHmacSha384192) StringToKey(secret string, salt string, s2kparams string) ([]byte, error) {
+	if err := checkIterationCount(e, s2kparams); err != nil {
+		return nil, err
+	}
+
 	saltp := rfc8009.GetSaltP(salt, "aes256-cts-hmac-sha384-192")
 	return rfc8009.StringToKey(secret, saltp, s2kparams, e)
 }

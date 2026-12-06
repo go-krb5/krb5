@@ -105,7 +105,7 @@ func TestStringToKey(t *testing.T) {
 
 				salt := decodeHex(test.salt)
 
-				k, err := e.StringToKey(test.passphrase, salt, common.IterationsToS2Kparams(test.iterations))
+				k, err := rfc3962.StringToKey(test.passphrase, salt, common.IterationsToS2Kparams(test.iterations), e)
 				require.NoError(t, err)
 
 				assert.Equal(t, test.finalKey128, hex.EncodeToString(k))
@@ -120,7 +120,7 @@ func TestStringToKey(t *testing.T) {
 
 				salt := decodeHex(test.salt)
 
-				k, err := e.StringToKey(test.passphrase, salt, common.IterationsToS2Kparams(test.iterations))
+				k, err := rfc3962.StringToKey(test.passphrase, salt, common.IterationsToS2Kparams(test.iterations), e)
 				require.NoError(t, err)
 
 				assert.Equal(t, test.finalKey256, hex.EncodeToString(k))
