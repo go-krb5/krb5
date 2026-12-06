@@ -188,6 +188,26 @@ func TestProfileIncludesADirectoryInOrder(t *testing.T) {
 	assert.Equal(t, []string{nestedRealmKDC, secondRealmKDC}, c.Realms[0].KDC)
 }
 
+func TestProfileSkipsADirectoryItIncludes(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "10-realm.conf"), []byte("[libdefaults]\n default_realm = TEST.GOKRB5\n"), 0o600))
+	require.NoError(t, os.Mkdir(filepath.Join(dir, "20-subdir"), 0o700))
+	require.NoError(t, os.Mkdir(filepath.Join(dir, "30-subdir.conf"), 0o700))
+
+	for _, d := range []string{"includedir " + dir, "include " + filepath.Join(dir, "20-subdir")} {
+		c, err := NewFromString("[libdefaults]\n default_realm = OUTER.GOKRB5\n" + d + "\n")
+		require.NoError(t, err, d)
+		assert.Equal(t, "OUTER.GOKRB5", c.LibDefaults.DefaultRealm, d)
+	}
+
+	c, err := LoadFiles(dir)
+	require.NoError(t, err)
+	assert.Equal(t, "TEST.GOKRB5", c.LibDefaults.DefaultRealm)
+}
+
 func TestProfileIncludedFilesAreSyntacticallyIndependent(t *testing.T) {
 	t.Parallel()
 

@@ -311,6 +311,14 @@ func parseIncludeFile(name string, root *profileNode, depth int) error {
 	}
 	defer fh.Close()
 
+	// MIT krb5 opens a directory named by include, or found by includedir, as a file: fopen succeeds and the first
+	// fgets fails, which parse_file reads as the end of an empty file. The directory is skipped rather than refused.
+	if info, err := fh.Stat(); err != nil {
+		return InvalidErrorf("include (%s): %v", name, err)
+	} else if info.IsDir() {
+		return nil
+	}
+
 	return parseProfileFile(fh, root, depth)
 }
 
