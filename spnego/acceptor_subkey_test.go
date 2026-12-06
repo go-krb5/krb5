@@ -183,6 +183,28 @@ func TestSPNEGOKRB5AuthenticateKeepsTheInitiatorKeyWithoutMutualAuthentication(t
 	assert.NoError(t, verifyMechListMIC(nt.MechListMIC, payload, imp.SessionKey, true, false))
 }
 
+func TestAcceptSecContextAssertsTheAcceptorSubkeyForAHeldMechToken(t *testing.T) {
+	t.Parallel()
+
+	imp, _ := impersonation(t)
+	init := SPNEGOClient(kdclessClient(t), impersonationSPN, OnBehalfOf(imp), MutualAuthentication())
+
+	ct, err := init.InitSecContext()
+	require.NoError(t, err)
+
+	st := ct.(*SPNEGOToken)
+	require.NotNil(t, st.NegTokenInit.mechToken)
+
+	ok, _, status := SPNEGOService(testKeytab(t), service.AssertAcceptorSubkey(true)).AcceptSecContext(st)
+	require.True(t, ok, status.Message)
+	require.Equal(t, gssapi.StatusComplete, status.Code, status.Message)
+
+	b, err := st.ResponseToken()
+	require.NoError(t, err)
+	require.NoError(t, init.VerifyMutual(b))
+	assert.NotEmpty(t, init.acceptorSubkey.KeyValue)
+}
+
 func apRepPart(t *testing.T, mt *KRB5Token, key types.EncryptionKey) messages.EncAPRepPart {
 	t.Helper()
 

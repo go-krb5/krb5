@@ -148,7 +148,6 @@ func (n *NegTokenInit) Verify() (bool, gssapi.Status) {
 
 	mt := new(KRB5Token)
 
-	mt.settings = n.settings
 	if n.mechToken == nil {
 		err := mt.Unmarshal(n.MechTokenBytes)
 		if err != nil {
@@ -164,6 +163,10 @@ func (n *NegTokenInit) Verify() (bool, gssapi.Status) {
 			return false, gssapi.Status{Code: gssapi.StatusDefectiveToken, Message: "MechToken is not a KRB5 token as expected"}
 		}
 	}
+
+	// A mech token the negotiation token already held, such as one built by NewNegTokenInitKRB5 rather than read
+	// from bytes, is verified with the acceptor's settings too.
+	mt.settings = n.settings
 
 	ok, status := mt.Verify()
 	if !ok || status.Code != gssapi.StatusComplete {
@@ -310,7 +313,6 @@ func (n *NegTokenResp) Verify() (bool, gssapi.Status) {
 
 	mt := new(KRB5Token)
 
-	mt.settings = n.settings
 	if n.mechToken == nil {
 		if err := mt.Unmarshal(n.ResponseToken); err != nil {
 			return false, gssapi.Status{Code: gssapi.StatusDefectiveToken, Message: err.Error()}
@@ -325,6 +327,10 @@ func (n *NegTokenResp) Verify() (bool, gssapi.Status) {
 			return false, gssapi.Status{Code: gssapi.StatusDefectiveToken, Message: "MechToken is not a KRB5 token as expected"}
 		}
 	}
+
+	// A mech token the negotiation token already held, such as one built by NewNegTokenInitKRB5 rather than read
+	// from bytes, is verified with the acceptor's settings too.
+	mt.settings = n.settings
 
 	ok, status := mt.Verify()
 	if !ok || status.Code != gssapi.StatusComplete {
