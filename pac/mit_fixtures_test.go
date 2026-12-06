@@ -47,7 +47,7 @@ func TestMITPACShouldBeProcessedWithTheServiceKey(t *testing.T) {
 
 			tkt, p := f.pac(t, c)
 
-			assert.NoError(t, p.ProcessPACInfoBuffers(f.serviceKey(t, tkt), nil))
+			assert.NoError(t, p.ProcessPACInfoBuffers(f.serviceKey(t, tkt), nil, pac.AllowMissingLogonInfo()))
 		})
 	}
 }
@@ -96,7 +96,7 @@ func TestMITPACClientInfoShouldNameTheClient(t *testing.T) {
 
 			tkt, p := f.pac(t, c)
 
-			_ = p.ProcessPACInfoBuffers(f.serviceKey(t, tkt), nil)
+			_ = p.ProcessPACInfoBuffers(f.serviceKey(t, tkt), nil, pac.AllowMissingLogonInfo())
 
 			require.NotNil(t, p.ClientInfo)
 			assert.Equal(t, strings.TrimSuffix(f.User, "@"+f.Realm), p.ClientInfo.Name)
@@ -121,7 +121,7 @@ func TestMITPACServerSignatureShouldVerifyWithTheServiceKey(t *testing.T) {
 			tkt, p := f.pac(t, c)
 			key := f.serviceKey(t, tkt)
 
-			_ = p.ProcessPACInfoBuffers(key, nil)
+			_ = p.ProcessPACInfoBuffers(key, nil, pac.AllowMissingLogonInfo())
 
 			require.NotNil(t, p.ServerChecksum)
 
@@ -147,7 +147,7 @@ func TestMITPACKDCSignatureShouldVerifyWithTheKrbtgtKey(t *testing.T) {
 
 			tkt, p := f.pac(t, c)
 
-			_ = p.ProcessPACInfoBuffers(f.serviceKey(t, tkt), nil)
+			_ = p.ProcessPACInfoBuffers(f.serviceKey(t, tkt), nil, pac.AllowMissingLogonInfo())
 
 			require.NotNil(t, p.ServerChecksum)
 			require.NotNil(t, p.KDCChecksum)

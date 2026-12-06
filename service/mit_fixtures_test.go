@@ -36,7 +36,7 @@ func TestMITAPREQShouldVerifyWithoutAClientAddress(t *testing.T) {
 			seen := f.decryptedAPReq(t, kt, c)
 			apreq := f.apReq(t, c)
 
-			ok, err := apreq.Verify(kt, mitClockSkew(seen), types.HostAddress{}, nil)
+			ok, err := apreq.Verify(kt, mitClockSkew(seen), types.HostAddress{}, nil, messages.IgnoreTicketAddressesWithoutClientAddress())
 			require.NoError(t, err)
 			assert.True(t, ok)
 		})
@@ -59,7 +59,7 @@ func TestMITAPREQShouldBeAcceptedWithItsPAC(t *testing.T) {
 			kt := f.keytab(t)
 			seen := f.decryptedAPReq(t, kt, c)
 
-			opts := []func(*Settings){MaxClockSkew(mitClockSkew(seen))}
+			opts := []func(*Settings){MaxClockSkew(mitClockSkew(seen)), AcceptPACWithoutLogonInfo(true)}
 			if len(seen.Ticket.DecryptedEncPart.CAddr) > 0 {
 				opts = append(opts, ClientAddress(seen.Ticket.DecryptedEncPart.CAddr[0]))
 			}
