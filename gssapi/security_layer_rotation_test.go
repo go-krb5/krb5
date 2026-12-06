@@ -14,102 +14,120 @@ import (
 )
 
 func TestSecurityLayerSessionRotateTrailerSealed(t *testing.T) {
-	key := testSecurityLayerKey(t, etypeID.AES256_CTS_HMAC_SHA1_96)
 	message := []byte("a message carried apart from its header")
 
-	initiator, err := NewSecurityLayerSession(key, SecurityLayerConfidentiality, true, 0, RotateTrailer(), InitialSendSequenceNumber(7))
-	require.NoError(t, err)
+	for _, l := range rotationLayouts {
+		t.Run(strconv.Itoa(int(l.id)), func(t *testing.T) {
+			key := testSecurityLayerKey(t, l.id)
+			rrc := HdrLen + l.checksum
 
-	token, err := initiator.Wrap(message)
-	require.NoError(t, err)
+			initiator, err := NewSecurityLayerSession(key, SecurityLayerConfidentiality, true, 0, RotateTrailer(), InitialSendSequenceNumber(7))
+			require.NoError(t, err)
 
-	assert.Equal(t, uint16(0), binary.BigEndian.Uint16(token[4:6]))
-	assert.Equal(t, uint16(28), binary.BigEndian.Uint16(token[6:8]))
-	assert.Len(t, token, HdrLen+16+len(message)+HdrLen+12)
+			token, err := initiator.Wrap(message)
+			require.NoError(t, err)
 
-	plaintext := decryptRotatedToken(t, token, 28, keyusage.GSSAPI_INITIATOR_SEAL)
-	assert.Equal(t, message, plaintext[:len(message)])
-	assert.Equal(t, wrapTokenHeader(FlagSealed, 0, 0, 7), plaintext[len(message):])
+			assert.Equal(t, uint16(0), binary.BigEndian.Uint16(token[4:6]))
+			assert.Equal(t, uint16(rrc), binary.BigEndian.Uint16(token[6:8])) //nolint:gosec // G115: a few octets.
+			assert.Len(t, token, HdrLen+16+len(message)+HdrLen+l.checksum)
 
-	acceptor, err := NewSecurityLayerSession(key, SecurityLayerConfidentiality, false, 0)
-	require.NoError(t, err)
+			plaintext := decryptRotatedToken(t, l.id, token, rrc, keyusage.GSSAPI_INITIATOR_SEAL)
+			assert.Equal(t, message, plaintext[:len(message)])
+			assert.Equal(t, wrapTokenHeader(FlagSealed, 0, 0, 7), plaintext[len(message):])
 
-	got, err := acceptor.Unwrap(token)
-	require.NoError(t, err)
-	assert.Equal(t, message, got)
+			acceptor, err := NewSecurityLayerSession(key, SecurityLayerConfidentiality, false, 0)
+			require.NoError(t, err)
+
+			got, err := acceptor.Unwrap(token)
+			require.NoError(t, err)
+			assert.Equal(t, message, got)
+		})
+	}
 }
 
 func TestSecurityLayerSessionRotateTrailerSigned(t *testing.T) {
-	key := testSecurityLayerKey(t, etypeID.AES256_CTS_HMAC_SHA1_96)
 	message := []byte("an integrity protected message")
 
-	initiator, err := NewSecurityLayerSession(key, SecurityLayerIntegrity, true, 0, RotateTrailer())
-	require.NoError(t, err)
+	for _, l := range rotationLayouts {
+		t.Run(strconv.Itoa(int(l.id)), func(t *testing.T) {
+			key := testSecurityLayerKey(t, l.id)
 
-	token, err := initiator.Wrap(message)
-	require.NoError(t, err)
+			initiator, err := NewSecurityLayerSession(key, SecurityLayerIntegrity, true, 0, RotateTrailer())
+			require.NoError(t, err)
 
-	assert.Equal(t, uint16(12), binary.BigEndian.Uint16(token[4:6]))
-	assert.Equal(t, uint16(12), binary.BigEndian.Uint16(token[6:8]))
-	assert.Equal(t, message, token[HdrLen+12:])
+			token, err := initiator.Wrap(message)
+			require.NoError(t, err)
 
-	acceptor, err := NewSecurityLayerSession(key, SecurityLayerIntegrity, false, 0)
-	require.NoError(t, err)
+			assert.Equal(t, uint16(l.checksum), binary.BigEndian.Uint16(token[4:6])) //nolint:gosec // G115: a few octets.
+			assert.Equal(t, uint16(l.checksum), binary.BigEndian.Uint16(token[6:8])) //nolint:gosec // G115: a few octets.
+			assert.Len(t, token, HdrLen+l.checksum+len(message))
+			assert.Equal(t, message, token[HdrLen+l.checksum:])
 
-	got, err := acceptor.Unwrap(token)
-	require.NoError(t, err)
-	assert.Equal(t, message, got)
+			acceptor, err := NewSecurityLayerSession(key, SecurityLayerIntegrity, false, 0)
+			require.NoError(t, err)
+
+			got, err := acceptor.Unwrap(token)
+			require.NoError(t, err)
+			assert.Equal(t, message, got)
+		})
+	}
 }
 
 func TestSecurityLayerSessionDCEStyle(t *testing.T) {
-	key := testSecurityLayerKey(t, etypeID.AES256_CTS_HMAC_SHA1_96)
 	message := []byte("a DCE style message")
 
-	initiator, err := NewSecurityLayerSession(key, SecurityLayerConfidentiality, true, 0, DCEStyle())
-	require.NoError(t, err)
+	for _, l := range rotationLayouts {
+		t.Run(strconv.Itoa(int(l.id)), func(t *testing.T) {
+			key := testSecurityLayerKey(t, l.id)
+			rrc := HdrLen + l.checksum
 
-	acceptor, err := NewSecurityLayerSession(key, SecurityLayerConfidentiality, false, 0, DCEStyle())
-	require.NoError(t, err)
+			initiator, err := NewSecurityLayerSession(key, SecurityLayerConfidentiality, true, 0, DCEStyle())
+			require.NoError(t, err)
 
-	token, err := initiator.Wrap(message)
-	require.NoError(t, err)
+			acceptor, err := NewSecurityLayerSession(key, SecurityLayerConfidentiality, false, 0, DCEStyle())
+			require.NoError(t, err)
 
-	assert.Equal(t, uint16(16), binary.BigEndian.Uint16(token[4:6]))
-	assert.Equal(t, uint16(28), binary.BigEndian.Uint16(token[6:8]))
-	assert.Len(t, token, HdrLen+16+len(message)+16+HdrLen+12)
+			token, err := initiator.Wrap(message)
+			require.NoError(t, err)
 
-	plaintext := decryptRotatedToken(t, token, 44, keyusage.GSSAPI_INITIATOR_SEAL)
-	assert.Equal(t, message, plaintext[:len(message)])
-	assert.Equal(t, make([]byte, 16), plaintext[len(message):len(message)+16])
-	assert.Equal(t, wrapTokenHeader(FlagSealed, 16, 0, 0), plaintext[len(message)+16:])
+			assert.Equal(t, uint16(16), binary.BigEndian.Uint16(token[4:6]))
+			assert.Equal(t, uint16(rrc), binary.BigEndian.Uint16(token[6:8])) //nolint:gosec // G115: a few octets.
+			assert.Len(t, token, HdrLen+16+len(message)+16+HdrLen+l.checksum)
 
-	got, err := acceptor.Unwrap(token)
-	require.NoError(t, err)
-	assert.Equal(t, message, got)
+			plaintext := decryptRotatedToken(t, l.id, token, 16+rrc, keyusage.GSSAPI_INITIATOR_SEAL)
+			assert.Equal(t, message, plaintext[:len(message)])
+			assert.Equal(t, make([]byte, 16), plaintext[len(message):len(message)+16])
+			assert.Equal(t, wrapTokenHeader(FlagSealed, 16, 0, 0), plaintext[len(message)+16:])
 
-	reply, err := acceptor.Wrap(message)
-	require.NoError(t, err)
+			got, err := acceptor.Unwrap(token)
+			require.NoError(t, err)
+			assert.Equal(t, message, got)
 
-	got, err = initiator.Unwrap(reply)
-	require.NoError(t, err)
-	assert.Equal(t, message, got)
+			reply, err := acceptor.Wrap(message)
+			require.NoError(t, err)
 
-	t.Run("ShouldNotBeReadByASessionThatIsNotDCEStyle", func(t *testing.T) {
-		plain, err := NewSecurityLayerSession(key, SecurityLayerConfidentiality, false, 0)
-		require.NoError(t, err)
+			got, err = initiator.Unwrap(reply)
+			require.NoError(t, err)
+			assert.Equal(t, message, got)
 
-		token, err := initiator.Wrap(message)
-		require.NoError(t, err)
+			t.Run("ShouldNotBeReadByASessionThatIsNotDCEStyle", func(t *testing.T) {
+				plain, err := NewSecurityLayerSession(key, SecurityLayerConfidentiality, false, 0)
+				require.NoError(t, err)
 
-		_, err = plain.Unwrap(token)
-		assert.Error(t, err)
-	})
+				token, err := initiator.Wrap(message)
+				require.NoError(t, err)
+
+				_, err = plain.Unwrap(token)
+				assert.Error(t, err)
+			})
+		})
+	}
 }
 
 func TestSecurityLayerSessionDCEStyleEtypes(t *testing.T) {
-	for _, id := range rotatableSecurityLayerEtypes {
-		t.Run(strconv.Itoa(int(id)), func(t *testing.T) {
-			key := testSecurityLayerKey(t, id)
+	for _, l := range rotationLayouts {
+		t.Run(strconv.Itoa(int(l.id)), func(t *testing.T) {
+			key := testSecurityLayerKey(t, l.id)
 
 			initiator, err := NewSecurityLayerSession(key, SecurityLayerConfidentiality, true, 0, DCEStyle())
 			require.NoError(t, err)
@@ -221,23 +239,26 @@ func TestSecurityLayerSessionAcceptorSubkey(t *testing.T) {
 	})
 }
 
-func decryptRotatedToken(t *testing.T, token []byte, rotation int, usage uint32) []byte {
+func decryptRotatedToken(t *testing.T, id int32, token []byte, rotation int, usage uint32) []byte {
 	t.Helper()
 
 	data := token[HdrLen:]
 	ciphertext := append(append([]byte{}, data[rotation:]...), data[:rotation]...)
 
-	et, err := crypto.GetEType(etypeID.AES256_CTS_HMAC_SHA1_96)
+	et, err := crypto.GetEType(id)
 	require.NoError(t, err)
 
-	plaintext, err := et.DecryptMessage(testSecurityLayerKey(t, etypeID.AES256_CTS_HMAC_SHA1_96).KeyValue, ciphertext, usage)
+	plaintext, err := et.DecryptMessage(testSecurityLayerKey(t, id).KeyValue, ciphertext, usage)
 	require.NoError(t, err)
 
 	return plaintext
 }
 
-var rotatableSecurityLayerEtypes = []int32{
-	etypeID.AES128_CTS_HMAC_SHA1_96,
-	etypeID.AES256_CTS_HMAC_SHA1_96,
-	etypeID.AES128_CTS_HMAC_SHA256_128,
+var rotationLayouts = []struct {
+	id       int32
+	checksum int
+}{
+	{etypeID.AES128_CTS_HMAC_SHA1_96, 12},
+	{etypeID.AES256_CTS_HMAC_SHA1_96, 12},
+	{etypeID.AES128_CTS_HMAC_SHA256_128, 16},
 }
