@@ -216,6 +216,7 @@ func TestNegotiateHeaderReadsEveryChallenge(t *testing.T) {
 		{"ShouldNotTakeAnAuthParamWithoutSpacesForAChallenge", []string{`Basic realm="x", negotiate=dG9rZW4=`}, nil, false},
 		{"ShouldNotSplitAQuotedString", []string{`Basic realm="a, Negotiate dG9rZW4="`}, nil, false},
 		{"ShouldNotSplitAnEscapedQuote", []string{`Basic realm="a\", Negotiate dG9rZW4="`}, nil, false},
+		{"ShouldFindTheChallengeAfterAQuotedString", []string{`Basic realm="a, Negotiate b"`, `Negotiate dG9rZW4=`}, []byte("token"), true},
 		{"ShouldSkipAuthParamsToReachTheChallenge", []string{`Basic realm="x", charset="UTF-8", Negotiate dG9rZW4=`}, []byte("token"), true},
 		{"ShouldNotDecodeTheAuthParamsOfANegotiateChallenge", []string{`Negotiate realm="x", Negotiate dG9rZW4=`}, []byte("token"), true},
 		{"ShouldTreatAuthParamsAsABareChallenge", []string{`Negotiate realm="x"`}, nil, true},
