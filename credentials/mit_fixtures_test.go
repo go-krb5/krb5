@@ -276,7 +276,21 @@ func mitCCacheFixtures(t *testing.T) []mitCCacheFixture {
 	require.NoError(t, json.Unmarshal(b, &doc))
 	require.NotEmpty(t, doc.Caches)
 
-	return doc.Caches
+	// Versions 1 and 2 are written in the byte order of the host that wrote them, which for these fixtures is little
+	// endian; a big-endian host reads them in its own order, so only the later versions are portable across hosts.
+	if isNativeEndianLittle() {
+		return doc.Caches
+	}
+
+	caches := doc.Caches[:0]
+
+	for _, f := range doc.Caches {
+		if v := f.version(); v != 1 && v != 2 {
+			caches = append(caches, f)
+		}
+	}
+
+	return caches
 }
 
 func (f mitCCacheFixture) file(t *testing.T) []byte {

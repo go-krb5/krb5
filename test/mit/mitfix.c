@@ -3,7 +3,8 @@
  * the Go implementation is tested against.
  *
  *   mitfix profile host...   the configuration named by KRB5_CONFIG
- *   mitfix deltat            durations read one per line from stdin
+ *   mitfix deltat            durations read from stdin, each terminated by a
+ *                            NUL so that they may contain newlines
  *   mitfix princ             principal names read one per line from stdin
  *   mitfix s2k               string-to-key cases read from stdin as
  *                            enctype TAB password TAB salt TAB params-hex
@@ -52,24 +53,31 @@ die(const char *what, krb5_error_code code)
 }
 
 static void
-str(const char *s)
+strn(const char *s, size_t len)
 {
-    const unsigned char *p;
+    const unsigned char *p = (const unsigned char *)s;
+    size_t i;
 
     if (s == NULL) {
         fputs("null", stdout);
         return;
     }
     putchar('"');
-    for (p = (const unsigned char *)s; *p; p++) {
-        if (*p == '"' || *p == '\\')
-            printf("\\%c", *p);
-        else if (*p < 0x20)
-            printf("\\u%04x", *p);
+    for (i = 0; i < len; i++) {
+        if (p[i] == '"' || p[i] == '\\')
+            printf("\\%c", p[i]);
+        else if (p[i] < 0x20)
+            printf("\\u%04x", p[i]);
         else
-            putchar(*p);
+            putchar(p[i]);
     }
     putchar('"');
+}
+
+static void
+str(const char *s)
+{
+    strn(s, s == NULL ? 0 : strlen(s));
 }
 
 static void
@@ -112,15 +120,12 @@ principal(krb5_principal p)
     krb5_int32 i;
 
     printf("{\"type\": %d, \"realm\": ", p->type);
-    printf("\"%.*s\"", (int)p->realm.length, p->realm.data);
+    strn(p->realm.length ? p->realm.data : "", p->realm.length);
     printf(", \"components\": [");
     for (i = 0; i < p->length; i++) {
-        char *c = strndup(p->data[i].data, p->data[i].length);
-
         if (i > 0)
             putchar(',');
-        str(c);
-        free(c);
+        strn(p->data[i].length ? p->data[i].data : "", p->data[i].length);
     }
     printf("], \"unparsed\": ");
     if (krb5_unparse_name(ctx, p, &name) == 0)
@@ -313,12 +318,13 @@ cmd_profile(char **hosts)
 static int
 cmd_deltat(void)
 {
-    char buf[4096];
+    char *buf = NULL;
+    size_t cap = 0;
     krb5_deltat d;
 
     first = 1;
     putchar('[');
-    while (readline(buf, sizeof(buf))) {
+    while (getdelim(&buf, &cap, '\0', stdin) > 0) {
         sep();
         printf("\n {\"in\": ");
         str(buf);
@@ -327,6 +333,7 @@ cmd_deltat(void)
         else
             printf(", \"ok\": false}");
     }
+    free(buf);
     printf("\n]\n");
     return 0;
 }
@@ -472,7 +479,7 @@ cmd_ccache(const char *name)
     if (code)
         die("krb5_cc_start_seq_get", code);
     first = 1;
-    while (krb5_cc_next_cred(ctx, cc, &cur, &creds) == 0) {
+    while ((code = krb5_cc_next_cred(ctx, cc, &cur, &creds)) == 0) {
         sep();
         printf("\n {\"client\": ");
         principal(creds.client);
@@ -503,6 +510,8 @@ cmd_ccache(const char *name)
         putchar('}');
         krb5_free_cred_contents(ctx, &creds);
     }
+    if (code != KRB5_CC_END)
+        die("krb5_cc_next_cred", code);
     krb5_cc_end_seq_get(ctx, cc, &cur);
     printf("\n]}\n");
     return 0;
@@ -524,7 +533,7 @@ cmd_keytab(const char *name)
         die("krb5_kt_start_seq_get", code);
     first = 1;
     putchar('[');
-    while (krb5_kt_next_entry(ctx, kt, &e, &cur) == 0) {
+    while ((code = krb5_kt_next_entry(ctx, kt, &e, &cur)) == 0) {
         sep();
         printf("\n {\"principal\": ");
         principal(e.principal);
@@ -534,6 +543,8 @@ cmd_keytab(const char *name)
         putchar('}');
         krb5_free_keytab_entry_contents(ctx, &e);
     }
+    if (code != KRB5_KT_END)
+        die("krb5_kt_next_entry", code);
     krb5_kt_end_seq_get(ctx, kt, &cur);
     printf("\n]\n");
     return 0;

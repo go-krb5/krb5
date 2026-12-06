@@ -214,7 +214,7 @@ def config():
             cases.append({"name": name, "config": content, "mit": result})
 
         base = dict(env, KRB5_CONFIG=os.path.join(tmp, "realms.conf"))
-        durations = mitfix(["deltat"], base, "\n".join(DURATIONS + random_durations(400)) + "\n")
+        durations = mitfix(["deltat"], base, "".join(d + "\0" for d in DURATIONS + random_durations(400)))
 
     return {
         "uid": os.getuid(),

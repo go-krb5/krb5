@@ -259,6 +259,15 @@ main(int argc, char *argv[])
     check("gss_krb5_export_lucid_sec_context", major, minor);
     lucid = lptr;
 
+    /* The tokens above were chosen by the probe's protocol, so a context that
+     * negotiated another one would leave the fixture without the tokens its
+     * protocol calls for. */
+    if ((lucid->protocol == 1) != cfx) {
+        fprintf(stderr, "gssgen: the probe context used protocol %d but the "
+                "context used %u\n", cfx, lucid->protocol);
+        exit(1);
+    }
+
     printf("  \"protocol\": %u,\n", lucid->protocol);
     if (lucid->protocol == 1) {
         print_key("ctx_key", &lucid->cfx_kd.ctx_key);

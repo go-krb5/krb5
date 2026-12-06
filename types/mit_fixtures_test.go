@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -29,7 +28,7 @@ func TestMITParsePrincipalName(t *testing.T) {
 			}
 
 			require.NoError(t, err, c.In)
-			assert.Equal(t, c.Default.Components, mitVisibleComponents(pn.NameString), "components of %q", c.In)
+			assert.Equal(t, c.Default.Components, pn.NameString, "components of %q", c.In)
 			assert.Equal(t, c.explicitRealm(), realm, "realm of %q", c.In)
 		})
 	}
@@ -67,7 +66,7 @@ func TestMITParseSPNStringOfUnparsedName(t *testing.T) {
 
 				pn, realm := ParseSPNString(r.Unparsed)
 
-				assert.Equal(t, r.Components, mitVisibleComponents(pn.NameString), "components of %q (unparsed from %q with %s)", r.Unparsed, c.In, flags)
+				assert.Equal(t, r.Components, pn.NameString, "components of %q (unparsed from %q with %s)", r.Unparsed, c.In, flags)
 				assert.Equal(t, r.Realm, realm, "realm of %q (unparsed from %q with %s)", r.Unparsed, c.In, flags)
 			})
 		}
@@ -87,7 +86,7 @@ func TestMITNewPrincipalName(t *testing.T) {
 
 			pn := NewPrincipalName(nametype.KRB_NT_PRINCIPAL, c.In)
 
-			assert.Equal(t, c.NoRealm.Components, mitVisibleComponents(pn.NameString), "components of %q", c.In)
+			assert.Equal(t, c.NoRealm.Components, pn.NameString, "components of %q", c.In)
 		})
 	}
 }
@@ -97,7 +96,7 @@ func TestMITPrincipalNameString(t *testing.T) {
 
 	for i, c := range loadMITPrincipals(t).Principals {
 		for flags, r := range c.results() {
-			if !r.ok() || r.lossy() {
+			if !r.ok() {
 				continue
 			}
 
@@ -138,10 +137,6 @@ func (r mitParseResult) ok() bool {
 	return r.Code == 0
 }
 
-func (r mitParseResult) lossy() bool {
-	return strings.Contains(r.Unparsed, `\0`)
-}
-
 func (c mitPrincipalCase) explicitRealm() string {
 	if c.RequireRealm.ok() {
 		return c.RequireRealm.Realm
@@ -157,16 +152,6 @@ func (c mitPrincipalCase) results() map[string]mitParseResult {
 		"require_realm": c.RequireRealm,
 		"enterprise":    c.Enterprise,
 	}
-}
-
-func mitVisibleComponents(components []string) []string {
-	visible := make([]string, len(components))
-
-	for i, component := range components {
-		visible[i], _, _ = strings.Cut(component, "\x00")
-	}
-
-	return visible
 }
 
 func loadMITPrincipals(t *testing.T) mitPrincipals {

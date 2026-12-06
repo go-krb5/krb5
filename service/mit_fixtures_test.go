@@ -69,8 +69,11 @@ func TestMITAPREQShouldBeAcceptedWithItsPAC(t *testing.T) {
 			}
 
 			apreq := f.apReq(t, c)
+			settings := NewSettings(kt, opts...)
 
-			ok, creds, err := VerifyAPREQ(apreq, NewSettings(kt, opts...))
+			t.Cleanup(func() { forgetPresentation(seen, settings) })
+
+			ok, creds, err := VerifyAPREQ(apreq, settings)
 			require.NoError(t, err)
 			require.True(t, ok)
 			require.NotNil(t, creds)
@@ -159,6 +162,30 @@ func (f *mitServiceFixture) decryptedAPReq(t *testing.T, kt *keytab.Keytab, c mi
 	require.NoError(t, apreq.DecryptAuthenticator(apreq.Ticket.DecryptedEncPart.Key))
 
 	return apreq
+}
+
+// forgetPresentation removes the replay cache entry that presenting apreq under s records, so that a later run in the
+// same process, such as one under -count, can present the fixture again. Every other entry is left alone, including
+// those of the same client presented to other services or at other times.
+func forgetPresentation(apreq *messages.APReq, s *Settings) {
+	sname, srealm := replayCacheService(&apreq.Ticket, s)
+	a := apreq.Authenticator
+
+	rc := GetReplayCache(s.MaxClockSkew())
+
+	rc.mux.Lock()
+	defer rc.mux.Unlock()
+
+	ce, ok := rc.getClientEntries(a.CName, a.CRealm)
+	if !ok {
+		return
+	}
+
+	delete(ce.replayMap, newReplayKey(sname, srealm, a))
+
+	if len(ce.replayMap) == 0 {
+		delete(rc.entries, clientKey(a.CName, a.CRealm))
+	}
 }
 
 func mitClockSkew(apreq *messages.APReq) time.Duration {

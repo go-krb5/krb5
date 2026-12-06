@@ -3789,14 +3789,9 @@
    "seconds": 446580
   },
   {
-   "in": " \t 15d ",
+   "in": " \t 15d \n 4h  3m  2s",
    "ok": true,
-   "seconds": 1296000
-  },
-  {
-   "in": " 4h  3m  2s",
-   "ok": true,
-   "seconds": 14582
+   "seconds": 1310582
   },
   {
    "in": "10-8:45:0",
