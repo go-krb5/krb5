@@ -7,6 +7,17 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
+func TestNfoldShouldNotPanicOnAnEmptyInput(t *testing.T) {
+	t.Parallel()
+
+	for _, n := range []int{56, 64, 128, 168, 256} {
+		assert.NotPanics(t, func() {
+			assert.Equal(t, make([]byte, n/8), Nfold(nil, n))
+			assert.Equal(t, make([]byte, n/8), Nfold([]byte{}, n))
+		})
+	}
+}
+
 func Test_nfold(t *testing.T) {
 	t.Parallel()
 

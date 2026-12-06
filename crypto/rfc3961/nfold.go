@@ -17,7 +17,14 @@ License: http://www.apache.org/licenses/LICENSE-2.0
 // Defined in RFC 3961.
 //
 // m input bytes that will be "stretched" to the least common multiple of n bits and the bit length of m.
+//
+// An empty input has no least common multiple with n, so RFC 3961 Section 5.1 leaves its n-fold undefined; it is
+// returned as n zero bits, the sum of no chunks, rather than dividing by zero.
 func Nfold(m []byte, n int) []byte {
+	if len(m) == 0 {
+		return make([]byte, n/8)
+	}
+
 	k := len(m) * 8
 
 	// Get the lowest common multiple of the two bit sizes.

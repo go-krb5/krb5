@@ -125,6 +125,23 @@ func TestDES3StringToKey(t *testing.T) {
 	}
 }
 
+func TestDES3StringToKeyShouldRefuseAnEmptyPasswordAndSalt(t *testing.T) {
+	t.Parallel()
+
+	var e crypto.Des3CbcSha1Kd
+
+	assert.NotPanics(t, func() {
+		_, err := e.StringToKey("", "", "")
+		assert.Error(t, err)
+	})
+
+	_, err := e.StringToKey("", "ATHENA.MIT.EDUraeburn", "")
+	require.NoError(t, err)
+
+	_, err = e.StringToKey("password", "", "")
+	require.NoError(t, err)
+}
+
 func TestDES3EncryptDecryptData(t *testing.T) {
 	t.Parallel()
 
