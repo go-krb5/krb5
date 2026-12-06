@@ -464,7 +464,7 @@ func (s *SecurityLayerSession) Unwrap(token []byte) ([]byte, error) {
 	data := token[HdrLen:]
 
 	rotation := int(rrc)
-	if s.dceStyle && s.layer == SecurityLayerConfidentiality {
+	if s.dceStyle && sealed {
 		rotation += int(ec)
 	}
 

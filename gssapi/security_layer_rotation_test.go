@@ -120,6 +120,21 @@ func TestSecurityLayerSessionDCEStyle(t *testing.T) {
 				_, err = plain.Unwrap(token)
 				assert.Error(t, err)
 			})
+
+			t.Run("ShouldBeReadByAnIntegritySession", func(t *testing.T) {
+				sealer, err := NewSecurityLayerSession(key, SecurityLayerConfidentiality, true, 0, DCEStyle())
+				require.NoError(t, err)
+
+				verifier, err := NewSecurityLayerSession(key, SecurityLayerIntegrity, false, 0, DCEStyle())
+				require.NoError(t, err)
+
+				token, err := sealer.Wrap(message)
+				require.NoError(t, err)
+
+				got, err := verifier.Unwrap(token)
+				require.NoError(t, err)
+				assert.Equal(t, message, got)
+			})
 		})
 	}
 }
