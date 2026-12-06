@@ -107,6 +107,22 @@ func TestNewAPReqPATGSReqShouldUseTheTGSREQKeyUsageForAServiceTicket(t *testing.
 	require.NoError(t, err, "a PA-TGS-REQ authenticator takes key usage 7 whatever its ticket names")
 }
 
+func TestNewAPReqShouldOmitTheKeyVersionOfTheAuthenticator(t *testing.T) {
+	t.Parallel()
+
+	svc := Ticket{
+		Realm:   testRealm,
+		SName:   types.PrincipalName{NameType: nametype.KRB_NT_PRINCIPAL, NameString: []string{testHTTPService, testHTTPHost}},
+		EncPart: types.EncryptedData{KVNO: 7},
+	}
+
+	apReq, err := NewAPReq(svc, apReqTestKey(), apReqTestAuthenticator(t))
+	require.NoError(t, err)
+
+	assert.Zero(t, apReq.EncryptedAuthenticator.KVNO)
+	assert.Equal(t, 7, apReq.Ticket.EncPart.KVNO)
+}
+
 // testKrbtgt and testHTTPService name the two ticket kinds an AP_REQ can carry, a TGT and a service ticket.
 const (
 	testKrbtgt      = "krbtgt"

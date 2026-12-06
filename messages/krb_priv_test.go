@@ -121,6 +121,45 @@ func TestKRBPriv_EncryptEncPart(t *testing.T) {
 	require.NoError(t, a.EncryptEncPart(key))
 }
 
+func TestKRBPrivEncryptEncPartShouldOmitTheKeyVersion(t *testing.T) {
+	t.Parallel()
+
+	var a KRBPriv
+
+	b, err := hex.DecodeString(testdata.MarshaledKRB5enc_priv_part)
+	require.NoError(t, err)
+
+	require.NoError(t, a.DecryptedEncPart.Unmarshal(b))
+
+	a = NewKRBPriv(a.DecryptedEncPart)
+
+	require.NoError(t, a.EncryptEncPart(types.EncryptionKey{
+		KeyType:  int32(18),
+		KeyValue: []byte("12345678901234567890123456789012"),
+	}))
+	assert.Zero(t, a.EncPart.KVNO)
+
+	mb, err := a.Marshal()
+	require.NoError(t, err)
+
+	var m KRBPriv
+
+	require.NoError(t, m.Unmarshal(mb))
+
+	eb, err := asn1.Marshal(m.EncPart)
+	require.NoError(t, err)
+
+	var raw struct {
+		EType  int           `asn1:"explicit,tag:0"`
+		KVNO   asn1.RawValue `asn1:"explicit,optional,tag:1"`
+		Cipher []byte        `asn1:"explicit,tag:2"`
+	}
+
+	_, err = asn1.Unmarshal(eb, &raw)
+	require.NoError(t, err)
+	assert.Empty(t, raw.KVNO.FullBytes)
+}
+
 func TestKRBPrivUnmarshalShouldNotAcceptADecryptedEncPart(t *testing.T) {
 	t.Parallel()
 

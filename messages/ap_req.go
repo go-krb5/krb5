@@ -57,7 +57,7 @@ func newAPReqPATGSReq(tkt Ticket, sessionKey types.EncryptionKey, auth types.Aut
 func newAPReq(tkt Ticket, sessionKey types.EncryptionKey, auth types.Authenticator, usage int) (APReq, error) {
 	var a APReq
 
-	ed, err := encryptAuthenticator(auth, sessionKey, tkt, usage)
+	ed, err := encryptAuthenticator(auth, sessionKey, usage)
 	if err != nil {
 		return a, krberror.Errorf(err, krberror.KRBMsgError, "error creating Authenticator for AP_REQ")
 	}
@@ -75,7 +75,7 @@ func newAPReq(tkt Ticket, sessionKey types.EncryptionKey, auth types.Authenticat
 }
 
 // encryptAuthenticator encrypts the authenticator with the key usage its AP_REQ's position calls for.
-func encryptAuthenticator(a types.Authenticator, sessionKey types.EncryptionKey, tkt Ticket, usage int) (types.EncryptedData, error) {
+func encryptAuthenticator(a types.Authenticator, sessionKey types.EncryptionKey, usage int) (types.EncryptedData, error) {
 	var ed types.EncryptedData
 
 	m, err := a.Marshal()
@@ -83,7 +83,10 @@ func encryptAuthenticator(a types.Authenticator, sessionKey types.EncryptionKey,
 		return ed, krberror.Errorf(err, krberror.EncodingError, "marshaling error of EncryptedData form of Authenticator")
 	}
 
-	ed, err = crypto.GetEncryptedData(m, sessionKey, uint32(usage), tkt.EncPart.KVNO)
+	// The authenticator is sealed under the session key, and RFC 4120 Section 5.2.9 has the kvno "only present in
+	// messages encrypted under long lasting keys, such as principals' secret keys". The ticket's kvno names the
+	// service's key, not this one, so none is written.
+	ed, err = crypto.GetEncryptedData(m, sessionKey, uint32(usage), 0) //nolint:gosec // G115: a key usage number.
 	if err != nil {
 		return ed, krberror.Errorf(err, krberror.EncryptingError, "error encrypting Authenticator")
 	}
