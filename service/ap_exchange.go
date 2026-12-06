@@ -16,26 +16,27 @@ import (
 )
 
 // VerifyAPREQ verifies an AP_REQ sent to the service. Returns a boolean for if the AP_REQ is valid and the client's principal name and realm.
+//
+// The credentials are returned only when the AP_REQ is valid. When it is not, they are nil, so that nothing marked
+// authenticated is handed back together with an error.
 func VerifyAPREQ(APReq *messages.APReq, s *Settings) (bool, *credentials.Credentials, error) {
-	var creds *credentials.Credentials
-
 	ok, err := APReq.Verify(s.Keytab, s.MaxClockSkew(), s.ClientAddress(), s.KeytabPrincipal())
 	if err != nil || !ok {
-		return false, creds, err
+		return false, nil, err
 	}
 
 	if s.RequireHostAddr() && len(APReq.Ticket.DecryptedEncPart.CAddr) < 1 {
-		return false, creds,
+		return false, nil,
 			messages.NewKRBError(APReq.Ticket.SName, APReq.Ticket.Realm, errorcode.KRB_AP_ERR_BADADDR, "ticket does not contain HostAddress values required")
 	}
 
 	if cb := s.RequireChannelBinding(); cb != nil {
 		if err = verifyChannelBinding(APReq, cb); err != nil {
-			return false, creds, err
+			return false, nil, err
 		}
 	} else if s.RequireChannelBindingSupport() {
 		if err = verifyChannelBindingSupport(APReq); err != nil {
-			return false, creds, err
+			return false, nil, err
 		}
 	}
 
@@ -44,32 +45,32 @@ func VerifyAPREQ(APReq *messages.APReq, s *Settings) (bool, *credentials.Credent
 
 	rc := GetReplayCache(s.MaxClockSkew())
 	if rc.IsReplay(sname, srealm, APReq.Authenticator) {
-		return false, creds,
+		return false, nil,
 			messages.NewKRBError(APReq.Ticket.SName, APReq.Ticket.Realm, errorcode.KRB_AP_ERR_REPEAT, "replay detected")
 	}
 
-	c := credentials.NewFromPrincipalName(APReq.Ticket.DecryptedEncPart.CName, APReq.Ticket.DecryptedEncPart.CRealm)
-	creds = c
+	creds := credentials.NewFromPrincipalName(APReq.Ticket.DecryptedEncPart.CName, APReq.Ticket.DecryptedEncPart.CRealm)
 	creds.SetAuthTime(time.Now().UTC())
-	creds.SetAuthenticated(true)
 	creds.SetValidUntil(APReq.Ticket.DecryptedEncPart.EndTime)
 
 	if err = extractDelegatedCredential(APReq, creds); err != nil {
-		return false, creds, err
+		return false, nil, err
 	}
 
 	// PAC decoding.
 	if !s.disablePACDecoding {
-		isPAC, pac, err := APReq.Ticket.GetPACType(s.Keytab, s.KeytabPrincipal(), s.Logger())
+		isPAC, p, err := APReq.Ticket.GetPACType(s.Keytab, s.KeytabPrincipal(), s.Logger())
 		if isPAC && err != nil {
-			return false, creds, err
+			return false, nil, err
 		}
 
 		if isPAC {
 			// There is a valid PAC. Adding attributes to creds.
-			creds.SetADCredentials(adCredentials(pac))
+			creds.SetADCredentials(adCredentials(p))
 		}
 	}
+
+	creds.SetAuthenticated(true)
 
 	return true, creds, nil
 }

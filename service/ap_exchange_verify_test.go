@@ -1,0 +1,64 @@
+package service
+
+import (
+	"encoding/hex"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/go-krb5/krb5/asn1tools"
+	"github.com/go-krb5/krb5/iana/adtype"
+	"github.com/go-krb5/krb5/iana/nametype"
+	"github.com/go-krb5/krb5/keytab"
+	"github.com/go-krb5/krb5/messages"
+	"github.com/go-krb5/krb5/test/testdata"
+	"github.com/go-krb5/krb5/types"
+)
+
+func TestVerifyAPREQShouldReturnNoCredentialsWithAnError(t *testing.T) {
+	t.Parallel()
+
+	inner, err := asn1tools.Marshal(types.AuthorizationData{{ADType: adtype.ADWin2KPAC, ADData: []byte{0x01}}})
+	require.NoError(t, err)
+
+	req, kt := interopAPReq(t, func(etp *messages.EncTicketPart) {
+		etp.AuthorizationData = types.AuthorizationData{{ADType: adtype.ADIfRelevant, ADData: inner}}
+	})
+
+	ok, creds, err := VerifyAPREQ(req, NewSettings(kt))
+	assert.False(t, ok)
+	assert.Error(t, err)
+	assert.Nil(t, creds)
+}
+
+func interopAPReq(t *testing.T, edit func(etp *messages.EncTicketPart)) (*messages.APReq, *keytab.Keytab) {
+	t.Helper()
+
+	cl := getClient(t)
+	sname := types.NewPrincipalName(nametype.KRB_NT_PRINCIPAL, "HTTP/host.test.gokrb5")
+
+	b, err := hex.DecodeString(testdata.HTTP_KEYTAB)
+	require.NoError(t, err)
+
+	kt := keytab.New()
+	require.NoError(t, kt.Unmarshal(b))
+
+	st := time.Now().UTC()
+
+	tkt, sessionKey, err := messages.NewTicket(cl.Credentials.CName(), cl.Credentials.Domain(), sname, "TEST.GOKRB5",
+		types.NewKrbFlags(), kt, 18, 1, st, st, st.Add(24*time.Hour), st.Add(48*time.Hour))
+	require.NoError(t, err)
+
+	require.NoError(t, tkt.DecryptEncPart(kt, &sname))
+
+	etp := tkt.DecryptedEncPart
+	edit(&etp)
+	tkt.EncPart = resealEncTicketPart(t, etp, kt, sname)
+
+	req, err := messages.NewAPReq(tkt, sessionKey, newTestAuthenticator(t, *cl.Credentials))
+	require.NoError(t, err)
+
+	return &req, kt
+}
