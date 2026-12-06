@@ -208,7 +208,7 @@ func exchangeMechListMIC(mic, raw []byte, mechTypes []asn1.ObjectIdentifier, mt 
 		return nil, err
 	}
 
-	return newMechListMIC(payload, key, true, false)
+	return newMechListMIC(payload, key, true)
 }
 
 // Context returns the SPNEGO context which will contain any verify user identity information.

@@ -298,7 +298,7 @@ func setSPNEGOMechListMICHeader(cl *client.Client, r *http.Request, spn string, 
 	// The target's MIC is a per-message token of the context, so it consumes the acceptor's sequence number as
 	// GSS_GetMIC does in MIT krb5, and the target's first Wrap token after it carries the next one.
 	if s != nil {
-		seq, err := mechListMICSequenceNumber(targetMIC)
+		seq, err := mechListMICSequenceNumber(targetMIC, true)
 		if err != nil {
 			return err
 		}
@@ -306,9 +306,21 @@ func setSPNEGOMechListMICHeader(cl *client.Client, r *http.Request, spn string, 
 		s.acceptorSeqNum, s.acceptorReplied = int64(seq&0xffffffff)+1, true
 	}
 
-	mic, err := newMechListMIC(payload, key, false, acceptorSubkey)
+	var seq uint64
+
+	if s != nil {
+		seq = seqNum(s.sentSeqNum)
+	}
+
+	mic, err := newSequencedMechListMIC(payload, key, false, acceptorSubkey, seq)
 	if err != nil {
 		return err
+	}
+
+	// The client's MIC consumes the initiator's sequence number in the same way, so the first Wrap token the client
+	// sends after it carries the next one.
+	if s != nil {
+		s.sentSeqNum = int64(seq) + 1
 	}
 
 	return setNegotiationHeader(r, NegTokenResp{

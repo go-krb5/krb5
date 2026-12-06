@@ -135,7 +135,7 @@ func TestOnBehalfOfAnswersAMechListMICWithTheImpersonatedKey(t *testing.T) {
 	payload, err := mechListMICPayload(nil, initiatorMechTypes())
 	require.NoError(t, err)
 
-	targetMIC, err := newMechListMIC(payload, imp.SessionKey, true, false)
+	targetMIC, err := newMechListMIC(payload, imp.SessionKey, true)
 	require.NoError(t, err)
 
 	r := httptest.NewRequest(http.MethodGet, "http://host.test.gokrb5/", nil)

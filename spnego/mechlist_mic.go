@@ -34,10 +34,18 @@ func mechListMICPayload(raw []byte, mechTypes []asn1.ObjectIdentifier) ([]byte, 
 }
 
 // newMechListMIC returns the MIC token RFC 4178 Section 5(a) obtains by "invoking GSS_GetMIC()" over the mechanism
-// list, which for the Kerberos mechanism is the token described by RFC 4121 Section 4.2.6.1. acceptorSubkey reports
-// that key is the subkey the acceptor asserted, which Section 4.2.2 has the token flag.
-func newMechListMIC(payload []byte, key types.EncryptionKey, fromAcceptor, acceptorSubkey bool) ([]byte, error) {
-	mt := gssapi.MICToken{Payload: payload}
+// list, which for the Kerberos mechanism is the token described by RFC 4121 Section 4.2.6.1, carrying sequence number
+// zero and protected with a key that is not an acceptor subkey.
+func newMechListMIC(payload []byte, key types.EncryptionKey, fromAcceptor bool) ([]byte, error) {
+	return newSequencedMechListMIC(payload, key, fromAcceptor, false, 0)
+}
+
+// newSequencedMechListMIC is newMechListMIC for a MIC that carries the sequence number seq. GSS_GetMIC over an
+// established context takes the context's next send sequence number, as MIT krb5 does in k5sealv3.c, so a MIC sent
+// over a context the client goes on to protect messages with consumes one. acceptorSubkey reports that key is the
+// subkey the acceptor asserted, which RFC 4121 Section 4.2.2 has the token flag.
+func newSequencedMechListMIC(payload []byte, key types.EncryptionKey, fromAcceptor, acceptorSubkey bool, seq uint64) ([]byte, error) {
+	mt := gssapi.MICToken{Payload: payload, SndSeqNum: seq}
 
 	if fromAcceptor {
 		mt.Flags |= gssapi.MICTokenFlagSentByAcceptor
@@ -91,10 +99,10 @@ func verifyMechListMIC(mic, payload []byte, key types.EncryptionKey, fromAccepto
 	return nil
 }
 
-func mechListMICSequenceNumber(mic []byte) (uint64, error) {
+func mechListMICSequenceNumber(mic []byte, fromAcceptor bool) (uint64, error) {
 	var mt gssapi.MICToken
 
-	if err := mt.Unmarshal(mic, true); err != nil {
+	if err := mt.Unmarshal(mic, fromAcceptor); err != nil {
 		return 0, fmt.Errorf("error reading the mechListMIC: %w", err)
 	}
 

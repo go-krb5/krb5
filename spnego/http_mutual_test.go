@@ -60,7 +60,7 @@ func TestSPNEGOKRB5AuthenticateAnswersMutualAuthenticationAlongsideAMechListMIC(
 	payload, err := mechListMICPayload(nil, n.MechTypes)
 	require.NoError(t, err)
 
-	n.MechListMIC, err = newMechListMIC(payload, imp.SessionKey, false, false)
+	n.MechListMIC, err = newMechListMIC(payload, imp.SessionKey, false)
 	require.NoError(t, err)
 
 	resp := negotiateOverHTTP(t, testKeytab(t), n)
@@ -282,7 +282,7 @@ func requestMICAcceptor(t *testing.T, apRep func([]byte) []byte) http.Handler {
 			return
 		}
 
-		mic, err := newMechListMIC(payload, mt.APReq.Ticket.DecryptedEncPart.Key, true, false)
+		mic, err := newMechListMIC(payload, mt.APReq.Ticket.DecryptedEncPart.Key, true)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
