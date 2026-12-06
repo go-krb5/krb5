@@ -244,7 +244,13 @@ func (c *Client) completeNegotiation(resp *http.Response, challenged bool) (*htt
 		return nil, err
 	}
 
-	c.establish()
+	// Where the acceptor has not proved it holds the context, with an AP-REP or a mechListMIC, the status is the only
+	// sign the target accepted the context the client offered, and an error answering the new token, say a 500 after
+	// the target challenged again, is no such sign. The context already established is kept rather than replaced with
+	// one the target may never have set up.
+	if (c.pending != nil && c.pending.acceptorReplied) || resp.StatusCode < http.StatusBadRequest {
+		c.establish()
+	}
 
 	return resp, nil
 }

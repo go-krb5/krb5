@@ -7,7 +7,9 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -164,6 +166,50 @@ func TestClientSecurityLayerSessionWithoutMutualAuthentication(t *testing.T) {
 
 	seq := seqNum(c.established.sentSeqNum)
 	assertSessionsInteroperate(t, session, acceptorSession(t, gssapi.SecurityLayerConfidentiality, key, false, seq, seq))
+}
+
+func TestClientKeepsItsContextWhenAReauthenticationFails(t *testing.T) {
+	t.Parallel()
+
+	for _, status := range []int{http.StatusForbidden, http.StatusInternalServerError} {
+		t.Run(strconv.Itoa(status), func(t *testing.T) {
+			var rechallenge atomic.Bool
+
+			authenticate := SPNEGOKRB5Authenticate(servedHandler(), testKeytab(t))
+
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				switch {
+				case !rechallenge.Load():
+					authenticate.ServeHTTP(w, r)
+				case r.Header.Get(HTTPHeaderAuthRequest) == "":
+					w.Header().Set(HTTPHeaderAuthResponse, HTTPHeaderAuthResponseValueKey)
+					w.WriteHeader(http.StatusUnauthorized)
+				default:
+					w.WriteHeader(status)
+				}
+			}))
+			t.Cleanup(srv.Close)
+
+			c := NewClient(mutualClient(t), nil, impersonationSPN)
+
+			resp, err := c.Get(srv.URL)
+			require.NoError(t, err)
+			require.NoError(t, resp.Body.Close())
+			require.Equal(t, http.StatusOK, resp.StatusCode)
+
+			established := c.established
+			require.NotNil(t, established)
+
+			rechallenge.Store(true)
+
+			resp, err = c.Get(srv.URL)
+			require.NoError(t, err)
+			require.NoError(t, resp.Body.Close())
+			require.Equal(t, status, resp.StatusCode)
+
+			assert.Same(t, established, c.established)
+		})
+	}
 }
 
 func acceptorSession(t *testing.T, layer gssapi.SecurityLayer, key types.EncryptionKey, acceptorSubkey bool, send, recv uint64) *gssapi.SecurityLayerSession {
