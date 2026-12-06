@@ -154,6 +154,7 @@ func TestMITMutualAPRepShouldMatchMITsAPRep(t *testing.T) {
 			require.NoError(t, mt.Unmarshal(mitMechToken(t, c.initiatorToken(t))))
 
 			mt.APReq = *seen
+			mt.settings = service.NewSettings(kt, service.AssertAcceptorSubkey(true))
 
 			ours, err := mt.APRepToken()
 			require.NoError(t, err)
@@ -167,6 +168,8 @@ func TestMITMutualAPRepShouldMatchMITsAPRep(t *testing.T) {
 			assert.Equal(t, seen.Authenticator.Cusec, ourEnc.Cusec)
 			assert.Equal(t, mitEnc.SequenceNumber != 0, ourEnc.SequenceNumber != 0)
 			assert.Equal(t, len(mitEnc.Subkey.KeyValue) > 0, len(ourEnc.Subkey.KeyValue) > 0)
+			assert.Equal(t, mitEnc.Subkey.KeyType, ourEnc.Subkey.KeyType)
+			assert.Len(t, ourEnc.Subkey.KeyValue, len(mitEnc.Subkey.KeyValue))
 		})
 	}
 }
@@ -271,6 +274,7 @@ func (c mitContext) acceptorSettings(t *testing.T, seen *messages.APReq, cb *gss
 	opts := []func(*service.Settings){
 		service.MaxClockSkew(time.Since(seen.Authenticator.CTime) + time.Hour),
 		service.DecodePAC(false),
+		service.AssertAcceptorSubkey(true),
 	}
 
 	if len(seen.Ticket.DecryptedEncPart.CAddr) > 0 {

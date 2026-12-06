@@ -106,7 +106,7 @@ func TestMITPrincipalNameString(t *testing.T) {
 
 				pn := PrincipalName{NameType: r.Type, NameString: r.Components}
 
-				assert.Equal(t, r.Unparsed, pn.PrincipalNameString()+"@"+r.Realm, "components %q realm %q (parsed from %q with %s)", r.Components, r.Realm, c.In, flags)
+				assert.Equal(t, r.Unparsed, pn.PrincipalNameStringWithRealm(r.Realm), "components %q realm %q (parsed from %q with %s)", r.Components, r.Realm, c.In, flags)
 			})
 		}
 	}
