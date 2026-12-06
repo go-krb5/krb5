@@ -129,6 +129,10 @@ type LibDefaults struct {
 	// K5LoginDirectory has a default value based on the user's home directory. Must be owned by the user or root.
 	K5LoginDirectory string
 
+	// KCMSocket is the socket of the KCM daemon, such as sssd-kcm. It
+	// defaults to /var/run/.heim_org.h5l.kcm-socket, and "-" disables KCM.
+	KCMSocket string
+
 	// KDCDefaultOptions has a default value of 0x00000010 (KDC_OPT_RENEWABLE_OK). It may be given in decimal, or in
 	// hexadecimal with a 0x prefix.
 	KDCDefaultOptions asn1.BitString
@@ -208,6 +212,7 @@ func newLibDefaults() LibDefaults {
 		DNSLookupKDC:            true,
 		K5LoginAuthoritative:    true,
 		K5LoginDirectory:        hdir,
+		KCMSocket:               "/var/run/.heim_org.h5l.kcm-socket",
 		KDCDefaultOptions:       kdcOptions(defaultKDCOptions),
 		KDCTimeSync:             1,
 		NoAddresses:             true,
@@ -338,6 +343,11 @@ var libDefaultSetters = map[string]libDefaultSetter{
 	ConfigKeyK5LoginAuthorative:     booleanSetter(func(l *LibDefaults, v bool) { l.K5LoginAuthoritative = v }),
 	ConfigKeyK5LoginDirectory: func(l *LibDefaults, v string) error {
 		l.K5LoginDirectory = v
+
+		return nil
+	},
+	ConfigKeyKCMSocket: func(l *LibDefaults, v string) error {
+		l.KCMSocket = v
 
 		return nil
 	},
