@@ -622,6 +622,7 @@ func getAuthorizationNegotiationHeaderAsSPNEGOToken(spnego *SPNEGO, r *http.Requ
 			return nil, err
 		}
 		// Wrap it into an SPNEGO context token.
+		st.rawKRB5 = true
 		st.Init = true
 		st.NegTokenInit = NegTokenInit{
 			MechTypes:      []asn1.ObjectIdentifier{k5t.OID},
@@ -696,7 +697,10 @@ func spnegoResponseAcceptCompleted(s *SPNEGO, st *SPNEGOToken, w http.ResponseWr
 	}
 
 	s.Log(format, v...)
-	w.Header().Set(HTTPHeaderAuthResponse, h)
+
+	if h != "" {
+		w.Header().Set(HTTPHeaderAuthResponse, h)
+	}
 
 	return nil
 }
@@ -712,10 +716,23 @@ func spnegoResponseAcceptCompleted(s *SPNEGO, st *SPNEGOToken, w http.ResponseWr
 // A failure to build the token is returned rather than answered with the constant. Replying accept-completed without
 // the MIC or the AP-REP that was asked for would leave the initiator terminating a negotiation this acceptor had
 // already completed, having decided a request was authentic and then told the client it was not.
+//
+// An initiator that sent a bare Kerberos token established a Kerberos context, as RFC 2743 Section 3.1 has the mechanism
+// named by the initial token decide, and RFC 4559 Section 4.2 carries any such InitialContextToken. Its reply is the
+// Kerberos AP-REP itself rather than a NegTokenResp it cannot read, or no token at all when it asked for none, in which
+// case the returned value is empty and no header is sent.
 func spnegoAcceptCompletedHeader(s *SPNEGO, st *SPNEGOToken) (string, error) {
 	rep, err := acceptorAPRep(st.verifiedMechToken())
 	if err != nil {
 		return "", err
+	}
+
+	if st.rawKRB5 {
+		if len(rep) == 0 {
+			return "", nil
+		}
+
+		return HTTPHeaderAuthResponseValueKey + " " + base64.StdEncoding.EncodeToString(rep), nil
 	}
 
 	mic := s.MechListMIC()

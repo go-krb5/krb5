@@ -185,6 +185,11 @@ type SPNEGOToken struct {
 	NegTokenResp NegTokenResp
 	settings     *service.Settings
 	context      context.Context
+
+	// rawKRB5 records that the initiator sent a bare Kerberos token rather than a SPNEGO one, and that the token was
+	// wrapped in a NegTokenInit only to be accepted. The context it starts is a Kerberos context, not a SPNEGO one, so
+	// the reply must be a Kerberos token too.
+	rawKRB5 bool
 }
 
 // Marshal SPNEGO context token.

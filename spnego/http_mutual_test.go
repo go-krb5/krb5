@@ -75,6 +75,55 @@ func TestSPNEGOKRB5AuthenticateAnswersMutualAuthenticationAlongsideAMechListMIC(
 	assert.NoError(t, init.VerifyMutual(b))
 }
 
+func TestSPNEGOKRB5AuthenticateAnswersARawKRB5TokenWithARawAPRep(t *testing.T) {
+	t.Parallel()
+
+	imp, _ := impersonation(t)
+	init := SPNEGOClient(kdclessClient(t), impersonationSPN, OnBehalfOf(imp), MutualAuthentication())
+
+	ct, err := init.InitSecContext()
+	require.NoError(t, err)
+
+	resp := rawKRB5OverHTTP(t, ct.(*SPNEGOToken).NegTokenInit.MechTokenBytes)
+	require.Equal(t, http.StatusOK, resp.Code, "body: %s", resp.Body.String())
+
+	v, ok := strings.CutPrefix(resp.Header().Get(HTTPHeaderAuthResponse), HTTPHeaderAuthResponseValueKey+" ")
+	require.True(t, ok)
+
+	b, err := base64.StdEncoding.DecodeString(v)
+	require.NoError(t, err)
+
+	var rep KRB5Token
+
+	require.NoError(t, rep.Unmarshal(b))
+	require.True(t, rep.IsAPRep())
+
+	nt := NegTokenResp{
+		NegState:      asn1.Enumerated(NegStateAcceptCompleted),
+		SupportedMech: gssapi.OIDKRB5.OID(),
+		ResponseToken: b,
+	}
+
+	nb, err := nt.Marshal()
+	require.NoError(t, err)
+	assert.NoError(t, init.VerifyMutual(nb))
+}
+
+func TestSPNEGOKRB5AuthenticateSendsNoTokenToARawKRB5TokenWithoutMutualAuthentication(t *testing.T) {
+	t.Parallel()
+
+	imp, _ := impersonation(t)
+	init := SPNEGOClient(kdclessClient(t), impersonationSPN, OnBehalfOf(imp))
+
+	ct, err := init.InitSecContext()
+	require.NoError(t, err)
+
+	resp := rawKRB5OverHTTP(t, ct.(*SPNEGOToken).NegTokenInit.MechTokenBytes)
+	require.Equal(t, http.StatusOK, resp.Code, "body: %s", resp.Body.String())
+
+	assert.Empty(t, resp.Header().Values(HTTPHeaderAuthResponse))
+}
+
 func TestClientVerifiesTheAcceptorWhenMutualAuthenticationIsRequested(t *testing.T) {
 	t.Parallel()
 
@@ -222,6 +271,18 @@ func TestClientRefusesAForgedAPRepSentWithARequestForTheMechListMIC(t *testing.T
 	if resp != nil {
 		resp.Body.Close()
 	}
+}
+
+func rawKRB5OverHTTP(t *testing.T, token []byte) *httptest.ResponseRecorder {
+	t.Helper()
+
+	r := httptest.NewRequest(http.MethodGet, "http://host.test.gokrb5/", nil)
+	r.Header.Set(HTTPHeaderAuthRequest, HTTPHeaderAuthResponseValueKey+" "+base64.StdEncoding.EncodeToString(token))
+
+	w := httptest.NewRecorder()
+	SPNEGOKRB5Authenticate(servedHandler(), testKeytab(t)).ServeHTTP(w, r)
+
+	return w
 }
 
 func servedHandler() http.Handler {
