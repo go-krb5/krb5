@@ -11,6 +11,9 @@ import (
 
 	"github.com/go-krb5/krb5/client"
 	"github.com/go-krb5/krb5/gssapi"
+	"github.com/go-krb5/krb5/iana/errorcode"
+	"github.com/go-krb5/krb5/messages"
+	"github.com/go-krb5/krb5/types"
 )
 
 // MaxNegotiationLegs bounds the number of SPNEGO tokens the client will send in answer to one request. RFC 4178
@@ -42,27 +45,97 @@ func negotiateChallenge(resp *http.Response) ([]byte, bool, error) {
 	return negotiateHeader(resp)
 }
 
+// negotiateHeader returns the SPNEGO token of the Negotiate challenge in a response, and reports whether it carries
+// one at all.
+//
+// RFC 9110 Section 11.6.1 lets a response carry several challenges, either in several WWW-Authenticate fields or as
+// a comma separated list in one, and a challenge may carry a comma separated list of auth-params of its own. An
+// element whose name is followed by "=" is one of those auth-params rather than a new challenge, and a comma inside
+// a quoted string separates nothing. A challenge carrying a token is preferred over a bare Negotiate, since the token
+// is the target's answer to the leg the client sent and the bare challenge only offers the scheme.
 func negotiateHeader(resp *http.Response) ([]byte, bool, error) {
+	var found bool
+
 	for _, h := range resp.Header.Values(HTTPHeaderAuthResponse) {
-		scheme, token, _ := strings.Cut(h, " ")
-		if !strings.EqualFold(scheme, HTTPHeaderAuthResponseValueKey) {
-			continue
-		}
+		for _, element := range splitChallengeList(h) {
+			name, rest := challengeName(element)
+			if name == "" || strings.HasPrefix(rest, "=") || !strings.EqualFold(name, HTTPHeaderAuthResponseValueKey) {
+				continue
+			}
 
-		token = strings.TrimSpace(token)
-		if token == "" {
-			return nil, true, nil
-		}
+			found = true
 
-		b, err := base64.StdEncoding.DecodeString(token)
-		if err != nil {
-			return nil, true, fmt.Errorf("error in base64 decoding the negotiation challenge: %w", err)
-		}
+			if rest == "" || isAuthParam(rest) {
+				continue
+			}
 
-		return b, true, nil
+			b, err := base64.StdEncoding.DecodeString(rest)
+			if err != nil {
+				return nil, true, fmt.Errorf("error in base64 decoding the negotiation challenge: %w", err)
+			}
+
+			return b, true, nil
+		}
 	}
 
-	return nil, false, nil
+	return nil, found, nil
+}
+
+func splitChallengeList(h string) []string {
+	var (
+		elements []string
+		start    int
+		quoted   bool
+	)
+
+	for i := 0; i < len(h); i++ {
+		switch c := h[i]; {
+		case quoted && c == '\\':
+			i++
+		case c == '"':
+			quoted = !quoted
+		case !quoted && c == ',':
+			elements = append(elements, h[start:i])
+			start = i + 1
+		}
+	}
+
+	return append(elements, h[start:])
+}
+
+func challengeName(element string) (string, string) {
+	element = strings.TrimSpace(element)
+
+	end := strings.IndexAny(element, " \t=")
+	if end < 0 {
+		return element, ""
+	}
+
+	return element[:end], strings.TrimLeft(element[end:], " \t")
+}
+
+func isAuthParam(s string) bool {
+	name, rest := challengeName(s)
+
+	return name != "" && strings.HasPrefix(rest, "=") && !isToken68(s)
+}
+
+func isToken68(s string) bool {
+	body := strings.TrimRight(s, "=")
+	if body == "" {
+		return false
+	}
+
+	for _, c := range body {
+		switch {
+		case c >= 'A' && c <= 'Z', c >= 'a' && c <= 'z', c >= '0' && c <= '9':
+		case strings.ContainsRune("-._~+/", c):
+		default:
+			return false
+		}
+	}
+
+	return true
 }
 
 // negotiationNext decides what the client does with the token a target challenged it with.
@@ -130,15 +203,17 @@ func (c *Client) negotiate(req *http.Request, resp *http.Response, token []byte)
 
 		return true, err
 	case negotiationAnswerMIC:
-		if c.exchange != nil && len(nr.ResponseToken) > 0 {
-			if err = c.exchange.VerifyMutual(token); err != nil {
+		// The AP-REP is read whether or not mutual authentication was asked for: a subkey the acceptor asserts in
+		// it protects the mechListMIC the target sent and the one this client answers with, RFC 4121 Section 2.
+		if c.pending != nil && len(nr.ResponseToken) > 0 {
+			if err = c.pending.VerifyMutual(token); err != nil {
 				return false, err
 			}
 
 			c.exchange = nil
 		}
 
-		return true, setSPNEGOMechListMICHeader(c.krb5Client, req, c.spn, nr.MechListMIC, opts...)
+		return true, setSPNEGOMechListMICHeader(c.krb5Client, req, c.spn, c.pending, nr.MechListMIC, opts...)
 	default:
 		return false, nil
 	}
@@ -146,6 +221,7 @@ func (c *Client) negotiate(req *http.Request, resp *http.Response, token []byte)
 
 func (c *Client) expectAcceptor(s *SPNEGO, opts []KRB5TokenOption) {
 	c.exchange = nil
+	c.pending = s
 
 	if s != nil && newKRB5TokenOptions(opts...).mutual {
 		c.exchange = s
@@ -160,7 +236,7 @@ func (c *Client) expectAcceptor(s *SPNEGO, opts []KRB5TokenOption) {
 // names the mechanism. The AP_REQ is built afresh rather than reused, since the one already sent has been seen by
 // the target and a service that keeps a replay cache would refuse it.
 func setSPNEGOContinuationHeader(cl *client.Client, r *http.Request, spn string, opts ...KRB5TokenOption) (*SPNEGO, error) {
-	spn, err := requestSPN(cl, r, spn)
+	spn, err := requestSPN(cl, r, spn, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -190,15 +266,24 @@ func setSPNEGOContinuationHeader(cl *client.Client, r *http.Request, spn string,
 
 // setSPNEGOMechListMICHeader answers a target's request-mic, as RFC 4178 Section 5(c)(IV) describes: "The initiator
 // MUST verify the received mechlistMIC token and generate a mechlistMIC token to send back to the target."
-func setSPNEGOMechListMICHeader(cl *client.Client, r *http.Request, spn string, targetMIC []byte, opts ...KRB5TokenOption) error {
-	spn, err := requestSPN(cl, r, spn)
-	if err != nil {
-		return err
+//
+// The MIC is protected with the key of the context the exchange established, s, chosen as RFC 4121 Section 2
+// describes. Where there is no such context the session key of the service ticket is used.
+func setSPNEGOMechListMICHeader(cl *client.Client, r *http.Request, spn string, s *SPNEGO, targetMIC []byte, opts ...KRB5TokenOption) error {
+	var (
+		key            types.EncryptionKey
+		acceptorSubkey bool
+		err            error
+	)
+
+	if s != nil {
+		key, acceptorSubkey, err = s.protocolKey()
+	} else {
+		key, err = mechListMICServiceKey(cl, r, spn, opts...)
 	}
 
-	_, key, err := serviceTicket(cl, spn, opts...)
 	if err != nil {
-		return fmt.Errorf("could not get the service ticket to verify the mechListMIC: %w", err)
+		return err
 	}
 
 	payload, err := mechListMICPayload(nil, initiatorMechTypes())
@@ -206,19 +291,56 @@ func setSPNEGOMechListMICHeader(cl *client.Client, r *http.Request, spn string, 
 		return err
 	}
 
-	if err = verifyMechListMIC(targetMIC, payload, key, true); err != nil {
+	if err = verifyMechListMIC(targetMIC, payload, key, true, acceptorSubkey); err != nil {
 		return err
 	}
 
-	mic, err := newMechListMIC(payload, key, false)
+	// The target's MIC is a per-message token of the context, so it consumes the acceptor's sequence number as
+	// GSS_GetMIC does in MIT krb5, and the target's first Wrap token after it carries the next one.
+	if s != nil {
+		seq, err := mechListMICSequenceNumber(targetMIC, true)
+		if err != nil {
+			return err
+		}
+
+		s.acceptorSeqNum, s.acceptorReplied = int64(seq&0xffffffff)+1, true
+	}
+
+	var seq uint64
+
+	if s != nil {
+		seq = seqNum(s.sentSeqNum)
+	}
+
+	mic, err := newSequencedMechListMIC(payload, key, false, acceptorSubkey, seq)
 	if err != nil {
 		return err
+	}
+
+	// The client's MIC consumes the initiator's sequence number in the same way, so the first Wrap token the client
+	// sends after it carries the next one.
+	if s != nil {
+		s.sentSeqNum = int64(seq) + 1
 	}
 
 	return setNegotiationHeader(r, NegTokenResp{
 		NegState:    asn1.Enumerated(NegStateAcceptCompleted),
 		MechListMIC: mic,
 	})
+}
+
+func mechListMICServiceKey(cl *client.Client, r *http.Request, spn string, opts ...KRB5TokenOption) (types.EncryptionKey, error) {
+	spn, err := requestSPN(cl, r, spn, opts...)
+	if err != nil {
+		return types.EncryptionKey{}, err
+	}
+
+	_, key, err := serviceTicket(cl, spn, opts...)
+	if err != nil {
+		return types.EncryptionKey{}, fmt.Errorf("could not get the service ticket to verify the mechListMIC: %w", err)
+	}
+
+	return key, nil
 }
 
 // negotiationMechToken builds the Kerberos mech token for a leg of a negotiation.
@@ -250,9 +372,34 @@ func setNegotiationHeader(r *http.Request, nr NegTokenResp) error {
 
 // requestSPN resolves the service principal name for a request, deriving it from the request when none is
 // configured, exactly as SetSPNEGOHeader does.
-func requestSPN(cl *client.Client, r *http.Request, spn string) (string, error) {
+func requestSPN(cl *client.Client, r *http.Request, spn string, opts ...KRB5TokenOption) (string, error) {
 	if spn != "" {
 		return spn, nil
+	}
+
+	// Where dns_canonicalize_hostname is fallback the name is derived from the hostname as given, and is
+	// canonicalized with DNS only if the KDC does not know that principal, which is how MIT krb5's k5_canonprinc
+	// tries the two. A ticket obtained on behalf of another user names its service already, so there is nothing to
+	// ask the KDC.
+	if canonicalizeHostnameFallback(cl) && newKRB5TokenOptions(opts...).onBehalfOf == nil {
+		pn, err := setRequestSPN(r, false)
+		if err != nil {
+			return "", err
+		}
+
+		var krbErr messages.KRBError
+
+		if err = probeServiceTicket(cl, pn.PrincipalNameString()); !errors.As(err, &krbErr) || krbErr.ErrorCode != errorcode.KDC_ERR_S_PRINCIPAL_UNKNOWN {
+			return pn.PrincipalNameString(), nil
+		}
+
+		cl.Log("the KDC does not know %s, canonicalizing the hostname with DNS", pn.PrincipalNameString())
+
+		if pn, err = setRequestSPN(r, true); err != nil {
+			return "", err
+		}
+
+		return pn.PrincipalNameString(), nil
 	}
 
 	pn, err := setRequestSPN(r, canonicalizeHostname(cl))

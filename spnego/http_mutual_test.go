@@ -68,7 +68,7 @@ func TestSPNEGOKRB5AuthenticateAnswersMutualAuthenticationAlongsideAMechListMIC(
 
 	nt := negTokenRespFromHeader(t, resp.Header().Get(HTTPHeaderAuthResponse))
 	require.NotEmpty(t, nt.MechListMIC)
-	assert.NoError(t, verifyMechListMIC(nt.MechListMIC, payload, imp.SessionKey, true))
+	assert.NoError(t, verifyMechListMIC(nt.MechListMIC, payload, imp.SessionKey, true, false))
 
 	b, err := nt.Marshal()
 	require.NoError(t, err)

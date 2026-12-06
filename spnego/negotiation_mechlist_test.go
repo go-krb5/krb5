@@ -163,7 +163,7 @@ func TestAcceptorReturnsAMechListMIC(t *testing.T) {
 	payload, err := mechListMICPayload(nil, init.MechTypes)
 	require.NoError(t, err)
 
-	assert.NoError(t, verifyMechListMIC(mic, payload, key, true))
+	assert.NoError(t, verifyMechListMIC(mic, payload, key, true, false))
 }
 
 func TestAcceptorReturnsNoMechListMICWhenTheInitiatorSentNone(t *testing.T) {
