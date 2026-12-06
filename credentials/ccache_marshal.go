@@ -168,9 +168,14 @@ func (c *CCache) writeCredential(cred *Credential, endian *binary.ByteOrder) ([]
 	// bytes). Emit 4 bytes regardless of TicketFlags.Bytes: a caller-built
 	// credential may leave it nil or a non-4-byte length, and writing it raw
 	// would misalign every following field.
+	//
+	// The bit string is big-endian, the order RFC 4120 Section 5.2.8 numbers the flags in, and the field is a 32-bit
+	// integer written in the cache's byte order, which is native for versions 1 and 2:
+	// https://web.mit.edu/kerberos/krb5-latest/doc/formats/ccache_file_format.html
 	var flags [4]byte
 	copy(flags[:], cred.TicketFlags.Bytes)
-	if _, err := b.Write(flags[:]); err != nil {
+
+	if err := binary.Write(&b, *endian, binary.BigEndian.Uint32(flags[:])); err != nil {
 		return nil, err
 	}
 

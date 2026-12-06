@@ -1,13 +1,16 @@
 package credentials
 
 import (
+	"encoding/binary"
 	"encoding/hex"
+	"fmt"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	flagsbits "github.com/go-krb5/krb5/iana/flags"
 	"github.com/go-krb5/krb5/iana/nametype"
 	"github.com/go-krb5/krb5/test/testdata"
 	"github.com/go-krb5/krb5/types"
@@ -115,6 +118,73 @@ func TestMarshalRoundTripUnsetTicketFlags(t *testing.T) {
 	assert.Len(t, c2.Credentials[0].TicketFlags.Bytes, 4, "ticket flags must round-trip as a fixed 4 bytes")
 	assert.Empty(t, c2.Credentials[0].AuthData, "authorization data must round-trip empty")
 	assert.Equal(t, []byte{0xaa, 0xbb, 0xcc}, c2.Credentials[0].Ticket, "ticket bytes must round-trip intact")
+}
+
+func TestTicketFlagsShouldUseTheByteOrderOfTheCacheVersion(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		version uint8
+		order   binary.AppendByteOrder
+	}{
+		{1, binary.NativeEndian},
+		{2, binary.NativeEndian},
+		{3, binary.BigEndian},
+		{4, binary.BigEndian},
+	}
+
+	for _, tc := range testCases {
+		t.Run(fmt.Sprintf("v%d", tc.version), func(t *testing.T) {
+			t.Parallel()
+
+			const realm = "TEST.GOKRB5"
+
+			now := time.Unix(1700000000, 0)
+			pn := types.PrincipalName{NameType: 1, NameString: []string{"testuser"}}
+
+			flags := types.NewKrbFlags()
+			types.SetFlag(&flags, flagsbits.Forwardable)
+			types.SetFlag(&flags, flagsbits.Renewable)
+			types.SetFlag(&flags, flagsbits.Initial)
+			types.SetFlag(&flags, flagsbits.PreAuthent)
+
+			c := NewV4CCache()
+			c.Version = tc.version
+			c.SetDefaultPrincipal(principal{Realm: realm, PrincipalName: pn})
+			c.AddCredential(&Credential{
+				Client:      principal{Realm: realm, PrincipalName: pn},
+				Server:      principal{Realm: realm, PrincipalName: types.PrincipalName{NameType: 2, NameString: []string{"krbtgt", realm}}},
+				Key:         types.EncryptionKey{KeyType: 18, KeyValue: []byte{1, 2, 3, 4, 5, 6, 7, 8}},
+				AuthTime:    now,
+				StartTime:   now,
+				EndTime:     now,
+				RenewTill:   now,
+				TicketFlags: flags,
+				Ticket:      []byte{0xaa, 0xbb, 0xcc},
+			})
+
+			b, err := c.Marshal()
+			require.NoError(t, err)
+
+			tail := 4 + 4 + 4 + 3 + 4
+			require.Greater(t, len(b), tail+4)
+
+			assert.Equal(t, tc.order.AppendUint32(nil, binary.BigEndian.Uint32(flags.Bytes)), b[len(b)-tail-4:len(b)-tail])
+
+			c2 := new(CCache)
+			require.NoError(t, c2.Unmarshal(b))
+			require.Len(t, c2.Credentials, 1)
+
+			got := c2.Credentials[0].TicketFlags
+			assert.Equal(t, flags.Bytes, got.Bytes)
+
+			for _, f := range []int{flagsbits.Forwardable, flagsbits.Renewable, flagsbits.Initial, flagsbits.PreAuthent} {
+				assert.True(t, types.IsFlagSet(&got, f))
+			}
+
+			assert.False(t, types.IsFlagSet(&got, flagsbits.Proxiable))
+		})
+	}
 }
 
 func TestMarshalRoundTripKeepsTimesAfter2038(t *testing.T) {
