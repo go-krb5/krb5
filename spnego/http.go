@@ -559,12 +559,12 @@ func SPNEGOKRB5Authenticate(inner http.Handler, kt *keytab.Keytab, settings ...f
 		// Validate the context token.
 		authed, ctx, status := spnego.AcceptSecContext(st)
 		if status.Code != gssapi.StatusComplete && status.Code != gssapi.StatusContinueNeeded {
-			spnegoResponseReject(spnego, w, "%s - SPNEGO validation error: %v", r.RemoteAddr, status)
+			spnegoResponseReject(spnego, w, r, "%s - SPNEGO validation error: %v", r.RemoteAddr, status)
 			return
 		}
 
 		if status.Code == gssapi.StatusContinueNeeded {
-			spnegoNegotiateKRB5MechType(spnego, w, "%s - SPNEGO GSS-API continue needed", r.RemoteAddr)
+			spnegoNegotiateKRB5MechType(spnego, w, r, "%s - SPNEGO GSS-API continue needed", r.RemoteAddr)
 			return
 		}
 
@@ -586,7 +586,7 @@ func SPNEGOKRB5Authenticate(inner http.Handler, kt *keytab.Keytab, settings ...f
 			return
 		}
 		// If we get to here we have not authenticationed so just reject.
-		spnegoResponseReject(spnego, w, "%s - SPNEGO Kerberos authentication failed", r.RemoteAddr)
+		spnegoResponseReject(spnego, w, r, "%s - SPNEGO Kerberos authentication failed", r.RemoteAddr)
 	})
 }
 
@@ -594,8 +594,7 @@ func getAuthorizationNegotiationHeaderAsSPNEGOToken(spnego *SPNEGO, r *http.Requ
 	s := strings.SplitN(r.Header.Get(HTTPHeaderAuthRequest), " ", 2)
 	if len(s) != 2 || s[0] != HTTPHeaderAuthResponseValueKey {
 		// No Authorization header set so return 401 with WWW-Authenticate Negotiate header.
-		w.Header().Set(HTTPHeaderAuthResponse, HTTPHeaderAuthResponseValueKey)
-		http.Error(w, UnauthorizedMsg, http.StatusUnauthorized)
+		spnegoUnauthorized(spnego, w, r, HTTPHeaderAuthResponseValueKey)
 
 		return nil, errors.New("client did not provide a negotiation authorization header")
 	}
@@ -604,7 +603,7 @@ func getAuthorizationNegotiationHeaderAsSPNEGOToken(spnego *SPNEGO, r *http.Requ
 	b, err := base64.StdEncoding.DecodeString(s[1])
 	if err != nil {
 		err = fmt.Errorf("error in base64 decoding negotiation header: %w", err)
-		spnegoNegotiateKRB5MechType(spnego, w, "%s - SPNEGO %v", r.RemoteAddr, err)
+		spnegoNegotiateKRB5MechType(spnego, w, r, "%s - SPNEGO %v", r.RemoteAddr, err)
 
 		return nil, err
 	}
@@ -617,7 +616,7 @@ func getAuthorizationNegotiationHeaderAsSPNEGOToken(spnego *SPNEGO, r *http.Requ
 		var k5t KRB5Token
 		if k5t.Unmarshal(b) != nil {
 			err = fmt.Errorf("error in unmarshalling SPNEGO token: %w", err)
-			spnegoNegotiateKRB5MechType(spnego, w, "%s - SPNEGO %v", r.RemoteAddr, err)
+			spnegoNegotiateKRB5MechType(spnego, w, r, "%s - SPNEGO %v", r.RemoteAddr, err)
 
 			return nil, err
 		}
@@ -676,16 +675,26 @@ func newSession(spnego *SPNEGO, r *http.Request, w http.ResponseWriter, id *cred
 
 // Log and respond to client for error conditions.
 
-func spnegoNegotiateKRB5MechType(s *SPNEGO, w http.ResponseWriter, format string, v ...any) {
-	s.Log(format, v...)
-	w.Header().Set(HTTPHeaderAuthResponse, spnegoNegTokenRespIncompleteKRB5)
+func spnegoUnauthorized(s *SPNEGO, w http.ResponseWriter, r *http.Request, header string) {
+	w.Header().Set(HTTPHeaderAuthResponse, header)
+
+	if h := s.serviceSettings.UnauthorizedHandler(); h != nil {
+		h.ServeHTTP(w, r)
+
+		return
+	}
+
 	http.Error(w, UnauthorizedMsg, http.StatusUnauthorized)
 }
 
-func spnegoResponseReject(s *SPNEGO, w http.ResponseWriter, format string, v ...any) {
+func spnegoNegotiateKRB5MechType(s *SPNEGO, w http.ResponseWriter, r *http.Request, format string, v ...any) {
 	s.Log(format, v...)
-	w.Header().Set(HTTPHeaderAuthResponse, spnegoNegTokenRespReject)
-	http.Error(w, UnauthorizedMsg, http.StatusUnauthorized)
+	spnegoUnauthorized(s, w, r, spnegoNegTokenRespIncompleteKRB5)
+}
+
+func spnegoResponseReject(s *SPNEGO, w http.ResponseWriter, r *http.Request, format string, v ...any) {
+	s.Log(format, v...)
+	spnegoUnauthorized(s, w, r, spnegoNegTokenRespReject)
 }
 
 func spnegoResponseAcceptCompleted(s *SPNEGO, st *SPNEGOToken, w http.ResponseWriter, format string, v ...any) error {

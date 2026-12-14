@@ -21,6 +21,7 @@ type Settings struct {
 	maxClockSkew          time.Duration
 	logger                *log.Logger
 	sessionMgr            SessionMgr
+	unauthorizedHandler   http.Handler
 	channelBinding        *gssapi.ChannelBinding
 	channelBindingSupport bool
 
@@ -235,6 +236,26 @@ func SessionManager(sm SessionMgr) func(*Settings) {
 // SessionManager returns any configured session manager.
 func (s *Settings) SessionManager() SessionMgr {
 	return s.sessionMgr
+}
+
+// UnauthorizedHandler configures a handler that is called in place of the default 401 response whenever
+// SPNEGOKRB5Authenticate does not authenticate a request. This includes a request with no Authorization header, one
+// whose token is malformed or fails validation, and one that needs a further negotiation leg.
+//
+// The WWW-Authenticate header is already set on the response when the handler is called, and the handler writes the
+// status code and the body itself. It should normally write 401 so that a client can still negotiate. The handler
+// that SPNEGOKRB5Authenticate wraps is not called.
+//
+// s := NewSettings(kt, UnauthorizedHandler(h)).
+func UnauthorizedHandler(h http.Handler) func(*Settings) {
+	return func(s *Settings) {
+		s.unauthorizedHandler = h
+	}
+}
+
+// UnauthorizedHandler returns any configured handler for requests that are not authenticated.
+func (s *Settings) UnauthorizedHandler() http.Handler {
+	return s.unauthorizedHandler
 }
 
 // RequireChannelBinding used to configure the service to require the GSS-API channel binding provided. The binding
