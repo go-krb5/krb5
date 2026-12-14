@@ -110,6 +110,20 @@ func TestSPNEGOKRB5AuthenticateUnauthorizedHandlerAnswersAContinueNeededToken(t 
 	assert.EqualValues(t, NegStateAcceptIncomplete, nt.NegState)
 }
 
+func TestSPNEGOKRB5AuthenticateUnauthorizedHandlerDoesNotRunForAnAuthenticatedRequest(t *testing.T) {
+	t.Parallel()
+
+	var handled bool
+
+	init, kt, _ := negTokenInitWithMIC(t)
+
+	resp := negotiateOverHTTP(t, kt, init, service.UnauthorizedHandler(unauthorizedHandler(&handled)))
+
+	assert.False(t, handled)
+	assert.Equal(t, http.StatusOK, resp.Code)
+	assert.Equal(t, "served", resp.Body.String())
+}
+
 func TestSPNEGOKRB5AuthenticateWithoutAnUnauthorizedHandlerSendsTheDefaultResponse(t *testing.T) {
 	t.Parallel()
 
