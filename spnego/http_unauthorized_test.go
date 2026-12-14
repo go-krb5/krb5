@@ -1,6 +1,7 @@
 package spnego
 
 import (
+	"encoding/base64"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -48,6 +49,22 @@ func TestSPNEGOKRB5AuthenticateUnauthorizedHandlerAnswersAMalformedToken(t *test
 
 	r := httptest.NewRequest(http.MethodGet, "http://host.test.gokrb5/", nil)
 	r.Header.Set(HTTPHeaderAuthRequest, "Negotiate !not-base64!")
+	w := httptest.NewRecorder()
+
+	SPNEGOKRB5Authenticate(servedHandler(), testKeytab(t), service.UnauthorizedHandler(unauthorizedHandler(&handled))).ServeHTTP(w, r)
+
+	assert.True(t, handled)
+	assert.Equal(t, "please log in", w.Body.String())
+	assert.Equal(t, spnegoNegTokenRespIncompleteKRB5, w.Header().Get(HTTPHeaderAuthResponse))
+}
+
+func TestSPNEGOKRB5AuthenticateUnauthorizedHandlerAnswersATokenThatIsNotSPNEGO(t *testing.T) {
+	t.Parallel()
+
+	var handled bool
+
+	r := httptest.NewRequest(http.MethodGet, "http://host.test.gokrb5/", nil)
+	r.Header.Set(HTTPHeaderAuthRequest, "Negotiate "+base64.StdEncoding.EncodeToString([]byte("not a token")))
 	w := httptest.NewRecorder()
 
 	SPNEGOKRB5Authenticate(servedHandler(), testKeytab(t), service.UnauthorizedHandler(unauthorizedHandler(&handled))).ServeHTTP(w, r)
