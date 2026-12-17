@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"math/big"
+	"sync"
 	"time"
 
 	"github.com/go-krb5/x/encoding/asn1"
@@ -30,21 +31,60 @@ type Authenticator struct {
 	AuthorizationData AuthorizationData `asn1:"explicit,optional,tag:8"`
 }
 
-// NewAuthenticator creates a new Authenticator.
+// maxAuthenticatorTimeLead is how far the last time issued may be ahead of the clock and still be counted on from. The
+// clock being further behind than this means it was set back, and it is followed.
+const maxAuthenticatorTimeLead = time.Second
+
+// authenticatorClock issues the times of authenticators, none of them twice unless the clock is set back.
+type authenticatorClock struct {
+	now  func() time.Time
+	mux  sync.Mutex
+	last int64
+}
+
+// authenticatorTimes is shared by the whole process, as a server tells the authenticators of a client apart by time
+// whichever goroutine or client.Client they came from.
+var authenticatorTimes = authenticatorClock{now: time.Now}
+
+// next returns the current time to the microsecond, or the microsecond after the last time issued when the current time
+// is not later than that.
+//
+// RFC 4120 Section 3.2.3 has it that client implementations "SHOULD ensure that the timestamps are not reused, possibly
+// by incrementing the microseconds field in the time stamp when the clock returns the same time for multiple requests",
+// since a server refuses the second as a replay: https://www.rfc-editor.org/rfc/rfc4120#section-3.2.3
+func (c *authenticatorClock) next() time.Time {
+	c.mux.Lock()
+	defer c.mux.Unlock()
+
+	// Read while holding the lock, as a time read before waiting for it could be so old by the time it is used that it
+	// would be taken for the clock having been set back.
+	t := c.now().UnixMicro()
+
+	if t <= c.last && c.last-t < maxAuthenticatorTimeLead.Microseconds() {
+		t = c.last + 1
+	}
+
+	c.last = t
+
+	return time.UnixMicro(t).UTC()
+}
+
+// NewAuthenticator creates a new Authenticator. Its time is the current time, moved on by as many microseconds as it
+// takes not to be that of another Authenticator created by this process.
 func NewAuthenticator(realm string, cname PrincipalName) (Authenticator, error) {
 	seq, err := rand.Int(rand.Reader, big.NewInt(math.MaxUint32))
 	if err != nil {
 		return Authenticator{}, err
 	}
 
-	t := time.Now().UTC()
+	t := authenticatorTimes.next()
 
 	return Authenticator{
 		AVNO:      iana.PVNO,
 		CRealm:    realm,
 		CName:     cname,
 		Cksum:     Checksum{},
-		Cusec:     int((t.UnixNano() / int64(time.Microsecond)) - (t.Unix() * 1e6)),
+		Cusec:     t.Nanosecond() / int(time.Microsecond),
 		CTime:     t,
 		SeqNumber: seq.Int64() & 0x3fffffff,
 	}, nil
