@@ -37,24 +37,28 @@ const maxAuthenticatorTimeLead = time.Second
 
 // authenticatorClock issues the times of authenticators, none of them twice unless the clock is set back.
 type authenticatorClock struct {
+	now  func() time.Time
 	mux  sync.Mutex
 	last int64
 }
 
 // authenticatorTimes is shared by the whole process, as a server tells the authenticators of a client apart by time
 // whichever goroutine or client.Client they came from.
-var authenticatorTimes authenticatorClock
+var authenticatorTimes = authenticatorClock{now: time.Now}
 
-// next returns now to the microsecond, or the microsecond after the last time issued when now is not later than that.
+// next returns the current time to the microsecond, or the microsecond after the last time issued when the current time
+// is not later than that.
 //
 // RFC 4120 Section 3.2.3 has it that client implementations "SHOULD ensure that the timestamps are not reused, possibly
 // by incrementing the microseconds field in the time stamp when the clock returns the same time for multiple requests",
 // since a server refuses the second as a replay: https://www.rfc-editor.org/rfc/rfc4120#section-3.2.3
-func (c *authenticatorClock) next(now time.Time) time.Time {
-	t := now.UnixMicro()
-
+func (c *authenticatorClock) next() time.Time {
 	c.mux.Lock()
 	defer c.mux.Unlock()
+
+	// Read while holding the lock, as a time read before waiting for it could be so old by the time it is used that it
+	// would be taken for the clock having been set back.
+	t := c.now().UnixMicro()
 
 	if t <= c.last && c.last-t < maxAuthenticatorTimeLead.Microseconds() {
 		t = c.last + 1
@@ -73,7 +77,7 @@ func NewAuthenticator(realm string, cname PrincipalName) (Authenticator, error) 
 		return Authenticator{}, err
 	}
 
-	t := authenticatorTimes.next(time.Now())
+	t := authenticatorTimes.next()
 
 	return Authenticator{
 		AVNO:      iana.PVNO,

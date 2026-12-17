@@ -55,7 +55,9 @@ func TestAuthenticatorClockNext(t *testing.T) {
 
 	start := time.Date(2026, 1, 1, 0, 0, 0, 999999000, time.UTC)
 
-	var c authenticatorClock
+	var now time.Time
+
+	c := authenticatorClock{now: func() time.Time { return now }}
 
 	steps := []struct {
 		name     string
@@ -71,8 +73,32 @@ func TestAuthenticatorClockNext(t *testing.T) {
 	}
 
 	for _, s := range steps {
-		assert.Equal(t, s.expected, c.next(s.now), s.name)
+		now = s.now
+
+		assert.Equal(t, s.expected, c.next(), s.name)
 	}
+}
+
+func TestAuthenticatorClockNextShouldReadTheClockWhileHoldingTheLock(t *testing.T) {
+	t.Parallel()
+
+	var (
+		c    authenticatorClock
+		held bool
+	)
+
+	c.now = func() time.Time {
+		held = !c.mux.TryLock()
+		if !held {
+			c.mux.Unlock()
+		}
+
+		return time.Now()
+	}
+
+	c.next()
+
+	assert.True(t, held)
 }
 
 func TestNewAuthenticatorShouldCarryTheCurrentTime(t *testing.T) {
