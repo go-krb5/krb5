@@ -27,6 +27,7 @@ type Settings struct {
 
 	acceptPACWithoutLogonInfo                 bool
 	ignoreTicketAddressesWithoutClientAddress bool
+	acceptDistinctAuthenticatorsWithSameTime  bool
 	assertAcceptorSubkey                      bool
 }
 
@@ -116,6 +117,34 @@ func IgnoreTicketAddressesWithoutClientAddress(b bool) func(*Settings) {
 // when the client's address is not known.
 func (s *Settings) IgnoreTicketAddressesWithoutClientAddress() bool {
 	return s.ignoreTicketAddressesWithoutClientAddress
+}
+
+// AcceptDistinctAuthenticatorsWithSameTime configures the service to tell authenticators that carry the same time apart
+// by a hash of their ciphertext when it checks for replays. It is false unless set, and the second of two authenticators
+// from one client to one service with the same time, to the microsecond, is then refused with KRB_AP_ERR_REPEAT even
+// though it is not a copy of the first.
+//
+// This is an interoperability option, not part of the specification. RFC 4120 Section 3.2.3 has the replay cache hold
+// "at least the server name, along with the client name, time, and microsecond fields from the recently-seen
+// authenticators, and if a matching tuple is found, the KRB_AP_ERR_REPEAT error is returned",
+// https://www.rfc-editor.org/rfc/rfc4120#section-3.2.3
+//
+// MIT krb5 from release 1.18 identifies an authenticator by its ciphertext instead. The same section has clients ensure
+// that timestamps are not reused, but a client can only do that within one process, so a principal used by several
+// processes or hosts at once is occasionally refused unless this is set. An authenticator is encrypted with a random
+// confounder and its integrity is verified before the check, so a copy of one already presented is still refused.
+//
+// s := NewSettings(kt, AcceptDistinctAuthenticatorsWithSameTime(true)).
+func AcceptDistinctAuthenticatorsWithSameTime(b bool) func(*Settings) {
+	return func(s *Settings) {
+		s.acceptDistinctAuthenticatorsWithSameTime = b
+	}
+}
+
+// AcceptDistinctAuthenticatorsWithSameTime indicates whether the service tells authenticators that carry the same time
+// apart by a hash of their ciphertext when it checks for replays.
+func (s *Settings) AcceptDistinctAuthenticatorsWithSameTime() bool {
+	return s.acceptDistinctAuthenticatorsWithSameTime
 }
 
 // AssertAcceptorSubkey configures the service to assert a subkey of its own in the AP-REP it returns when the AP-REQ

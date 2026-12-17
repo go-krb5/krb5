@@ -51,8 +51,12 @@ func VerifyAPREQ(APReq *messages.APReq, s *Settings) (bool, *credentials.Credent
 	// Check for replay.
 	sname, srealm := replayCacheService(&APReq.Ticket, s)
 
+	// Telling authenticators with the same time apart is interoperability with MIT krb5 when allowed, not RFC 4120
+	// Section 3.2.3, which compares only the names and the time: https://www.rfc-editor.org/rfc/rfc4120#section-3.2.3
+	distinct := s.AcceptDistinctAuthenticatorsWithSameTime()
+
 	rc := GetReplayCache(s.MaxClockSkew())
-	if rc.IsReplay(sname, srealm, APReq.Authenticator) {
+	if rc.isReplay(sname, srealm, APReq.Authenticator, newAuthenticatorHash(APReq.EncryptedAuthenticator), distinct) {
 		return false, nil,
 			messages.NewKRBError(APReq.Ticket.SName, APReq.Ticket.Realm, errorcode.KRB_AP_ERR_REPEAT, "replay detected")
 	}

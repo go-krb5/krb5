@@ -2,6 +2,7 @@
 package service
 
 import (
+	"crypto/sha256"
 	"fmt"
 	"sync"
 	"sync/atomic"
@@ -42,9 +43,39 @@ type replayKey struct {
 	sRealm string
 }
 
-// Cache entry tracking when a presentation was seen, so that ClearOldEntries can retire it.
+// authenticatorHash tells apart authenticators that share a replayKey. The zero value stands for an authenticator whose
+// ciphertext was not given to the cache.
+type authenticatorHash [sha256.Size]byte
+
+// newAuthenticatorHash hashes the ciphertext an authenticator arrived in.
+//
+// The ciphertext must already have been decrypted and its integrity verified. Only then can nobody without the session
+// key present the same authenticator under another ciphertext, and so under another hash. The encryption type and key
+// version that accompany the ciphertext have no such protection and are left out.
+func newAuthenticatorHash(ed types.EncryptedData) authenticatorHash {
+	return sha256.Sum256(ed.Cipher)
+}
+
+// Cache entry tracking when a presentation was last added, so that ClearOldEntries can retire it, and the hashes of the
+// authenticators presented under its replayKey. More than one is rare, so only the first is held in the entry itself.
+//
+// The hashes are part of the value rather than of the key because the cache is shared by services that tell
+// authenticators with the same time apart and services that do not, and each must see what the other recorded.
 type replayCacheEntry struct {
 	presentedTime time.Time
+	hash          authenticatorHash
+	others        map[authenticatorHash]struct{}
+}
+
+// has reports whether the entry holds h.
+func (e replayCacheEntry) has(h authenticatorHash) bool {
+	if e.hash == h {
+		return true
+	}
+
+	_, ok := e.others[h]
+
+	return ok
 }
 
 // clientKey identifies the client an entry belongs to.
@@ -141,19 +172,34 @@ func (c *Cache) AddEntry(sname types.PrincipalName, srealm string, a types.Authe
 	c.mux.Lock()
 	defer c.mux.Unlock()
 
-	c.addEntry(sname, srealm, a)
+	c.addEntry(sname, srealm, a, authenticatorHash{})
 }
 
 // addEntry records an authenticator against its client. The caller must hold the write lock.
-func (c *Cache) addEntry(sname types.PrincipalName, srealm string, a types.Authenticator) {
+func (c *Cache) addEntry(sname types.PrincipalName, srealm string, a types.Authenticator, h authenticatorHash) {
 	ce, ok := c.getClientEntries(a.CName, a.CRealm)
 	if !ok {
 		ce = clientEntries{replayMap: make(map[replayKey]replayCacheEntry)}
 	}
 
-	ce.replayMap[newReplayKey(sname, srealm, a)] = replayCacheEntry{
-		presentedTime: time.Now().UTC(),
+	k := newReplayKey(sname, srealm, a)
+
+	e, ok := ce.replayMap[k]
+
+	switch {
+	case !ok:
+		e.hash = h
+	case !e.has(h):
+		if e.others == nil {
+			e.others = make(map[authenticatorHash]struct{})
+		}
+
+		e.others[h] = struct{}{}
 	}
+
+	e.presentedTime = time.Now().UTC()
+	ce.replayMap[k] = e
+
 	ce.seqNumber = a.SeqNumber
 	ce.subKey = a.SubKey
 
@@ -187,19 +233,38 @@ func (c *Cache) ClearOldEntries(d time.Duration) {
 // which is the ticket's SName and Realm only where those chose the key. A ticket's unencrypted portion is covered
 // by no checksum, so keying the cache on what it claims would let a captured AP_REQ be replayed indefinitely by
 // rewriting the claim; see service.VerifyAPREQ, which resolves this before calling.
+//
+// Any two authenticators from one client with the same time, to the microsecond, are taken to be the same one, as RFC
+// 4120 Section 3.2.3 describes: https://www.rfc-editor.org/rfc/rfc4120#section-3.2.3
 func (c *Cache) IsReplay(sname types.PrincipalName, srealm string, a types.Authenticator) bool {
+	return c.isReplay(sname, srealm, a, authenticatorHash{}, false)
+}
+
+// isReplay is IsReplay for an authenticator whose ciphertext hashes to h. When distinct is true an authenticator is
+// only a replay of one with the same hash, or of one with the same time that was recorded without a hash, since
+// nothing shows that to be a different authenticator.
+//
+// An authenticator seen for the first time is recorded even when it is refused for having the time of another, so
+// that it cannot be captured and then presented to a service that does tell them apart.
+func (c *Cache) isReplay(sname types.PrincipalName, srealm string, a types.Authenticator, h authenticatorHash, distinct bool) bool {
 	k := newReplayKey(sname, srealm, a)
 
 	c.mux.Lock()
 	defer c.mux.Unlock()
 
+	var replay bool
+
 	if ce, ok := c.getClientEntries(a.CName, a.CRealm); ok {
-		if _, ok := ce.replayMap[k]; ok {
-			return true
+		if e, ok := ce.replayMap[k]; ok {
+			if e.has(h) {
+				return true
+			}
+
+			replay = !distinct || e.has(authenticatorHash{})
 		}
 	}
 
-	c.addEntry(sname, srealm, a)
+	c.addEntry(sname, srealm, a, h)
 
-	return false
+	return replay
 }
