@@ -138,8 +138,9 @@ func setJanitorInterval(d time.Duration) time.Duration {
 
 // GetReplayCache returns a pointer to the Cache singleton.
 //
-// d is the age at which a presentation is retired, and how often the janitor looks for one to retire. Callers
-// share one cache, so the longest duration any of them has asked for is the one in force; see setJanitorInterval.
+// d is the age at which a presentation is retired, and how often the janitor looks for one to retire; see
+// ClearOldEntries for how the age is counted. Callers share one cache, so the longest duration any of them has asked for
+// is the one in force; see setJanitorInterval.
 func GetReplayCache(d time.Duration) *Cache {
 	setJanitorInterval(d)
 
@@ -208,14 +209,23 @@ func (c *Cache) addEntry(sname types.PrincipalName, srealm string, a types.Authe
 	c.entries[clientKey(a.CName, a.CRealm)] = ce
 }
 
-// ClearOldEntries clears entries from the Cache that are older than the duration provided.
+// ClearOldEntries clears entries from the Cache whose authenticator has a time, and was presented, longer ago than the
+// duration provided, which must be no shorter than the clock skew allowed.
+//
+// RFC 4120 Section 3.2.3 has the cache "remember any authenticator presented within the allowable clock skew",
+// https://www.rfc-editor.org/rfc/rfc4120#section-3.2.3, and that skew is measured from the authenticator's own time. An
+// authenticator from a client whose clock is ahead is still acceptable when that long has passed since it was presented.
+// The time it was presented is considered as well so that an entry cannot be cleared as soon as it is recorded, while
+// a copy whose time was checked just before it ran out is still to be looked up.
 func (c *Cache) ClearOldEntries(d time.Duration) {
 	c.mux.Lock()
 	defer c.mux.Unlock()
 
+	now := time.Now().UTC()
+
 	for ke, ce := range c.entries {
 		for k, e := range ce.replayMap {
-			if time.Now().UTC().Sub(e.presentedTime) > d {
+			if now.Sub(k.cTime) > d && now.Sub(e.presentedTime) > d {
 				delete(ce.replayMap, k)
 			}
 		}

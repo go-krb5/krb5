@@ -99,33 +99,47 @@ func TestIsReplayDistinguishesServices(t *testing.T) {
 	assert.False(t, c.IsReplay(types.NewPrincipalName(nametype.KRB_NT_SRV_INST, "HTTP/two.test.gokrb5"), testSRealm, a))
 }
 
-func TestClearOldEntriesRemovesExpiredAndKeepsCurrent(t *testing.T) {
+func TestClearOldEntriesShouldKeepWhatCanStillBeAccepted(t *testing.T) {
 	t.Parallel()
 
-	c := newTestCache()
-	sname := types.NewPrincipalName(nametype.KRB_NT_SRV_INST, "HTTP/host.test.gokrb5")
+	const skew = 5 * time.Minute
 
-	old := testAuthenticator("olduser", "TEST.GOKRB5", time.Now().UTC())
-	require.False(t, c.IsReplay(sname, testSRealm, old))
-
-	c.mux.Lock()
-	for k, ce := range c.entries {
-		for t2, e := range ce.replayMap {
-			e.presentedTime = time.Now().UTC().Add(-time.Hour)
-			ce.replayMap[t2] = e
-		}
-
-		c.entries[k] = ce
+	testCases := []struct {
+		name      string
+		time      time.Duration
+		presented time.Duration
+		kept      bool
+	}{
+		{"ShouldKeepACurrentEntry", 0, 0, true},
+		{"ShouldRemoveAnExpiredEntry", -time.Hour, -time.Hour, false},
+		{"ShouldKeepAnEntryFromAClientWhoseClockIsAhead", -2 * time.Minute, -6 * time.Minute, true},
+		{"ShouldRemoveAnEntryFromAClientWhoseClockIsAheadOnceItsTimeExpires", -6 * time.Minute, -10 * time.Minute, false},
+		{"ShouldKeepAnEntryJustPresentedWhoseTimeHasExpired", -6 * time.Minute, 0, true},
 	}
-	c.mux.Unlock()
 
-	current := testAuthenticator("currentuser", "TEST.GOKRB5", time.Now().UTC())
-	require.False(t, c.IsReplay(sname, testSRealm, current))
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	c.ClearOldEntries(time.Minute)
+			c := newTestCache()
+			sname := types.NewPrincipalName(nametype.KRB_NT_SRV_INST, "HTTP/host.test.gokrb5")
+			now := time.Now().UTC()
+			a := testAuthenticator("testuser", "TEST.GOKRB5", now.Add(tc.time))
 
-	assert.False(t, c.IsReplay(sname, testSRealm, old), "the expired entry should have been cleared")
-	assert.True(t, c.IsReplay(sname, testSRealm, current), "the current entry should have been kept")
+			require.False(t, c.IsReplay(sname, testSRealm, a))
+
+			for _, ce := range c.entries {
+				for k, e := range ce.replayMap {
+					e.presentedTime = now.Add(tc.presented)
+					ce.replayMap[k] = e
+				}
+			}
+
+			c.ClearOldEntries(skew)
+
+			assert.Equal(t, tc.kept, c.IsReplay(sname, testSRealm, a))
+		})
+	}
 }
 
 func TestIsReplayIsRaceFree(t *testing.T) {
