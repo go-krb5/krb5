@@ -86,10 +86,13 @@ func TestSettingsInteroperabilityOptionsShouldDefaultToTheSpecification(t *testi
 	s := NewSettings(keytab.New())
 	assert.False(t, s.AcceptPACWithoutLogonInfo())
 	assert.False(t, s.IgnoreTicketAddressesWithoutClientAddress())
+	assert.False(t, s.AcceptDistinctAuthenticatorsWithSameTime())
 
-	s = NewSettings(keytab.New(), AcceptPACWithoutLogonInfo(true), IgnoreTicketAddressesWithoutClientAddress(true))
+	s = NewSettings(keytab.New(), AcceptPACWithoutLogonInfo(true), IgnoreTicketAddressesWithoutClientAddress(true),
+		AcceptDistinctAuthenticatorsWithSameTime(true))
 	assert.True(t, s.AcceptPACWithoutLogonInfo())
 	assert.True(t, s.IgnoreTicketAddressesWithoutClientAddress())
+	assert.True(t, s.AcceptDistinctAuthenticatorsWithSameTime())
 }
 
 func TestADCredentialsShouldAcceptAPACWithoutLogonInfo(t *testing.T) {

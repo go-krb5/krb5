@@ -194,6 +194,35 @@ func TestIsReplayDistinguishesServiceRealms(t *testing.T) {
 	assert.True(t, c.IsReplay(sname, "REALM-B.GOKRB5", a))
 }
 
+func TestIsReplayShouldRefuseTheTimeOfAnAuthenticatorRecordedWithoutAHash(t *testing.T) {
+	t.Parallel()
+
+	sname := types.NewPrincipalName(nametype.KRB_NT_SRV_INST, "HTTP/host.test.gokrb5")
+	a := testAuthenticator("testuser", "TEST.GOKRB5", time.Now().UTC())
+
+	c := newTestCache()
+	c.AddEntry(sname, testSRealm, a)
+	assert.True(t, c.isReplay(sname, testSRealm, a, authenticatorHash{1}, true))
+
+	c = newTestCache()
+	require.False(t, c.isReplay(sname, testSRealm, a, authenticatorHash{1}, true))
+	assert.True(t, c.IsReplay(sname, testSRealm, a))
+}
+
+func TestIsReplayShouldTellEveryAuthenticatorWithTheSameTimeApart(t *testing.T) {
+	t.Parallel()
+
+	c := newTestCache()
+	sname := types.NewPrincipalName(nametype.KRB_NT_SRV_INST, "HTTP/host.test.gokrb5")
+	a := testAuthenticator("testuser", "TEST.GOKRB5", time.Now().UTC())
+
+	for _, replay := range []bool{false, true} {
+		for i := range byte(4) {
+			assert.Equal(t, replay, c.isReplay(sname, testSRealm, a, authenticatorHash{i + 1}, true))
+		}
+	}
+}
+
 const testSRealm = "TEST.GOKRB5"
 
 func newTestCache() *Cache {
