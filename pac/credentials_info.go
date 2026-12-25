@@ -92,7 +92,7 @@ type CredentialData struct {
 	CredentialCount uint32
 
 	// Size is the value of CredentialCount.
-	Credentials []SECPKGSupplementalCred
+	Credentials []SECPKGSupplementalCred `ndr:"conformant"`
 }
 
 // Unmarshal converts the bytes provided into a CredentialData type.
@@ -101,7 +101,7 @@ func (c *CredentialData) Unmarshal(b []byte) (err error) {
 
 	err = dec.Decode(c)
 	if err != nil {
-		err = fmt.Errorf("error unmarshalling KerbValidationInfo: %w", err)
+		err = fmt.Errorf("error unmarshalling PAC_CREDENTIAL_DATA: %w", err)
 	}
 
 	return
