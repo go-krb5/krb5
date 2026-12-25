@@ -233,3 +233,6 @@ change will be elaborated on in time):
   made for.
 - `messages.ASRep.DecryptEncPart` refuses a reply whose encryption type isn't that of the key that the password and the
   hints of the KDC give (RFC 4120 Section 5.2.9), rather than decrypting it with the type of the key.
+- `types.HostAddress.GetAddress` reads the octets of an address in network byte order, as RFC 4120 Section 7.1 has them,
+  rather than an ASN.1 encoding of its text. It still returns text. `types.LocalHostAddresses` leaves out loopback,
+  unspecified and IPv6 link-local addresses, which that section doesn't want in Kerberos messages.
