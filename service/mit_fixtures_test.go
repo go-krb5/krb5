@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 The go-krb5 Authors
+//
+// SPDX-License-Identifier: Apache-2.0
+
 package service
 
 import (
@@ -9,9 +13,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/go-krb5/x/encoding/asn1"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/go-krb5/x/encoding/asn1"
 
 	"github.com/go-krb5/krb5/gssapi"
 	"github.com/go-krb5/krb5/keytab"

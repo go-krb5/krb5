@@ -1,3 +1,8 @@
+// SPDX-FileCopyrightText: 2017 Jonathan Turner and the gokrb5 contributors
+// SPDX-FileCopyrightText: 2025 The go-krb5 Authors
+//
+// SPDX-License-Identifier: Apache-2.0
+
 // Package config implements KRB5 client and service configuration as described at
 // https://web.mit.edu/kerberos/krb5-latest/doc/admin/conf_files/krb5_conf.html.
 //

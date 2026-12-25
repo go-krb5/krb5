@@ -1,4 +1,9 @@
 #!/bin/sh
+
+# SPDX-FileCopyrightText: 2026 The go-krb5 Authors
+#
+# SPDX-License-Identifier: Apache-2.0
+
 # Regenerates the fixtures in test/testdata/mit with MIT krb5 in a container.
 set -eu
 

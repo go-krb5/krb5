@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2026 The go-krb5 Authors
+
+SPDX-License-Identifier: Apache-2.0
+-->
+
 # MIT krb5 Fixtures
 
 This directory generates test fixtures with MIT krb5, so that what this library reads and produces is checked against

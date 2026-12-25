@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 The go-krb5 Authors
+//
+// SPDX-License-Identifier: Apache-2.0
+
 package kadmin
 
 import (
@@ -24,13 +28,13 @@ func testTicket(t *testing.T) (messages.Ticket, types.EncryptionKey) {
 	require.NoError(t, err)
 
 	return messages.Ticket{
-			TktVNO: 5,
-			Realm:  "TEST.GOKRB5",
-			SName:  types.NewPrincipalName(nametype.KRB_NT_PRINCIPAL, "kadmin/changepw"),
-		}, types.EncryptionKey{
-			KeyType:  etypeID.AES256_CTS_HMAC_SHA1_96,
-			KeyValue: kb,
-		}
+		TktVNO: 5,
+		Realm:  "TEST.GOKRB5",
+		SName:  types.NewPrincipalName(nametype.KRB_NT_PRINCIPAL, "kadmin/changepw"),
+	}, types.EncryptionKey{
+		KeyType:  etypeID.AES256_CTS_HMAC_SHA1_96,
+		KeyValue: kb,
+	}
 }
 
 func TestChangePasswdMsg(t *testing.T) {

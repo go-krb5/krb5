@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 The go-krb5 Authors
+//
+// SPDX-License-Identifier: Apache-2.0
+
 /*
  * gssgen establishes a pair of GSS-API Kerberos contexts in one process with
  * MIT krb5, protects messages with them in every layout MIT krb5 produces,
