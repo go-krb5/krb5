@@ -10,6 +10,7 @@ package messages
 
 import (
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/go-krb5/x/encoding/asn1"
@@ -119,7 +120,7 @@ func (k *ASRep) Marshal() ([]byte, error) {
 	m := marshalKDCRep{
 		PVNO:    k.PVNO,
 		MsgType: k.MsgType,
-		PAData:  k.PAData,
+		PAData:  omitEmpty(k.PAData),
 		CRealm:  k.CRealm,
 		CName:   k.CName,
 		EncPart: k.EncPart,
@@ -183,7 +184,7 @@ func (k *TGSRep) Marshal() ([]byte, error) {
 	m := marshalKDCRep{
 		PVNO:    k.PVNO,
 		MsgType: k.MsgType,
-		PAData:  k.PAData,
+		PAData:  omitEmpty(k.PAData),
 		CRealm:  k.CRealm,
 		CName:   k.CName,
 		EncPart: k.EncPart,
@@ -227,16 +228,24 @@ func (e *EncKDCRepPart) Unmarshal(b []byte) error {
 	return nil
 }
 
-// Marshal encrypted part of KRB_KDC_REP.
+// Marshal encrypted part of KRB_AS_REP. Use MarshalTGSRepPart for that of a KRB_TGS_REP, which has another tag.
 func (e *EncKDCRepPart) Marshal() ([]byte, error) {
+	return e.marshal(asn1apptag.EncASRepPart)
+}
+
+// MarshalTGSRepPart marshals the encrypted part of KRB_TGS_REP, which RFC 4120 Section 5.4.2 gives the application tag 26
+// where that of a KRB_AS_REP has 25: https://www.rfc-editor.org/rfc/rfc4120#section-5.4.2
+func (e *EncKDCRepPart) MarshalTGSRepPart() ([]byte, error) {
+	return e.marshal(asn1apptag.EncTGSRepPart)
+}
+
+func (e *EncKDCRepPart) marshal(tag int) ([]byte, error) {
 	b, err := asn1tools.Marshal(*e)
 	if err != nil {
-		return b, krberror.Errorf(err, krberror.EncodingError, "marshaling error of AS_REP encpart")
+		return b, krberror.Errorf(err, krberror.EncodingError, "marshaling error of KDC_REP encpart")
 	}
 
-	b = asn1tools.AddASNAppTag(b, asn1apptag.EncASRepPart)
-
-	return b, nil
+	return asn1tools.AddASNAppTag(b, tag), nil
 }
 
 // DecryptEncPart decrypts the encrypted part of an AS_REP.
@@ -247,7 +256,9 @@ func (k *ASRep) DecryptEncPart(c *credentials.Credentials) (types.EncryptionKey,
 	)
 
 	if c.HasKeytab() {
-		key, _, err = c.Keytab().GetEncryptionKey(k.CName, k.CRealm, k.EncPart.KVNO, k.EncPart.EType)
+		// The KDC may have canonicalized the name, but only the key of the principal that logs in proves anything. The keytab
+		// can have those of others, which must not be able to answer for it.
+		key, _, err = c.Keytab().GetEncryptionKey(c.CName(), c.Realm(), k.EncPart.KVNO, k.EncPart.EType)
 		if err != nil {
 			return key, krberror.Errorf(err, krberror.DecryptingError, "error decrypting AS_REP encrypted part")
 		}
@@ -289,13 +300,8 @@ func (k *ASRep) DecryptEncPart(c *credentials.Credentials) (types.EncryptionKey,
 
 // Verify checks the validity of AS_REP message.
 func (k *ASRep) Verify(cfg *config.Config, creds *credentials.Credentials, asReq ASReq) (bool, error) {
-	// Ref RFC 4120 Section 3.1.5.
-	if !k.CName.Equal(asReq.ReqBody.CName) {
-		return false, krberror.NewErrorf(krberror.KRBMsgError, "CName in response does not match what was requested. Requested: %+v; Reply: %+v", asReq.ReqBody.CName, k.CName)
-	}
-
-	if k.CRealm != asReq.ReqBody.Realm {
-		return false, krberror.NewErrorf(krberror.KRBMsgError, "CRealm in response does not match what was requested. Requested: %s; Reply: %s", asReq.ReqBody.Realm, k.CRealm)
+	if err := k.verifyClient(asReq); err != nil {
+		return false, err
 	}
 
 	key, err := k.DecryptEncPart(creds)
@@ -307,12 +313,8 @@ func (k *ASRep) Verify(cfg *config.Config, creds *credentials.Credentials, asReq
 		return false, krberror.NewErrorf(krberror.KRBMsgError, "possible replay attack, nonce in response does not match that in request")
 	}
 
-	if !k.DecryptedEncPart.SName.Equal(asReq.ReqBody.SName) {
-		return false, krberror.NewErrorf(krberror.KRBMsgError, "SName in response does not match what was requested. Requested: %v; Reply: %v", asReq.ReqBody.SName, k.DecryptedEncPart.SName)
-	}
-
-	if k.DecryptedEncPart.SRealm != asReq.ReqBody.Realm {
-		return false, krberror.NewErrorf(krberror.KRBMsgError, "SRealm in response does not match what was requested. Requested: %s; Reply: %s", asReq.ReqBody.Realm, k.DecryptedEncPart.SRealm)
+	if err = k.verifyServer(asReq); err != nil {
+		return false, err
 	}
 
 	if len(asReq.ReqBody.Addresses) > 0 {
@@ -325,35 +327,102 @@ func (k *ASRep) Verify(cfg *config.Config, creds *credentials.Credentials, asReq
 	if t.Sub(k.DecryptedEncPart.AuthTime) > cfg.LibDefaults.Clockskew || k.DecryptedEncPart.AuthTime.Sub(t) > cfg.LibDefaults.Clockskew {
 		return false, krberror.NewErrorf(krberror.KRBMsgError, "clock skew with KDC too large. Greater than %v seconds", cfg.LibDefaults.Clockskew.Seconds())
 	}
-	// RFC 6806 https://tools.ietf.org/html/rfc6806.html#section-11
+
 	if asReq.PAData.Contains(patype.PA_REQ_ENC_PA_REP) && types.IsFlagSet(&k.DecryptedEncPart.Flags, flags.EncPARep) {
-		if len(k.DecryptedEncPart.EncPAData) < 2 || !k.DecryptedEncPart.EncPAData.Contains(patype.PA_FX_FAST) {
-			return false, krberror.NewErrorf(krberror.KRBMsgError, "KDC did not respond appropriately to FAST negotiation")
-		}
-
-		for _, pa := range k.DecryptedEncPart.EncPAData {
-			if pa.PADataType == patype.PA_REQ_ENC_PA_REP {
-				var pafast types.PAReqEncPARep
-
-				err := pafast.Unmarshal(pa.PADataValue)
-				if err != nil {
-					return false, krberror.Errorf(err, krberror.EncodingError, "KDC FAST negotiation response error, could not unmarshal PA_REQ_ENC_PA_REP")
-				}
-
-				etype, err := crypto.GetChecksumEType(pafast.ChksumType)
-				if err != nil {
-					return false, krberror.Errorf(err, krberror.ChksumError, "KDC FAST negotiation response error")
-				}
-
-				ab, _ := asReq.Marshal()
-				if !etype.VerifyChecksum(key.KeyValue, ab, pafast.Chksum, keyusage.KEY_USAGE_AS_REQ) {
-					return false, krberror.Errorf(err, krberror.ChksumError, "KDC FAST negotiation response checksum invalid")
-				}
-			}
+		if err = k.verifyRequestChecksum(asReq, key); err != nil {
+			return false, err
 		}
 	}
 
 	return true, nil
+}
+
+// verifyClient checks the client the reply names against the one that asked.
+//
+// RFC 4120 Section 3.1.5 has the two match. RFC 6806 Section 6 changes that for a request with the canonicalize option,
+// where "the KDC MAY change the client and server principal names and types in the AS response and ticket returned from
+// those in the request": https://www.rfc-editor.org/rfc/rfc6806#section-6
+func (k *ASRep) verifyClient(asReq ASReq) error {
+	if types.IsFlagSet(&asReq.ReqBody.KDCOptions, flags.Canonicalize) {
+		if len(k.CName.NameString) == 0 || k.CRealm == "" {
+			return krberror.NewErrorf(krberror.KRBMsgError, "the response does not name a client")
+		}
+
+		return nil
+	}
+
+	if !k.CName.Equal(asReq.ReqBody.CName) {
+		return krberror.NewErrorf(krberror.KRBMsgError, "CName in response does not match what was requested. Requested: %+v; Reply: %+v", asReq.ReqBody.CName, k.CName)
+	}
+
+	if k.CRealm != asReq.ReqBody.Realm {
+		return krberror.NewErrorf(krberror.KRBMsgError, "CRealm in response does not match what was requested. Requested: %s; Reply: %s", asReq.ReqBody.Realm, k.CRealm)
+	}
+
+	return nil
+}
+
+// verifyServer checks the server that the encrypted part of the reply names against the one asked for.
+//
+// RFC 6806 Section 6 has clients that asked for canonicalization "reject an AS response that changes the server name
+// unless the response is protected by such a mechanism or the new server name is one explicitly expected by the client",
+// and gives the change of the realm name as the example of one that is. A request to a realm by another of its names,
+// such as the NetBIOS name of an Active Directory domain, is answered that way.
+func (k *ASRep) verifyServer(asReq ASReq) error {
+	sname, srealm := asReq.ReqBody.SName, asReq.ReqBody.Realm
+
+	if types.IsFlagSet(&asReq.ReqBody.KDCOptions, flags.Canonicalize) && k.CRealm != srealm {
+		if sname.Equal(types.PrincipalName{NameString: []string{"krbtgt", srealm}}) && !k.DecryptedEncPart.SName.Equal(sname) {
+			sname = types.PrincipalName{NameType: sname.NameType, NameString: []string{"krbtgt", k.CRealm}}
+		}
+
+		srealm = k.CRealm
+	}
+
+	if !k.DecryptedEncPart.SName.Equal(sname) {
+		return krberror.NewErrorf(krberror.KRBMsgError, "SName in response does not match what was requested. Requested: %v; Reply: %v", sname, k.DecryptedEncPart.SName)
+	}
+
+	if k.DecryptedEncPart.SRealm != srealm {
+		return krberror.NewErrorf(krberror.KRBMsgError, "SRealm in response does not match what was requested. Requested: %s; Reply: %s", srealm, k.DecryptedEncPart.SRealm)
+	}
+
+	return nil
+}
+
+// verifyRequestChecksum checks that the request the KDC answered is the one that was sent. RFC 6806 Section 11: "A
+// client MUST reject a response for which it sent PA-REQ-ENC-PA-REP if the ENC-PA-REP ticket flag is set and the
+// PA-REQ-ENC-PA-REP padata item is absent or the checksum is not successfully verified". A PA-FX-FAST item is there only
+// "if the KDC supports FAST", so it is not asked for: https://www.rfc-editor.org/rfc/rfc6806#section-11
+func (k *ASRep) verifyRequestChecksum(asReq ASReq, key types.EncryptionKey) error {
+	i := slices.IndexFunc(k.DecryptedEncPart.EncPAData, func(pa types.PAData) bool {
+		return pa.PADataType == patype.PA_REQ_ENC_PA_REP
+	})
+	if i < 0 {
+		return krberror.NewErrorf(krberror.KRBMsgError, "the KDC did not return the checksum of the request that it has to")
+	}
+
+	var rep types.PAReqEncPARep
+
+	if err := rep.Unmarshal(k.DecryptedEncPart.EncPAData[i].PADataValue); err != nil {
+		return krberror.Errorf(err, krberror.EncodingError, "could not unmarshal the checksum of the request, PA_REQ_ENC_PA_REP")
+	}
+
+	et, err := crypto.GetChecksumEType(rep.ChksumType)
+	if err != nil {
+		return krberror.Errorf(err, krberror.ChksumError, "the checksum of the request in the response cannot be verified")
+	}
+
+	b, err := asReq.Marshal()
+	if err != nil {
+		return krberror.Errorf(err, krberror.EncodingError, "could not marshal the request to verify its checksum")
+	}
+
+	if et.GetETypeID() != key.KeyType || !et.VerifyChecksum(key.KeyValue, b, rep.Chksum, keyusage.KEY_USAGE_AS_REQ) {
+		return krberror.NewErrorf(krberror.ChksumError, "the checksum of the request in the response is invalid, so the request may have been altered on its way to the KDC")
+	}
+
+	return nil
 }
 
 // isReferralSName reports whether the service name is that of a ticket granting service, which is what a KDC
@@ -403,15 +472,15 @@ func (k *TGSRep) VerifyOnBehalfOf(cfg *config.Config, tgsReq TGSReq, user types.
 	}
 
 	onBehalfOf := tgsReq
-	onBehalfOf.ReqBody.CName = user
+	onBehalfOf.client = user
 
 	return k.Verify(cfg, onBehalfOf)
 }
 
 // Verify checks the validity of the TGS_REP message.
 func (k *TGSRep) Verify(cfg *config.Config, tgsReq TGSReq) (bool, error) {
-	if !k.CName.Equal(tgsReq.ReqBody.CName) {
-		return false, krberror.NewErrorf(krberror.KRBMsgError, "CName in response does not match what was requested. Requested: %+v; Reply: %+v", tgsReq.ReqBody.CName, k.CName)
+	if cname := tgsReq.clientName(); !k.CName.Equal(cname) {
+		return false, krberror.NewErrorf(krberror.KRBMsgError, "CName in response does not match what was requested. Requested: %+v; Reply: %+v", cname, k.CName)
 	}
 
 	if k.Ticket.Realm != tgsReq.ReqBody.Realm {
@@ -461,10 +530,15 @@ func (k *TGSRep) Verify(cfg *config.Config, tgsReq TGSReq) (bool, error) {
 		}
 	}
 
-	if time.Since(k.DecryptedEncPart.StartTime) > cfg.LibDefaults.Clockskew || k.DecryptedEncPart.StartTime.Sub(time.Now().UTC()) > cfg.LibDefaults.Clockskew {
-		if time.Since(k.DecryptedEncPart.AuthTime) > cfg.LibDefaults.Clockskew || k.DecryptedEncPart.AuthTime.Sub(time.Now().UTC()) > cfg.LibDefaults.Clockskew {
-			return false, krberror.NewErrorf(krberror.KRBMsgError, "clock skew with KDC too large. Greater than %v seconds.", cfg.LibDefaults.Clockskew.Seconds())
-		}
+	// RFC 4120 Section 5.3 makes the start time optional and has the authentication time stand in for it when it is not
+	// there. That is the time of the initial authentication, which may be long past, so only a start time given shows
+	// how the clocks compare. https://www.rfc-editor.org/rfc/rfc4120#section-5.3
+	skew, now := cfg.LibDefaults.Clockskew, time.Now().UTC()
+	start, auth := k.DecryptedEncPart.StartTime, k.DecryptedEncPart.AuthTime
+
+	if (start.IsZero() && auth.Sub(now) > skew) ||
+		(!start.IsZero() && start.Sub(now).Abs() > skew && auth.Sub(now).Abs() > skew) {
+		return false, krberror.NewErrorf(krberror.KRBMsgError, "clock skew with KDC too large. Greater than %v seconds.", skew.Seconds())
 	}
 
 	return true, nil

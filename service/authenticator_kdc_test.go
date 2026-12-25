@@ -19,13 +19,17 @@ import (
 
 	"github.com/go-krb5/x/identity"
 
+	"github.com/go-krb5/krb5/asn1tools"
 	"github.com/go-krb5/krb5/config"
 	"github.com/go-krb5/krb5/crypto"
 	"github.com/go-krb5/krb5/iana"
+	"github.com/go-krb5/krb5/iana/asn1apptag"
 	"github.com/go-krb5/krb5/iana/etypeID"
+	"github.com/go-krb5/krb5/iana/flags"
 	"github.com/go-krb5/krb5/iana/keyusage"
 	"github.com/go-krb5/krb5/iana/msgtype"
 	"github.com/go-krb5/krb5/iana/nametype"
+	"github.com/go-krb5/krb5/iana/trtype"
 	"github.com/go-krb5/krb5/keytab"
 	"github.com/go-krb5/krb5/messages"
 	"github.com/go-krb5/krb5/types"
@@ -56,6 +60,62 @@ func TestBasicAuthenticatorRefusesATicketIssuedToSomeoneElse(t *testing.T) {
 	assert.Error(t, err)
 	assert.False(t, ok)
 	assert.Nil(t, i)
+}
+
+func TestBasicAuthenticatorRefusesATicketWithAnotherSessionKey(t *testing.T) {
+	t.Parallel()
+
+	kt := basicServiceKeytab(t)
+	now := time.Now().UTC()
+
+	i, ok, err := basicAuthenticate(t, kt, basicUser, basicTicket{cname: basicUser, start: now, end: now.Add(time.Hour), service: kt, replayed: true})
+
+	assert.ErrorContains(t, err, "the session key of the service ticket is not the one the KDC replied with")
+	assert.False(t, ok)
+	assert.Nil(t, i)
+}
+
+// RFC 4120 Section 2.7.
+func TestBasicAuthenticatorChecksTheRealmsTransited(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name     string
+		have     string
+		checked  bool
+		settings []func(*Settings)
+		err      string
+	}{
+		{name: "ShouldRefuseAnotherRealm", have: "HUB.ORG", err: `the client was authenticated through the realm "HUB.ORG", which is not permitted`},
+		{name: "ShouldAcceptWhatTheKDCChecked", have: "HUB.ORG", checked: true},
+		{name: "ShouldAcceptAPermittedRealm", have: "HUB.ORG", settings: []func(*Settings){PermitTransitedRealms("HUB.ORG")}},
+		{name: "ShouldRefuseARealmThatIsNotTheOnePermitted", have: "HUB.ORG,EVIL.ORG", settings: []func(*Settings){PermitTransitedRealms("HUB.ORG")}, err: `through the realm "EVIL.ORG"`},
+		{name: "ShouldAcceptAnythingWhenNotChecking", have: "HUB.ORG", settings: []func(*Settings){AcceptUncheckedTransitedRealms(true)}},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			kt := basicServiceKeytab(t)
+			now := time.Now().UTC()
+
+			i, ok, err := basicAuthenticate(t, kt, basicUser,
+				basicTicket{cname: basicUser, start: now, end: now.Add(time.Hour), service: kt, transited: tc.have, checked: tc.checked}, tc.settings...)
+
+			if tc.err == "" {
+				require.NoError(t, err)
+				assert.True(t, ok)
+				assert.Equal(t, basicUser, i.UserName())
+
+				return
+			}
+
+			assert.ErrorContains(t, err, tc.err)
+			assert.False(t, ok)
+			assert.Nil(t, i)
+		})
+	}
 }
 
 func TestBasicAuthenticatorRefusesAnExpiredTicket(t *testing.T) {
@@ -101,13 +161,16 @@ const (
 )
 
 type basicTicket struct {
-	cname   string
-	start   time.Time
-	end     time.Time
-	service *keytab.Keytab
+	cname     string
+	start     time.Time
+	end       time.Time
+	service   *keytab.Keytab
+	replayed  bool
+	transited string
+	checked   bool
 }
 
-func basicAuthenticate(t *testing.T, kt *keytab.Keytab, username string, tkt basicTicket) (identity.Identity, bool, error) {
+func basicAuthenticate(t *testing.T, kt *keytab.Keytab, username string, tkt basicTicket, settings ...func(*Settings)) (identity.Identity, bool, error) {
 	t.Helper()
 
 	addr := newBasicKDC(t, "password", tkt)
@@ -123,7 +186,7 @@ func basicAuthenticate(t *testing.T, kt *keytab.Keytab, username string, tkt bas
 	c.DomainRealm[".test.gokrb5"] = basicRealm
 
 	header := base64.StdEncoding.EncodeToString([]byte(username + "@" + basicRealm + ":password"))
-	a := NewKRB5BasicAuthenticator(header, c, NewSettings(kt, SName(basicService)), nil)
+	a := NewKRB5BasicAuthenticator(header, c, NewSettings(kt, append(settings, SName(basicService))...), nil)
 
 	return a.Authenticate()
 }
@@ -232,6 +295,30 @@ func basicASRep(t *testing.T, req messages.ASReq, password string, tgtKey types.
 	return out
 }
 
+func transitTicket(t *testing.T, ticket *messages.Ticket, tkt basicTicket) {
+	t.Helper()
+
+	require.NoError(t, ticket.DecryptEncPart(tkt.service, nil))
+
+	part := ticket.DecryptedEncPart
+	part.Transited = messages.TransitedEncoding{TRType: trtype.DOMAIN_X500_COMPRESS, Contents: []byte(tkt.transited)}
+
+	if tkt.checked {
+		types.SetFlag(&part.Flags, flags.TransitedPolicyChecked)
+	}
+
+	b, err := asn1tools.Marshal(part)
+	require.NoError(t, err)
+
+	key, _, err := tkt.service.GetEncryptionKey(ticket.SName, ticket.Realm, 1, etypeID.AES256_CTS_HMAC_SHA1_96)
+	require.NoError(t, err)
+
+	ticket.EncPart, err = crypto.GetEncryptedData(asn1tools.AddASNAppTag(b, asn1apptag.EncTicketPart), key, keyusage.KDC_REP_TICKET, 1)
+	require.NoError(t, err)
+
+	ticket.DecryptedEncPart = messages.EncTicketPart{}
+}
+
 func basicTGSRep(t *testing.T, req messages.TGSReq, tgtKey types.EncryptionKey, tkt basicTicket) []byte {
 	t.Helper()
 
@@ -240,6 +327,14 @@ func basicTGSRep(t *testing.T, req messages.TGSReq, tgtKey types.EncryptionKey, 
 	ticket, key, err := messages.NewTicket(cname, basicRealm, req.ReqBody.SName, req.ReqBody.Realm, types.NewKrbFlags(), tkt.service,
 		etypeID.AES256_CTS_HMAC_SHA1_96, 1, tkt.start, tkt.start, tkt.end, tkt.end)
 	require.NoError(t, err)
+
+	if tkt.transited != "" {
+		transitTicket(t, &ticket, tkt)
+	}
+
+	if tkt.replayed {
+		key.KeyValue = make([]byte, len(key.KeyValue))
+	}
 
 	now := time.Now().UTC()
 	enc := messages.EncKDCRepPart{
@@ -259,7 +354,7 @@ func basicTGSRep(t *testing.T, req messages.TGSReq, tgtKey types.EncryptionKey, 
 	require.NoError(t, err)
 
 	rep := messages.TGSRep{KDCRepFields: messages.KDCRepFields{
-		PVNO: iana.PVNO, MsgType: msgtype.KRB_TGS_REP, CRealm: basicRealm, CName: req.ReqBody.CName, Ticket: ticket, EncPart: ed,
+		PVNO: iana.PVNO, MsgType: msgtype.KRB_TGS_REP, CRealm: basicRealm, CName: cname, Ticket: ticket, EncPart: ed,
 	}}
 	out, err := rep.Marshal()
 	require.NoError(t, err)

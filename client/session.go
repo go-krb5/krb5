@@ -8,6 +8,7 @@ package client
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -108,7 +109,11 @@ func (cl *Client) addSession(tgt messages.Ticket, dep messages.EncKDCRepPart) {
 		return
 	}
 
-	realm := tgt.SName.NameString[len(tgt.SName.NameString)-1]
+	cl.addSessionFor(tgt.SName.NameString[len(tgt.SName.NameString)-1], tgt, dep)
+}
+
+// addSessionFor adds a session for the realm that the TGT is used with.
+func (cl *Client) addSessionFor(realm string, tgt messages.Ticket, dep messages.EncKDCRepPart) {
 	s := &session{
 		realm:                realm,
 		authTime:             dep.AuthTime,
@@ -295,12 +300,14 @@ func (cl *Client) enableAutoSessionRenewal(s *session) {
 // renewTGT renews the client's TGT session.
 func (cl *Client) renewTGT(s *session) error {
 	realm, tgt, skey := s.tgtDetails()
+
+	// A ticket is renewed for the service it names, which can have another name for the realm than the client.
 	spn := types.PrincipalName{
 		NameType:   nametype.KRB_NT_SRV_INST,
-		NameString: []string{"krbtgt", realm},
+		NameString: slices.Clone(tgt.SName.NameString),
 	}
 
-	_, tgsRep, err := cl.TGSREQGenerateAndExchange(spn, cl.Credentials.Domain(), tgt, skey, true)
+	_, tgsRep, err := cl.TGSREQGenerateAndExchange(spn, cl.principal().realm, tgt, skey, true)
 	if err != nil {
 		return krberror.Errorf(err, krberror.KRBMsgError, "error renewing TGT for %s", realm)
 	}

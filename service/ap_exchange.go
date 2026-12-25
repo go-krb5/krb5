@@ -20,6 +20,20 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
+func transitedOptions(s *Settings) (opts []messages.VerifyOption) {
+	if r := s.PermittedTransitedRealms(); len(r) > 0 {
+		opts = append(opts, messages.PermitTransitedRealms(r...))
+	}
+
+	if s.AcceptUncheckedTransitedRealms() {
+		// Interoperability, not RFC 4120 Section 2.7, which has the realms transited checked:
+		// https://www.rfc-editor.org/rfc/rfc4120#section-2.7
+		opts = append(opts, messages.AcceptUncheckedTransitedRealms())
+	}
+
+	return opts
+}
+
 // VerifyAPREQ verifies an AP_REQ sent to the service. Returns a boolean for if the AP_REQ is valid and the client's principal name and realm.
 //
 // The credentials are returned only when the AP_REQ is valid. When it is not, they are nil, so that nothing marked
@@ -32,6 +46,8 @@ func VerifyAPREQ(APReq *messages.APReq, s *Settings) (bool, *credentials.Credent
 		// client's: https://www.rfc-editor.org/rfc/rfc4120#section-3.2.3
 		opts = append(opts, messages.IgnoreTicketAddressesWithoutClientAddress())
 	}
+
+	opts = append(opts, transitedOptions(s)...)
 
 	ok, err := APReq.Verify(s.Keytab, s.MaxClockSkew(), s.ClientAddress(), s.KeytabPrincipal(), opts...)
 	if err != nil || !ok {

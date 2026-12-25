@@ -12,8 +12,7 @@ import (
 	"bytes"
 	"fmt"
 	"net"
-
-	"github.com/go-krb5/x/encoding/asn1"
+	"strings"
 
 	"github.com/go-krb5/krb5/iana/addrtype"
 )
@@ -25,6 +24,19 @@ type HostAddresses []HostAddress
 type HostAddress struct {
 	AddrType int32  `asn1:"explicit,tag:0"`
 	Address  []byte `asn1:"explicit,tag:1"`
+}
+
+// DirectionalHostAddress returns the directional address of RFC 4120 Section 7.1, which stands for the party that sends a
+// KRB_SAFE or KRB_PRIV message where it has no network address to give: either the one that sent the KRB_AP_REQ or the one
+// that received it. https://www.rfc-editor.org/rfc/rfc4120#section-7.1
+func DirectionalHostAddress(initiator bool) HostAddress {
+	a := HostAddress{AddrType: addrtype.Directional, Address: make([]byte, 4)}
+
+	if !initiator {
+		a.Address[3] = 1
+	}
+
+	return a
 }
 
 // GetHostAddress returns a HostAddress struct from a string in the format <hostname>:<port>.
@@ -59,16 +71,25 @@ func GetHostAddress(s string) (HostAddress, error) {
 	return h, nil
 }
 
-// GetAddress returns a string representation of the HostAddress.
+// GetAddress returns a string representation of the HostAddress. IPv4, IPv6 and NetBIOS addresses are supported, which
+// are the octets of the address itself: https://www.rfc-editor.org/rfc/rfc4120#section-7.1
 func (h *HostAddress) GetAddress() (string, error) {
-	var b []byte
-
-	_, err := asn1.Unmarshal(h.Address, &b, asn1.WithUnmarshalAllowTypeGeneralString(true))
-
-	return string(b), err
+	switch {
+	case h.AddrType == addrtype.IPv4 && len(h.Address) == net.IPv4len,
+		h.AddrType == addrtype.IPv6 && len(h.Address) == net.IPv6len:
+		return net.IP(h.Address).String(), nil
+	case h.AddrType == addrtype.NetBios && len(h.Address) == netBIOSLength:
+		// The name is padded with spaces, and a zero octet can take the place of the last one.
+		return strings.TrimRight(string(h.Address), " \x00"), nil
+	default:
+		return "", fmt.Errorf("address of type %d and %d octets has no known string representation", h.AddrType, len(h.Address))
+	}
 }
 
 // LocalHostAddresses returns a HostAddresses struct for the local machines interface IP addresses.
+//
+// Loopback, unspecified and IPv6 link-local addresses are left out. RFC 4120 Section 7.1 says that these IPv6 addresses
+// "MUST NOT appear in any Kerberos PDU", and that the IPv4 loopback address SHOULD NOT.
 func LocalHostAddresses() (ha HostAddresses, err error) {
 	ifs, err := net.Interfaces()
 	if err != nil {
@@ -98,8 +119,7 @@ func LocalHostAddresses() (ha HostAddresses, err error) {
 
 			var a HostAddress
 
-			if ip.To16() == nil {
-				// neither IPv4 or IPv6.
+			if ip.To16() == nil || !permittedHostAddress(ip) {
 				continue
 			}
 
@@ -117,6 +137,15 @@ func LocalHostAddresses() (ha HostAddresses, err error) {
 	}
 
 	return ha, nil
+}
+
+// permittedHostAddress reports whether RFC 4120 Section 7.1 lets the address appear in a message.
+func permittedHostAddress(ip net.IP) bool {
+	if ip.IsLoopback() || ip.IsUnspecified() {
+		return false
+	}
+
+	return ip.To4() != nil || !ip.IsLinkLocalUnicast()
 }
 
 // HostAddressesFromNetIPs returns a HostAddresses type from a slice of net.IP.

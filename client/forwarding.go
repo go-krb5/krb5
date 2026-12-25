@@ -46,13 +46,18 @@ func errNotForwardable() error {
 // that keytype. If the KDC refuses that encryption type the request is retried once with the configured defaults,
 // mirroring MIT's krb5_fwd_tgt_creds, which does the same rather than failing the delegation outright.
 func (cl *Client) ForwardedTGT(spn types.PrincipalName, svcKey types.EncryptionKey) (tkt messages.Ticket, dep messages.EncKDCRepPart, err error) {
-	realm := cl.Credentials.Realm()
-
-	// sessionTGT is called before the forwardable check, not after: it is the only path (via ensureValidSession's
+	// The session is ensured before the forwardable check, not after: it is the only path (via ensureValidSession's
 	// refreshSession -> realmLogin) by which a stale session picks up a FORWARDABLE flag from a fresh AS-REQ, e.g.
 	// after an operator flips LibDefaults.Forwardable at runtime. Checking forwardable first would short-circuit
 	// exactly the re-login that could satisfy the request. When the existing session is still valid,
 	// ensureValidSession's fast path returns without any network I/O, so this costs nothing in the common case.
+	self, err := cl.home()
+	if err != nil {
+		return tkt, dep, err
+	}
+
+	realm := self.realm
+
 	tgt, sessionKey, err := cl.sessionTGT(realm)
 	if err != nil {
 		return tkt, dep, err
@@ -104,7 +109,7 @@ func kdcRefused(err error) bool {
 // forwardedTGSExchange performs one forwarding request. It is separate from ForwardedTGT so that the encryption
 // type fallback can run it twice without duplicating the exchange, and it deliberately does not touch cl.cache.
 func (cl *Client) forwardedTGSExchange(realm string, tgt messages.Ticket, sessionKey types.EncryptionKey, addrs types.HostAddresses, etypes []int32, supported types.SupportedETypes) (tkt messages.Ticket, dep messages.EncKDCRepPart, err error) {
-	req, err := messages.NewForwardedTGSReq(cl.Credentials.CName(), realm, realm, cl.Config, tgt, sessionKey, addrs, etypes, supported)
+	req, err := messages.NewForwardedTGSReq(cl.principal().name, realm, realm, cl.Config, tgt, sessionKey, addrs, etypes, supported)
 	if err != nil {
 		return tkt, dep, krberror.Errorf(err, krberror.KRBMsgError, "failed to generate a forwarded TGS_REQ")
 	}

@@ -178,6 +178,8 @@ type VerifyOption func(*verifyOptions)
 
 type verifyOptions struct {
 	ignoreTicketAddressesWithoutClientAddress bool
+	permittedRealms                           []string
+	acceptUncheckedTransitedRealms            bool
 }
 
 // IgnoreTicketAddressesWithoutClientAddress skips the check of the ticket's addresses when no client address is
@@ -244,6 +246,10 @@ func (a *APReq) Verify(kt *keytab.Keytab, d time.Duration, cAddr types.HostAddre
 		if !types.HostAddressesContains(a.Ticket.DecryptedEncPart.CAddr, cAddr) {
 			return false, NewKRBError(a.Ticket.SName, a.Ticket.Realm, errorcode.KRB_AP_ERR_BADADDR, "client address not within the list contained in the service ticket")
 		}
+	}
+
+	if err = a.Ticket.verifyTransited(&o); err != nil {
+		return false, err
 	}
 
 	// Decrypt authenticator with session key from ticket's encrypted part.

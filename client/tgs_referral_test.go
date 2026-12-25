@@ -25,7 +25,7 @@ func TestTGSExchangeReportsTooManyReferralsCleanly(t *testing.T) {
 	t.Parallel()
 
 	kdc := newS4UKDC(t, func(_ int, req messages.TGSReq) []byte {
-		return referral(t, req, referredSessionKey(t, req), req.ReqBody.CName, loopingRealm)
+		return referral(t, req, referredSessionKey(t, req), types.NewPrincipalName(nametype.KRB_NT_SRV_HST, s4uService), loopingRealm)
 	})
 	cl := s4uClient(t, kdc.addr)
 	cl.Config.Realms = append(cl.Config.Realms, config.Realm{Realm: loopingRealm, KDC: []string{kdc.addr}})

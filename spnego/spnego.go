@@ -17,7 +17,6 @@ import (
 	"github.com/go-krb5/krb5/asn1tools"
 	"github.com/go-krb5/krb5/client"
 	"github.com/go-krb5/krb5/gssapi"
-	"github.com/go-krb5/krb5/iana/nametype"
 	"github.com/go-krb5/krb5/keytab"
 	"github.com/go-krb5/krb5/messages"
 	"github.com/go-krb5/krb5/service"
@@ -116,7 +115,7 @@ func serviceTicket(cl *client.Client, spn string, opts ...KRB5TokenOption) (mess
 		return cl.GetServiceTicket(spn)
 	}
 
-	if want := types.NewPrincipalName(nametype.KRB_NT_PRINCIPAL, spn); !imp.Ticket.SName.Equal(want) {
+	if want := types.NewServicePrincipalName(spn); !imp.Ticket.SName.Equal(want) {
 		return messages.Ticket{}, types.EncryptionKey{}, fmt.Errorf("the ticket obtained on behalf of %s@%s is for %s, not for %s", imp.CName.PrincipalNameString(), imp.CRealm, imp.Ticket.SName.PrincipalNameString(), spn)
 	}
 

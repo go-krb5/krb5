@@ -21,6 +21,7 @@ import (
 	"github.com/go-krb5/krb5/iana/errorcode"
 	"github.com/go-krb5/krb5/iana/flags"
 	"github.com/go-krb5/krb5/iana/keyusage"
+	"github.com/go-krb5/krb5/iana/trtype"
 	"github.com/go-krb5/krb5/keytab"
 	"github.com/go-krb5/krb5/krberror"
 	"github.com/go-krb5/krb5/pac"
@@ -101,7 +102,7 @@ func NewTicket(cname types.PrincipalName, crealm string, sname types.PrincipalNa
 		Key:       sessionKey,
 		CRealm:    crealm,
 		CName:     cname,
-		Transited: TransitedEncoding{},
+		Transited: TransitedEncoding{TRType: trtype.DOMAIN_X500_COMPRESS},
 		AuthTime:  authTime,
 		StartTime: startTime,
 		EndTime:   endTime,

@@ -6,6 +6,7 @@
 package service
 
 import (
+	"crypto/subtle"
 	"encoding/base64"
 	"errors"
 	"fmt"
@@ -59,7 +60,7 @@ func (a KRB5BasicAuthenticator) Authenticate() (i identity.Identity, ok bool, er
 		return
 	}
 
-	tkt, _, err := cl.GetServiceTicket(a.serviceSettings.SName())
+	tkt, key, err := cl.GetServiceTicket(a.serviceSettings.SName())
 	if err != nil {
 		err = fmt.Errorf("could not get service ticket: %w", err)
 		return
@@ -72,16 +73,34 @@ func (a KRB5BasicAuthenticator) Authenticate() (i identity.Identity, ok bool, er
 	}
 
 	// Only the ticket's encrypted part is sealed by the KDC; the replies that carried it are not proof of anything
-	// when the KDC traffic can be spoofed, so the ticket itself must name this user and be current.
-	if !tkt.DecryptedEncPart.CName.Equal(cl.Credentials.CName()) || tkt.DecryptedEncPart.CRealm != cl.Credentials.Realm() {
+	// when the KDC traffic can be spoofed, so the ticket itself must name this user and be current. The session key
+	// shows that the replies came from whoever the ticket was issued to, rather than that it was seen on the network.
+	if tkt.DecryptedEncPart.Key.KeyType != key.KeyType || subtle.ConstantTimeCompare(tkt.DecryptedEncPart.Key.KeyValue, key.KeyValue) != 1 {
+		err = errors.New("the session key of the service ticket is not the one the KDC replied with")
+		return
+	}
+
+	if cname, crealm := cl.Principal(); !tkt.DecryptedEncPart.CName.Equal(cname) || tkt.DecryptedEncPart.CRealm != crealm {
 		err = fmt.Errorf("service ticket was issued to %s@%s, not %s@%s", tkt.DecryptedEncPart.CName.PrincipalNameString(),
-			tkt.DecryptedEncPart.CRealm, cl.Credentials.CName().PrincipalNameString(), cl.Credentials.Realm())
+			tkt.DecryptedEncPart.CRealm, cname.PrincipalNameString(), crealm)
 
 		return
 	}
 
+	// If canonicalization is requested, the name that the reply gives can be another than the user gave, and nothing
+	// but the ticket vouches for it. The identity is therefore the one in the ticket, and never the one that was typed.
+	if !tkt.DecryptedEncPart.CName.Equal(cl.Credentials.CName()) || tkt.DecryptedEncPart.CRealm != cl.Credentials.Realm() {
+		cl.Credentials = credentials.NewFromPrincipalName(tkt.DecryptedEncPart.CName, tkt.DecryptedEncPart.CRealm)
+	}
+
 	if _, err = tkt.Valid(a.serviceSettings.MaxClockSkew()); err != nil {
 		err = fmt.Errorf("service ticket is not valid: %w", err)
+		return
+	}
+
+	// RFC 4120 Section 2.7 requires this of whoever accepts a ticket: https://www.rfc-editor.org/rfc/rfc4120#section-2.7
+	if err = tkt.VerifyTransited(transitedOptions(a.serviceSettings)...); err != nil {
+		err = fmt.Errorf("service ticket is not acceptable: %w", err)
 		return
 	}
 

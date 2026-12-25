@@ -11,7 +11,6 @@ import (
 
 	"github.com/go-krb5/krb5/crypto"
 	"github.com/go-krb5/krb5/iana/flags"
-	"github.com/go-krb5/krb5/iana/nametype"
 	"github.com/go-krb5/krb5/krberror"
 	"github.com/go-krb5/krb5/messages"
 	"github.com/go-krb5/krb5/types"
@@ -91,7 +90,13 @@ func (cl *Client) S4U2Self(user types.PrincipalName, userRealm string) (messages
 		dep messages.EncKDCRepPart
 	)
 
-	realm := cl.Credentials.Realm()
+	self, err := cl.home()
+	if err != nil {
+		return tkt, dep, err
+	}
+
+	realm := self.realm
+
 	if userRealm != realm {
 		return tkt, dep, fmt.Errorf("protocol transition for %s@%s: a user of another realm than %s is not supported", user.PrincipalNameString(), userRealm, realm)
 	}
@@ -101,7 +106,7 @@ func (cl *Client) S4U2Self(user types.PrincipalName, userRealm string) (messages
 		return tkt, dep, err
 	}
 
-	req, err := messages.NewS4U2SelfTGSReq(cl.Credentials.CName(), realm, realm, cl.Config, tgt, sessionKey, user, userRealm)
+	req, err := messages.NewS4U2SelfTGSReq(self.name, realm, realm, cl.Config, tgt, sessionKey, user, userRealm)
 	if err != nil {
 		return tkt, dep, krberror.Errorf(err, krberror.KRBMsgError, "failed to generate an S4U2Self TGS_REQ")
 	}
@@ -157,11 +162,16 @@ func (cl *Client) S4U2Proxy(evidence messages.Ticket, user types.PrincipalName, 
 		dep messages.EncKDCRepPart
 	)
 
-	realm := cl.Credentials.Realm()
+	self, err := cl.home()
+	if err != nil {
+		return tkt, dep, err
+	}
+
+	realm := self.realm
 
 	// A target the configuration places in another realm is refused before the KDC is asked. One it cannot place is
 	// asked of this realm's KDC, and if that KDC answers with a referral the reply check refuses it.
-	princ := types.NewPrincipalName(nametype.KRB_NT_PRINCIPAL, spn)
+	princ := types.NewServicePrincipalName(spn)
 	if r := cl.spnRealm(princ); r != "" && r != realm {
 		return tkt, dep, fmt.Errorf("constrained delegation to %s: a service of another realm (%s) than %s is not supported", spn, r, realm)
 	}
@@ -171,7 +181,7 @@ func (cl *Client) S4U2Proxy(evidence messages.Ticket, user types.PrincipalName, 
 		return tkt, dep, err
 	}
 
-	req, err := messages.NewS4U2ProxyTGSReq(cl.Credentials.CName(), realm, realm, cl.Config, tgt, sessionKey, princ, evidence)
+	req, err := messages.NewS4U2ProxyTGSReq(self.name, realm, realm, cl.Config, tgt, sessionKey, princ, evidence)
 	if err != nil {
 		return tkt, dep, krberror.Errorf(err, krberror.KRBMsgError, "failed to generate an S4U2Proxy TGS_REQ")
 	}

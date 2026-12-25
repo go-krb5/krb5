@@ -34,6 +34,8 @@ type Settings struct {
 	ignoreTicketAddressesWithoutClientAddress bool
 	acceptDistinctAuthenticatorsWithSameTime  bool
 	assertAcceptorSubkey                      bool
+	permittedTransitedRealms                  []string
+	acceptUncheckedTransitedRealms            bool
 }
 
 // NewSettings creates a new service Settings.
@@ -122,6 +124,51 @@ func IgnoreTicketAddressesWithoutClientAddress(b bool) func(*Settings) {
 // when the client's address is not known.
 func (s *Settings) IgnoreTicketAddressesWithoutClientAddress() bool {
 	return s.ignoreTicketAddressesWithoutClientAddress
+}
+
+// PermitTransitedRealms configures realms that a client may have been authenticated through, in addition to those on the
+// hierarchical path between its realm and that of the service. Between CS.EXAMPLE.COM and EE.EXAMPLE.COM that path is
+// EXAMPLE.COM.
+//
+// RFC 4120 Section 2.7: "Application servers MUST either do the transited-realm checks themselves or reject cross-realm
+// tickets without TRANSITED-POLICY-CHECKED set", https://www.rfc-editor.org/rfc/rfc4120#section-2.7. The realms are
+// checked for tickets without that flag, and a ticket that went through another realm is refused with
+// KRB_AP_PATH_NOT_ACCEPTED. Realms that share a key directly have none between them, and need no setting.
+//
+// s := NewSettings(kt, PermitTransitedRealms("HUB.EXAMPLE.ORG")).
+func PermitTransitedRealms(realms ...string) func(*Settings) {
+	return func(s *Settings) {
+		s.permittedTransitedRealms = append(s.permittedTransitedRealms, realms...)
+	}
+}
+
+// PermittedTransitedRealms returns the realms that a client may have been authenticated through, in addition to those
+// on the hierarchical path between its realm and that of the service.
+func (s *Settings) PermittedTransitedRealms() []string {
+	return s.permittedTransitedRealms
+}
+
+// AcceptUncheckedTransitedRealms configures the service to accept tickets whatever realms the client was authenticated
+// through, even though neither the KDC nor this library checked them. It is false unless set. Prefer
+// PermitTransitedRealms, which names the realms to trust.
+//
+// This is an interoperability option, not part of the specification, which requires the check in RFC 4120 Section 2.7:
+// https://www.rfc-editor.org/rfc/rfc4120#section-2.7
+//
+// WARNING: every KDC on the way can claim to have authenticated any principal of the realms behind it. With this set, a
+// realm that is trusted for its own principals only can impersonate those of others.
+//
+// s := NewSettings(kt, AcceptUncheckedTransitedRealms(true)).
+func AcceptUncheckedTransitedRealms(b bool) func(*Settings) {
+	return func(s *Settings) {
+		s.acceptUncheckedTransitedRealms = b
+	}
+}
+
+// AcceptUncheckedTransitedRealms indicates whether the service accepts tickets whatever realms the client was
+// authenticated through.
+func (s *Settings) AcceptUncheckedTransitedRealms() bool {
+	return s.acceptUncheckedTransitedRealms
 }
 
 // AcceptDistinctAuthenticatorsWithSameTime configures the service to tell authenticators that carry the same time apart

@@ -21,6 +21,25 @@ type PrincipalName struct {
 	NameString []string `asn1:"general,explicit,tag:1"`
 }
 
+// NewServicePrincipalName returns the PrincipalName of the service principal spn, with the name type that RFC 4120
+// Section 6.2 has for its form: NT-SRV-HST for a service and the host that it runs on, such as HTTP/www.example.com, and
+// NT-SRV-INST when more components follow. A name of one component does not say what it is, and is an NT-PRINCIPAL.
+// https://www.rfc-editor.org/rfc/rfc4120#section-6.2
+//
+// The name type is only a hint, and is not significant when names are compared.
+func NewServicePrincipalName(spn string) PrincipalName {
+	pn := NewPrincipalName(nametype.KRB_NT_PRINCIPAL, spn)
+
+	switch n := len(pn.NameString); {
+	case n == 2:
+		pn.NameType = nametype.KRB_NT_SRV_HST
+	case n > 2:
+		pn.NameType = nametype.KRB_NT_SRV_INST
+	}
+
+	return pn
+}
+
 // NewPrincipalName creates a new PrincipalName from the name type int32 and name string provided.
 //
 // The name string is read as the components of the RFC 1964 Section 2.1.1 string form: they are separated by "/", and

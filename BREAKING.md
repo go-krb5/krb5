@@ -233,3 +233,26 @@ change will be elaborated on in time):
   made for.
 - `messages.ASRep.DecryptEncPart` refuses a reply whose encryption type isn't that of the key that the password and the
   hints of the KDC give (RFC 4120 Section 5.2.9), rather than decrypting it with the type of the key.
+- `types.HostAddress.GetAddress` reads the octets of an address in network byte order, as RFC 4120 Section 7.1 has them,
+  rather than an ASN.1 encoding of its text. It still returns text. `types.LocalHostAddresses` leaves out loopback,
+  unspecified and IPv6 link-local addresses, which that section doesn't want in Kerberos messages.
+- The KRB_PRIV of a password change has the directional address of the initiator (RFC 4120 Section 7.1) as its sender
+  rather than an address without a type. MIT krb5, Heimdal and Samba accept it.
+- `messages.APReq.Verify`, and so `service.VerifyAPREQ` and `spnego`, refuse a ticket with `KRB_AP_PATH_NOT_ACCEPTED` if
+  the client was authenticated through a realm that isn't on the hierarchical path between its realm and that of the
+  service, unless the KDC says that it checked the path. So does the basic authenticator of `service`. RFC 4120 Section
+  2.7 requires this check, and without it any realm on the way could claim to be a client of another. Realms that share
+  a key directly aren't affected. Name the realms to trust with `service.PermitTransitedRealms`.
+  `service.AcceptUncheckedTransitedRealms` turns the check off.
+- With `canonicalize = true`, a client takes the name and the realm that the KDC gives it (RFC 6806 Sections 6 and 7),
+  where the login failed before. `client.Client.Principal` returns them, and `Credentials` keeps the name that the
+  client was created with. Code that builds authenticators from `Credentials` has to use `Principal`. The basic
+  authenticator of `service` returns the name in the ticket, which can be another than the user typed. `SetPasswd` needs
+  the realm of the target if the KDC logs the client in to another realm than the one it is configured with.
+- A reply of a KDC that supports it has to have the checksum of the request (RFC 6806 Section 11). It was accepted
+  without, and refused without PA-FX-FAST, which isn't required.
+- Requests to a KDC name services with the types `KRB_NT_SRV_HST` and `KRB_NT_SRV_INST` (RFC 4120 Section 6.2) rather
+  than `KRB_NT_PRINCIPAL`. A `messages.TGSReq` has no `CName` in its body, since RFC 4120 Section 5.4.1 only allows that
+  for an AS-REQ, and empty sequences are left out (Section 5.1.3). To verify a reply with a request that was decoded, set
+  its `ReqBody.CName` to the client first, since `messages.TGSRep.Verify` compares the two.
+- A PA-PW-SALT in a KRB-ERROR is ignored, as RFC 4120 Section 5.2.7.3 recommends.
