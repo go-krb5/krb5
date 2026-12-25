@@ -236,3 +236,5 @@ change will be elaborated on in time):
 - `types.HostAddress.GetAddress` reads the octets of an address in network byte order, as RFC 4120 Section 7.1 has them,
   rather than an ASN.1 encoding of its text. It still returns text. `types.LocalHostAddresses` leaves out loopback,
   unspecified and IPv6 link-local addresses, which that section doesn't want in Kerberos messages.
+- The KRB_PRIV of a password change has the directional address of the initiator (RFC 4120 Section 7.1) as its sender
+  rather than an address without a type. MIT krb5, Heimdal and Samba accept it.

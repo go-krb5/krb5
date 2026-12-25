@@ -85,6 +85,9 @@ func newRequest(version uint16, cname types.PrincipalName, realm string, userDat
 		Timestamp:      auth.CTime,
 		Usec:           auth.Cusec,
 		SequenceNumber: auth.SeqNumber,
+		// The address the request leaves from is not known here. RFC 4120 Section 8.1 has implementations "include
+		// directional addresses in these messages when other address types are not available".
+		SAddress: types.DirectionalHostAddress(true),
 	}
 	kpriv := messages.NewKRBPriv(kp)
 
