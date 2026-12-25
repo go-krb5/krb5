@@ -63,7 +63,8 @@ const (
 // SecurityLayerSession applies a negotiated SASL security layer to the messages of an established GSS-API context.
 //
 // Messages are protected as RFC 4121 Wrap tokens using the context's session key, and the sequence numbers of the
-// tokens sent and received are tracked so that reordered, replayed and dropped messages are rejected.
+// tokens sent and received are tracked so that reordered, replayed and dropped messages are rejected. The tokens are those
+// of RFC 1964 and RFC 4757 for the encryption types that UsesRFC1964Tokens reports.
 //
 // A session is safe for concurrent use. Callers that wrap messages from more than one goroutine must, however, put
 // the resulting tokens on the wire in the order they were produced, otherwise the receiver rejects them as out of
@@ -79,10 +80,17 @@ type SecurityLayerSession struct {
 	rotateTrailer  bool
 	dceStyle       bool
 
+	// rfc1964Overhead is only set for the encryption types that UsesRFC1964Tokens reports.
+	rfc1964Overhead int
+
 	mu         sync.Mutex
 	sendSeqNum uint64
 	recvSeqNum uint64
 	recvSeqSet bool
+	sendSeqSet bool
+
+	allowSharedKeystream     bool
+	allowReplayableIntegrity bool
 }
 
 // SecurityLayerOption configures a SecurityLayerSession.
@@ -94,6 +102,7 @@ type SecurityLayerOption func(*SecurityLayerSession)
 func InitialSendSequenceNumber(n uint64) SecurityLayerOption {
 	return func(s *SecurityLayerSession) {
 		s.sendSeqNum = n
+		s.sendSeqSet = true
 	}
 }
 
@@ -104,6 +113,42 @@ func InitialReceiveSequenceNumber(n uint64) SecurityLayerOption {
 	return func(s *SecurityLayerSession) {
 		s.recvSeqNum = n
 		s.recvSeqSet = true
+	}
+}
+
+// AllowSharedKeystream has NewSecurityLayerSession create a session that encrypts with an RC4-HMAC key even though the
+// initial sequence numbers of both ends are equal or not given, where it otherwise returns ErrSharedKeystream. It has no
+// effect with other encryption types or on messages that are only signed.
+//
+// This is an interoperability option. RFC 4757 Section 7.3 derives the key of a message from the session key and the
+// sequence number alone, https://www.rfc-editor.org/rfc/rfc4757#section-7.3, and both ends of a context without mutual
+// authentication start from the number in the AP_REQ, as MIT krb5 does. Peers that don't support mutual authentication
+// can only be reached this way.
+//
+// WARNING: the messages that both ends send with the same number are then encrypted with the same keystream. Whoever
+// records them and knows or guesses one can read as much of the other, without the key. Use mutual authentication, such
+// as spnego.MutualAuthentication, or an AES key instead, or protect the connection with TLS.
+func AllowSharedKeystream() SecurityLayerOption {
+	return func(s *SecurityLayerSession) {
+		s.allowSharedKeystream = true
+	}
+}
+
+// AllowReplayableIntegrity has NewSecurityLayerSession create a session that only signs messages with an RC4-HMAC key,
+// where it otherwise returns ErrReplayableIntegrity. It has no effect with other encryption types or on messages that are
+// encrypted.
+//
+// This is an interoperability option, for peers that only offer the integrity layer. The checksum of RFC 4757 Section
+// 7.2 doesn't cover the sequence number and the direction of a token, which are only encrypted with a keystream that
+// depends on the checksum: https://www.rfc-editor.org/rfc/rfc4757#section-7.2. Encrypted messages aren't affected, since
+// Section 7.3 derives the key of the message from the sequence number.
+//
+// WARNING: whoever can change the traffic can then have a message accepted again, or have it accepted by its own sender,
+// without the key. The session no longer rejects replayed messages. Negotiate the confidentiality layer or an AES key
+// instead, or protect the connection with TLS.
+func AllowReplayableIntegrity() SecurityLayerOption {
+	return func(s *SecurityLayerSession) {
+		s.allowReplayableIntegrity = true
 	}
 }
 
@@ -176,6 +221,10 @@ func rotatableEType(id int32) bool {
 // maxBufferSize is the largest buffer of protected data either end will handle, as negotiated per RFC 4752
 // section 3.1. It bounds the size of the tokens the session produces and of those it accepts, and excludes the
 // length prefix of RFC 4422 section 3.7. Zero means unlimited.
+//
+// To encrypt with an RC4-HMAC key, both InitialSendSequenceNumber and InitialReceiveSequenceNumber have to be given and
+// have to differ. ErrSharedKeystream is returned otherwise, see AllowSharedKeystream. Messages can't be only signed with
+// such a key, and ErrReplayableIntegrity is returned for the integrity layer, see AllowReplayableIntegrity.
 func NewSecurityLayerSession(key types.EncryptionKey, layer SecurityLayer, isInitiator bool, maxBufferSize int, opts ...SecurityLayerOption) (*SecurityLayerSession, error) {
 	switch layer {
 	case SecurityLayerNone, SecurityLayerIntegrity, SecurityLayerConfidentiality:
@@ -208,11 +257,40 @@ func NewSecurityLayerSession(key types.EncryptionKey, layer SecurityLayer, isIni
 		return nil, fmt.Errorf("the RotateTrailer and DCEStyle token layouts are only supported with the encryption types of RFC 3962 and RFC 8009, not encryption type %d", key.KeyType)
 	}
 
+	if UsesRFC1964Tokens(key.KeyType) {
+		if s.rfc1964Overhead, err = rfc1964Overhead(key); err != nil {
+			return nil, err
+		}
+	}
+
+	if s.sharesKeystream() && !s.allowSharedKeystream {
+		return nil, ErrSharedKeystream
+	}
+
+	if s.layer == SecurityLayerIntegrity && isRC4(key.KeyType) && !s.allowReplayableIntegrity {
+		return nil, ErrReplayableIntegrity
+	}
+
 	if o := s.tokenOverhead(); maxBufferSize > 0 && maxBufferSize <= o {
 		return nil, fmt.Errorf("maximum buffer size %d is too small: a %s token of encryption type %d has an overhead of %d bytes", maxBufferSize, layer, key.KeyType, o)
 	}
 
 	return s, nil
+}
+
+// sharesKeystream reports whether the messages of both ends could be encrypted with the same keystream from the first on.
+// The sequence numbers of RFC 4757 Section 7.3 have 32 bits.
+func (s *SecurityLayerSession) sharesKeystream() bool {
+	if s.layer != SecurityLayerConfidentiality || !isRC4(s.key.KeyType) {
+		return false
+	}
+
+	return !s.sendSeqSet || !s.recvSeqSet || uint32(s.sendSeqNum) == uint32(s.recvSeqNum) //nolint:gosec // G115: see above.
+}
+
+// isRC4 reports whether the encryption type is one of RFC 4757.
+func isRC4(id int32) bool {
+	return id == etypeID.RC4_HMAC || id == etypeID.RC4_HMAC_EXP
 }
 
 // Layer returns the security layer the session applies.
@@ -242,6 +320,10 @@ func (s *SecurityLayerSession) tokenOverhead() int {
 		return 0
 	}
 
+	if UsesRFC1964Tokens(s.key.KeyType) {
+		return s.rfc1964Overhead
+	}
+
 	// The token header and the checksum or integrity hash of the encryption type.
 	o := HdrLen + s.encType.GetHMACBitLength()/8
 
@@ -265,7 +347,8 @@ func (s *SecurityLayerSession) tokenOverhead() int {
 	return o
 }
 
-// Wrap protects a message with the session's security layer and returns it as an RFC 4121 Wrap token.
+// Wrap protects a message with the session's security layer and returns it as an RFC 4121 Wrap token, or as one of RFC
+// 1964 Section 1.2.2 for the encryption types that UsesRFC1964Tokens reports.
 //
 // For SecurityLayerNone the message is returned unchanged. For SecurityLayerIntegrity the token carries the message
 // in plaintext followed by a checksum over the message and the token header. For SecurityLayerConfidentiality the
@@ -297,10 +380,12 @@ func (s *SecurityLayerSession) Wrap(message []byte) ([]byte, error) {
 		err   error
 	)
 
-	if s.layer == SecurityLayerConfidentiality {
-		flags |= FlagSealed
-		token, err = s.wrapSealed(flags, message)
-	} else {
+	switch {
+	case UsesRFC1964Tokens(s.key.KeyType):
+		token, err = wrapRFC1964(message, s.key, !s.isInitiator, s.layer == SecurityLayerConfidentiality, uint32(s.sendSeqNum)) //nolint:gosec // G115: the numbers of RFC 1964 have 32 bits.
+	case s.layer == SecurityLayerConfidentiality:
+		token, err = s.wrapSealed(flags|FlagSealed, message)
+	default:
 		token, err = s.wrapSigned(flags, message)
 	}
 
@@ -398,7 +483,7 @@ func (s *SecurityLayerSession) fillerLen(messageLen int) int {
 	return (m - (s.encType.GetConfounderByteSize()+messageLen+HdrLen)%m) % m
 }
 
-// Unwrap verifies an RFC 4121 Wrap token received from the peer and returns the message it protects.
+// Unwrap verifies a Wrap token received from the peer and returns the message it protects.
 //
 // For SecurityLayerNone the token is returned unchanged. Otherwise the token must protect the message at least as the
 // security layer does (sealed for confidentiality, sealed or signed for integrity) and come from the other end of
@@ -414,6 +499,10 @@ func (s *SecurityLayerSession) Unwrap(token []byte) ([]byte, error) {
 
 	if s.maxBufferSize > 0 && len(token) > s.maxBufferSize {
 		return nil, fmt.Errorf("wrap token of %d bytes exceeds the maximum buffer size of %d bytes", len(token), s.maxBufferSize)
+	}
+
+	if UsesRFC1964Tokens(s.key.KeyType) {
+		return s.unwrapRFC1964(token)
 	}
 
 	if len(token) < HdrLen {
@@ -490,6 +579,26 @@ func (s *SecurityLayerSession) Unwrap(token []byte) ([]byte, error) {
 	}
 
 	s.recvSeqNum = seq + 1
+	s.recvSeqSet = true
+
+	return message, nil
+}
+
+func (s *SecurityLayerSession) unwrapRFC1964(token []byte) ([]byte, error) {
+	message, sealed, seq, err := unwrapRFC1964(token, s.key, s.isInitiator)
+	if err != nil {
+		return nil, err
+	}
+
+	if !sealed && s.layer == SecurityLayerConfidentiality {
+		return nil, fmt.Errorf("wrap token does not match the negotiated %s security layer: it is not sealed", s.layer)
+	}
+
+	if expected := uint32(s.recvSeqNum); s.recvSeqSet && seq != expected { //nolint:gosec // G115: the numbers of RFC 1964 have 32 bits.
+		return nil, fmt.Errorf("wrap token sequence number %d is out of sequence, expected %d", seq, expected)
+	}
+
+	s.recvSeqNum = uint64(seq) + 1
 	s.recvSeqSet = true
 
 	return message, nil

@@ -251,6 +251,11 @@ func (f mitFixture) key() types.EncryptionKey {
 		panic(err)
 	}
 
+	// MIT krb5 gives the keys of RFC 1964 tokens an encryption type of its own.
+	if f.Protocol == 0 {
+		k.Type = f.EncType
+	}
+
 	return types.EncryptionKey{KeyType: k.Type, KeyValue: v}
 }
 

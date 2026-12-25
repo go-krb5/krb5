@@ -212,7 +212,7 @@ func exchangeMechListMIC(mic, raw []byte, mechTypes []asn1.ObjectIdentifier, mt 
 		return nil, err
 	}
 
-	if err = verifyMechListMIC(mic, payload, key, false, false); err != nil {
+	if _, err = verifyMechListMIC(mic, payload, key, false, false); err != nil {
 		return nil, err
 	}
 

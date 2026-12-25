@@ -72,7 +72,8 @@ func TestSPNEGOKRB5AuthenticateAnswersMutualAuthenticationAlongsideAMechListMIC(
 
 	nt := negTokenRespFromHeader(t, resp.Header().Get(HTTPHeaderAuthResponse))
 	require.NotEmpty(t, nt.MechListMIC)
-	assert.NoError(t, verifyMechListMIC(nt.MechListMIC, payload, imp.SessionKey, true, false))
+	_, err = verifyMechListMIC(nt.MechListMIC, payload, imp.SessionKey, true, false)
+	assert.NoError(t, err)
 
 	b, err := nt.Marshal()
 	require.NoError(t, err)
@@ -275,6 +276,56 @@ func TestClientRefusesAForgedAPRepSentWithARequestForTheMechListMIC(t *testing.T
 	if resp != nil {
 		resp.Body.Close()
 	}
+}
+
+func TestClientForgetsAnExchangeThatWasInterrupted(t *testing.T) {
+	t.Parallel()
+
+	acceptor := requestMICAcceptor(t, func(rep []byte) []byte { return rep })
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch v := r.Header.Get(HTTPHeaderAuthRequest); {
+		case r.URL.Path == "/open":
+			_, _ = w.Write([]byte("served"))
+		case r.URL.Path == "/interrupted" && v != "" && isNegTokenResp(v):
+			// The target never gets the last token, so it has no context.
+			panic(http.ErrAbortHandler)
+		default:
+			acceptor.ServeHTTP(w, r)
+		}
+	}))
+	t.Cleanup(srv.Close)
+
+	get := func(c *Client, path string) error {
+		resp, err := c.Get(srv.URL + path)
+		if err == nil {
+			_ = resp.Body.Close()
+		}
+
+		return err
+	}
+
+	c := NewClient(mutualClient(t), nil, impersonationSPN, TokenOptions(MutualAuthentication()))
+	require.NoError(t, get(c, "/protected"))
+
+	established := c.established
+	require.NotNil(t, established)
+
+	require.ErrorContains(t, get(c, "/interrupted"), "EOF")
+	require.NoError(t, get(c, "/open"))
+	assert.Same(t, established, c.established)
+	assert.Zero(t, c.legs)
+}
+
+func isNegTokenResp(header string) bool {
+	b, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(header, HTTPHeaderAuthResponseValueKey+" "))
+	if err != nil {
+		return false
+	}
+
+	init, _, err := UnmarshalNegToken(b)
+
+	return err == nil && !init
 }
 
 func rawKRB5OverHTTP(t *testing.T, token []byte) *httptest.ResponseRecorder {

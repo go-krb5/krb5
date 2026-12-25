@@ -26,6 +26,11 @@ import (
 //     start from the sequence number of the acceptor's AP-REP, or from the initiator's own where the acceptor sent
 //     no AP-REP, as MIT krb5 and Windows do for a context established without mutual authentication.
 //
+// With an RC4-HMAC key, a context without mutual authentication can't encrypt messages unless
+// gssapi.AllowSharedKeystream is given, and gssapi.ErrSharedKeystream is returned: both ends start from the same number
+// there, which that option warns about. Messages can't be only signed with such a key unless
+// gssapi.AllowReplayableIntegrity is given, and gssapi.ErrReplayableIntegrity is returned.
+//
 // The options given are applied after these, so a caller may add gssapi.RotateTrailer or gssapi.DCEStyle where the
 // protocol needs that token layout, and may override the sequence numbers. maxBufferSize is as for
 // gssapi.NewSecurityLayerSession; zero means unlimited.

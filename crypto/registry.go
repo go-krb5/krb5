@@ -130,6 +130,9 @@ func GetChecksumEType(id int32) (e etype.EType, err error) {
 // RegisterDeprecatedRC4HMAC registers rc4-hmac and its kerb-checksum-hmac-md5 checksum type, neither of which is
 // registered by default. RFC 8429 deprecates rc4-hmac and it should not be used, however some Active Directory
 // deployments still require it. Call this during application start up if such a deployment must be supported.
+//
+// Messages of a GSS-API context are only encrypted with it if the context has mutual authentication, see
+// gssapi.AllowSharedKeystream, and are never only signed with it, see gssapi.AllowReplayableIntegrity.
 func RegisterDeprecatedRC4HMAC() {
 	e := &RC4HMAC{}
 
