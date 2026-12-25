@@ -187,8 +187,6 @@ func TestCCacheUnmarshalRejectsNegativeLength(t *testing.T) {
 }
 
 func TestCCacheUnmarshalRejectsImplausibleCounts(t *testing.T) {
-	t.Parallel()
-
 	principal := []byte{
 		0x00, 0x00, 0x00, 0x01, // name type
 		0x00, 0x00, 0x00, 0x00, // no components

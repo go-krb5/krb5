@@ -217,8 +217,6 @@ func TestProcessPACInfoBuffersWithNilLogger(t *testing.T) {
 }
 
 func TestPACTypeUnmarshalRejectsImplausibleBufferCount(t *testing.T) {
-	t.Parallel()
-
 	b := make([]byte, 32)
 	binary.LittleEndian.PutUint32(b[0:4], 0xFFFFFFFF)
 

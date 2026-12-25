@@ -77,8 +77,6 @@ func TestSendTCPRoundTrip(t *testing.T) {
 }
 
 func TestSendTCPRejectsAnOversizedLengthPrefix(t *testing.T) {
-	t.Parallel()
-
 	// The length prefix is chosen by the peer and previously sized an allocation directly: the largest a uint32
 	// can express is 4GiB.
 	const declared = 512 << 20
@@ -105,8 +103,6 @@ func TestSendTCPRejectsAnOversizedLengthPrefix(t *testing.T) {
 }
 
 func TestSendTCPRejectsAReservedHighBitInTheLengthPrefix(t *testing.T) {
-	t.Parallel()
-
 	// RFC 4120 Section 7.2.2: "The high bit of the length is reserved for future expansion and MUST currently be
 	// set to zero." RFC 5021 defines what a set bit means, which this library does not implement, so a reply
 	// carrying one is refused rather than read as a two gigabyte length.
