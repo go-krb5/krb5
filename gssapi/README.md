@@ -47,7 +47,9 @@ session, err := gssapi.NewSecurityLayerSession(key, gssapi.SecurityLayerConfiden
 The third argument distinguishes the initiator of the context, which for SASL is the client, from the acceptor. It
 selects the key usage values and the token direction flag of RFC 4121, so the two ends of a context must not agree on
 the same value. Where the sequence numbers of the context are known from the authenticator of the AP_REQ, or from the
-AP_REP, pass them with the `InitialSendSequenceNumber` and `InitialReceiveSequenceNumber` options.
+AP_REP, pass them with the `InitialSendSequenceNumber` and `InitialReceiveSequenceNumber` options. They are required to encrypt with an RC4-HMAC key.
+Messages are never only signed with such a key, since RFC 4757 doesn't protect their sequence numbers, unless the
+`AllowReplayableIntegrity` option is given.
 
 Individual messages are protected and verified with `Wrap` and `Unwrap`, which produce and consume the Wrap tokens of
 [RFC 4121](https://tools.ietf.org/html/rfc4121) section 4.2.6.2:

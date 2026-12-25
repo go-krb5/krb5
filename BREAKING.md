@@ -258,3 +258,15 @@ change will be elaborated on in time):
 - A PA-PW-SALT in a KRB-ERROR is ignored, as RFC 4120 Section 5.2.7.3 recommends.
 - The flags of `pac.NTLMSupplementalCred` have the values of MS-PAC Section 2.6.4, where those of the LM and NT hash
   were wrong, and `pac.CredentialData` can be decoded. Its `Credentials` field is now a conformant array.
+- Wrap and MIC tokens of a `gssapi.SecurityLayerSession` and of SPNEGO with `rc4-hmac` and `des3-cbc-sha1-kd` keys have
+  the format of RFC 4757 Section 7 and RFC 1964 Section 1.2, rather than that of RFC 4121, which its Section 1 only
+  allows for these keys if both sides are known to read it. No other implementation did. Peers with an older version of
+  this library can't exchange messages with a newer one with these keys. Nothing changes for AES.
+- `gssapi.NewSecurityLayerSession`, and so `spnego`, return `gssapi.ErrSharedKeystream` for a session that encrypts with
+  an `rc4-hmac` key if the initial sequence numbers of both ends are equal or not given, which is so without mutual
+  authentication. The format of RFC 4757 Section 7.3 would encrypt the messages of both ends with the same keystream.
+  Use `spnego.MutualAuthentication`, or `gssapi.AllowSharedKeystream` for peers that don't support it.
+- `gssapi.NewSecurityLayerSession`, and so `spnego`, return `gssapi.ErrReplayableIntegrity` for a session that only
+  signs messages with an `rc4-hmac` key. The checksum of RFC 4757 Section 7.2 doesn't cover the sequence number, so
+  these messages could be replayed. Negotiate the confidentiality layer, or use `gssapi.AllowReplayableIntegrity` for
+  peers that only offer the integrity layer.

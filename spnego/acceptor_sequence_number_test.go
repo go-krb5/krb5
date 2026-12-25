@@ -95,7 +95,7 @@ func TestSPNEGOKRB5AuthenticateSendsItsMechListMICWithTheAcceptorSequenceNumber(
 	require.NoError(t, err)
 	require.NoError(t, init.VerifyMutual(b))
 
-	seq, err := mechListMICSequenceNumber(nt.MechListMIC, true)
+	seq, err := verifyMechListMIC(nt.MechListMIC, payload, init.sessionKey, true, false)
 	require.NoError(t, err)
 	assert.Equal(t, seqNum(init.acceptorSeqNum), seq)
 	assert.NotEqual(t, seqNum(init.sentSeqNum), seq)

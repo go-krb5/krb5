@@ -37,7 +37,8 @@ func TestSPNEGOKRB5AuthenticateReturnsAMechListMIC(t *testing.T) {
 	payload, err := mechListMICPayload(nil, init.MechTypes)
 	require.NoError(t, err)
 
-	assert.NoError(t, verifyMechListMIC(nt.MechListMIC, payload, key, true, false))
+	_, err = verifyMechListMIC(nt.MechListMIC, payload, key, true, false)
+	assert.NoError(t, err)
 }
 
 func TestSPNEGOKRB5AuthenticateRejectsAnIncorrectMechListMIC(t *testing.T) {

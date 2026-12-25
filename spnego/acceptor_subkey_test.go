@@ -171,8 +171,10 @@ func TestSPNEGOKRB5AuthenticateProtectsItsMechListMICWithTheAcceptorSubkey(t *te
 	require.NoError(t, init.VerifyMutual(b))
 	require.NotEmpty(t, init.acceptorSubkey.KeyValue)
 
-	assert.NoError(t, verifyMechListMIC(nt.MechListMIC, payload, init.acceptorSubkey, true, true))
-	assert.Error(t, verifyMechListMIC(nt.MechListMIC, payload, imp.SessionKey, true, false))
+	_, err = verifyMechListMIC(nt.MechListMIC, payload, init.acceptorSubkey, true, true)
+	assert.NoError(t, err)
+	_, err = verifyMechListMIC(nt.MechListMIC, payload, imp.SessionKey, true, false)
+	assert.Error(t, err)
 }
 
 func TestSPNEGOKRB5AuthenticateKeepsTheInitiatorKeyWithoutMutualAuthentication(t *testing.T) {
@@ -184,7 +186,9 @@ func TestSPNEGOKRB5AuthenticateKeepsTheInitiatorKeyWithoutMutualAuthentication(t
 	nt, payload := negotiateWithMechListMIC(t, init, imp.SessionKey, service.AssertAcceptorSubkey(true))
 	assert.Empty(t, nt.ResponseToken)
 	require.NotEmpty(t, nt.MechListMIC)
-	assert.NoError(t, verifyMechListMIC(nt.MechListMIC, payload, imp.SessionKey, true, false))
+
+	_, err := verifyMechListMIC(nt.MechListMIC, payload, imp.SessionKey, true, false)
+	assert.NoError(t, err)
 }
 
 func TestAcceptSecContextAssertsTheAcceptorSubkeyForAHeldMechToken(t *testing.T) {

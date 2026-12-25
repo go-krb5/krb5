@@ -49,6 +49,10 @@ func newMechListMIC(payload []byte, key types.EncryptionKey, fromAcceptor bool) 
 // over a context the client goes on to protect messages with consumes one. acceptorSubkey reports that key is the
 // subkey the acceptor asserted, which RFC 4121 Section 4.2.2 has the token flag.
 func newSequencedMechListMIC(payload []byte, key types.EncryptionKey, fromAcceptor, acceptorSubkey bool, seq uint64) ([]byte, error) {
+	if gssapi.UsesRFC1964Tokens(key.KeyType) {
+		return gssapi.NewRFC1964MIC(payload, key, fromAcceptor, uint32(seq)) //nolint:gosec // G115: RFC 4120 sequence numbers are 32 bits.
+	}
+
 	mt := gssapi.MICToken{Payload: payload, SndSeqNum: seq}
 
 	if fromAcceptor {
@@ -69,45 +73,46 @@ func newSequencedMechListMIC(payload []byte, key types.EncryptionKey, fromAccept
 // verifyMechListMIC checks a MIC token against the mechanism list it should protect. Every failure is an error: RFC
 // 4178 Section 5 terminates the negotiation for a MIC that does not verify, so there is no partial success to
 // report and nothing for a caller to weigh up. acceptorSubkey reports that key is the subkey the acceptor asserted,
-// and a MIC whose AcceptorSubkey flag disagrees names a key other than the one it is checked with.
-func verifyMechListMIC(mic, payload []byte, key types.EncryptionKey, fromAcceptor, acceptorSubkey bool) error {
+// and a MIC whose AcceptorSubkey flag disagrees names a key other than the one it is checked with. The sequence number of
+// the MIC is returned.
+func verifyMechListMIC(mic, payload []byte, key types.EncryptionKey, fromAcceptor, acceptorSubkey bool) (seq uint64, err error) {
+	// RFC 1964 tokens have no flag for the key they are protected with.
+	if gssapi.UsesRFC1964Tokens(key.KeyType) {
+		n, err := gssapi.VerifyRFC1964MIC(mic, payload, key, fromAcceptor)
+		if err != nil {
+			return 0, fmt.Errorf("the mechListMIC does not verify: %w", err)
+		}
+
+		return uint64(n), nil
+	}
+
 	var mt gssapi.MICToken
 
 	if err := mt.Unmarshal(mic, fromAcceptor); err != nil {
-		return fmt.Errorf("error reading the mechListMIC: %w", err)
+		return 0, fmt.Errorf("error reading the mechListMIC: %w", err)
 	}
 
 	if flagged := mt.Flags&gssapi.MICTokenFlagAcceptorSubkey != 0; flagged != acceptorSubkey {
 		if acceptorSubkey {
-			return errors.New("the mechListMIC is not flagged as protected with the subkey the acceptor asserted")
+			return 0, errors.New("the mechListMIC is not flagged as protected with the subkey the acceptor asserted")
 		}
 
-		return errors.New("the mechListMIC is flagged as protected with an acceptor subkey the acceptor never asserted")
+		return 0, errors.New("the mechListMIC is flagged as protected with an acceptor subkey the acceptor never asserted")
 	}
 
 	if len(mt.Checksum) == 0 {
-		return errors.New("the mechListMIC carries no checksum")
+		return 0, errors.New("the mechListMIC carries no checksum")
 	}
 
 	mt.Payload = payload
 
 	ok, err := mt.Verify(key, micKeyUsage(fromAcceptor))
 	if err != nil {
-		return fmt.Errorf("the mechListMIC does not verify: %w", err)
+		return 0, fmt.Errorf("the mechListMIC does not verify: %w", err)
 	}
 
 	if !ok {
-		return errors.New("the mechListMIC does not verify")
-	}
-
-	return nil
-}
-
-func mechListMICSequenceNumber(mic []byte, fromAcceptor bool) (uint64, error) {
-	var mt gssapi.MICToken
-
-	if err := mt.Unmarshal(mic, fromAcceptor); err != nil {
-		return 0, fmt.Errorf("error reading the mechListMIC: %w", err)
+		return 0, errors.New("the mechListMIC does not verify")
 	}
 
 	return mt.SndSeqNum, nil

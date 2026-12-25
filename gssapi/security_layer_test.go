@@ -67,10 +67,10 @@ func testSecurityLayerPair(t *testing.T, id int32, layer SecurityLayer, maxBuffe
 
 	key := testSecurityLayerKey(t, id)
 
-	initiator, err := NewSecurityLayerSession(key, layer, true, maxBufferSize)
+	initiator, err := NewSecurityLayerSession(key, layer, true, maxBufferSize, AllowSharedKeystream(), AllowReplayableIntegrity())
 	require.NoError(t, err)
 
-	acceptor, err = NewSecurityLayerSession(key, layer, false, maxBufferSize)
+	acceptor, err = NewSecurityLayerSession(key, layer, false, maxBufferSize, AllowSharedKeystream(), AllowReplayableIntegrity())
 	require.NoError(t, err)
 
 	return initiator, acceptor
@@ -252,9 +252,8 @@ func TestSecurityLayerSessionTokenFormat(t *testing.T) {
 	})
 }
 
-// TestSecurityLayerSessionFillerRemovesResidue asserts the requirement of RFC 4121 section 4.2.4 that no
-// crypto-system residue is present after decryption, for the one encryption type that pads.
-func TestSecurityLayerSessionFillerRemovesResidue(t *testing.T) {
+// RFC 1964 Section 1.2.2.3.
+func TestSecurityLayerSessionPaddingIsRemoved(t *testing.T) {
 	for messageLen := range 32 {
 		initiator, acceptor := testSecurityLayerPair(t, etypeID.DES3_CBC_SHA1_KD, SecurityLayerConfidentiality, 0)
 
@@ -263,13 +262,9 @@ func TestSecurityLayerSessionFillerRemovesResidue(t *testing.T) {
 		token, err := initiator.Wrap(message)
 		require.NoError(t, err)
 
-		// The filler is recorded in the EC field and aligns the plaintext to the 8 byte message block size.
-		ec := int(binary.BigEndian.Uint16(token[4:6]))
-		assert.Equal(t, 0, (8+messageLen+ec+HdrLen)%8, "message of %d bytes with %d bytes of filler", messageLen, ec)
-
 		got, err := acceptor.Unwrap(token)
 		require.NoError(t, err)
-		assert.Equal(t, message, got, "message of %d bytes must survive with no residue", messageLen)
+		assert.Equal(t, message, got, "message of %d bytes", messageLen)
 	}
 }
 

@@ -5,6 +5,7 @@
 package spnego
 
 import (
+	"bytes"
 	"encoding/base64"
 	"encoding/hex"
 	"fmt"
@@ -25,6 +26,8 @@ import (
 	"github.com/go-krb5/krb5/crypto"
 	"github.com/go-krb5/krb5/gssapi"
 	"github.com/go-krb5/krb5/iana"
+	"github.com/go-krb5/krb5/iana/chksumtype"
+	"github.com/go-krb5/krb5/iana/etypeID"
 	"github.com/go-krb5/krb5/iana/keyusage"
 	"github.com/go-krb5/krb5/iana/msgtype"
 	"github.com/go-krb5/krb5/messages"
@@ -72,6 +75,45 @@ func TestSecurityLayerSessionUsesTheAcceptorSubkey(t *testing.T) {
 	token, err := session.Wrap([]byte("flagged"))
 	require.NoError(t, err)
 	assert.Equal(t, gssapi.FlagAcceptorSubkey, token[2]&gssapi.FlagAcceptorSubkey)
+}
+
+// RFC 4757 Section 7.3.
+func TestSecurityLayerSessionWithRC4(t *testing.T) {
+	crypto.RegisterDeprecatedRC4HMAC()
+	t.Cleanup(func() {
+		crypto.DeleteEType(etypeID.RC4_HMAC)
+		crypto.DeleteChecksumEType(chksumtype.KERB_CHECKSUM_HMAC_MD5)
+	})
+
+	key := types.EncryptionKey{KeyType: etypeID.RC4_HMAC, KeyValue: bytes.Repeat([]byte{0x58}, 16)}
+
+	testCases := []struct {
+		name     string
+		mutual   bool
+		layer    gssapi.SecurityLayer
+		have     []gssapi.SecurityLayerOption
+		expected error
+	}{
+		{name: "Mutual", mutual: true, layer: gssapi.SecurityLayerConfidentiality},
+		{name: "NotMutual", layer: gssapi.SecurityLayerConfidentiality, expected: gssapi.ErrSharedKeystream},
+		{name: "NotMutualAllowed", layer: gssapi.SecurityLayerConfidentiality, have: []gssapi.SecurityLayerOption{gssapi.AllowSharedKeystream()}},
+		{name: "Integrity", mutual: true, layer: gssapi.SecurityLayerIntegrity, expected: gssapi.ErrReplayableIntegrity},
+		{name: "IntegrityAllowed", mutual: true, layer: gssapi.SecurityLayerIntegrity, have: []gssapi.SecurityLayerOption{gssapi.AllowReplayableIntegrity()}},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			mt, auth := verifiedAPREQ(t, key, gssapi.ContextFlagMutual)
+			init := initiator(key, mt)
+
+			if tc.mutual {
+				require.NoError(t, init.VerifyMutual(apRepReply(t, key, auth, types.EncryptionKey{}, auth.SeqNumber+4242)))
+			}
+
+			_, err := init.NewSecurityLayerSession(tc.layer, 0, tc.have...)
+			assert.ErrorIs(t, err, tc.expected)
+		})
+	}
 }
 
 func TestSecurityLayerSessionReadsASignedAPRepSequenceNumber(t *testing.T) {
@@ -325,14 +367,14 @@ func subkeyAcceptor(t *testing.T) (http.Handler, func() *gssapi.SecurityLayerSes
 		}
 
 		if st.Resp {
-			if err = verifyMechListMIC(st.NegTokenResp.MechListMIC, payload, subkey, false, true); err != nil {
+			seq, err := verifyMechListMIC(st.NegTokenResp.MechListMIC, payload, subkey, false, true)
+			if err != nil {
 				http.Error(w, err.Error(), http.StatusUnauthorized)
 				return
 			}
 
-			seq, err := mechListMICSequenceNumber(st.NegTokenResp.MechListMIC, false)
-			if err != nil || seq != seqNum(initiatorSeq) {
-				http.Error(w, fmt.Sprintf("the mechListMIC carries sequence number %d rather than %d: %v", seq, seqNum(initiatorSeq), err), http.StatusUnauthorized)
+			if seq != seqNum(initiatorSeq) {
+				http.Error(w, fmt.Sprintf("the mechListMIC carries sequence number %d rather than %d", seq, seqNum(initiatorSeq)), http.StatusUnauthorized)
 				return
 			}
 

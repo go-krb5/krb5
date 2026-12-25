@@ -151,7 +151,9 @@ func TestOnBehalfOfAnswersAMechListMICWithTheImpersonatedKey(t *testing.T) {
 
 	resp, isResp := nt.(NegTokenResp)
 	require.True(t, isResp, "the leg sent a %T, not a NegTokenResp", nt)
-	assert.NoError(t, verifyMechListMIC(resp.MechListMIC, payload, imp.SessionKey, false, false))
+
+	_, err = verifyMechListMIC(resp.MechListMIC, payload, imp.SessionKey, false, false)
+	assert.NoError(t, err)
 }
 
 func impersonation(t *testing.T) (client.Impersonation, *SPNEGO) {

@@ -183,7 +183,7 @@ func TestSecurityLayerSessionRefusesRotationOutsideRFC3962AndRFC8009(t *testing.
 			}
 		}
 
-		_, err := NewSecurityLayerSession(key, SecurityLayerConfidentiality, true, 0)
+		_, err := NewSecurityLayerSession(key, SecurityLayerConfidentiality, true, 0, AllowSharedKeystream())
 		assert.NoError(t, err, "encryption type %d", id)
 	}
 }

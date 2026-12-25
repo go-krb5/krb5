@@ -200,6 +200,9 @@ func (c *Client) Do(req *http.Request) (resp *http.Response, err error) {
 			}
 		}
 
+		// The target may never have seen the last token, so a later response says nothing about this exchange.
+		c.endNegotiation()
+
 		return resp, err
 	}
 
