@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 The go-krb5 Authors
+#
+# SPDX-License-Identifier: Apache-2.0
+
 FROM debian:trixie-slim
 
 ARG KRB5_VERSION=1.22.3

@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2025 The go-krb5 Authors
+
+SPDX-License-Identifier: Apache-2.0
+-->
+
 # References
 
 * [RFC 3244 Microsoft Windows 2000 Kerberos Change Password and Set Password Protocols](https://tools.ietf.org/html/rfc3244)

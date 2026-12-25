@@ -1,3 +1,10 @@
+<!--
+SPDX-FileCopyrightText: 2017 Jonathan Turner and the gokrb5 contributors
+SPDX-FileCopyrightText: 2025 The go-krb5 Authors
+
+SPDX-License-Identifier: Apache-2.0
+-->
+
 # krb5
 
 [![GoDoc](https://godoc.org/github.com/go-krb5/krb5?status.svg)](https://godoc.org/github.com/go-krb5/krb5)

@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 The go-krb5 Authors
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """Generate test fixtures with MIT krb5.
 
 Each fixture records what MIT krb5 produces, or what it makes of an input, so

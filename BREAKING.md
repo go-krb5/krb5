@@ -1,3 +1,9 @@
+<!--
+SPDX-FileCopyrightText: 2025 The go-krb5 Authors
+
+SPDX-License-Identifier: Apache-2.0
+-->
+
 # Breaking Changes
 
 ## Fork
