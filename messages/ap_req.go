@@ -248,7 +248,7 @@ func (a *APReq) Verify(kt *keytab.Keytab, d time.Duration, cAddr types.HostAddre
 		}
 	}
 
-	if err = a.verifyTransited(&o); err != nil {
+	if err = a.Ticket.verifyTransited(&o); err != nil {
 		return false, err
 	}
 

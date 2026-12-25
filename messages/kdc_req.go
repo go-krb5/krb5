@@ -45,6 +45,10 @@ type KDCReqFields struct {
 	PAData  types.PADataSequence
 	ReqBody KDCReqBody
 	Renewal bool
+
+	// client is the client of a TGS-REQ made here. It is not in the body, since RFC 4120 Section 5.4.1 has the cname
+	// there "Used only in AS-REQ". The authenticator names the client, and Verify compares the reply with this.
+	client types.PrincipalName
 }
 
 // ASReq implements RFC 4120 KRB_AS_REQ: https://tools.ietf.org/html/rfc4120#section-5.4.1.
@@ -102,7 +106,7 @@ func NewASReqForTGT(realm string, c *config.Config, cname types.PrincipalName) (
 // NewASReqForChgPasswd generates a new KRB_AS_REQ struct for a change password request.
 func NewASReqForChgPasswd(realm string, c *config.Config, cname types.PrincipalName) (ASReq, error) {
 	sname := types.PrincipalName{
-		NameType:   nametype.KRB_NT_PRINCIPAL,
+		NameType:   nametype.KRB_NT_SRV_INST,
 		NameString: []string{"kadmin", "changepw"},
 	}
 
@@ -326,13 +330,13 @@ func tgsReq(cname, sname types.PrincipalName, kdcRealm string, renewal bool, c *
 		ReqBody: KDCReqBody{
 			KDCOptions: types.NewKrbFlags(),
 			Realm:      kdcRealm,
-			CName:      cname,
 			SName:      sname,
 			Till:       t.Add(c.LibDefaults.TicketLifetime),
 			Nonce:      int(nonce.Int64()),
 			EType:      c.LibDefaults.DefaultTGSEnctypeIDs,
 		},
 		Renewal: renewal,
+		client:  cname,
 	}
 	if c.LibDefaults.Forwardable {
 		types.SetFlag(&k.ReqBody.KDCOptions, flags.Forwardable)
@@ -371,6 +375,15 @@ func tgsReq(cname, sname types.PrincipalName, kdcRealm string, renewal bool, c *
 	}, nil
 }
 
+// clientName returns the name of the client that makes the request.
+func (k *TGSReq) clientName() types.PrincipalName {
+	if len(k.client.NameString) > 0 {
+		return k.client
+	}
+
+	return k.ReqBody.CName
+}
+
 func (k *TGSReq) setPAData(paRealm string, tgt Ticket, sessionKey types.EncryptionKey) error {
 	// Marshal the request and calculate checksum.
 	b, err := k.ReqBody.Marshal()
@@ -390,7 +403,7 @@ func (k *TGSReq) setPAData(paRealm string, tgt Ticket, sessionKey types.Encrypti
 
 	// Form PAData for TGS_REQ
 	// Create authenticator.
-	auth, err := types.NewAuthenticator(paRealm, k.ReqBody.CName)
+	auth, err := types.NewAuthenticator(paRealm, k.clientName())
 	if err != nil {
 		return krberror.Errorf(err, krberror.KRBMsgError, "error generating new authenticator")
 	}
@@ -474,6 +487,7 @@ func (k *TGSReq) Unmarshal(b []byte) error {
 	k.PAData = m.PAData
 	k.PVNO = m.PVNO
 	k.ReqBody = reqb
+	k.client = types.PrincipalName{}
 
 	return nil
 }
@@ -487,10 +501,11 @@ func (k *KDCReqBody) Unmarshal(b []byte) error {
 		return krberror.Errorf(err, krberror.EncodingError, "error unmarshalling KDC_REQ body")
 	}
 
+	// RFC 4120 Section 5.2.8 numbers the bits from the start of the string, so what a string shorter than 32 bits
+	// leaves out are the bits at its end, "implicitly considered to be 0".
 	k.KDCOptions = m.KDCOptions
-	if len(k.KDCOptions.Bytes) < 4 {
-		tb := make([]byte, 4-len(k.KDCOptions.Bytes))
-		k.KDCOptions.Bytes = append(tb, k.KDCOptions.Bytes...)
+	if n := len(k.KDCOptions.Bytes); n < 4 {
+		k.KDCOptions.Bytes = append(k.KDCOptions.Bytes[:n:n], make([]byte, 4-n)...)
 		k.KDCOptions.BitLength = len(k.KDCOptions.Bytes) * 8
 	}
 
@@ -515,12 +530,23 @@ func (k *KDCReqBody) Unmarshal(b []byte) error {
 	return nil
 }
 
+// omitEmpty returns nil for an empty sequence, so that an optional one is left out. RFC 4120 Section 5.1.3:
+// "Implementations SHOULD NOT send empty SEQUENCE OF encodings that are marked OPTIONAL",
+// https://www.rfc-editor.org/rfc/rfc4120#section-5.1.3
+func omitEmpty[S ~[]E, E any](s S) S {
+	if len(s) == 0 {
+		return nil
+	}
+
+	return s
+}
+
 // Marshal ASReq struct.
 func (k *ASReq) Marshal() ([]byte, error) {
 	m := marshalKDCReq{
 		PVNO:    k.PVNO,
 		MsgType: k.MsgType,
-		PAData:  k.PAData,
+		PAData:  omitEmpty(k.PAData),
 	}
 
 	b, err := k.ReqBody.Marshal()
@@ -551,7 +577,7 @@ func (k *TGSReq) Marshal() ([]byte, error) {
 	m := marshalKDCReq{
 		PVNO:    k.PVNO,
 		MsgType: k.MsgType,
-		PAData:  k.PAData,
+		PAData:  omitEmpty(k.PAData),
 	}
 
 	b, err := k.ReqBody.Marshal()
@@ -591,7 +617,7 @@ func (k *KDCReqBody) Marshal() ([]byte, error) {
 		RTime:       k.RTime,
 		Nonce:       k.Nonce,
 		EType:       k.EType,
-		Addresses:   k.Addresses,
+		Addresses:   omitEmpty(k.Addresses),
 		EncAuthData: k.EncAuthData,
 	}
 

@@ -127,6 +127,10 @@ func TestExpandTransited(t *testing.T) {
 	}
 }
 
+func TestVerifyTransitedShouldRefuseATicketThatIsNotDecrypted(t *testing.T) {
+	assert.ErrorContains(t, new(Ticket).VerifyTransited(), "has not been decrypted")
+}
+
 // RFC 4120 Section 2.7.
 func TestVerifyTransited(t *testing.T) {
 	testCases := []struct {
@@ -206,7 +210,7 @@ func TestVerifyTransited(t *testing.T) {
 				types.SetFlag(&req.Ticket.DecryptedEncPart.Flags, flags.TransitedPolicyChecked)
 			}
 
-			err := req.verifyTransited(&o)
+			err := req.Ticket.verifyTransited(&o)
 
 			if tc.expected == 0 {
 				assert.NoError(t, err)

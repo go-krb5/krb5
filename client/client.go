@@ -11,7 +11,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/go-krb5/krb5/asn1tools"
@@ -35,6 +37,7 @@ type Client struct {
 	settings    *Settings
 	sessions    *sessions
 	cache       *Cache
+	canonical   atomic.Pointer[canonicalPrincipal]
 }
 
 // NewWithPassword creates a new client from a password credential.
@@ -170,6 +173,10 @@ func (cl *Client) Key(etype etype.EType, kvno int, krberr *messages.KRBError) (t
 			if err != nil {
 				return types.EncryptionKey{}, 0, fmt.Errorf("could not get PAData from KRBError to generate key from password: %w", err)
 			}
+
+			// RFC 4120 Section 5.2.7.3: "clients SHOULD ignore a PA-PW-SALT accompanying a KRB-ERROR message that
+			// requests additional pre-authentication". https://www.rfc-editor.org/rfc/rfc4120#section-5.2.7.3
+			pas = slices.DeleteFunc(pas, func(pa types.PAData) bool { return pa.PADataType == patype.PA_PW_SALT })
 		}
 
 		// RFC 4120 Section 3.1: "the contents of the KRB_ERROR message are not integrity-protected", so the
@@ -295,14 +302,17 @@ func (cl *Client) Login() error {
 		return err
 	}
 
-	cl.addSession(ASRep.Ticket, ASRep.DecryptedEncPart)
+	cl.setPrincipal(ASRep)
+
+	// The ticket granting service can be named by the realm that was asked for, where the client's realm has another name.
+	cl.addSessionFor(ASRep.CRealm, ASRep.Ticket, ASRep.DecryptedEncPart)
 
 	return nil
 }
 
 // AffirmLogin will only perform an AS exchange with the KDC if the client does not already have a TGT.
 func (cl *Client) AffirmLogin() (err error) {
-	_, endTime, _, _, err := cl.sessionTimes(cl.Credentials.Domain())
+	_, endTime, _, _, err := cl.sessionTimes(cl.principal().realm)
 	if err != nil || time.Now().UTC().After(endTime) {
 		if err = cl.Login(); err != nil {
 			return fmt.Errorf("could not get valid TGT for client's realm: %w", err)
@@ -314,18 +324,21 @@ func (cl *Client) AffirmLogin() (err error) {
 
 // realmLogin obtains or renews a TGT and establishes a session for the realm specified.
 func (cl *Client) realmLogin(realm string) (err error) {
-	if realm == cl.Credentials.Domain() {
-		return cl.Login()
-	}
-
-	_, endTime, _, _, err := cl.sessionTimes(cl.Credentials.Domain())
-	if err != nil || time.Now().UTC().After(endTime) {
+	if realm == cl.principal().realm {
 		if err = cl.Login(); err != nil {
-			return fmt.Errorf("could not get valid TGT for client's realm: %w", err)
+			return err
 		}
+	} else if err = cl.AffirmLogin(); err != nil {
+		return err
 	}
 
-	tgt, skey, err := cl.sessionTGT(cl.Credentials.Domain())
+	// The KDC may have referred the client to another realm when it logged in.
+	home := cl.principal().realm
+	if realm == home {
+		return nil
+	}
+
+	tgt, skey, err := cl.sessionTGT(home)
 	if err != nil {
 		return err
 	}
@@ -335,7 +348,7 @@ func (cl *Client) realmLogin(realm string) (err error) {
 		NameString: []string{"krbtgt", realm},
 	}
 
-	_, tgsRep, err := cl.TGSREQGenerateAndExchange(spn, cl.Credentials.Domain(), tgt, skey, false)
+	_, tgsRep, err := cl.TGSREQGenerateAndExchange(spn, home, tgt, skey, false)
 	if err != nil {
 		return err
 	}

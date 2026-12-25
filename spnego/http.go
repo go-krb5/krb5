@@ -23,7 +23,6 @@ import (
 	"github.com/go-krb5/krb5/client"
 	"github.com/go-krb5/krb5/credentials"
 	"github.com/go-krb5/krb5/gssapi"
-	"github.com/go-krb5/krb5/iana/nametype"
 	"github.com/go-krb5/krb5/keytab"
 	"github.com/go-krb5/krb5/krberror"
 	"github.com/go-krb5/krb5/service"
@@ -431,13 +430,13 @@ func setRequestSPN(r *http.Request, canonicalize bool) (types.PrincipalName, err
 
 		r.Host = fmt.Sprintf("%s:%s", h, p)
 
-		return types.NewPrincipalName(nametype.KRB_NT_PRINCIPAL, "HTTP/"+h), nil
+		return types.NewServicePrincipalName("HTTP/" + h), nil
 	}
 
 	h = canonicalHost(h, canonicalize)
 	r.Host = h
 
-	return types.NewPrincipalName(nametype.KRB_NT_PRINCIPAL, "HTTP/"+h), nil
+	return types.NewServicePrincipalName("HTTP/" + h), nil
 }
 
 func canonicalHost(h string, canonicalize bool) string {

@@ -30,7 +30,7 @@ func TestUser2UserRequestFollowsAReferralAsUser2User(t *testing.T) {
 
 	kdc := newS4UKDC(t, func(n int, req messages.TGSReq) []byte {
 		if n == 1 {
-			return referral(t, req, s4uSessionKey(), req.ReqBody.CName, u2uReferralRealm)
+			return referral(t, req, s4uSessionKey(), types.NewPrincipalName(nametype.KRB_NT_SRV_HST, s4uService), u2uReferralRealm)
 		}
 
 		return refusal(t, errorcode.KDC_ERR_S_PRINCIPAL_UNKNOWN, "end of the test")

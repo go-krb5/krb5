@@ -42,9 +42,27 @@ func AcceptUncheckedTransitedRealms() VerifyOption {
 	}
 }
 
-// verifyTransited does the check of RFC 4120 Section 2.7, unless the KDC of the service's realm has.
-func (a *APReq) verifyTransited(o *verifyOptions) error {
-	part := &a.Ticket.DecryptedEncPart
+// VerifyTransited checks the realms that the client of a decrypted ticket was authenticated through, unless the KDC of
+// the service's realm has. APReq.Verify does this too, so it is only for a service that gets a ticket in another way. Of
+// the options, those about realms apply.
+//
+// RFC 4120 Section 2.7: https://www.rfc-editor.org/rfc/rfc4120#section-2.7
+func (t *Ticket) VerifyTransited(opts ...VerifyOption) error {
+	if len(t.DecryptedEncPart.Key.KeyValue) == 0 {
+		return errors.New("the ticket has not been decrypted, so the realms transited are not known")
+	}
+
+	var o verifyOptions
+
+	for _, opt := range opts {
+		opt(&o)
+	}
+
+	return t.verifyTransited(&o)
+}
+
+func (t *Ticket) verifyTransited(o *verifyOptions) error {
+	part := &t.DecryptedEncPart
 
 	if o.acceptUncheckedTransitedRealms || len(part.Transited.Contents) == 0 ||
 		types.IsFlagSet(&part.Flags, flags.TransitedPolicyChecked) {
@@ -53,22 +71,22 @@ func (a *APReq) verifyTransited(o *verifyOptions) error {
 	}
 
 	refuse := func(reason string) error {
-		return NewKRBError(a.Ticket.SName, a.Ticket.Realm, errorcode.KRB_AP_PATH_NOT_ACCEPTED, reason)
+		return NewKRBError(t.SName, t.Realm, errorcode.KRB_AP_PATH_NOT_ACCEPTED, reason)
 	}
 
 	if part.Transited.TRType != trtype.DOMAIN_X500_COMPRESS {
 		return refuse(fmt.Sprintf("the realms transited are in an encoding of type %d, which is not supported", part.Transited.TRType))
 	}
 
-	realms, err := expandTransited(string(part.Transited.Contents), part.CRealm, a.Ticket.Realm)
+	realms, err := expandTransited(string(part.Transited.Contents), part.CRealm, t.Realm)
 	if err != nil {
 		return refuse(fmt.Sprintf("the realms transited are not valid: %v", err))
 	}
 
-	path := realmPath(part.CRealm, a.Ticket.Realm)
+	path := realmPath(part.CRealm, t.Realm)
 
 	for _, r := range realms {
-		if r != part.CRealm && r != a.Ticket.Realm && !slices.Contains(path, r) && !slices.Contains(o.permittedRealms, r) {
+		if r != part.CRealm && r != t.Realm && !slices.Contains(path, r) && !slices.Contains(o.permittedRealms, r) {
 			return refuse(fmt.Sprintf("the client was authenticated through the realm %q, which is not permitted", r))
 		}
 	}

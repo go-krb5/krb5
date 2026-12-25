@@ -362,7 +362,7 @@ func NewKRB5TokenAPREQ(cl *client.Client, tkt messages.Ticket, sessionKey types.
 		}
 	}
 
-	crealm, cname := cl.Credentials.Domain(), cl.Credentials.CName()
+	cname, crealm := cl.Principal()
 
 	if imp := opt.onBehalfOf; imp != nil {
 		if delegationFlagged(flagsGSSAPI) {
@@ -541,7 +541,8 @@ func delegatedCredential(cl *client.Client, tkt messages.Ticket, sessionKey type
 		return nil, fmt.Errorf("error obtaining a forwarded TGT to delegate: %w", err)
 	}
 
-	info := messages.NewKrbCredInfo(dep, cl.Credentials.CName(), cl.Credentials.Domain())
+	cname, crealm := cl.Principal()
+	info := messages.NewKrbCredInfo(dep, cname, crealm)
 
 	cred, err := messages.NewKRBCred([]messages.Ticket{ftgt}, []messages.KrbCredInfo{info}, sessionKey)
 	if err != nil {
