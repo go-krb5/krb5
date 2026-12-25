@@ -33,6 +33,16 @@ func VerifyAPREQ(APReq *messages.APReq, s *Settings) (bool, *credentials.Credent
 		opts = append(opts, messages.IgnoreTicketAddressesWithoutClientAddress())
 	}
 
+	if r := s.PermittedTransitedRealms(); len(r) > 0 {
+		opts = append(opts, messages.PermitTransitedRealms(r...))
+	}
+
+	if s.AcceptUncheckedTransitedRealms() {
+		// Interoperability, not RFC 4120 Section 2.7, which has the realms transited checked:
+		// https://www.rfc-editor.org/rfc/rfc4120#section-2.7
+		opts = append(opts, messages.AcceptUncheckedTransitedRealms())
+	}
+
 	ok, err := APReq.Verify(s.Keytab, s.MaxClockSkew(), s.ClientAddress(), s.KeytabPrincipal(), opts...)
 	if err != nil || !ok {
 		return false, nil, err

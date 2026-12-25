@@ -238,3 +238,8 @@ change will be elaborated on in time):
   unspecified and IPv6 link-local addresses, which that section doesn't want in Kerberos messages.
 - The KRB_PRIV of a password change has the directional address of the initiator (RFC 4120 Section 7.1) as its sender
   rather than an address without a type. MIT krb5, Heimdal and Samba accept it.
+- `messages.APReq.Verify`, and so `service.VerifyAPREQ` and `spnego`, refuse a ticket with `KRB_AP_PATH_NOT_ACCEPTED` if
+  the client was authenticated through a realm that isn't on the hierarchical path between its realm and that of the
+  service, unless the KDC says that it checked the path. RFC 4120 Section 2.7 requires this check, and without it any
+  realm on the way could claim to be a client of another. Realms that share a key directly aren't affected. Name the
+  realms to trust with `service.PermitTransitedRealms`. `service.AcceptUncheckedTransitedRealms` turns the check off.
