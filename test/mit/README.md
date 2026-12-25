@@ -11,7 +11,8 @@ a real peer rather than only against itself. The container builds MIT krb5 from 
 and SHA-256 in the `Dockerfile`, rather than using a distribution package, so that the fixtures follow current MIT
 behaviour.
 
-Run `./generate.sh` to rebuild the container and regenerate the fixtures in `test/testdata/mit`:
+Run `./generate.sh` to rebuild the container and regenerate the fixtures in `test/testdata/mit`, or name
+those to regenerate, as `./generate.sh crypto kdc`:
 
 | Fixture           | What MIT krb5 recorded                                                                                     |
 |:------------------|:-----------------------------------------------------------------------------------------------------------|
@@ -22,6 +23,9 @@ Run `./generate.sh` to rebuild the container and regenerate the fixtures in `tes
 | `principals.json` | `krb5_parse_name_flags` and `krb5_unparse_name` results for a set of principal names                       |
 | `contexts.json`   | GSS-API and SPNEGO context establishment tokens, with the service and `krbtgt` keytabs                    |
 | `messages.json`   | `krb5_mk_priv`, `krb5_mk_safe` and `krb5_mk_1cred` messages with the keys that protect them                |
+| `crypto.json`     | Encryption, checksums, `krb5_c_prf` and `krb5_c_fx_cf2_simple` for each encryption type                    |
+| `kdc.json`        | AS and TGS exchanges with a KDC for each encryption type, with aliases and salts                           |
+| `kpasswd.json`    | Password changes with `kpasswd`, with the keys that protect them                                           |
 
 `gssgen.c` produces the Wrap and MIC tokens and `mitfix.c` everything else; `generate.py` runs them in throwaway realms
 created with [k5test](https://pypi.org/project/k5test/). Keys, confounders and timestamps are random, so every run

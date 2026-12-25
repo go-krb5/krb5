@@ -6,7 +6,9 @@
 
 Each fixture records what MIT krb5 produces, or what it makes of an input, so
 that the Go implementation can be tested against a real peer. The fixtures are
-written as JSON files to the directory given as the only argument.
+written as JSON files to the directory given as the first argument. Any further
+arguments name the fixtures to write, without the .json; the default is all of
+them.
 """
 
 import base64
@@ -14,9 +16,11 @@ import json
 import os
 import random
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
+import threading
 
 import k5test
 
@@ -54,9 +58,14 @@ def b64(path):
 
 
 def write(out, name, data):
-    with open(os.path.join(out, name), "w") as f:
+    path = os.path.join(out, name)
+    with open(path, "w") as f:
         json.dump({"generator": "test/mit", "mit_krb5": version(), **data}, f, indent=1)
         f.write("\n")
+
+    # The container runs as root, so the file is given to whoever owns the directory.
+    owner = os.stat(out)
+    os.chown(path, owner.st_uid, owner.st_gid)
 
 
 def tokens():
@@ -294,23 +303,166 @@ def contexts(realm):
     }
 
 
+KDC_CLIENTS = [
+    # name, password, addprinc options, the name asked for, whether to request canonicalization
+    ("plain", "plain-password", "", "plain", False),
+    ("preauth", "preauth-password", "+requires_preauth", "preauth", False),
+    ("onlyrealm", "salted-password", "+requires_preauth -e {}:onlyrealm", "onlyrealm", False),
+    ("special", "special-password", "+requires_preauth -e {}:special", "special", False),
+    ("canonical", "canonical-password", "+requires_preauth", "alias", True),
+    ("expired", "expired-password", "+needchange", "expired", False),
+    ("mistyped", "mistyped-password", "+requires_preauth", "mistyped", False),
+]
+
+
+def kdc():
+    realms = []
+
+    for name, number in ENCTYPES:
+        libdefaults = {"permitted_enctypes": name, "allow_des3": "true", "allow_rc4": "true", "udp_preference_limit": "1"}
+        realm = k5test.K5Realm(
+            krb5_conf={"libdefaults": libdefaults},
+            kdc_conf={"realms": {"$realm": {"supported_enctypes": name + ":normal", "master_key_type": name}}},
+            create_user=False, get_creds=False,
+        )
+
+        try:
+            service_alias = "HTTP/alias.krbtest.com"
+            realm.run_kadminl("alias %s %s" % (service_alias, realm.host_princ))
+
+            canonicalize = realm.special_env("canonicalize", False, krb5_conf={"libdefaults": {"canonicalize": "true"}})
+            clients = []
+
+            for client, password, options, requested, canon in KDC_CLIENTS:
+                realm.run_kadminl("addprinc -pw %s %s %s" % (password, options.format(name), client))
+                if requested != client:
+                    realm.run_kadminl("alias %s %s" % (requested, client))
+
+                typed = "wrong" if client == "mistyped" else password
+                result = mitfix(["kdc", requested, typed, realm.host_princ], canonicalize if canon else realm.env)
+                clients.append({"name": client, "requested": requested, "password": password, "canonicalize": canon, **result})
+
+            for client, password, target, case in (
+                ("plain", "plain-password", service_alias, "service-alias"),
+                ("plain", "plain-password", "HTTP/unknown.krbtest.com", "unknown-service"),
+                ("nobody", "nobody", realm.host_princ, "unknown-client"),
+            ):
+                result = mitfix(["kdc", client, password, target], realm.env)
+                clients.append({"name": case, "requested": client, "password": password, "canonicalize": False, **result})
+
+            krbtgt = os.path.join(realm.tmpdir, "krbtgt.keytab")
+            realm.run_kadminl("ktadd -norandkey -k %s krbtgt/%s" % (krbtgt, realm.realm))
+
+            realms.append({
+                "enctype": number, "enctype_name": name, "realm": realm.realm, "service": realm.host_princ,
+                "service_keytab": b64(realm.keytab), "krbtgt_keytab": b64(krbtgt), "clients": clients,
+            })
+        finally:
+            realm.stop()
+
+    return {"realms": realms}
+
+
+class Recorder:
+    """Relays TCP connections to a kpasswd server and keeps what each side sent."""
+
+    def __init__(self, port):
+        self.port = port
+        self.exchanges = []
+        self.listener = socket.create_server(("127.0.0.1", 0))
+        self.address = "%s:%d" % self.listener.getsockname()
+        threading.Thread(target=self.serve, daemon=True).start()
+
+    @staticmethod
+    def receive(conn):
+        with conn.makefile("rb") as f:
+            return f.read(int.from_bytes(f.read(4), "big"))
+
+    def serve(self):
+        while True:
+            client, _ = self.listener.accept()
+            with client, socket.create_connection(("127.0.0.1", self.port)) as server:
+                request = self.receive(client)
+                server.sendall(len(request).to_bytes(4, "big") + request)
+                reply = self.receive(server)
+                self.exchanges.append({"request": request.hex(), "reply": reply.hex()})
+                client.sendall(len(reply).to_bytes(4, "big") + reply)
+
+
+def kpasswd():
+    realm = k5test.K5Realm(start_kadmind=True, create_user=False, get_creds=False,
+                           krb5_conf={"libdefaults": {"udp_preference_limit": "1"}})
+    cases = []
+
+    try:
+        recorder = Recorder(realm.portbase + 2)
+        env = realm.special_env("kpasswd", False, krb5_conf={
+            "realms": {"$realm": {"kpasswd_server": recorder.address, "admin_server": recorder.address}}})
+
+        realm.run_kadminl("addpol -minlength 8 strict")
+
+        for name, options, new in (("success", "", "new-password"), ("policy", "-policy strict", "short")):
+            realm.run_kadminl("addprinc -pw old-password %s %s" % (options, name))
+            proc = subprocess.run([shutil.which("kpasswd"), name], env=env, text=True, capture_output=True,
+                                  input="old-password\n%s\n%s\n" % (new, new))
+            cases.append({"name": name, "client": name, "new_password": new, "exit_code": proc.returncode,
+                          "exchanges": list(recorder.exchanges)})
+            recorder.exchanges.clear()
+
+        path = os.path.join(realm.tmpdir, "changepw.keytab")
+        realm.run_kadminl("ktadd -norandkey -k %s kadmin/changepw" % path)
+
+        return {"realm": realm.realm, "changepw_keytab": b64(path), "cases": cases}
+    finally:
+        realm.stop()
+
+
+REALM_FIXTURES = {
+    "ccache": lambda realm: {"realm": realm.realm, "caches": ccaches(realm)},
+    "keytab": keytabs,
+    "contexts": contexts,
+    "messages": lambda realm: mitfix(["msgs"], realm.env),
+    "principals": lambda realm: {
+        "default_realm": realm.realm,
+        "principals": mitfix(["princ"], realm.env, "\n".join(PRINCIPALS) + "\n"),
+    },
+}
+
+
+FIXTURES = {
+    "tokens": tokens,
+    "config": config,
+    "crypto": lambda: mitfix(["crypto"], dict(os.environ, KRB5_CONFIG="/dev/null")),
+    "kdc": kdc,
+    "kpasswd": kpasswd,
+}
+
+
 def main():
     out = sys.argv[1]
+    names = sys.argv[2:] or [*FIXTURES, *REALM_FIXTURES]
 
-    write(out, "tokens.json", tokens())
-    write(out, "config.json", config())
+    unknown = set(names) - set(FIXTURES) - set(REALM_FIXTURES)
+    if unknown:
+        sys.exit("unknown fixtures: " + ", ".join(sorted(unknown)))
+
+    # "messages" forwards the ticket that "contexts" gets.
+    if "messages" in names and "contexts" not in names:
+        sys.exit("messages can only be written along with contexts")
+
+    for name, generate in FIXTURES.items():
+        if name in names:
+            write(out, name + ".json", generate())
+
+    if not any(name in names for name in REALM_FIXTURES):
+        return
 
     realm = long_lived_realm()
 
     try:
-        write(out, "ccache.json", {"realm": realm.realm, "caches": ccaches(realm)})
-        write(out, "keytab.json", keytabs(realm))
-        write(out, "contexts.json", contexts(realm))
-        write(out, "messages.json", mitfix(["msgs"], realm.env))
-        write(out, "principals.json", {
-            "default_realm": realm.realm,
-            "principals": mitfix(["princ"], realm.env, "\n".join(PRINCIPALS) + "\n"),
-        })
+        for name, generate in REALM_FIXTURES.items():
+            if name in names:
+                write(out, name + ".json", generate(realm))
     finally:
         realm.stop()
 

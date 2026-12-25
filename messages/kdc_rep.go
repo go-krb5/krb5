@@ -258,6 +258,12 @@ func (k *ASRep) DecryptEncPart(c *credentials.Credentials) (types.EncryptionKey,
 		if err != nil {
 			return key, krberror.Errorf(err, krberror.DecryptingError, "error decrypting AS_REP encrypted part")
 		}
+
+		// The key is of another type if the hints have no entry for that of the reply, which says what the reply is
+		// encrypted with: https://www.rfc-editor.org/rfc/rfc4120#section-5.2.9
+		if key.KeyType != k.EncPart.EType {
+			return key, krberror.NewErrorf(krberror.DecryptingError, "the reply is encrypted with encryption type %d, but the KDC only gave what is needed for a key of type %d", k.EncPart.EType, key.KeyType)
+		}
 	}
 
 	if !c.HasKeytab() && !c.HasPassword() {

@@ -17,6 +17,11 @@
  *   mitfix ctx service@host  GSS-API and SPNEGO context establishment tokens
  *   mitfix msgs              KRB-PRIV, KRB-SAFE and KRB-CRED messages, using
  *                            the default credential cache for KRB-CRED
+ *   mitfix crypto            encryption, checksum and pseudo-random function
+ *                            results for each encryption type
+ *   mitfix kdc CLIENT PASSWORD SERVICE
+ *                            the messages exchanged with the KDC to get an
+ *                            initial ticket and then a service ticket
  */
 
 #include <stdio.h>
@@ -804,6 +809,184 @@ cmd_msgs(void)
     return 0;
 }
 
+static void
+crypto_cipher(krb5_keyblock *key, krb5_keyusage usage, size_t len)
+{
+    unsigned char plain[256];
+    krb5_data in = make_data(plain, len);
+    krb5_enc_data enc;
+    krb5_checksum sum;
+    krb5_error_code code;
+    size_t i, enclen;
+
+    for (i = 0; i < len; i++)
+        plain[i] = (unsigned char)i;
+    code = krb5_c_encrypt_length(ctx, key->enctype, len, &enclen);
+    if (code)
+        die("krb5_c_encrypt_length", code);
+    memset(&enc, 0, sizeof(enc));
+    enc.ciphertext = make_data(malloc(enclen), enclen);
+    code = krb5_c_encrypt(ctx, key, usage, NULL, &in, &enc);
+    if (code)
+        die("krb5_c_encrypt", code);
+    code = krb5_c_make_checksum(ctx, 0, key, usage, &in, &sum);
+    if (code)
+        die("krb5_c_make_checksum", code);
+    printf("\n   {\"usage\": %d, \"plain\": ", usage);
+    hex(plain, len);
+    printf(", \"cipher\": ");
+    hex(enc.ciphertext.data, enc.ciphertext.length);
+    printf(", \"checksum_type\": %d, \"checksum\": ", sum.checksum_type);
+    hex(sum.contents, sum.length);
+    putchar('}');
+    krb5_free_checksum_contents(ctx, &sum);
+    free(enc.ciphertext.data);
+}
+
+static int
+cmd_crypto(void)
+{
+    static const krb5_enctype types[] = {
+        ENCTYPE_DES3_CBC_SHA1, ENCTYPE_AES128_CTS_HMAC_SHA1_96,
+        ENCTYPE_AES256_CTS_HMAC_SHA1_96, ENCTYPE_AES128_CTS_HMAC_SHA256_128,
+        ENCTYPE_AES256_CTS_HMAC_SHA384_192, ENCTYPE_ARCFOUR_HMAC,
+    };
+    static const size_t lens[] = { 0, 1, 7, 8, 9, 15, 16, 17, 31, 32, 33, 100 };
+    static const char *const seeds[] = { "", "a", "0123456789abcdef", "prf input" };
+    krb5_keyblock key, key2, *cf2;
+    krb5_error_code code;
+    krb5_keyusage usage;
+    krb5_data in, out;
+    size_t t, i, len;
+
+    printf("{\"enctypes\": [");
+    for (t = 0; t < sizeof(types) / sizeof(*types); t++) {
+        code = krb5_c_make_random_key(ctx, types[t], &key);
+        if (code)
+            die("krb5_c_make_random_key", code);
+        code = krb5_c_make_random_key(ctx, types[t], &key2);
+        if (code)
+            die("krb5_c_make_random_key", code);
+        printf("%s\n {\"enctype\": %d, \"key\": ", t ? "," : "", types[t]);
+        hex(key.contents, key.length);
+        printf(", \"messages\": [");
+        for (i = 0; i < sizeof(lens) / sizeof(*lens); i++) {
+            if (i > 0)
+                putchar(',');
+            crypto_cipher(&key, KRB5_KEYUSAGE_AS_REQ_PA_ENC_TS, lens[i]);
+        }
+        /* Every key usage that RFC 4120 Section 7.5.1 and RFC 4121 assign. */
+        for (usage = 1; usage <= 25; usage++) {
+            putchar(',');
+            crypto_cipher(&key, usage, 20);
+        }
+        printf("],\n  \"prf\": [");
+        code = krb5_c_prf_length(ctx, types[t], &len);
+        if (code)
+            die("krb5_c_prf_length", code);
+        for (i = 0; i < sizeof(seeds) / sizeof(*seeds); i++) {
+            in = make_data((void *)seeds[i], strlen(seeds[i]));
+            out = make_data(malloc(len), len);
+            code = krb5_c_prf(ctx, &key, &in, &out);
+            if (code)
+                die("krb5_c_prf", code);
+            printf("%s{\"input\": ", i ? "," : "");
+            hex(in.data, in.length);
+            printf(", \"output\": ");
+            hex(out.data, out.length);
+            putchar('}');
+            free(out.data);
+        }
+        code = krb5_c_fx_cf2_simple(ctx, &key, "a", &key2, "b", &cf2);
+        if (code)
+            die("krb5_c_fx_cf2_simple", code);
+        printf("],\n  \"key2\": ");
+        hex(key2.contents, key2.length);
+        printf(", \"cf2\": ");
+        hex(cf2->contents, cf2->length);
+        putchar('}');
+        krb5_free_keyblock(ctx, cf2);
+        krb5_free_keyblock_contents(ctx, &key);
+        krb5_free_keyblock_contents(ctx, &key2);
+    }
+    printf("\n]}\n");
+    return 0;
+}
+
+static krb5_error_code
+kdc_exchange(krb5_context c, void *data, krb5_error_code code,
+             const krb5_data *realm, const krb5_data *message,
+             const krb5_data *reply, krb5_data **new_reply)
+{
+    sep();
+    printf("\n  {\"request\": ");
+    hex(message->data, message->length);
+    printf(", \"reply\": ");
+    if (reply != NULL)
+        hex(reply->data, reply->length);
+    else
+        str(NULL);
+    putchar('}');
+    *new_reply = NULL;
+    return code;
+}
+
+static void
+session(const char *name, krb5_error_code code, krb5_creds *creds)
+{
+    printf(", \"%s\": ", name);
+    if (code) {
+        printf("{\"error\": ");
+        str(krb5_get_error_message(ctx, code));
+        putchar('}');
+        return;
+    }
+    printf("{\"enctype\": %d, \"key\": ", creds->keyblock.enctype);
+    hex(creds->keyblock.contents, creds->keyblock.length);
+    printf(", \"flags\": %u, \"authtime\": %u, \"endtime\": %u, "
+           "\"client\": ", creds->ticket_flags,
+           (unsigned int)creds->times.authtime,
+           (unsigned int)creds->times.endtime);
+    principal(creds->client);
+    printf(", \"server\": ");
+    principal(creds->server);
+    putchar('}');
+}
+
+static int
+cmd_kdc(const char *name, const char *password, const char *service)
+{
+    krb5_principal client;
+    krb5_creds tgt, in, *out = NULL;
+    krb5_ccache cc;
+    krb5_error_code as, tgs;
+
+    as = krb5_parse_name(ctx, name, &client);
+    if (as)
+        die("krb5_parse_name", as);
+    krb5_set_kdc_recv_hook(ctx, kdc_exchange, NULL);
+    first = 1;
+    printf("{\"exchanges\": [");
+    as = krb5_get_init_creds_password(ctx, &tgt, client, password, NULL, NULL,
+                                      0, NULL, NULL);
+    memset(&in, 0, sizeof(in));
+    tgs = as;
+    if (!as) {
+        if (krb5_cc_new_unique(ctx, "MEMORY", NULL, &cc) ||
+            krb5_cc_initialize(ctx, cc, tgt.client) ||
+            krb5_cc_store_cred(ctx, cc, &tgt) ||
+            krb5_parse_name(ctx, service, &in.server))
+            die("credential cache", 0);
+        in.client = tgt.client;
+        tgs = krb5_get_credentials(ctx, 0, cc, &in, &out);
+    }
+    putchar(']');
+    session("tgt", as, &tgt);
+    session("service", tgs, out);
+    printf("}\n");
+    return 0;
+}
+
 int
 main(int argc, char *argv[])
 {
@@ -832,6 +1015,10 @@ main(int argc, char *argv[])
         return cmd_ctx(argv[2]);
     if (strcmp(argv[1], "msgs") == 0)
         return cmd_msgs();
+    if (strcmp(argv[1], "crypto") == 0)
+        return cmd_crypto();
+    if (strcmp(argv[1], "kdc") == 0 && argc == 5)
+        return cmd_kdc(argv[2], argv[3], argv[4]);
     fprintf(stderr, "unknown command %s\n", argv[1]);
     return 2;
 }
