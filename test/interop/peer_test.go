@@ -1,0 +1,329 @@
+// SPDX-FileCopyrightText: 2026 The go-krb5 Authors
+//
+// SPDX-License-Identifier: Apache-2.0
+
+package interop
+
+import (
+	"bytes"
+	"encoding/binary"
+	"fmt"
+	"io"
+	"os/exec"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/go-krb5/x/encoding/asn1"
+
+	"github.com/go-krb5/krb5/client"
+	"github.com/go-krb5/krb5/config"
+	"github.com/go-krb5/krb5/credentials"
+	"github.com/go-krb5/krb5/crypto"
+	"github.com/go-krb5/krb5/gssapi"
+	"github.com/go-krb5/krb5/iana/keyusage"
+	"github.com/go-krb5/krb5/keytab"
+	"github.com/go-krb5/krb5/messages"
+	"github.com/go-krb5/krb5/service"
+	"github.com/go-krb5/krb5/spnego"
+	"github.com/go-krb5/krb5/types"
+)
+
+type implementation struct {
+	name            string
+	etypes          []string
+	passwordOverUDP bool
+	startsAtZero    bool
+	s4u2proxy       bool
+	pac             bool
+}
+
+type peer struct {
+	implementation
+
+	id string
+	ip string
+}
+
+type conversation struct {
+	in     io.WriteCloser
+	out    io.Reader
+	stderr *bytes.Buffer
+	cmd    *exec.Cmd
+}
+
+func start(t *testing.T, i implementation) *peer {
+	t.Helper()
+
+	crypto.RegisterDeprecatedDes3CbcSha1Kd()
+	crypto.RegisterDeprecatedRC4HMAC()
+
+	p := &peer{implementation: i, id: docker(t, "run", "-d", "--label", "go-krb5-interop", "go-krb5-interop-"+i.name)}
+	t.Cleanup(func() { docker(t, "rm", "-f", p.id) })
+
+	require.Eventually(t, func() bool {
+		return strings.HasSuffix(docker(t, "logs", p.id), "ready")
+	}, 90*time.Second, 500*time.Millisecond)
+
+	p.ip = docker(t, "inspect", "-f", "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}", p.id)
+
+	return p
+}
+
+func docker(t *testing.T, args ...string) string {
+	t.Helper()
+
+	var stderr bytes.Buffer
+
+	cmd := exec.Command("docker", args...)
+	cmd.Stderr = &stderr
+
+	out, err := cmd.Output()
+	require.NoError(t, err, stderr.String())
+
+	return strings.TrimSpace(string(out))
+}
+
+func (p *peer) exec(t *testing.T, input string, args ...string) {
+	t.Helper()
+
+	cmd := exec.Command("docker", append([]string{"exec", "-i", p.id}, args...)...) //nolint:gosec // The arguments are those of the tests.
+	cmd.Stdin = strings.NewReader(input)
+
+	out, err := cmd.CombinedOutput()
+	require.NoError(t, err, string(out))
+}
+
+func (p *peer) config(t *testing.T, settings ...string) *config.Config {
+	t.Helper()
+
+	var libdefaults, sections []string
+
+	for _, s := range settings {
+		if strings.HasPrefix(s, "[") {
+			sections = append(sections, s)
+		} else {
+			libdefaults = append(libdefaults, " "+s)
+		}
+	}
+
+	cfg, err := config.NewFromString(fmt.Sprintf(`[libdefaults]
+ default_realm = INTEROP.TEST
+ dns_lookup_kdc = false
+ dns_lookup_realm = false
+ dns_canonicalize_hostname = false
+ rdns = false
+ allow_weak_crypto = true
+%[2]s
+[realms]
+ INTEROP.TEST = {
+  kdc = %[1]s:88
+  kpasswd_server = %[1]s:464
+ }
+ FAR.TEST = {
+  kdc = %[1]s:8888
+ }
+ HUB.TEST = {
+  kdc = %[1]s:8888
+ }
+[domain_realm]
+ .interop.test = INTEROP.TEST
+%[3]s
+`, p.ip, strings.Join(libdefaults, "\n"), strings.Join(sections, "\n")))
+	require.NoError(t, err)
+
+	return cfg
+}
+
+func (p *peer) converse(t *testing.T, args ...string) *conversation {
+	t.Helper()
+
+	c := &conversation{stderr: new(bytes.Buffer)}
+	c.cmd = exec.CommandContext(t.Context(), "docker", append([]string{"exec", "-i", p.id, "gsspeer"}, args...)...) //nolint:gosec // The arguments are those of the tests.
+	c.cmd.Stderr = c.stderr
+
+	var err error
+
+	c.in, err = c.cmd.StdinPipe()
+	require.NoError(t, err)
+
+	c.out, err = c.cmd.StdoutPipe()
+	require.NoError(t, err)
+	require.NoError(t, c.cmd.Start())
+
+	// The context is done by now, which ends a peer that still runs. After an earlier Wait this one only returns an error.
+	t.Cleanup(func() { _ = c.cmd.Wait() })
+
+	return c
+}
+
+func (c *conversation) put(t *testing.T, token []byte) {
+	t.Helper()
+
+	_, err := c.in.Write(append(binary.BigEndian.AppendUint32(nil, uint32(len(token))), token...)) //nolint:gosec // A token is far shorter than 4 GiB.
+	require.NoError(t, err)
+}
+
+func (c *conversation) get(t *testing.T) []byte {
+	t.Helper()
+
+	head := make([]byte, 4)
+	if _, err := io.ReadFull(c.out, head); err != nil {
+		_ = c.cmd.Wait()
+
+		require.NoError(t, err, c.stderr.String())
+	}
+
+	token := make([]byte, binary.BigEndian.Uint32(head))
+	_, err := io.ReadFull(c.out, token)
+	require.NoError(t, err)
+
+	return token
+}
+
+func (p *peer) initiate(t *testing.T, cl *client.Client, opts ...spnego.KRB5TokenOption) string {
+	t.Helper()
+
+	c := p.converse(t, "accept")
+	s := spnego.SPNEGOClient(cl, servicePrincipal, opts...)
+
+	token, err := s.InitSecContext()
+	require.NoError(t, err)
+
+	b, err := token.Marshal()
+	require.NoError(t, err)
+
+	c.put(t, b)
+	require.NoError(t, s.VerifyMutual(c.get(t)))
+
+	session, err := s.NewSecurityLayerSession(gssapi.SecurityLayerConfidentiality, 0)
+	require.NoError(t, err)
+
+	return c.exchange(t, session)
+}
+
+func (c *conversation) exchange(t *testing.T, session *gssapi.SecurityLayerSession) string {
+	t.Helper()
+
+	b, err := session.Wrap([]byte("hello"))
+	require.NoError(t, err)
+
+	c.put(t, b)
+
+	b, err = session.Unwrap(c.get(t))
+	require.NoError(t, err)
+	require.NoError(t, c.cmd.Wait(), c.stderr.String())
+
+	return string(b)
+}
+
+func (p *peer) accept(t *testing.T, etype string, args []string) *credentials.Credentials {
+	t.Helper()
+
+	p.setEType(t, etype)
+
+	kt := p.keytab(t, "service")
+	c := p.converse(t, args...)
+
+	have := c.get(t)
+	raw := args[1] == "krb5"
+
+	var st spnego.SPNEGOToken
+
+	if raw {
+		st = spnego.SPNEGOToken{Init: true, NegTokenInit: spnego.NegTokenInit{MechTypes: []asn1.ObjectIdentifier{gssapi.OIDKRB5.OID()}, MechTokenBytes: have}}
+	} else {
+		require.NoError(t, st.Unmarshal(have))
+	}
+
+	ok, ctx, status := spnego.SPNEGOService(kt, service.AcceptPACWithoutLogonInfo(!p.pac)).AcceptSecContext(&st)
+	require.True(t, ok, status.Error())
+
+	reply, err := st.ResponseToken()
+	require.NoError(t, err)
+
+	var resp spnego.NegTokenResp
+	require.NoError(t, resp.Unmarshal(reply))
+
+	if raw {
+		reply = resp.ResponseToken
+	}
+
+	c.put(t, reply)
+
+	session := acceptorSession(t, kt, st.NegTokenInit.MechTokenBytes, resp.ResponseToken)
+
+	b, err := session.Unwrap(c.get(t))
+	require.NoError(t, err)
+	assert.Equal(t, "hello", string(b))
+
+	b, err = session.Wrap([]byte("goodbye"))
+	require.NoError(t, err)
+
+	c.put(t, b)
+	require.NoError(t, c.cmd.Wait(), c.stderr.String())
+	assert.Contains(t, c.stderr.String(), "goodbye")
+
+	creds, ok := ctx.Value(spnego.CTXKey).(*credentials.Credentials)
+	require.True(t, ok)
+
+	return creds
+}
+
+func (p *peer) setEType(t *testing.T, etype string) {
+	t.Helper()
+
+	p.exec(t, "", "sh", "-c", `
+[ -f /var/krb5/krb5.orig ] || cp /etc/krb5.conf /var/krb5/krb5.orig
+sed "s/^\[libdefaults\]/&\n default_tkt_enctypes = $1\n default_tgs_enctypes = $1\n permitted_enctypes = $1\n default_etypes = $1/" /var/krb5/krb5.orig > /tmp/krb5.conf
+cat /tmp/krb5.conf > /etc/krb5.conf`, "sh", etype)
+
+	p.exec(t, "Passw0rd-user\n", "sh", "-c", "if command -v kinit.heimdal; then kinit.heimdal -f --password-file=STDIN user; else kinit -f user; fi")
+}
+
+// acceptorSession protects messages with the context that the tokens established. RFC 4121 Section 2 has the key.
+func acceptorSession(t *testing.T, kt *keytab.Keytab, request, reply []byte) *gssapi.SecurityLayerSession {
+	t.Helper()
+
+	var req, rep spnego.KRB5Token
+	require.NoError(t, req.Unmarshal(request))
+	require.NoError(t, rep.Unmarshal(reply))
+
+	require.NoError(t, req.APReq.Ticket.DecryptEncPart(kt, nil))
+	require.NoError(t, req.APReq.DecryptAuthenticator(req.APReq.Ticket.DecryptedEncPart.Key))
+
+	plain, err := crypto.DecryptEncPart(rep.APRep.EncPart, req.APReq.Ticket.DecryptedEncPart.Key, keyusage.AP_REP_ENCPART)
+	require.NoError(t, err)
+
+	var enc messages.EncAPRepPart
+	require.NoError(t, enc.Unmarshal(plain))
+
+	opts := []gssapi.SecurityLayerOption{
+		gssapi.InitialSendSequenceNumber(uint64(uint32(enc.SequenceNumber))),                   //nolint:gosec // RFC 4120 Section 5.5.1 has 32 bits.
+		gssapi.InitialReceiveSequenceNumber(uint64(uint32(req.APReq.Authenticator.SeqNumber))), //nolint:gosec // RFC 4120 Section 5.5.1 has 32 bits.
+	}
+
+	key := contextKey(req.APReq, enc)
+	if len(enc.Subkey.KeyValue) > 0 {
+		opts = append(opts, gssapi.AcceptorSubkey())
+	}
+
+	session, err := gssapi.NewSecurityLayerSession(key, gssapi.SecurityLayerConfidentiality, false, 0, opts...)
+	require.NoError(t, err)
+
+	return session
+}
+
+func contextKey(req messages.APReq, enc messages.EncAPRepPart) types.EncryptionKey {
+	switch {
+	case len(enc.Subkey.KeyValue) > 0:
+		return enc.Subkey
+	case len(req.Authenticator.SubKey.KeyValue) > 0:
+		return req.Authenticator.SubKey
+	default:
+		return req.Ticket.DecryptedEncPart.Key
+	}
+}

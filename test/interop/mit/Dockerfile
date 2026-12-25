@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 The go-krb5 Authors
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# The MIT krb5 of the fixtures, which test/mit builds from source. build.sh gives it a name of its own, so that it can't
+# replace the image of test/mit/generate.sh while that runs.
+FROM go-krb5-interop-mit-base
+
+COPY peer/gsspeer.c /src/
+RUN gcc -Wall -Werror -o /usr/local/bin/gsspeer /src/gsspeer.c $(krb5-config --cflags --libs gssapi)
+
+COPY mit/start.sh /start.sh
+ENTRYPOINT ["/start.sh"]

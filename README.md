@@ -70,6 +70,7 @@ which are not available in that version. The current intentionally supported ver
 
 ## Additional Notes and Documentation
 
+- [Interoperability](docs/interop/README.md) with MIT krb5, Heimdal, Samba and OpenJDK
 - [References](REFERENCE.md)
 - [Breaking Changes](BREAKING.md)
 
