@@ -256,3 +256,5 @@ change will be elaborated on in time):
   for an AS-REQ, and empty sequences are left out (Section 5.1.3). To verify a reply with a request that was decoded, set
   its `ReqBody.CName` to the client first, since `messages.TGSRep.Verify` compares the two.
 - A PA-PW-SALT in a KRB-ERROR is ignored, as RFC 4120 Section 5.2.7.3 recommends.
+- The flags of `pac.NTLMSupplementalCred` have the values of MS-PAC Section 2.6.4, where those of the LM and NT hash
+  were wrong, and `pac.CredentialData` can be decoded. Its `Credentials` field is now a conformant array.

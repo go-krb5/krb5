@@ -7,7 +7,6 @@ package pac
 
 import (
 	"bytes"
-	"encoding/binary"
 	"errors"
 	"fmt"
 
@@ -22,7 +21,8 @@ const (
 	NTLMSupCredNTOWF uint32 = 30
 )
 
-// NTLMSupplementalCred implements https://msdn.microsoft.com/en-us/library/cc237949.aspx
+// NTLMSupplementalCred implements NTLM_SUPPLEMENTAL_CREDENTIAL, MS-PAC Section 2.6.4:
+// https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-pac/39f588d6-21e3-4e09-a9f2-d8f7b9b998bf
 type NTLMSupplementalCred struct {
 	Version    uint32 // A 32-bit unsigned integer that defines the credential version.This field MUST be 0x00000000.
 	Flags      uint32
@@ -32,6 +32,9 @@ type NTLMSupplementalCred struct {
 
 // Unmarshal converts the bytes provided into a NTLMSupplementalCred.
 func (c *NTLMSupplementalCred) Unmarshal(b []byte) (err error) {
+	// If this fails, the hashes of an earlier call must not be left with the new flags.
+	c.LMPassword, c.NTPassword = nil, nil
+
 	r := mstypes.NewReader(bytes.NewReader(b))
 
 	c.Version, err = r.Uint32()
@@ -49,33 +52,32 @@ func (c *NTLMSupplementalCred) Unmarshal(b []byte) (err error) {
 		return err
 	}
 
+	// Both hashes are always there. The one whose flag is not set "MUST be ignored".
+	lm, err := r.ReadBytes(16)
+	if err != nil {
+		return err
+	}
+
+	nt, err := r.ReadBytes(16)
+	if err != nil {
+		return err
+	}
+
 	if isFlagSet(c.Flags, NTLMSupCredLMOWF) {
-		c.LMPassword, err = r.ReadBytes(16)
-		if err != nil {
-			return
-		}
+		c.LMPassword = lm
 	}
 
 	if isFlagSet(c.Flags, NTLMSupCredNTOWF) {
-		c.NTPassword, err = r.ReadBytes(16)
-		if err != nil {
-			return
-		}
+		c.NTPassword = nt
 	}
 
-	return
+	return nil
 }
 
-// isFlagSet tests if a flag is set in the uint32 little endian flag.
+// isFlagSet tests if a flag is set, where i is the position of its bit in the diagrams of MS-PAC, which number the most
+// significant bit 0.
 func isFlagSet(f uint32, i uint32) bool {
-	b := int(i / 8)
-	p := uint(7 - (int(i) - 8*b))
-
-	fb := make([]byte, 4)
-
-	binary.LittleEndian.PutUint32(fb, f)
-
-	return fb[b]&(1<<p) != 0
+	return i < 32 && f&(1<<(31-i)) != 0
 }
 
 // SECPKGSupplementalCred implements Microsoft's SECPKG_SUPPLEMENTAL_CRED.
