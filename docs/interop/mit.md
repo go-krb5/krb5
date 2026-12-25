@@ -1,0 +1,43 @@
+<!--
+SPDX-FileCopyrightText: 2026 The go-krb5 Authors
+
+SPDX-License-Identifier: Apache-2.0
+-->
+
+# MIT krb5
+
+[MIT krb5](https://web.mit.edu/kerberos/) is the reference implementation of Kerberos, with a KDC, and the GSS-API of most Linux distributions.
+
+Where MIT krb5 departs from the RFCs, this page says **spec violation** and links to the section. Everything else is allowed.
+
+## Version 1.22.3
+
+Tested as a KDC with `client`, and as both sides of the GSS-API with `spnego` and `service`, with all six encryption types that both have.
+The library also reads what it recorded: see [test/mit](../../test/mit/README.md).
+
+```go
+h := spnego.SPNEGOKRB5Authenticate(handler, kt,
+	service.AcceptPACWithoutLogonInfo(true), // Without this, all tickets of its KDC are refused.
+)
+```
+
+### Things to know
+
+#### Spec violations
+
+- **Set `service.AcceptPACWithoutLogonInfo` for services.** The KDC puts a PAC in every ticket, but without the logon information that says
+  who the user is in a Windows domain. The user has no groups then.
+
+  **Spec violation:** a PAC has to have that: [MS-PAC Section 2.4](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-pac/3341cfa2-6ef5-42e0-b7bc-4544884bf399).
+
+#### Allowed, but good to know
+
+- **Other realms need `service.PermitTransitedRealms`** if the KDC of the service didn't check the way there, which is so with
+  `reject_bad_transit = false`. The library then accepts realms on the hierarchical path between the two, and
+  those that the setting names. This follows from
+  [RFC 4120 Section 2.7](https://datatracker.ietf.org/doc/html/rfc4120#section-2.7), and `service.AcceptUncheckedTransitedRealms` turns it off, with the risk that its documentation describes.
+- **An alias keeps its name** unless `canonicalize = true` is set. With it, `Client.Principal` returns the real name, and services see that
+  either way: [RFC 6806 Section 6](https://datatracker.ietf.org/doc/html/rfc6806#section-6).
+- **`allow_rc4` and `allow_des3`** have to be set in its `krb5.conf` for these encryption types. [RFC 8429 Section 7](https://datatracker.ietf.org/doc/html/rfc8429#section-7) recommends to have them off.
+- **`starttime` is missing** from tickets that start right away, and `authtime` is the start. [RFC 4120 Section 5.3](https://datatracker.ietf.org/doc/html/rfc4120#section-5.3) allows that.
+- **Aliases in other realms** can't be created, so its KDC never refers a client to another realm.

@@ -1,0 +1,95 @@
+#!/bin/sh
+
+# SPDX-FileCopyrightText: 2026 The go-krb5 Authors
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# Runs an MIT krb5 KDC for INTEROP.TEST on port 88, and one for FAR.TEST and HUB.TEST on port 8888. FAR.TEST only trusts
+# INTEROP.TEST through HUB.TEST, which isn't on the hierarchical path between the two.
+set -eu
+
+ip=$(hostname -i)
+dir=/var/krb5
+export KRB5_CONFIG=$dir/krb5.conf KRB5_KDC_PROFILE=$dir/kdc.conf
+mkdir -p $dir
+
+cat > $dir/krb5.conf <<EOF
+[libdefaults]
+ default_realm = INTEROP.TEST
+ dns_lookup_kdc = false
+ dns_lookup_realm = false
+ dns_canonicalize_hostname = false
+ rdns = false
+ forwardable = true
+ allow_des3 = true
+ allow_rc4 = true
+ allow_weak_crypto = true
+[realms]
+ INTEROP.TEST = {
+  kdc = $ip:88
+  admin_server = $ip:749
+  kpasswd_server = $ip:464
+ }
+ FAR.TEST = {
+  kdc = $ip:8888
+ }
+ HUB.TEST = {
+  kdc = $ip:8888
+ }
+[domain_realm]
+ .interop.test = INTEROP.TEST
+EOF
+
+# Only the KDC of the realms on the way knows the path, so that of INTEROP.TEST can't check it.
+{ cat $dir/krb5.conf; printf '[capaths]\n FAR.TEST = {\n  INTEROP.TEST = HUB.TEST\n }\n'; } > $dir/krb5-far.conf
+
+realm() {
+  cat <<EOF
+ $1 = {
+  database_name = $dir/$1
+  key_stash_file = $dir/$1.stash
+  acl_file = $dir/kadm5.acl
+  max_renewable_life = 7d
+  reject_bad_transit = false
+  supported_enctypes = aes256-cts:normal aes128-cts:normal aes256-sha2:normal aes128-sha2:normal des3-cbc-sha1:normal rc4-hmac:normal
+ }
+EOF
+}
+
+{ printf '[kdcdefaults]\n kdc_ports = 88\n kdc_tcp_ports = 88\n[realms]\n'; realm INTEROP.TEST; realm FAR.TEST; realm HUB.TEST; } > $dir/kdc.conf
+{ printf '[kdcdefaults]\n kdc_ports = 8888\n kdc_tcp_ports = 8888\n[realms]\n'; realm FAR.TEST; realm HUB.TEST; } > $dir/kdc-far.conf
+echo 'admin@INTEROP.TEST *' > $dir/kadm5.acl
+
+k() { r=$1; shift; kadmin.local -r "$r" -q "$*" >/dev/null; }
+
+for r in INTEROP.TEST FAR.TEST HUB.TEST; do
+  kdb5_util create -s -P master -r $r >/dev/null
+done
+
+k INTEROP.TEST 'addprinc +requires_preauth -pw Passw0rd-user user'
+k INTEROP.TEST 'addprinc -pw Passw0rd-plain plain'
+k INTEROP.TEST 'addprinc +requires_preauth -pw Passw0rd-admin admin'
+k INTEROP.TEST 'addprinc +requires_preauth -pw Passw0rd-chuser chuser'
+k INTEROP.TEST 'addprinc +requires_preauth +needchange -pw Passw0rd-expired expired'
+k INTEROP.TEST 'addprinc -randkey HTTP/web.interop.test'
+k INTEROP.TEST 'modprinc +ok_to_auth_as_delegate +ok_as_delegate HTTP/web.interop.test'
+k INTEROP.TEST 'alias alias@INTEROP.TEST user@INTEROP.TEST'
+k INTEROP.TEST "ktadd -norandkey -k $dir/service.keytab HTTP/web.interop.test"
+k INTEROP.TEST "ktadd -norandkey -k $dir/user.keytab user"
+
+k FAR.TEST 'addprinc +requires_preauth -pw Passw0rd-far far'
+k FAR.TEST 'addprinc -pw far-hub krbtgt/HUB.TEST@FAR.TEST'
+k HUB.TEST 'addprinc -pw far-hub krbtgt/HUB.TEST@FAR.TEST'
+k HUB.TEST 'addprinc -pw hub-interop krbtgt/INTEROP.TEST@HUB.TEST'
+k INTEROP.TEST 'addprinc -pw hub-interop krbtgt/INTEROP.TEST@HUB.TEST'
+
+KRB5_CONFIG=$dir/krb5-far.conf KRB5_KDC_PROFILE=$dir/kdc-far.conf krb5kdc -r FAR.TEST -r HUB.TEST -P $dir/far.pid
+krb5kdc -r INTEROP.TEST -P $dir/kdc.pid
+kadmind
+
+# The tests limit the encryption types of the clients in this copy, which the KDC doesn't read.
+cp $dir/krb5.conf /etc/krb5.conf
+cp $dir/service.keytab /etc/krb5.keytab
+klist -V
+echo ready
+exec sleep infinity

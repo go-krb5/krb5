@@ -1,0 +1,37 @@
+<!--
+SPDX-FileCopyrightText: 2026 The go-krb5 Authors
+
+SPDX-License-Identifier: Apache-2.0
+-->
+
+# Heimdal
+
+[Heimdal](https://github.com/heimdal/heimdal) is an implementation of Kerberos with a KDC and a GSS-API of its own. Samba and macOS come with versions
+of it.
+
+Where Heimdal departs from the RFCs, this page says **spec violation** and links to the section. Everything else is allowed.
+
+## Version 7.8.0
+
+Tested as a KDC with `client`, and as both sides of the GSS-API with `spnego` and `service`, with all six encryption types that both have.
+This was the package of Debian 13, `7.8.git20221117`. Everything works without settings, once RC4 and triple DES are [registered](README.md#settings).
+
+### Things to know
+
+#### Spec violations
+
+- **Don't set `udp_preference_limit = 1`** if passwords are to be changed. `kpasswdd` doesn't listen on TCP, and with that setting the client
+  doesn't try UDP. With any other, it falls back to UDP.
+
+  **Spec violation:** the service is on both: [RFC 3244 Section 2](https://datatracker.ietf.org/doc/html/rfc3244#section-2).
+- **The salt comes as `PA-PW-SALT`** in the reply to a login, even though the client asks for AES. The library reads it there.
+
+  **Spec violation:** it has to be `PA-ETYPE-INFO2` if the client lists such an encryption type: [RFC 4120 Section 3.1.3](https://datatracker.ietf.org/doc/html/rfc4120#section-3.1.3).
+
+#### Allowed, but good to know
+
+- **Aliases need `canonicalize = true`.** Without it the KDC says that there is no such client. [RFC 6806 Section 6](https://datatracker.ietf.org/doc/html/rfc6806#section-6) allows that.
+- **Without mutual authentication, its messages start from number 0,** where those of the others start from the number of the client. Give
+  `NewSecurityLayerSession` the option `gssapi.InitialReceiveSequenceNumber(0)`, or use `spnego.MutualAuthentication`, which needs no option. No
+  RFC says what the number is then.
+- **RC4 is `arcfour-hmac-md5`** in its configuration. The library knows that name and `arcfour-hmac`.

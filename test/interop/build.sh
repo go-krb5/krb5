@@ -1,0 +1,19 @@
+#!/bin/sh
+
+# SPDX-FileCopyrightText: 2026 The go-krb5 Authors
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# Builds the images that the interoperability tests run. Arguments name the implementations, such as "mit samba"; the
+# default is all of them.
+set -eu
+
+cd "$(dirname "$0")"
+[ $# -gt 0 ] || set -- mit heimdal samba java
+
+for name in "$@"; do
+  case $name in
+    mit|java) docker build -t go-krb5-interop-mit-base ../mit; docker build -t go-krb5-interop-mit -f mit/Dockerfile . ;;
+  esac
+  [ "$name" = mit ] || docker build -t "go-krb5-interop-$name" -f "$name/Dockerfile" .
+done
