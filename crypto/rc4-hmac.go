@@ -6,13 +6,9 @@
 package crypto
 
 import (
-	"bytes"
 	"crypto/hmac"
 	"crypto/md5"
 	"hash"
-	"io"
-
-	"golang.org/x/crypto/md4"
 
 	"github.com/go-krb5/krb5/crypto/rfc3961"
 	"github.com/go-krb5/krb5/crypto/rfc4757"
@@ -79,13 +75,10 @@ func (e RC4HMAC) StringToKey(secret string, salt string, s2kparams string) ([]by
 	return rfc4757.StringToKey(secret)
 }
 
-// RandomToKey returns a key from the bytes provided.
+// RandomToKey returns a key from the bytes provided, which for RC4 is the bytes themselves, as with other ciphers that take
+// any key. RFC 6113 Appendix A has a test vector for it: https://www.rfc-editor.org/rfc/rfc6113#appendix-A
 func (e RC4HMAC) RandomToKey(b []byte) []byte {
-	r := bytes.NewReader(b)
-	h := md4.New()
-	_, _ = io.Copy(h, r)
-
-	return h.Sum(nil)
+	return b
 }
 
 // EncryptData encrypts the data provided.

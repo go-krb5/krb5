@@ -16,7 +16,8 @@ import (
 
 // TestUsageToMSMsgTypeShouldFollowRFC4757Table asserts the key usage to message type mapping enumerated by RFC 4757
 // Section 3, which lists a T value for each of the fifteen key usages it covers. Most usages carry their own number
-// through unchanged; the two that do not are items 3 and 9, both of which RFC 4757 gives T=8.
+// through unchanged. The one that does not is item 3, which has T=8. The text gives item 9 T=8 too, which verified
+// erratum 2562 corrects to 9: https://www.rfc-editor.org/errata/eid2562
 //
 // T is the value HMACed into the key derivation of every RC4-HMAC operation (see Encrypt, Checksum and DeriveKey), so
 // a wrong value here does not fail loudly. It produces a key both peers compute differently, and the only symptom is
@@ -37,7 +38,7 @@ func TestUsageToMSMsgTypeShouldFollowRFC4757Table(t *testing.T) {
 		{"TgsReqAuthenticatorCksum", 6, 6},
 		{"TgsReqAuthenticator", 7, 7},
 		{"TgsRepEncPartSessionKey", 8, 8},
-		{"TgsRepEncPartSubkey", 9, 8},
+		{"TgsRepEncPartSubkey", 9, 9},
 		{"ApReqAuthenticatorCksum", 10, 10},
 		{"ApReqAuthenticator", 11, 11},
 		{"ApRepEncPart", 12, 12},

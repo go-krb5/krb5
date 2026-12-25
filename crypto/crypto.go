@@ -9,6 +9,7 @@ package crypto
 import (
 	"encoding/hex"
 	"fmt"
+	"slices"
 
 	"github.com/go-krb5/krb5/crypto/etype"
 	"github.com/go-krb5/krb5/iana/patype"
@@ -16,6 +17,9 @@ import (
 )
 
 // GetKeyFromPassword generates an encryption key from the principal's password.
+//
+// The key is of the encryption type etypeID, unless the ETYPE-INFO2 or ETYPE-INFO in pas has no entry for it. It is then
+// of the first type listed there that is supported, which the key and the EType returned both say.
 func GetKeyFromPassword(passwd string, cname types.PrincipalName, realm string, etypeID int32, pas types.PADataSequence) (types.EncryptionKey, etype.EType, error) {
 	var key types.EncryptionKey
 
@@ -51,18 +55,16 @@ func GetKeyFromPassword(passwd string, cname types.PrincipalName, realm string, 
 			}
 
 			// ETYPE-INFO is a SEQUENCE OF and reaches here from an unauthenticated KRB-ERROR, so an empty one
-			// decodes to no entries rather than to an error. The first entry whose encryption type this library
-			// supports is taken, rather than the first entry outright.
-			i := firstSupported(eti.ETypes())
+			// decodes to no entries rather than to an error. The entry for the encryption type asked for is taken,
+			// since each has a salt of its own, or else the first one this library supports.
+			i := selectETypeInfo(eti.ETypes(), etypeID)
 			if i < 0 {
 				continue
 			}
 
-			if etypeID != eti[i].EType {
-				et, err = GetEType(eti[i].EType)
-				if err != nil {
-					return key, et, fmt.Errorf("error getting encryption type: %w", err)
-				}
+			// An earlier entry can have set another encryption type, which must not be used with this salt.
+			if et, err = GetEType(eti[i].EType); err != nil {
+				return key, et, fmt.Errorf("error getting encryption type: %w", err)
 			}
 
 			salt = string(eti[i].Salt)
@@ -78,17 +80,17 @@ func GetKeyFromPassword(passwd string, cname types.PrincipalName, realm string, 
 				return key, et, fmt.Errorf("error unmarshalling PA Data to PA-ETYPE-INFO2: %w", err)
 			}
 
-			i := firstSupported(et2.ETypes())
+			i := selectETypeInfo(et2.ETypes(), etypeID)
 			if i < 0 {
 				continue
 			}
 
-			if etypeID != et2[i].EType {
-				et, err = GetEType(et2[i].EType)
-				if err != nil {
-					return key, et, fmt.Errorf("error getting encryption type: %w", err)
-				}
+			// An earlier entry can have set another encryption type, which must not be used with this salt.
+			if et, err = GetEType(et2[i].EType); err != nil {
+				return key, et, fmt.Errorf("error getting encryption type: %w", err)
 			}
+
+			sk2p = ""
 
 			if len(et2[i].S2KParams) == 4 {
 				sk2p = hex.EncodeToString(et2[i].S2KParams)
@@ -113,22 +115,25 @@ func GetKeyFromPassword(passwd string, cname types.PrincipalName, realm string, 
 	}
 
 	key = types.EncryptionKey{
-		KeyType:  etypeID,
+		KeyType:  et.GetETypeID(),
 		KeyValue: k,
 	}
 
 	return key, et, nil
 }
 
-// firstSupported returns the index of the first encryption type in ids that is registered, or -1 when none is.
-func firstSupported(ids []int32) int {
-	for i, id := range ids {
-		if _, err := GetEType(id); err == nil {
-			return i
-		}
+// selectETypeInfo returns the index in ids, those of the entries of an ETYPE-INFO or ETYPE-INFO2, of the encryption type
+// wanted, or failing that of the first one that is registered. It is -1 when there is neither.
+func selectETypeInfo(ids []int32, wanted int32) int {
+	if i := slices.Index(ids, wanted); i >= 0 {
+		return i
 	}
 
-	return -1
+	return slices.IndexFunc(ids, func(id int32) bool {
+		_, err := GetEType(id)
+
+		return err == nil
+	})
 }
 
 // GetEncryptedData encrypts the data provided and returns and EncryptedData type.

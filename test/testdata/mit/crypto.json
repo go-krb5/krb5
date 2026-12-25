@@ -1,0 +1,1716 @@
+{
+ "generator": "test/mit",
+ "mit_krb5": "Kerberos 5 release 1.22.3",
+ "enctypes": [
+  {
+   "enctype": 16,
+   "key": "c24a547f75ec5ef2e980df98c2da701c6720e0a1cbad576b",
+   "messages": [
+    {
+     "usage": 1,
+     "plain": "",
+     "cipher": "8a07f676eca54fce8145cf7f10cc4b0b22fad889fd8eb3ade9fb84e0",
+     "checksum_type": 12,
+     "checksum": "a69606f7204676c49c49ea32123629397054c761"
+    },
+    {
+     "usage": 1,
+     "plain": "00",
+     "cipher": "1a82cbd68d9721e2840030988e8162280af81a1cf8862b97dbda0c022c0e913dd71dbbbb",
+     "checksum_type": 12,
+     "checksum": "b919ee6e8e36e66e0f698db6094666b896a1bd7b"
+    },
+    {
+     "usage": 1,
+     "plain": "00010203040506",
+     "cipher": "8236d478167b75a1acf11520d696fabf130871715641207ba57cf9eeb78edc64f2edc96b",
+     "checksum_type": 12,
+     "checksum": "ae7912b6196b271e6eceabbc5cb796f9a8418ae9"
+    },
+    {
+     "usage": 1,
+     "plain": "0001020304050607",
+     "cipher": "003348bf30a93d99b0306593f3c87dd365ad51654fa2b61b04b16b22d7f166799c9d5f98",
+     "checksum_type": 12,
+     "checksum": "dbce6fea895f99c9458d701d2e43645130b48919"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708",
+     "cipher": "7a1e63978b31c061789f2fe6ce3300bb7a7962e735b293a252f0214d1340d18e46b32e3f31ea5590c37a3385",
+     "checksum_type": 12,
+     "checksum": "4abbfd7d3072cc2dc5cb8a2f5369fbe6aead4934"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e",
+     "cipher": "b7240e1729ca62b3b113b25f3f9178874c117078003264863b2407c10bbfec8b9a8021cdd02ed228e3ab6a77",
+     "checksum_type": 12,
+     "checksum": "59793efa45648bcf43ab223643835b5aefb3adf6"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f",
+     "cipher": "868029525ec40db2ca12bb518f672554bfae5d1a40a1bbd08bcadc32797e89332a99fbce1df5a63f9edbe074",
+     "checksum_type": 12,
+     "checksum": "dc68fab49509c67761031a0744d7f8a4432125c4"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f10",
+     "cipher": "f72e1fb13769344aae3fa732dcd032c6210e293f817fcd98966d10ca91ad9fb0d69ca763d8c2372a3990596a57543e8d67793921",
+     "checksum_type": 12,
+     "checksum": "6f0f3cb6a0527add36347111935b25d5f393c72e"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+     "cipher": "60982128ec2aafadf7f7d8d728e51a0e6502837f8940fb2d5a4180f70042579a702980eaa1623818f8f271b59e784e429f280ea38dd26a0425a469dd",
+     "checksum_type": 12,
+     "checksum": "2eae7cee603d33862532c595a6a6e1d6d6242600"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+     "cipher": "bb24eb20065126c6bb301e502dd2cc58cf5f895afb101534670832766d397894f7277ea0fb2cc711f4d515e7594f1b03e4507dd3f587cddda16c0968",
+     "checksum_type": 12,
+     "checksum": "3724a6a54fa24cc9059e719da5909fcc55b50524"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20",
+     "cipher": "325be4edfdbf87ab1c939e3c68741800ecdb391fcb7f74dab93503909e0cc6d7d88d30eecdd795c7dfbdf6dd5abc50b099813c50e6c6bf7f43e53231adca3d43c7084eca",
+     "checksum_type": 12,
+     "checksum": "4b9c723233d87ac1010da929a32d0e3beea51e89"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263",
+     "cipher": "f413fd2ddb5661b1388d218ad81b2bb7bb8981e88f9b7e4e5606f2e9a25f9e500469b0744b371f4f74bb1d0133cc09037dff7b78c71a99eef29796db12fd6e569e2bc12e57938fee4a512a1acf7b235ca04d99d659a8a12af5e6220581ca02d2d89107f4a768b1f6bbf1094610794bae42773a9a22e24e90c923a034bd2768935a4c62ca",
+     "checksum_type": 12,
+     "checksum": "6730a777d0d58e6fab4ca5ce0b28c9972f0e7040"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "32273ff66de60df22565f48476a4bf17da0bcc0ac26a082fe0e89f547f6151548aa8a9ee658425392ee5923e4b8330fe0025869b",
+     "checksum_type": 12,
+     "checksum": "1939e0100a44562dbf87f47e8534c1f354cb671f"
+    },
+    {
+     "usage": 2,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "57c2831eeb84542c1967456dd62b46c297822ddf8eced7eb805ed0d1baf3ecbae1640379fb7107b4d8ee618d18a69ffea5425ecf",
+     "checksum_type": 12,
+     "checksum": "d2e527cb5c914607815c7ee00157b3b237162a57"
+    },
+    {
+     "usage": 3,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "d31fc11e2a505c9c1ba7ffb9ea0b1815dd9554f3abfc359bea3a09e1cd1c63ae7d302f88e5bea6547de7986080054ed0c18280b8",
+     "checksum_type": 12,
+     "checksum": "ad807b9815cd078ee1bf4f6586d66a746c4da871"
+    },
+    {
+     "usage": 4,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "cabef6fb0e4864bf6f5a2fe2287946fa31707c1195383f22ee0b61960d98594d7d58f3aa5d562391bba29cef44ca8afc01cee6d4",
+     "checksum_type": 12,
+     "checksum": "fbe07361e90fd4220e53fbdb0018007726707966"
+    },
+    {
+     "usage": 5,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "fbbf8f57bb554b949e1d8f0bf28babd643c83d69c5b011368fbb40dd7d75c8e974536a8106a1888b9266654f046fa5e7ed6595b6",
+     "checksum_type": 12,
+     "checksum": "1854868907b1e9e10503405fe98c46bd20cab2d0"
+    },
+    {
+     "usage": 6,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "bfd601dde46d3ebf176b9b994a107ec0a0ede4f47fa68eb612efc9ccdea26dc707a1c1aac55987b37c3bfee208e45e7c02eaa1d3",
+     "checksum_type": 12,
+     "checksum": "893a0f7e240540440b3eb92814aeb4ff9a54f9e2"
+    },
+    {
+     "usage": 7,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "66079e098d120d0b8bfd771fc946c743de01d4915e6f2150e5e93fab44a642e0c0e4563c2ef02301fe029ba493b8d2739988acab",
+     "checksum_type": 12,
+     "checksum": "de215954a97fc02c47c7de45c0cf01679d30e8c2"
+    },
+    {
+     "usage": 8,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "153f957fce92cb211f344da27011dfdbe3070d9537e3475e53ccb1702f2c6521cf5a5e83bc35a089edb91f3f639dd1a506f576ff",
+     "checksum_type": 12,
+     "checksum": "3fd77eaa98a51b346c4dc09f26a4e997093ab422"
+    },
+    {
+     "usage": 9,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "4be704db5ce8ea29b59614eb1d285a97cf33f5e39a3e2ccca9c22d7b220a5a729b0e593f81a2a6bf8e348a7c4fb113ac4411e081",
+     "checksum_type": 12,
+     "checksum": "68bd407d5093b63776a25b72e3fcec4b6b38625d"
+    },
+    {
+     "usage": 10,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "d95750db7ffb90a947cc45a6a287286270ef9d88061dbdcdb40adf92cf21c2b728899dac3285f9b01d89d95def3df6325c1ff613",
+     "checksum_type": 12,
+     "checksum": "9e092fd072ad573ad9a47d1a6442719c97ebbae6"
+    },
+    {
+     "usage": 11,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "9ef0078f3300df39fa8adcfadf8873163a6ecae6b9cf7167b597c9e0a35832f7bd2fb7d8e024fe1924c8eff1353387e2a0993ef1",
+     "checksum_type": 12,
+     "checksum": "97703db5d2f5ca3b8386b031ca476f1602f28453"
+    },
+    {
+     "usage": 12,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "a9b4918bcc64269af44f31bc8d555142fc6e252f17bd314ce917518a72b9342dd2e6527e35363cab1696b7233a4f5e39ac351dbe",
+     "checksum_type": 12,
+     "checksum": "b420c1dc75f69267cefff303b8f7b1d294e3f81d"
+    },
+    {
+     "usage": 13,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "f7c735a0dc45364775f633ae2d4f9c2e6c86f291449246d3f6d690431e47e6a45db4ea1b9b5b131ecfe2c23dbad37fb103aef14b",
+     "checksum_type": 12,
+     "checksum": "1ae9d95d1a243fded62a1edf8395b5c4c278585f"
+    },
+    {
+     "usage": 14,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "562dc2ecca4fc68718b1d5507c7da990356ce0e2de7569c4576216f33af05315b9f8438d53a6e377f2b2117eb4ca602a461a1798",
+     "checksum_type": 12,
+     "checksum": "0454bd981ed1a31b21fc1b72dfc95359a9b82cf1"
+    },
+    {
+     "usage": 15,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "88dfbfc7f58b3652669011d2b257ae2c4f0bea64d5da638a520075808541325ccf674406dbfe3e0e90bcd65de5a745a5a4825c0e",
+     "checksum_type": 12,
+     "checksum": "772724660251124b897a5ec8c54d689c89cda35e"
+    },
+    {
+     "usage": 16,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "e6f0841ab80299fb5a8329d979b161fda7aae9463693896bcb3399e6439c21841a0816580342ce4e8c915548ad40fdaaaa665bba",
+     "checksum_type": 12,
+     "checksum": "4c2e9519bc53f1fbf32b8faae638196f11c55eeb"
+    },
+    {
+     "usage": 17,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "9b989241dcc5283601546a93bc749fdc99478bad71b3eff002dc31fcd2c1ed06154ee05d142207a1e0e249aac8919fc0f1c41fea",
+     "checksum_type": 12,
+     "checksum": "80444ffed9f5f4beddb964fb121e602c317e155d"
+    },
+    {
+     "usage": 18,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "7cd38b391f5a1d6312e4505b9faaed49aa50d4c22c765f159ab5df274e33ecb4ee30a081d8e232f40c5516df02147b8a71e1b61b",
+     "checksum_type": 12,
+     "checksum": "16efb41106ff56a9a03e747620975f30427de90b"
+    },
+    {
+     "usage": 19,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "0789b003ad8cb4ab2ef5c6d09d4448c41816803eabb7b5e169fd9885bfccf67f82c2d541a83742a40b0fdbed0df51c3c049ade44",
+     "checksum_type": 12,
+     "checksum": "584ac81c29b9786663dda9473712fead37709bf1"
+    },
+    {
+     "usage": 20,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "e6fece063963ef247fb4920550221228e80f10d26a178a4fc96d2c0b9692f2518ba1f250d7a5ce7f392c427145a3401a058662ec",
+     "checksum_type": 12,
+     "checksum": "87801b4715ffb062eaa899ad91d15f52ab9f47d6"
+    },
+    {
+     "usage": 21,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "f5ec9bb3d53c4c67383804f1cc2e1396acfb6bee083ddc6aaa7a251af7637f18fa380605cca4aa1763913a882dc0c2b9d5a3af57",
+     "checksum_type": 12,
+     "checksum": "847dc93fddae0e4ecdf4bcc281d717fff992d25b"
+    },
+    {
+     "usage": 22,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "fdf54d4111e57b8d9e1d094797df744fcf93f6bfe25fef6338b7f291daad3c804613c6c7ae87823cb3b64163e518440b9eb99ae6",
+     "checksum_type": 12,
+     "checksum": "890346b46afa20741f8554913ffcfe523821ac1c"
+    },
+    {
+     "usage": 23,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "6a7d0e5b6cc3097fd5a3168fc578e9152ffc0a9f68e541d53cbdbe90d8e2f03840f58315eec9df14c6755a4251116387c461d734",
+     "checksum_type": 12,
+     "checksum": "0ec321a093618991d51a335aa12a09bd585d1320"
+    },
+    {
+     "usage": 24,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "ecb9e96ea6a9839bf3c379976068c96fa61974b767dfe755e6697f22c487c0f221627c154ddfe4cbac2f2abca764695b3a2dbd95",
+     "checksum_type": 12,
+     "checksum": "ad568ecdce79d0c6f61d661a9e81930321907953"
+    },
+    {
+     "usage": 25,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "cb93b8e7c17f36ed3925bb41180b817ce58b6d7bef89f3edc5246a46cf03ff7ed6103f4dc25e4d0c5f7ccfd3e1fb44c02cd6f014",
+     "checksum_type": 12,
+     "checksum": "b55484499f70367ec2febb76078969bed2dccb90"
+    }
+   ],
+   "prf": [
+    {
+     "input": "",
+     "output": "76df4a3629047994c6912d145d78adbf"
+    },
+    {
+     "input": "61",
+     "output": "25c705fee1cc8260f6f41cf7468c6941"
+    },
+    {
+     "input": "30313233343536373839616263646566",
+     "output": "28917f1245efca6ca38b5ee6afff7f39"
+    },
+    {
+     "input": "70726620696e707574",
+     "output": "39363cdbb32edbd0cf115078878f3981"
+    }
+   ],
+   "key2": "0e80d53dc83758941001109119d5f157e983fbb09dc1a413",
+   "cf2": "0eaeb3bf13831540c25b40fd791058b60e5880bf37ecdada"
+  },
+  {
+   "enctype": 17,
+   "key": "f369e3083ddbbab8508a42735bdc257c",
+   "messages": [
+    {
+     "usage": 1,
+     "plain": "",
+     "cipher": "54ba828d9c89ad8bdf155da6974f65de3c6a63d8505f3e85768ec570",
+     "checksum_type": 15,
+     "checksum": "9828b74ac93986d462f007db"
+    },
+    {
+     "usage": 1,
+     "plain": "00",
+     "cipher": "36090942dc458d2f60ca1e5a0f1a512ea23979e4c9d1ff6b9b90a5553f",
+     "checksum_type": 15,
+     "checksum": "e39180b323ac4f3de30aa55a"
+    },
+    {
+     "usage": 1,
+     "plain": "00010203040506",
+     "cipher": "2d30eb1327b49403c60fe5a25e63bd89e68fdda1a6f5cee6091bcb913406211d297290",
+     "checksum_type": 15,
+     "checksum": "982bacc2b793cd21d77ddb4f"
+    },
+    {
+     "usage": 1,
+     "plain": "0001020304050607",
+     "cipher": "0e1373520f42ff86f7ca5ea47709e815b1585cf4657d604e7a6bea594d2671bd602a8f9e",
+     "checksum_type": 15,
+     "checksum": "eaf9093709bd047922d8b0b3"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708",
+     "cipher": "e00ffdaa639db31851ea942bc139d98cacb86fc04bbe011905af5a1f45f6988f3d3c088459",
+     "checksum_type": 15,
+     "checksum": "0f01de66743b067cfd01ecfa"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e",
+     "cipher": "337ea41f1bbca741f062fac2d2795547df199ab668df544185fc7eb14a0a51507d7173e037d99ee3e7723f",
+     "checksum_type": 15,
+     "checksum": "12828c0653a0d6c108670edd"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f",
+     "cipher": "d25bd54f5c4c63ae66cd7388558eb17cfe1decb99147017c8337d22490de42a20e81712d32156060c414b008",
+     "checksum_type": 15,
+     "checksum": "1ca32e2a178df7199eb68b1d"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f10",
+     "cipher": "027be240ef1307dfd72d0cf79c88cb5e72a21d968e5b587d9fe67924d1ee8004e443ed897cfccb7266b18b21ce",
+     "checksum_type": 15,
+     "checksum": "2221fe14b23cef7e228407a4"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+     "cipher": "b088604b2e2b206b131dfabad97c6d575098374d8845c27eddb0d89f08adda460cc96f3ca193a3f35a796e67e1e34f463f9b7fc1f8f185748fd8ef",
+     "checksum_type": 15,
+     "checksum": "fde2c2f36ac6555f999950b0"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+     "cipher": "fc29af3a2788297c7fe70164b1e5d41f826fccb67c25760c0ab71cb92453172c8009935d85851e726871bc92e6eeafda28d67f8c0d8a50ada539200e",
+     "checksum_type": 15,
+     "checksum": "cc0d592d061dc43f23c71b28"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20",
+     "cipher": "29498be6b9f5ab2ef64aaff07f96484b3202e40eaa03ac6fb4ddced52f9290ec327c74bda33f4f7e9938b31412109e6cc2e82d2839c5caec2cb6d82602",
+     "checksum_type": 15,
+     "checksum": "566c3842cb32468feb318042"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263",
+     "cipher": "8e3694a3edfe12f555a7d13f1a2b1ccf62a4145092e99c349091a9318fc3669945e594641caddc6f79ec86539cdfdbcfedfe47fb012c719d131a59e22ef2515aff9809e3ea786521710b4637c58789ffdc1e89cb34797a464fce13be746e0c79ad62d939155abf41ee2c017e888ca405ccf10660b4124c42ac02f04cb97dd4d1",
+     "checksum_type": 15,
+     "checksum": "a2cb0afca926317c416386d8"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "a248ae53228330e091d81cd84c8b6141782258afd5ebc99dbba9d613cd3c334e54a17d7674c36bb5bf5e3b485c3a7134",
+     "checksum_type": 15,
+     "checksum": "7d1087a59c3f248d56289e49"
+    },
+    {
+     "usage": 2,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "f47f9803ff24b7154b67b049fcabd01b8cc95bd2c56e88ff5490dbb55a87ad8aae6fd4b36b7b68874ca783de26ec53a9",
+     "checksum_type": 15,
+     "checksum": "c1ec844ff075c770141e711a"
+    },
+    {
+     "usage": 3,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "49fa305f67d2c48127dbb260cd3a9836276e5b133dc5cc72bf8ddb1b6ed457afc0f1dd27f9ddd24112bbaa09a83c0e28",
+     "checksum_type": 15,
+     "checksum": "9fc31f0f63672c1417b07cd2"
+    },
+    {
+     "usage": 4,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "fb3ee4000589374d83f98d140cf39782a896c0c8b7241870b0c277c3d7977f3a74d8729ac9c609268dae6ba41a6f5c2e",
+     "checksum_type": 15,
+     "checksum": "cb83a368f2241a787752649f"
+    },
+    {
+     "usage": 5,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "b539abdf4ade6e7c5ff9d7005521714367e21a43c653df749684bfee710b9e0af8c3533a14655361ddff72797c49698e",
+     "checksum_type": 15,
+     "checksum": "a7439a8e0072d970d5ab1aaa"
+    },
+    {
+     "usage": 6,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "0f4ef02049035f56adef95f49cf44f7e74f2e94a6b9522002b47ab8bc2d6b1640dda66a69064eeb397bbd23d175837aa",
+     "checksum_type": 15,
+     "checksum": "fc506721b009eee218283bb1"
+    },
+    {
+     "usage": 7,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "25630b6cc9fa03f770e1ad078717808e36c09ef5e3451c7119e21a6fd27c67ac61d0f7287fe308ba0caf7ced56115b1e",
+     "checksum_type": 15,
+     "checksum": "0d331c78cf41b32a62f0825b"
+    },
+    {
+     "usage": 8,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "9735665ae5a9dd53fbaf7b83898cc8dceadc61bfefd7be0a47122feb050ba6c643d1a556aeb549d2064c463d7a0d6f6a",
+     "checksum_type": 15,
+     "checksum": "8e43b7d0f6d3c159582ba514"
+    },
+    {
+     "usage": 9,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "f0391e5f0d91338496c033ae6ae34a414bc07ae914312ae54acd8e6127af27a4bed26f115d7011ca9e7450d537ab0c90",
+     "checksum_type": 15,
+     "checksum": "a4862fbbf79c7d472e29a54d"
+    },
+    {
+     "usage": 10,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "f32f3f30da7a9cc7bc698a52b2c4edab512e6ba52607129e4b654a99eaa61e8ce74849131da45c66043c5333d12bec87",
+     "checksum_type": 15,
+     "checksum": "926ec71490e6de18d754f5d7"
+    },
+    {
+     "usage": 11,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "f891bb88c45d7621175ac547598a1d8e72c051ed0409b05c0b6874cf144dd749a707cb69bd3f403bb9b9477081df1b38",
+     "checksum_type": 15,
+     "checksum": "54824c370685db7a6e146ce4"
+    },
+    {
+     "usage": 12,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "cb802dafa5c33354191c9d729dea3c5e55bd3dfbc1e89d09d7a07d8944ef903577295a862f1ee14f657ef09e1cecab9a",
+     "checksum_type": 15,
+     "checksum": "d5f3030c649860a0720d428d"
+    },
+    {
+     "usage": 13,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "7b07ac8b32ae8de471fe70feea73e603c98579a81dc2798b33741029065742cd672db61ec35efdbb4ef7562e7b69c217",
+     "checksum_type": 15,
+     "checksum": "81212aef7440c127bb1fbc3d"
+    },
+    {
+     "usage": 14,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "076c24e7c49707bef24298dce6adf449598818c7a7e5efcd8b094602b9d55a265a25e189e90f3c652e25f1ddc126c185",
+     "checksum_type": 15,
+     "checksum": "585eb0006864329cdbcb3be2"
+    },
+    {
+     "usage": 15,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "83871b1e966962b6856bce021165f847d658a186499fe78feb91319b5e23c69d189141fd74f54ac106e8a16b6fcd9ef5",
+     "checksum_type": 15,
+     "checksum": "12e9bb3cc59231b82079f06d"
+    },
+    {
+     "usage": 16,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "163c59b81cb6e0b8d4ea1f1a9f83ce9f2d8fa4e0d75b30587e033a01636f62c3c923e3a2e48392f70adf62a2e3b415e6",
+     "checksum_type": 15,
+     "checksum": "9c17632b1fb39d0f61ed0c05"
+    },
+    {
+     "usage": 17,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "b97bf60840e46284913fe3f775e30a4c27233790695bc63b4e549b0104dbe1a275a875410cfd105ab9c2a5a6ad30f272",
+     "checksum_type": 15,
+     "checksum": "fcd7ef48bd084ea4dd46ce38"
+    },
+    {
+     "usage": 18,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "185cd59df8b34b24c0ef24fe2b05831db9146ffb880dd81fdb52262df31d3dc660d4b5c1572c6828f08b9f678438d9ce",
+     "checksum_type": 15,
+     "checksum": "4590d390310b3d50f44b3e38"
+    },
+    {
+     "usage": 19,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "00da0049a31783f19c7d3f28e9bb1c402d562317778a0cc4d96c9a5eebbec4f2792138f858bcf7caec93c5191b929700",
+     "checksum_type": 15,
+     "checksum": "f95fed52c9ab490baa743265"
+    },
+    {
+     "usage": 20,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "80ccced973117bc6d82d7b19ba45782314e48e4380308c8d9b7c8eaf2db939827c7699d53f42674ce4edb4f957e64110",
+     "checksum_type": 15,
+     "checksum": "f283fd40c6e206c0cab66313"
+    },
+    {
+     "usage": 21,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "2ad64ccc28ad36856f0953c33a3db7361eafae12b24b8f449f34c229484044de3ca752219b33630cbfa70eb4029ae3ba",
+     "checksum_type": 15,
+     "checksum": "0af445f444f82a185b2b24f4"
+    },
+    {
+     "usage": 22,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "384c7b61b908be23dbb7345c85183c599cef69196f660fe79557cdd1029eb3ede9a9a5167f4afa1f3f18038d9facb2e5",
+     "checksum_type": 15,
+     "checksum": "e56f12c9feba08672f3a3039"
+    },
+    {
+     "usage": 23,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "2a8b4ea6a53faa30c41b4cb74e631d3c5bbd893aa578655fa0a3d2a295b3b02e565ffff922b6172e44de5cf5d67667bd",
+     "checksum_type": 15,
+     "checksum": "b5dcc0004566040e72960a3d"
+    },
+    {
+     "usage": 24,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "c55f075793be5f83b2e000f60769ec6451c715ce13e20fd4d5a3c25188af2b645c3431539bfe858e056f69fc6c960bfa",
+     "checksum_type": 15,
+     "checksum": "a83713df0f18fa14bb35825b"
+    },
+    {
+     "usage": 25,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "2e1d4ee4ab14d8d2130374b54010cea5cac25287df36ed4234a360e3b7b613a484d3962989a41ab18b1315d9ea45922e",
+     "checksum_type": 15,
+     "checksum": "69fd3a78cc7267f0d5220890"
+    }
+   ],
+   "prf": [
+    {
+     "input": "",
+     "output": "c47f02f00669606e7bf95780db2af951"
+    },
+    {
+     "input": "61",
+     "output": "9885c88e97d1b9d1d2cff0c8b0da80dc"
+    },
+    {
+     "input": "30313233343536373839616263646566",
+     "output": "9c9bcc3a1e8c3d79bec9f82dacf707a7"
+    },
+    {
+     "input": "70726620696e707574",
+     "output": "14997c7a32d22a9f52cf6d2bb64496af"
+    }
+   ],
+   "key2": "587e1a897d7206b9b2c011cc869a6d13",
+   "cf2": "abaa2affcd476e898941ed9b361665f7"
+  },
+  {
+   "enctype": 18,
+   "key": "b270d3a4e68db1bdb66fc1431e4dd7c97c5312525f9803e79f793e437bdf99e5",
+   "messages": [
+    {
+     "usage": 1,
+     "plain": "",
+     "cipher": "6bb625b2ad9b1e177ddaa4dbb30c6cbfc10f8c82e65fdb0ae9d65ecc",
+     "checksum_type": 16,
+     "checksum": "03eb3f363587a6d611578a6a"
+    },
+    {
+     "usage": 1,
+     "plain": "00",
+     "cipher": "8686a37f1b5c9aa234aae5045ca194a8337f5a2e6f8c5441dc3db24283",
+     "checksum_type": 16,
+     "checksum": "4397830812851d08fff7f4cd"
+    },
+    {
+     "usage": 1,
+     "plain": "00010203040506",
+     "cipher": "c96c1a85270f28be30de7841c4329c92465ccf4e2eb843aa4c64b0e3003cfa30e25af3",
+     "checksum_type": 16,
+     "checksum": "4945c85f2b8ac2f754fb1514"
+    },
+    {
+     "usage": 1,
+     "plain": "0001020304050607",
+     "cipher": "e5452f07000f42a739d0cc5e72034d1d71065f5c857e983f808a23740c0d11fed2ea9b10",
+     "checksum_type": 16,
+     "checksum": "79f81a1c045c8c23f6b78959"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708",
+     "cipher": "40d27460b5a54d12585fd742db612cff7bf50dbe2c2c3f76f3a598938695d86d856ccb3a04",
+     "checksum_type": 16,
+     "checksum": "d3d5721edf942a4c06b601f3"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e",
+     "cipher": "4fafa64026b305c75fc7b31e839e6eb725ac0c14f52b08ac521cd7b888e762649720a10d490bdb73eae2cd",
+     "checksum_type": 16,
+     "checksum": "cba42b8849aa382a5cb2e7dc"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f",
+     "cipher": "7f4db3aa87f45b55a4bd149ceca82ee77ce36501879fe5a9177a9db1d41c4dbc4e9888ae72ab1c4953883e83",
+     "checksum_type": 16,
+     "checksum": "b613e798900e06bf5f56ac3b"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f10",
+     "cipher": "872c56bf6e6771cc9155b3036e2e552162d4f1141cf751248e6f40beda29f89500b17c0f98ff95b899ca0185bb",
+     "checksum_type": 16,
+     "checksum": "ff7a09440dcbc0f91a9f7430"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+     "cipher": "a6f6e26ae7e873ef7f38fbb2ae53a0cfc53ef90c56ba775e2296d52af3edf9b51245596e432d46ca5d3715149ba37bb2236dbf55db563a7966b8fa",
+     "checksum_type": 16,
+     "checksum": "7e7a51e91db0ccd298a02014"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+     "cipher": "39a2d5f2f34013f00ef291d9d420d2f18ff29bdf4fe47efa3799d1009bb927ff889e3ed0d009c993731499605d2a51163bc65577d7a82be30aba8d92",
+     "checksum_type": 16,
+     "checksum": "e655d260eeb1ae7bf81f89e0"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20",
+     "cipher": "d21f4f8f11f172ba6020ed256793d5459ee341174ce45ed413e9ac264f24f77111b69b2915d462c2841cf76b57ac71af3d88e8cc5b8e1d77f67df575c3",
+     "checksum_type": 16,
+     "checksum": "059e9a4a5a994ee27ce85224"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263",
+     "cipher": "2968aee3c09119b9bb8e4e9f419e95038f0948ab5106b54a8f4f260e774b72887c1efa257147ab26655826bf29ee33d1b23bdd09016c07ab2f401c87ba5669b74266f53d95842027a943fc80a8e9e921c548ea73b4f38f4e181073dd34f5c70ac5f7e8657357dd4f93d54503d21d153029d685770cf5f2962c183b6d9abe3c7f",
+     "checksum_type": 16,
+     "checksum": "64967f0ee72b069f942cd491"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "70c57959002eb7720de6db0923fcfb4ecc6cd0af3005188dd1f761618800b0b4cd8c7fbed69ab3f52ae179e01a5d262a",
+     "checksum_type": 16,
+     "checksum": "675d5d9245c2a3132b6ae250"
+    },
+    {
+     "usage": 2,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "88f4f5b157e1a9409f1269c3bc150887e55e4c085687e4da888b402716e155ffac368d580f2f6d042020e634e471defc",
+     "checksum_type": 16,
+     "checksum": "dc2fca10c37e439d345c3c73"
+    },
+    {
+     "usage": 3,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "d063c359433afdd79ca12b13ac2e795543a05469f28ec55a9e33bc7ba041d47b53f4106c9c2f3555222a1f8c035077be",
+     "checksum_type": 16,
+     "checksum": "5c16038d6fd1c48274608da2"
+    },
+    {
+     "usage": 4,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "b18ee40feccbc1d0954ac041c7bb8e541706671cec6252bc719e19ec5eef8753380ca86901fa0d0c7d9a462ba4badb51",
+     "checksum_type": 16,
+     "checksum": "f9fe3f8a64a23f943419cb09"
+    },
+    {
+     "usage": 5,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "9e76ecd1407e70a9b9d4ee1c508dc8d601ca6700c6ca704690cb9a86de8ce340bab7509a490f642db4af45835cd15592",
+     "checksum_type": 16,
+     "checksum": "f98f4004dac080fae55d9232"
+    },
+    {
+     "usage": 6,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "86b2358bec7e0cd08c99b0daa15986a1d74eb79c484c2fe845097d2a66c8629172681774f96f5d18b894459a2e299fe0",
+     "checksum_type": 16,
+     "checksum": "26f9eba090c97da5aae27f25"
+    },
+    {
+     "usage": 7,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "8cf03b0532fc75ea5d239fdbbcf39b93a7d74c8062882115d9bf3447b1075142c25b3f73514abe767b463e63012feec6",
+     "checksum_type": 16,
+     "checksum": "a208e26add22ef6cb8b2e7ce"
+    },
+    {
+     "usage": 8,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "25a2274ff138f5e7a84f44f2831eeadce712b784b949151ae9f6e8ffe6d114a734cc0fd1d7ccb5cf202e7b5349d44993",
+     "checksum_type": 16,
+     "checksum": "abdfe83e52c6f75da4b7dcf9"
+    },
+    {
+     "usage": 9,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "a3e2caa2484db5ebb344899575c665aa8db8dc1433eb6aad74285f6fdb4b3d111746da8f1b766db5850c64ffd27cbe52",
+     "checksum_type": 16,
+     "checksum": "ddcb0499fea7cc498f8c6602"
+    },
+    {
+     "usage": 10,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "8ad43e24dc729013c8c46a4a99fa9cd62fd4a93113365675592c64f27b548c981cec4bcb77a0a381423153cbb6c8ea48",
+     "checksum_type": 16,
+     "checksum": "94f6392fdeddd7e3750e3aa9"
+    },
+    {
+     "usage": 11,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "1fb573d5c8347d7362cf482248690d60572021f7f209d7ead075c0f582a05b818321b0e0731937b82fdd2e83c19bf179",
+     "checksum_type": 16,
+     "checksum": "00087fca6e0428ba7b28fd37"
+    },
+    {
+     "usage": 12,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "211c228dec61856d279e2f9671bf5db1b1fb5c31affc9e5519e9a94d808939dfe72addb5991a31558ecc6f954753c00d",
+     "checksum_type": 16,
+     "checksum": "a098e5d866e03ca9237b02b5"
+    },
+    {
+     "usage": 13,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "e465ccf6fa5c76ec82e715a8a42c579b8ff172638456885da11408648cbf8e2f741665ae35fe620525a9f83ef91cac4f",
+     "checksum_type": 16,
+     "checksum": "37fb4aa062edf5aead8d4f1a"
+    },
+    {
+     "usage": 14,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "da02d911fe8bdf767385e83a64fc56c1fbdd62a5d57bf55ac30b7867d9d19f82d86c6de9cdd296b221507d756c39f310",
+     "checksum_type": 16,
+     "checksum": "b4fe4ea429bd02199374cb04"
+    },
+    {
+     "usage": 15,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "d18e7839fdb8d11000a366a7348523f8bf1c0985cb51b9433f55cd4d3c2dae1e7c34872dcc4646fbe72c8faea311825a",
+     "checksum_type": 16,
+     "checksum": "e2bf80edc2b19fea9131bc0e"
+    },
+    {
+     "usage": 16,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "f16dfbfcc0eac0f2b8fabe54c61f5e34b04d6457b1e1447d4f1e0f11f82e15ba9e90f548b5e8ee5e1997940c062480ae",
+     "checksum_type": 16,
+     "checksum": "bcd9da920ef35a66e25021ad"
+    },
+    {
+     "usage": 17,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "f3c82df4893cca96e36b0609bc3fc91cbb3f48b2accf62bedfc0a2bcaa128c4931b1f1300c5fb3c9df5e1978eae23f99",
+     "checksum_type": 16,
+     "checksum": "5c35c352e86795fefb28ea60"
+    },
+    {
+     "usage": 18,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "1966205aca5d34a81a3fc838b4e0c1b1910d2c72f42e792da7e839b1d99a7c2866bb9f763d04b0dfc10e0795bfc10851",
+     "checksum_type": 16,
+     "checksum": "ba83369478aebd3f0fb339cb"
+    },
+    {
+     "usage": 19,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "6adff9e31679f56ec1a7f773bca98a43df9b8272333d49adf56bfcd5354a96d5d58cdc0b4c2f1e4b5e37beaa5f5ad57a",
+     "checksum_type": 16,
+     "checksum": "24aea840a6375204ef345fde"
+    },
+    {
+     "usage": 20,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "c2526fcacb2a4b5b61d2ddbc7c0ffa6960404d56fcaf99e65b4229c4ac269bc3fb2f53f8db9cb836a147159a2a192ed6",
+     "checksum_type": 16,
+     "checksum": "c9e82ac19b06409518d0d351"
+    },
+    {
+     "usage": 21,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "474971c33195a432c506f21bdd8b9816a59007fb885955be46be602ea5e10367b59d320486b1602ff26096d9e6513f05",
+     "checksum_type": 16,
+     "checksum": "3121232b2669dba4be0f96ef"
+    },
+    {
+     "usage": 22,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "6250dbd1f014fb802928d4c7e4cad34dc8a397fe9fa7aebd88ab27e85de821ab6e3e0366919297ce6018f84340acdff9",
+     "checksum_type": 16,
+     "checksum": "264a0dc215f25598db405d50"
+    },
+    {
+     "usage": 23,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "1d3c16c8c09788edb2998edde7c7792b1748db2dfac3eddcb78bbd1f4002ca14807a63c2c0a92b447ce88a325572ec93",
+     "checksum_type": 16,
+     "checksum": "d6074472db6253a3f4d41cf2"
+    },
+    {
+     "usage": 24,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "b4385b0e74376818a5a4eef0787fa3b4298cc6c4ddcb8a7f0a9c1d76f2996d43eca34399d49c04f54dfd36bd85fe2a1b",
+     "checksum_type": 16,
+     "checksum": "1f728b08dc8899def004980a"
+    },
+    {
+     "usage": 25,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "0285ab5e6a36a4afac9053a1b0dcc6850cb3cd9354d6e1ebf7946a273fd13f1ca2828720e02e088dc196b61aa698767c",
+     "checksum_type": 16,
+     "checksum": "e74215666cae7191ff79bc2d"
+    }
+   ],
+   "prf": [
+    {
+     "input": "",
+     "output": "70d8b6027bef3ef8ecaedf058c540fb8"
+    },
+    {
+     "input": "61",
+     "output": "9114b4c53303803eb453dc86eb2e7e50"
+    },
+    {
+     "input": "30313233343536373839616263646566",
+     "output": "87c52489fd60f40453b3d1045efe8d6f"
+    },
+    {
+     "input": "70726620696e707574",
+     "output": "c22c25d4b0979d3cbd7a13c935338edf"
+    }
+   ],
+   "key2": "aa86bbaa01919db66a1b9795a40a06bc88a1f0b1cae3a8af32ec194ad90883d6",
+   "cf2": "367aa71b67cdf7d3f6a117dc53f257b2d8c55be0321846c488172456d8b39122"
+  },
+  {
+   "enctype": 19,
+   "key": "f39b6a1a7630b891c869ab9ad6bdaa3d",
+   "messages": [
+    {
+     "usage": 1,
+     "plain": "",
+     "cipher": "2de9c968699821c97de2fe8ef4f2fc9768d725072768a7a9c7d691c0c0571095",
+     "checksum_type": 19,
+     "checksum": "9d8763b4ab1c19dc1f437f62c5835eb4"
+    },
+    {
+     "usage": 1,
+     "plain": "00",
+     "cipher": "bb5fe0fa11e8591ebc0e0eced58519a13c3a25c929ad6c4a14b480cad73eb679c5",
+     "checksum_type": 19,
+     "checksum": "e7263217f016a2c02aca302d91cfe4b0"
+    },
+    {
+     "usage": 1,
+     "plain": "00010203040506",
+     "cipher": "5216d2090de804224708f56cadea82ee22b16c648d731e047c83b098d676595fd9cadf7ce53834",
+     "checksum_type": 19,
+     "checksum": "c2087907287afd53984ce3f199fdb91f"
+    },
+    {
+     "usage": 1,
+     "plain": "0001020304050607",
+     "cipher": "7ad947c1931d6620a18e56cca6eec017622b7b103e96966c674b035dca9e4388b9560cb3ea0dedd7",
+     "checksum_type": 19,
+     "checksum": "6af25d168c12db01c66985548703ef66"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708",
+     "cipher": "0417d3c80aa472d65b17c66fef1e2c174e4109adc53b3d83dc7bb78e19b5fa8075075ac19ff0b024c1",
+     "checksum_type": 19,
+     "checksum": "d9e754157e15468500bee19483a51fda"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e",
+     "cipher": "8053e7707f23a775ac2a23a116be9df3e6fb87ed7b664a541d9ac671784d64bfe77e6081181d877c1f42f444c6b560",
+     "checksum_type": 19,
+     "checksum": "a667cc90e1eb12d45efaaf07c2ea2748"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f",
+     "cipher": "df39cbbb2a2dc58ed494e79e912de0052335419797fc0a75106869a1791aecaed74cdb8d97d0073eefe6c0abad19bf44",
+     "checksum_type": 19,
+     "checksum": "7c663d4082681dd087489fb4c4cad60e"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f10",
+     "cipher": "4c6e1d612910f9a35de1c5063c0ddcbabad7daab015131e91eda3d29eae562e0f63ed4b0c7937983a7c771782828afa44e",
+     "checksum_type": 19,
+     "checksum": "4ee8de715f719f17a3fa6ae7bf499e8c"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+     "cipher": "d4c7f31eb46bada02f8bc330203e991f1ef29951339ffe6b9e172a6cf71c13dd6a4ecb48a246a52c5f65ab79c08a88a88812d2f4dd9c5629dbb47df4b321b1",
+     "checksum_type": 19,
+     "checksum": "6f8b0622c425c5a704e75430fa5e0851"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+     "cipher": "e4e730c829578c546db798861a1c4b6168abaf37eb4c3fc49538fd75e38d212ce3a46ee6037e658ea9ea311a0681136cc00c7f3a3944c2fdafd9a8c95c42a882",
+     "checksum_type": 19,
+     "checksum": "2d7b0bec802ed44eb01426d55472754d"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20",
+     "cipher": "454565239e051e8cb292cf9cbf5156b1df2f34956f1cb2a1463d2f2a10ee759319710ec4dc572dab796c6cf67fea70b48575e4b72f6153a9da250bda5c64405f55",
+     "checksum_type": 19,
+     "checksum": "f03bc6d63b7f451c2f42e474c9ffe124"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263",
+     "cipher": "a4b277a032f81bba5a024c52098e2e00b37c45549d57763e6ddb23065ba2791655709429e03f5b4a5d4e5d0b0970832685e2f83f4ae8514622f1c14330b2014e3ae40759b2db81c674863b614cabb9a3e38686fc3f70f28a6fb6572416a9574855296a46ced95c34ced47c430008c3f38c6f7f402cab38e72e2ab1f62237747c5a4031c3",
+     "checksum_type": 19,
+     "checksum": "660b00066b26b470b1e47f855b9ce534"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "9067ecd67e0ecb52aa3d17edc1f424a8f7c865b8851cff7dc74498e9bc4e59a06b2825d90a20f660fd3245d64a4d75c5ada81f7c",
+     "checksum_type": 19,
+     "checksum": "ced68c7baf384e3ab78567a28e4fea2c"
+    },
+    {
+     "usage": 2,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "be8236e32f05acf05b0222773dd732a177ad36cc54f2a9198f3626b27e215a7e70e56d3b4d468eba986bdd93608431ac9a417791",
+     "checksum_type": 19,
+     "checksum": "4e52e1942e213c2585809d0b049d3cbd"
+    },
+    {
+     "usage": 3,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "bb659700426c0063214174289635339ff6d9c9423513fea60d0f74c7569e5a387d6d57325682bf2f22fd81fd22734ed9bef4ea06",
+     "checksum_type": 19,
+     "checksum": "75a4f51bdd24a16e27dfc0a061113a40"
+    },
+    {
+     "usage": 4,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "9f2ad1f234a5e87e908fa3b40566b9f7daaabe9c6e45c70eaa6d26f175accb7bc443f22a38f84a3dc2f1d2f9673d89967c524dc6",
+     "checksum_type": 19,
+     "checksum": "f44d722c9c2604f309217e1487bd27c2"
+    },
+    {
+     "usage": 5,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "a54a6e25c36f5228277a84a5658b24fba78a2bfeefa924b8ec783dff01a779118d8cd00cc8104d45b23ecbf3b4906c09e1f2e5f6",
+     "checksum_type": 19,
+     "checksum": "ae7e6b7c7b3caf8fd1fcbe92f5edb78e"
+    },
+    {
+     "usage": 6,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "7945ae3486157c118c6bf8fa18080518b9bd356f69ab31812c4ee5efe13afe7bbf72df2801c19119fe7906794ec8e4a6937fe77e",
+     "checksum_type": 19,
+     "checksum": "ce8672cc205b277e90fa50b84cc08d65"
+    },
+    {
+     "usage": 7,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "91681f5bf600fcf79c9c9ca53052f407d2b72f352ab6c4b642b8984a6fac0326a10b3b97175db8412337b75f7bff65e67aa800f0",
+     "checksum_type": 19,
+     "checksum": "39f2a33c950f890d201dc36986b78ded"
+    },
+    {
+     "usage": 8,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "d92f70951da7bae00d7f8780151619708be7b8bca7d4666dd90f24f1cf13f6721b399c016b4064c6e093bc1dc6d22806a9b6a384",
+     "checksum_type": 19,
+     "checksum": "d7d0b3e4570d2e15c9875a3771529ff6"
+    },
+    {
+     "usage": 9,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "87fe884ef0904bbf812930060a751215a222bfa332615dcbd56c85f84a074d8694c48aebdc51fb53a3d419b6802a7b41f479e678",
+     "checksum_type": 19,
+     "checksum": "fda7801d0be5f73c2843c9adb7d05a3b"
+    },
+    {
+     "usage": 10,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "8ca5ccc6a6fafed9e63f9e99e84e3657ad6de9c359b44ada13f68d02909a9939c31c3c8efccba65687a8784b260774a615d46aa5",
+     "checksum_type": 19,
+     "checksum": "0bf1d051e90dec470387de34796fb2e7"
+    },
+    {
+     "usage": 11,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "2c89cf41147b7ded45b793c8bf1bd731e5cf9376d15c0e7b94194ae8bfa078d5b68395eb0a479dfd6c3547c3fadbc3d87a3fb049",
+     "checksum_type": 19,
+     "checksum": "05485af48287228a4bcbb648a762e3f7"
+    },
+    {
+     "usage": 12,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "0f7da969c5cc7e01c14ce2836ec6107848422d97bfe78e04646cfd36e3f2c49e751e32ec2bc7f62e0ac0ee69a19edea6a92be2b9",
+     "checksum_type": 19,
+     "checksum": "bb123080e517dd86644ba626c37159ee"
+    },
+    {
+     "usage": 13,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "87a19372f010d28c50ae7d40ef1f030f16d0c406c405d5c02be141a5eb396fa93f4652136bc55dfeb14796f98f68e07c13663e45",
+     "checksum_type": 19,
+     "checksum": "2f00abdcade902f724c3e7406cb10edb"
+    },
+    {
+     "usage": 14,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "297b480f13564ec548ba46eb7406f745f53ee10d33ee7a8e28c69c8ad02672e5a3ced9a4a45186fb54aaef52fc4c8cecec64e9aa",
+     "checksum_type": 19,
+     "checksum": "5838e175a8c526f876de2fcab0b86e56"
+    },
+    {
+     "usage": 15,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "fbca3ca33fe1cde3cbfbf64ae916e3ee3b95804d1578c93696f2ebd626f99108afcee086a43030c58352c41f3a75213ad12242d5",
+     "checksum_type": 19,
+     "checksum": "1cebd2ffa16dc30ff7d0f5212ca510cf"
+    },
+    {
+     "usage": 16,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "6b7732316162ed672faa004d1f897eb0f671b23f7de6f86808efccf49e753fb8a61888b6c2243dd61e14b8103827c3eb8d012ef2",
+     "checksum_type": 19,
+     "checksum": "86df56ded4bb4470cfc8666504c17b3b"
+    },
+    {
+     "usage": 17,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "8d315f27c8f6ed1114241fabbc3be7a0286f410e80f2c61084c04a50832d36142c554d58c0f46cacc88ae8320d3049a20bdaadba",
+     "checksum_type": 19,
+     "checksum": "876b5e2ab29272abea297e131b1c7735"
+    },
+    {
+     "usage": 18,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "db714a069aa505fae7b887835ddff6da6924b14b8e33b46205c7ccdd21d1a707d167fb9c5a42d24f30c56331b255346aa2950edd",
+     "checksum_type": 19,
+     "checksum": "df916cfe468ab5a1898ee6c71996c126"
+    },
+    {
+     "usage": 19,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "69bb63188100be103a9a75df111ba4690225a7356619bef9e5498100f11f9161f7a061ec11c9b951984038dbcd89ccefa89492e6",
+     "checksum_type": 19,
+     "checksum": "6af7e0344238545d4fd004546591e0e3"
+    },
+    {
+     "usage": 20,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "1f89c1490993116902d3bcd8ec39f5ffa4649d6d79d879c76c995e140d2d43a5d6d9154e39b9ab1fe66ad32acbb335425371049b",
+     "checksum_type": 19,
+     "checksum": "dd1cef58d081302a610cd24254c6ebae"
+    },
+    {
+     "usage": 21,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "a29a13b531ad649b0f0fa701e0bf7170232ef63c03b7170436136d61d6d9a3c4b7380dbcd88770d0157a8838abd3c2613c01e9f8",
+     "checksum_type": 19,
+     "checksum": "7c80b6a37c1653e19eb94e4c9b938b10"
+    },
+    {
+     "usage": 22,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "766fda27c6d7fe6055cfcf29da9a24e602f08781713c02268751cc72f007410d38c5e6b69f539d9593d13fc7a09e4656623721f7",
+     "checksum_type": 19,
+     "checksum": "9c9478715286410ab679dd8ceea14987"
+    },
+    {
+     "usage": 23,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "36630bb57c2ca8a667761ad5166d4651b8330f56a146ad31c224193ee7f34c303727e545c9901b1efc39a54871a52a2471275074",
+     "checksum_type": 19,
+     "checksum": "1d5e461e5b0e695134ace938f5c05e7b"
+    },
+    {
+     "usage": 24,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "55f7e0f86e4df789a01a9d220983a7b391b6fd2cf6b5a6a06fa233a1907be34836fcbb3585ef237be02556c71a2d8ec028de66d1",
+     "checksum_type": 19,
+     "checksum": "695164683bed89b1408e3a0084741652"
+    },
+    {
+     "usage": 25,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "7942388679dcc83bb556e34598205b64c4fe3fd0c31e8ef94d021de73e0c0b13ba1b8cbd9d58bfc633bea842979c599988733760",
+     "checksum_type": 19,
+     "checksum": "38c922abd1d584780c9766c0d376b8a7"
+    }
+   ],
+   "prf": [
+    {
+     "input": "",
+     "output": "24531da7db6bd7e98c0e1d6c44a81994cfd1c6346c4396fd07bfe020632383c0"
+    },
+    {
+     "input": "61",
+     "output": "e7c286200ce3ca5c1a392999fd3280cc3d710064d55fe8b37ad9fa93a0a3a87c"
+    },
+    {
+     "input": "30313233343536373839616263646566",
+     "output": "154bf2110b0c978e24e782be7a2c1029578170647e165e6fc8a7fe46a91016d9"
+    },
+    {
+     "input": "70726620696e707574",
+     "output": "352a6c9d72a145c575191f7e5126f581a0d317ecf267a585d12f6864572b73d4"
+    }
+   ],
+   "key2": "fbbb635f6112ffbf2af91f5a1b6cbeda",
+   "cf2": "1ea0d30de931f25d808336a0bfa2f8d8"
+  },
+  {
+   "enctype": 20,
+   "key": "be82fdaa15d8d5c8367c9dbaed71e87e9b5b30422ab3f1842131e7e8ed5af9f6",
+   "messages": [
+    {
+     "usage": 1,
+     "plain": "",
+     "cipher": "08f110a36211346183c3bff56d131495176ab4cbc5142152c5a4a082345f1ed4afb98988d369dbb7",
+     "checksum_type": 20,
+     "checksum": "dbcc4187260737cb10581cd846523f5e87b225a44be28442"
+    },
+    {
+     "usage": 1,
+     "plain": "00",
+     "cipher": "1891981d4d1ddbd8f561e7c8313e5047737f6c7d418acd6f68e99dc2f440ef1934d4aab70405ec125d",
+     "checksum_type": 20,
+     "checksum": "3e76f2ae6902340e56d02f9bbc2a0ef9b4f251cb24872aec"
+    },
+    {
+     "usage": 1,
+     "plain": "00010203040506",
+     "cipher": "2ceea4b8989d4636c1d4110f7b7ba8b6df71560b32c2eb489d5dfce435e3d062c65f79fb1c7a9dde4d9137d9a2952e",
+     "checksum_type": 20,
+     "checksum": "b6f012d707ca5df03b0f1c0b9fefd90195dd9b8be569eb38"
+    },
+    {
+     "usage": 1,
+     "plain": "0001020304050607",
+     "cipher": "341027904a97259953686207a2f14c17f5c8450112cb59791049582fd7bcc35cdacc5b203f21a6cded91966b7a232bb5",
+     "checksum_type": 20,
+     "checksum": "d435a9e268c2038edbd948b4c2e66bf12e4fb3d3a1682584"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708",
+     "cipher": "eca37b47fa5c14edc3ff9e6e8bfb088c19d25f98655627e626bff604aa01bff561939d750b1e2f54e44bf08a79ecb386b6",
+     "checksum_type": 20,
+     "checksum": "dc11904711251c3fb0a64f854e91b4f0d9a7d5048841c01e"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e",
+     "cipher": "4844518b79aab267dce9e8f12bee0790cb3ca3a6445279072dd59f185cc1f36357bb83eb178c6fc429eb40d00127646fed87418a1620de",
+     "checksum_type": 20,
+     "checksum": "14b0e0d455e4aea8a2062ff4d81189a7ddc90b28f1619146"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f",
+     "cipher": "c29a7ea4d4dfb57e8ffe7e1e3d901cbae07d8b644912f79582ee73abadb09c2a711a7e860c5208f9db3dcf7cca690f745392038957fdc248",
+     "checksum_type": 20,
+     "checksum": "31cdf785136c7e91b8dc9fb9d72904ea728e76972954399e"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f10",
+     "cipher": "8511cd48e90fab02db00d4a627b6489496aff40179265aa20a1f245e875b42b98f6a005bea824d761ba83125fb7b3457c4233452018cae855e",
+     "checksum_type": 20,
+     "checksum": "e717e5fb9acc4422fc30a780cfc9f239bd0259c8314bc4ad"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+     "cipher": "1b1b9d91d83594f5eacd65d1bb08f46afb47cb5acb347e8ac10c5d4cbcfd7c55ee323c8a620eba5beb2d0b4cd3fe3341b3ba13175b8c4a5b44e089c43ed830217d99526cb552d4",
+     "checksum_type": 20,
+     "checksum": "6ef54862a9a09511b1b3aeb56e1f096ed7ff5b0f168644c5"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+     "cipher": "f5fb24caadec1fb93161d6f88bcc0a56f7eb1d001cf7a547428b215e9de183937446bbc1e577b9bd2b4346c96f7ee9f7c8197eff7642192466e8ce723efe41a6f3a8aabd54bd1ba8",
+     "checksum_type": 20,
+     "checksum": "e0d2ca17ee1ef02d8cb4a6833f7f0877980db8b7a584f1e0"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20",
+     "cipher": "92164845d18ce86a8f76d583d701ffa567679afb5c1c87b5f8a5077bfc12a777aa994512d56b615a68ed46534c94ad01e453693f5380f65aadb16255bfdb412c006401f898cab72ba3",
+     "checksum_type": 20,
+     "checksum": "662f61cf4a629a76037402fd5db49e892c1a76b1ec70fe99"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263",
+     "cipher": "518f462a31472a61ae2621d26e0bf30358241930f8df48ad174f9a33cab241fe4da40e52f8abb182a69cb5ed81f93ffa0d1f74b6e0ea94f986293abdd2d9d198c869eaf1e675777cd9b5fef8c3e987012ad257337f771b603c8972c38e53e765c22c40e54a1dda48191a8b6b8eacb3dc5ba9d3ab66f5dde3ccad84f5307dc439a88cc5a5df9feefaa3faa778",
+     "checksum_type": 20,
+     "checksum": "263c7adf5af94ea5fd062f6e2a5282d53bffe2fbccda687f"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "c0ba77daa885124221c00b0138e5629f396ce6be15b1fd1f6ac23639ddf32b9b050ddf34e0236b35016abec025d5c59cb276d4226663f518c3ec638d",
+     "checksum_type": 20,
+     "checksum": "942c7d3bd23ffd8821a6ebfbd406e4610d4d21bb777255e6"
+    },
+    {
+     "usage": 2,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "6ce6386e69e7c49e38e63f98c5bf5100f5d9b59c783168f9688300853be9c885f6eaeead990ea5bf35d29ab5c06b682879fc8771e84d6854e828e502",
+     "checksum_type": 20,
+     "checksum": "c29bc69d5dca90ac7bad1883bd43f68b17fd34f3d5cacc5c"
+    },
+    {
+     "usage": 3,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "d1f19de255f070dc8ab3b2d11db052024048c5b8ec9e410c28cdeaa2c1a0913125e263ed656577406ae4c464ede1cb92ef7331b7563596d564d2b16b",
+     "checksum_type": 20,
+     "checksum": "b638119814e3d1fa616e319492647df0891f0e9a5db5bbc9"
+    },
+    {
+     "usage": 4,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "5b786f3aa91db54486fd618b70a36a08b65e6174072ea9a1e58ad9b17d8cbb0ab2a9713b5c63ab82722a9a0d9cb80dae34691f0ab1478e3dff65758c",
+     "checksum_type": 20,
+     "checksum": "2b7dc42ba9a67ea653b9982dc3da1aeebeece1177ac36c55"
+    },
+    {
+     "usage": 5,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "113a0559c48519eff6117d050f27b87309ae63bd3661ead61cef8a7c5242106880ffd034e76eb801df37f294dc0a980a074daf59b8b9cb5c6e93ebd5",
+     "checksum_type": 20,
+     "checksum": "1b7fe6b490a6ae27c129fa603a5c225b39077aa567c99763"
+    },
+    {
+     "usage": 6,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "797d7db8757a3aaf86ae71654812861526f680196188e8b543386d231d63f9c81cc96df08660bd70bf5a5f4aeb41179022ae337b5da4fb5a1aed8eee",
+     "checksum_type": 20,
+     "checksum": "1b449eb952c2bd1ad2909c3a91fc8531129feb82146fa33b"
+    },
+    {
+     "usage": 7,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "cbe9f8b207af5075b7d84bb994f666a7ecccb780c8de9381d41eda2d5590f39904f7928af1832fa0600b5a5d4ea320e287654a6632e7f78697a14b25",
+     "checksum_type": 20,
+     "checksum": "3128f36ce38c005d55b1921f77fc01f6ea290e36950107d3"
+    },
+    {
+     "usage": 8,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "f66043c064ae6750a54451f376f32cc3599bb6f2e9a1b2aebcacd5c705c3de2e4cf860084c6a9c7d93a7c1b1b627a053dac692f2d47a1e7aeebfece8",
+     "checksum_type": 20,
+     "checksum": "93981495324dac38ee4fcdf6b58b1580035abc9b4cf1ca94"
+    },
+    {
+     "usage": 9,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "f609848a9fd96211af835dad316f0fa7d2ee7db8d416d402d64efd5eedd19c11dd97528abdb5627e858312063951a467f34e812686d9dd4b7468cd4c",
+     "checksum_type": 20,
+     "checksum": "f769ce35cf628df6bbf44ec79cbe6d9b8301a777bfd45ec8"
+    },
+    {
+     "usage": 10,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "d7b0445ba984eb3fe72a7edf37b1792471ffd0d42c1af099d79cc054518d821f39877e2ec5979669a3331004ef8df7c3a004821c8fa2f3eca6febf9f",
+     "checksum_type": 20,
+     "checksum": "4bfb02aa72e8c179c592c771bfc351736e1d7218943a7895"
+    },
+    {
+     "usage": 11,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "2d8616129498605e6e0e0f278e2c5c81e2f4a7d86b2248184823b592ac87c4e1fb6df0bcd962950234882d24129c3f0673afd5f47f90e7c411d72dd7",
+     "checksum_type": 20,
+     "checksum": "bd41e5ad1f43f613d6d28f66503a5482ee441a2968f9238f"
+    },
+    {
+     "usage": 12,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "4f904cfbe85ee75798a5a93bebcb47efe819c0cba8966402bc46672a236224a197b888574761ee8cae72362f1bb19c949fe7c8d126d7403c772def2f",
+     "checksum_type": 20,
+     "checksum": "7d21372b9eb4d0abeb2d11c4898ec8d43ff3674e52c7d65d"
+    },
+    {
+     "usage": 13,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "e02518f9039bf660d13941cd11fef6fa983f514d29fec9870a2cf2ff40a3c21df505b70f0929ceaab93b43d6707b3e5dae5eafce50a553b892a20080",
+     "checksum_type": 20,
+     "checksum": "5aeb57b49eddbf9da9e1f9a9355ff71ae50498a93e5f133b"
+    },
+    {
+     "usage": 14,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "7fbd29111776a8983362a884e46175ff62e3f55b31bbd251971860b4e86033ac01f46ff3224dfcf7f2ee793c12ec2307775c575f9babcd2afdf87e3a",
+     "checksum_type": 20,
+     "checksum": "fd8fcea173e352d3f7345537a2438b5c13ef96e8185a065e"
+    },
+    {
+     "usage": 15,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "eef91ce6ff46647e0afd82c03102a1096691fe68ed2b8f68a6f04b11b418233cd3c1bc1cb519a40d96015fac50b1f3cdc3f830777dda849a94e0f99b",
+     "checksum_type": 20,
+     "checksum": "21a082755382def0bb672b0c7e74340b0d036a1615dcfd6c"
+    },
+    {
+     "usage": 16,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "93045bb5af4491298d0093a41d2d54c5d49e87a5de95c61c32e5bf22a2f1a9fc7d6d04f89314ea0bc1f1618569c9db689baf069cdafcae4f5692ce66",
+     "checksum_type": 20,
+     "checksum": "1d3e71d67704423c2909cd6f7ef47dbe1a6dbb676e13eb63"
+    },
+    {
+     "usage": 17,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "6b49714d289fc599a1a758101a1f41951b8d9f3db07f93e5fdeeed7e375494dd434d0e3b50ecea880dd15248fc6bc4049207e439a44480a2e80458e8",
+     "checksum_type": 20,
+     "checksum": "3838d4365974f5e23896b13727c5c1e312f953a0f1673b0b"
+    },
+    {
+     "usage": 18,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "58fcbd8d41fe47367168cc428246e43f3bd5b6ba3634697205d2bc615c402a658fc9aa85a31644a8559b65183cad9e32f94879e0447ed24ef7b70b15",
+     "checksum_type": 20,
+     "checksum": "73026d61fb624159a9fb065462e9bdc716d8750e5a2bc182"
+    },
+    {
+     "usage": 19,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "5676aa185d9ee006503b44aa59b128fadf9a01284c0999fca61a18b88f56cbd309ecc3465a87c0f7b7d68838ddadefb6d29dce7b67645d7088c0a806",
+     "checksum_type": 20,
+     "checksum": "0c05ff54cba5d8c2130d5abd951992fce1e8c6de94657eac"
+    },
+    {
+     "usage": 20,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "c28be8bf5a85c35cef9fbc90ff2de2590ea242b3c68da7f36dca576d4312dc427e453735187f0829559a9bb361987ccf4bed98b0efc5eba7e3edf3bd",
+     "checksum_type": 20,
+     "checksum": "0d7fb185ecffc5dfdcf608fa6ee848849ce80bda3e8decb4"
+    },
+    {
+     "usage": 21,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "13172cb6da53fcebc5323177f29565057962010e9abcbc8300c17455451cccebc08c06cde245bf4555c0f41d81f7e63e742c948697d1780b3fd362a6",
+     "checksum_type": 20,
+     "checksum": "693ba791eb47d5c5147f0f7aa08c9cf70d100924b03d37dc"
+    },
+    {
+     "usage": 22,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "43698617cfca7a29d9b202542a9b05fd96af52ac9ee96b973b16b42db7eaad418015c1aebcdb3b9313f3e8e9cc2a93c95abcca5365be5768b1e8b083",
+     "checksum_type": 20,
+     "checksum": "eadb35f48d6ce45bdd9452c7e70c3fcfd406119b692802a0"
+    },
+    {
+     "usage": 23,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "c45f0f4ac0f306c57b74943b0137b88a37ea4c037ddad07dc3eadd99dc64b1654d718613d71d416b13c36a79d532cfc9647f1ee3b6f3473b92477c88",
+     "checksum_type": 20,
+     "checksum": "b539d712ea703149b1695419ea4c576b8907552a792e3373"
+    },
+    {
+     "usage": 24,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "1583b4b54cac3324b9605a16cbc093b3c4c0708dd15c9c0d688b4757eb56b9ef0edfac1e2a6b9d89cb1305c42542bb5b6591d30391542b14892ea434",
+     "checksum_type": 20,
+     "checksum": "3544a4ea9ec037d252d7320f23e422626d86ba3164aaba19"
+    },
+    {
+     "usage": 25,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "a7cbcaefa815948d9e3832cb2638ed65a8cad6945efd2c4160e05dd78d7cfe6bf36afb4458e2002898e06872f6630ff5032cb320149019b28da690c7",
+     "checksum_type": 20,
+     "checksum": "272e8080d878c0819a6d59e595451ad7baa20cc46396862a"
+    }
+   ],
+   "prf": [
+    {
+     "input": "",
+     "output": "3127712fbaeeb0bdb10d13c664694183d7a1eb7c4f9992b14a69d61ecb66375607a09d3b7086fe4a0636c7229cb07c38"
+    },
+    {
+     "input": "61",
+     "output": "ab77f55d50c045c29763d6121324e4069f94d4c9cbda500c9d5217390b58920dc7a4e38e45c9a022e894add5a9e9eb7b"
+    },
+    {
+     "input": "30313233343536373839616263646566",
+     "output": "d05673252a7054a2a831a831e0d642a12f2087c39767384fd009e3cc0f989c059786f5d9883f83a85b43ff0df357a602"
+    },
+    {
+     "input": "70726620696e707574",
+     "output": "57ddfbac63b9cb4c2feefa2ac3bb9fb84dd39c29d6327556c0397a611439946bfe35a7063eaf1a8a51909ab64abfadab"
+    }
+   ],
+   "key2": "d7eb7612c1d032896a797deae189067c5b88cf68a22ff5c3aec641d5004edcd5",
+   "cf2": "c54edeb6444a693ec9b850823736a2b61bcd7204800453c55d1c0f0dee059c1f"
+  },
+  {
+   "enctype": 23,
+   "key": "d88eac447e775fc227da2b387bba9b1f",
+   "messages": [
+    {
+     "usage": 1,
+     "plain": "",
+     "cipher": "d18c6c28bf9297428fe36b8c1dfd7b7612ed8f90fb4a2184",
+     "checksum_type": -138,
+     "checksum": "4c057b3fc1fa6211f6e3bb6c802ce966"
+    },
+    {
+     "usage": 1,
+     "plain": "00",
+     "cipher": "bdaf1093fcc057dd9d5c9b5a34ad7ac0d07268b5ef71eec127",
+     "checksum_type": -138,
+     "checksum": "fe6a3b4f7b52106df29a3ce200387846"
+    },
+    {
+     "usage": 1,
+     "plain": "00010203040506",
+     "cipher": "5fb3b21014befd28bc33f954eccfd9e0d2e1b0f303b2d2ab53c3e115127436",
+     "checksum_type": -138,
+     "checksum": "4a3317420bc29f48e690ff3d9e44bf07"
+    },
+    {
+     "usage": 1,
+     "plain": "0001020304050607",
+     "cipher": "2a594b12b90ed8c5a1a18eaf8510a6dd744c2277194bdd679d88d6d5caad6ad7",
+     "checksum_type": -138,
+     "checksum": "d3e9683beb271e6a39246604208cb9bc"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708",
+     "cipher": "6545c71699067a3a3e74936d9661a425bf66b151c37f283dc9334318b2040e2a43",
+     "checksum_type": -138,
+     "checksum": "86f258199e4d735194afedd0a63f5b23"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e",
+     "cipher": "ca37ba466d3692a2be424de470847d43c04b2fab7d193b1141a35f72e8519c4886ca7ce1ac25f9",
+     "checksum_type": -138,
+     "checksum": "21ce64af1d5c6e5e8eabbe4774d311a5"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f",
+     "cipher": "fd4d294d3dad45351cabccdeae158b7a77eec48d1bb08486e7b04c69dd35c69fc4be9949fc9a66e9",
+     "checksum_type": -138,
+     "checksum": "46fc44b525d5a5247d9afa8f657fa77e"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f10",
+     "cipher": "3ab5e160ac6bfba2c50ce326f54ea02f54c9cb1861d459c37bfc6c9a880a389ed214ead83f9478854f",
+     "checksum_type": -138,
+     "checksum": "719e675ba29a1e9e9530c7fefda10a48"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e",
+     "cipher": "356b5608e40b5017d0863048424ccadda2de41e378c5452005c79bef949819efb72e43d8da3e47668f428d6bd8b4ffdfb8f5fb7bfb452f",
+     "checksum_type": -138,
+     "checksum": "6f1a1002506e3272b8cb4fac3d622264"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+     "cipher": "604f615c785b7aefdb81d44fd8d8ffec127081767bc83e63cb1776d04d86bed1a8a5e7183edc5ea8a0b840ed03348e53792b7494822da112",
+     "checksum_type": -138,
+     "checksum": "147cb335b68d673596e8b88e2f4ee711"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20",
+     "cipher": "ec0ca1175174d0171d6cff33dc303eb4b9796da07bc27ac859c16dc87b0e79a6e376ab7cc955db6110c7591e5f11d26966b213d6ad46b9e70d",
+     "checksum_type": -138,
+     "checksum": "9458ae6de4da434984f089c57b2d6d6b"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60616263",
+     "cipher": "87729f0a591df9d77d9b1397fdce07ad48d588c14837912bb88b48064918ef140ef3d94bd85fe4c437bba8682da86b76071113936ab65e480b8bb2dfa0e7a693e0eb9c409f337fd41b9381ff31da6298e6cd3eded82a0aec9db057f4872b422264b12662624d65a77c6467a9df29ff44276113c547be8f4bf52d391d",
+     "checksum_type": -138,
+     "checksum": "95ec7b63e29019bf1d6bc29393dfc697"
+    },
+    {
+     "usage": 1,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "36a2f0178eecced17ed04f0442c747e863405ce5bfbd2a3aa5f1d4c901905d02760244beeb05a18df72195cf",
+     "checksum_type": -138,
+     "checksum": "19a7acab249184ca461345ea8cd5aa3f"
+    },
+    {
+     "usage": 2,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "bcaae198b5facf072883313fda304dd13bc5abf18adfe158de005bf2eb5a4fedf91ff62322409e9af6d09e27",
+     "checksum_type": -138,
+     "checksum": "67ff6a31179dc22976a4b6e5d5805f07"
+    },
+    {
+     "usage": 3,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "5e426b46203cc0d3921e18af3d81c088695b3ea6804d9982039896eb22b2ca1e9f1c90281b57b6fbd5132a11",
+     "checksum_type": -138,
+     "checksum": "6fe7d63e238868d6b670ba41b47a55e3"
+    },
+    {
+     "usage": 4,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "dd1bef438a2b6d5f70dee56d4faeb2eaa09d54abbd4010e7ee8ff4d5a780891c632841d235350e0889843fb3",
+     "checksum_type": -138,
+     "checksum": "b2f6247210df877399d579f3cb240e05"
+    },
+    {
+     "usage": 5,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "c43ec5485691428ec8cc9afb35bb36932299bd27d0bf9c4c4a5a49bc54e1d8ce343de472b9053c6008f2ed67",
+     "checksum_type": -138,
+     "checksum": "e118abcca1d61860e52aa45787996d8d"
+    },
+    {
+     "usage": 6,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "a39e0ea82ff67db915725091fe1d2eeb676f924d6fab859f67dc0dba50bf8c57d43f2580eaef439883773b63",
+     "checksum_type": -138,
+     "checksum": "bec5d8af3b96d3dd0d15101ebd228c7f"
+    },
+    {
+     "usage": 7,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "11a87ce9f0f71fe33333cb815b592977b5b102bae8ff069300f2d93715ebce812d23d3c6c2a2f03322004fd5",
+     "checksum_type": -138,
+     "checksum": "172927e23c8191c1a690a7000d94a5f8"
+    },
+    {
+     "usage": 8,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "29ac1d668049d25c808b8d911ad3ce7c7890b07cc0b0d03537a41118878bdb74984ff832a21597e03b528d2b",
+     "checksum_type": -138,
+     "checksum": "6fe7d63e238868d6b670ba41b47a55e3"
+    },
+    {
+     "usage": 9,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "98514270b94ff6078819a8099679a6a16885ee74f5093e8f29e93318c91162bdd51004c036fa42b873a5b680",
+     "checksum_type": -138,
+     "checksum": "424eaacc10644d6b90b9bfc41f0e1a77"
+    },
+    {
+     "usage": 10,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "a28bc6132e17703cf58a394468c1c004f7430e77bdf7a0f23b0594893324c9583732f2b16a3cf59b8e96ea22",
+     "checksum_type": -138,
+     "checksum": "4f93676734e83808575f3817d2f24da0"
+    },
+    {
+     "usage": 11,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "3299dca7439c16ef859bb35a31f05f1b4f5cde664559edafbe72c0ccd115280372dd0d9ff7d5f1a92034e988",
+     "checksum_type": -138,
+     "checksum": "0654176eb44db56a3b46e42d6572d362"
+    },
+    {
+     "usage": 12,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "0242b879ad311a0e689c6417530c5cbeaecba7569aaccdf76deeff5f4a0e25b39d466a8b80278fc6b770aca5",
+     "checksum_type": -138,
+     "checksum": "154b273ac1331ca040374562e941c3ef"
+    },
+    {
+     "usage": 13,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "f69a153fe1ce6f5efc2e2fe48dd04294f53ec30c07576e71d02e019bf856da07ba9b9ea70b03f9724cf02eee",
+     "checksum_type": -138,
+     "checksum": "a3f044f6dafb1db79a036049f8970052"
+    },
+    {
+     "usage": 14,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "69c21decc0a4e38867e79c907f336d2a8e5bdf4ce4b09ad8ee4a7720762356057ff65e0eedacc2971950041e",
+     "checksum_type": -138,
+     "checksum": "cf9c2512d4c78c0901b7807fe3101dc5"
+    },
+    {
+     "usage": 15,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "3dc1db0b7659c87f40e917a0ae2f1f432dab98daaab8c16f3f65ea2f22fcf4d2bc51ccc3963c332910245062",
+     "checksum_type": -138,
+     "checksum": "c76786f085b34a123fe7c79c63e6c5a8"
+    },
+    {
+     "usage": 16,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "e8c0fbba50c220ad3b7d630de7bf7f195313ee7d810cda215886769bb150f506fd2481421f46dee5a641c33c",
+     "checksum_type": -138,
+     "checksum": "f7fef6bf165c2b13e261077a527c7f01"
+    },
+    {
+     "usage": 17,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "de5f54e842b9de79d6af3e3e118af5b3d1a66af8d16ad5993a877cb45d33840c9aad25791b5187ebf2d79bde",
+     "checksum_type": -138,
+     "checksum": "6fbeed4412cd3b989859919862270aa1"
+    },
+    {
+     "usage": 18,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "ed25274fcb0da4f58394a3818ddb8c051031de7ca589ab55a6c03650d424601c5af21d5cf36b9d8545d17139",
+     "checksum_type": -138,
+     "checksum": "3e259c3785afc8ef6f368d60d2400a91"
+    },
+    {
+     "usage": 19,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "1944f2be80fd51b0a51339d3bd3d4e42bf3df13c42e000b7236999504c33a32a04f1db3b8b5d85027f0e219b",
+     "checksum_type": -138,
+     "checksum": "8d9f4c7ed356952eb4366507fb324af1"
+    },
+    {
+     "usage": 20,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "c5078b3d12f1ad73c2bdde02c72a527cd5408f6f7af8de37f5997ef6bd921d6ca17696b88f4d7166fed8bf82",
+     "checksum_type": -138,
+     "checksum": "305764fc3fd4d9a10f62da93422f1c70"
+    },
+    {
+     "usage": 21,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "7580df9aa1dcb1f61c11a8d1a7b6af415d0165acac98644f0ce7c40617100e38d4adf32d052b11f07756f52e",
+     "checksum_type": -138,
+     "checksum": "bcc15d2412bdd019eecf5f876a88998e"
+    },
+    {
+     "usage": 22,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "b7a888e95b2bde3aeab2d7a7e87f5a105acb40dd54b69952647e3eb58e857f67805dda051da0b65a13553eb4",
+     "checksum_type": -138,
+     "checksum": "346e00043e5d6aaffeb311e04ad5c8a7"
+    },
+    {
+     "usage": 23,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "dc1432304738952379fb94c47eeb3d63ea3b039a2675bcc1ed2f2c410ebaab82001467bfaf0491f96628f948",
+     "checksum_type": -138,
+     "checksum": "a3f044f6dafb1db79a036049f8970052"
+    },
+    {
+     "usage": 24,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "dcf2313fe820788eb55be20a8ed21597ea23c79ebe05752ad5c89552bff01b6e8da5ba628a5367c9256b97bb",
+     "checksum_type": -138,
+     "checksum": "e1ca6fe4f27b1285ed527fae2baca731"
+    },
+    {
+     "usage": 25,
+     "plain": "000102030405060708090a0b0c0d0e0f10111213",
+     "cipher": "8ea1e1653af7e11a3b20f7964c0f3c4e85b09b6e67932412fa172fbf670487f70dcaf7fb5ad209d016765be4",
+     "checksum_type": -138,
+     "checksum": "e9e902fff7c8a5aeeb884d72d48bc31b"
+    }
+   ],
+   "prf": [
+    {
+     "input": "",
+     "output": "24fd398fb96adec79a1b3e2936fbf5290a454e14"
+    },
+    {
+     "input": "61",
+     "output": "38d6595e29ca984ea5996ec16606a971862c9500"
+    },
+    {
+     "input": "30313233343536373839616263646566",
+     "output": "38bf30f8d7b7cd9e482a5bd9451e86f2c58a3f90"
+    },
+    {
+     "input": "70726620696e707574",
+     "output": "7c8b159143522e268270b71e4638129547b5a14e"
+    }
+   ],
+   "key2": "37f6f08d06090efafc9877229862ccbd",
+   "cf2": "2754adde3d35ecc894a5acce2b0ae7eb"
+  }
+ ]
+}

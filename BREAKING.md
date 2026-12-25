@@ -223,3 +223,13 @@ change will be elaborated on in time):
   beginning `WELLKNOWN/` the name type `KRB_NT_WELLKNOWN` (RFC 6111 Section 3.1), where both were `KRB_NT_PRINCIPAL`.
   The new `types.ParsePrincipalName` also refuses a name with a second unquoted `@`, a realm containing an unquoted `/`
   or a null, and a trailing unpaired `\`, which `types.ParseSPNString` still reads as it did before.
+- Pseudo-random functions and RC4-HMAC keys follow the specifications, which changes what they return. `RandomToKey` of
+  `rc4-hmac` returns its input, as RFC 6113 Appendix A shows, rather than the MD4 hash of it. The pseudo-random
+  functions of the AES types of RFC 3962 and of `des3-cbc-sha1-kd` encrypt no more of the hash than whole cipher blocks
+  (RFC 3961 Section 5.3), and that of `rc4-hmac` is HMAC-SHA1 (RFC 4757 Section 5). The new `crypto.PseudoRandom` calls
+  the one of a key.
+- `crypto.GetKeyFromPassword` uses the entry of PA-ETYPE-INFO2 or PA-ETYPE-INFO that is for the encryption type asked
+  for, rather than the first (RFC 4120 Section 5.2.7.5), and the key it returns names the encryption type that it was
+  made for.
+- `messages.ASRep.DecryptEncPart` refuses a reply whose encryption type isn't that of the key that the password and the
+  hints of the KDC give (RFC 4120 Section 5.2.9), rather than decrypting it with the type of the key.

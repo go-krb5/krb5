@@ -93,11 +93,24 @@ func DES3StringToKey(secret, salt string, e etype.EType) ([]byte, error) {
 	return e.DeriveKey(tkey, []byte("kerberos"))
 }
 
-// PseudoRandom function as defined in RFC 3961.
+// PseudoRandom is the pseudo-random function of the simplified profile, RFC 3961 Section 5.3, which the encryption types
+// of RFC 3962 and des3-cbc-hmac-sha1-kd share: https://www.rfc-editor.org/rfc/rfc3961#section-5.3
+//
+//	tmp1 = H(octet-string)
+//	tmp2 = truncate tmp1 to multiple of m
+//	PRF = E(DK(protocol-key, prfconstant), tmp2, initial-cipher-state)
+//
+// The m there is the message block size, which for the ciphers in question is the cipher block size: RFC 3962 Section 6
+// gives AES an m of one octet only because of ciphertext stealing, and RFC 6113 Appendix A has the test vectors, which
+// take it to be 16.
+//
+// The encryption types that do not follow the simplified profile define a function of their own: see
+// rfc4757.PseudoRandom, and rfc8009.DeriveRandom for the PRF of RFC 8009 Section 5.
 func PseudoRandom(key, b []byte, e etype.EType) ([]byte, error) {
 	h := e.GetHashFunc()()
 	h.Write(b)
-	tmp := h.Sum(nil)[:e.GetMessageBlockByteSize()]
+	tmp := h.Sum(nil)
+	tmp = tmp[:len(tmp)-len(tmp)%(e.GetCypherBlockBitLength()/8)]
 
 	k, err := e.DeriveKey(key, []byte(prfconstant))
 	if err != nil {
