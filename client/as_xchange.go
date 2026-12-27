@@ -62,8 +62,14 @@ func (cl *Client) ASExchange(realm string, ASReq messages.ASReq, referral int) (
 
 					return messages.ASRep{}, krberror.Errorf(err, krberror.NetworkingError, "AS Exchange Error: failed sending AS_REQ to KDC")
 				}
+			// DEFAULT MISS ASVS v5.0.0-1.3.6, v5.0.0-13.2.4: A location from untrusted data should be checked against
+			// an allowlist. The realm of this unauthenticated error decides which KDC is contacted next, and by default
+			// DNS names it. The reply is still verified with the key of the client. Set dns_lookup_kdc = false to limit
+			// it to realms in the configuration.
 			case errorcode.KDC_ERR_WRONG_REALM:
 				// Client referral https://tools.ietf.org/html/rfc6806.html#section-7
+				//
+				// ASVS v5.0.0-15.2.2: The number of referrals is limited.
 				if referral > 5 {
 					return messages.ASRep{}, krberror.Errorf(err, krberror.KRBMsgError, "maximum number of client referrals exceeded")
 				}
@@ -84,6 +90,8 @@ func (cl *Client) ASExchange(realm string, ASReq messages.ASReq, referral int) (
 		return messages.ASRep{}, krberror.Errorf(err, krberror.EncodingError, "AS Exchange Error: failed to process the AS_REP")
 	}
 
+	// ASVS v5.0.0-9.1.1, v5.0.0-12.3.5: The reply is only used once it has been decrypted with the key of the client,
+	// which authenticates the KDC, and its contents match the request.
 	if ok, err := ASRep.Verify(cl.Config, cl.Credentials, ASReq); !ok {
 		return messages.ASRep{}, krberror.Errorf(err, krberror.KRBMsgError, "AS Exchange Error: AS_REP is not valid or client password/keytab incorrect")
 	}
@@ -112,6 +120,9 @@ func referralASReq(req messages.ASReq, realm string) messages.ASReq {
 //
 // The data is rebuilt rather than appended to. ASExchange calls this once before sending and again on the same
 // request after a KDC_ERR_PREAUTH_REQUIRED, so appending sent the KDC two copies of everything.
+//
+// MISS ASVS v5.0.0-6.3.1: Brute force of passwords should be prevented. The encrypted timestamp is sent without the
+// armor of RFC 6113, which is not implemented, so that whoever records it can try passwords offline.
 func setPAData(cl *Client, krberr *messages.KRBError, req *messages.ASReq) error {
 	var kept types.PADataSequence
 
@@ -164,6 +175,7 @@ func setPAData(cl *Client, krberr *messages.KRBError, req *messages.ASReq) error
 			}
 		}
 
+		// ASVS v5.0.0-6.8.3: The proof of the password has a time, so that it cannot be replayed later.
 		paTSb, err := types.GetPAEncTSEncAsnMarshalled()
 		if err != nil {
 			return krberror.Errorf(err, krberror.KRBMsgError, "error creating PAEncTSEnc for Pre-Authentication")
@@ -229,6 +241,11 @@ func preAuthEType(krberr *messages.KRBError) (etype.EType, error) {
 	candidates = append(candidates, fallback...)
 
 	for _, id := range candidates {
+		// ASVS v5.0.0-9.1.2: Only an encryption type that is registered is used.
+		//
+		// MISS ASVS v5.0.0-9.1.2: The allowlist should be for the context. The type comes from an unauthenticated
+		// error, and is not checked against the types the client is configured with, so a weaker registered one can be
+		// chosen by whoever can forge the error. Use crypto.DeleteEType to rule types out.
 		if et, err := crypto.GetEType(id); err == nil {
 			return et, nil
 		}

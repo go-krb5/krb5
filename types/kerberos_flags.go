@@ -92,6 +92,8 @@ func IsFlagSet(f *asn1.BitString, i int) bool {
 	b := i / 8
 	p := uint(7 - (i - 8*b))
 
+	// ASVS v5.0.0-1.4.1, v5.0.0-16.5.3: The peer chooses the length. A flag that is not there is read as not set rather
+	// than out of range.
 	if b >= len(f.Bytes) {
 		return false
 	}

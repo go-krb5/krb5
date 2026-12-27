@@ -64,6 +64,8 @@ func NewRFC1964MIC(payload []byte, key types.EncryptionKey, fromAcceptor bool, s
 
 // VerifyRFC1964MIC verifies a token that GSS_GetMIC emitted over the payload for a key that UsesRFC1964Tokens, and returns
 // its sequence number.
+//
+// ASVS v5.0.0-9.1.1: The checksum is verified before the sequence number is returned.
 func VerifyRFC1964MIC(token, payload []byte, key types.EncryptionKey, fromAcceptor bool) (seq uint32, err error) {
 	c, err := newRFC1964Cipher(key)
 	if err != nil {
@@ -84,6 +86,7 @@ func VerifyRFC1964MIC(token, payload []byte, key types.EncryptionKey, fromAccept
 		return 0, err
 	}
 
+	// ASVS v5.0.0-11.2.4: The comparison is in constant time.
 	if !hmac.Equal(expected, checksum) {
 		return 0, errors.New("the checksum of the RFC 1964 MIC token does not verify")
 	}
@@ -91,6 +94,8 @@ func VerifyRFC1964MIC(token, payload []byte, key types.EncryptionKey, fromAccept
 	return readSequence(c, c.sequence(checksum, encSeq, false), fromAcceptor)
 }
 
+// UNAVOIDABLE MISS ASVS v5.0.0-11.3.5: Encryption should come before the MAC. RFC 1964 computes the checksum of the
+// plaintext.
 func wrapRFC1964(message []byte, key types.EncryptionKey, fromAcceptor, sealed bool, seq uint32) ([]byte, error) {
 	c, err := newRFC1964Cipher(key)
 	if err != nil {
@@ -109,6 +114,9 @@ func wrapRFC1964(message []byte, key types.EncryptionKey, fromAcceptor, sealed b
 	pad := c.padding() - len(message)%c.padding()
 	body := make([]byte, confounderLen, confounderLen+len(message)+pad)
 
+	// ASVS v5.0.0-11.5.1: The confounder is from a CSPRNG.
+	//
+	// UNAVOIDABLE MISS ASVS v5.0.0-11.5.1: It should have at least 128 bits but RFC 1964 only has 64.
 	if _, err = rand.Read(body); err != nil {
 		return nil, fmt.Errorf("could not generate a confounder: %w", err)
 	}
@@ -150,6 +158,7 @@ func unwrapRFC1964(token []byte, key types.EncryptionKey, fromAcceptor bool) (me
 		return nil, false, 0, fmt.Errorf("unexpected sealing algorithm %x in the RFC 1964 wrap token", header[4:6])
 	}
 
+	// ASVS v5.0.0-1.4.1: The length is checked before the data is decrypted.
 	if len(data) <= confounderLen || len(data)%c.padding() != 0 {
 		return nil, false, 0, fmt.Errorf("the body of the RFC 1964 wrap token cannot have %d bytes", len(data))
 	}
@@ -166,6 +175,7 @@ func unwrapRFC1964(token []byte, key types.EncryptionKey, fromAcceptor bool) (me
 		return nil, false, 0, err
 	}
 
+	// ASVS v5.0.0-11.2.4, v5.0.0-11.3.3: The checksum is verified in constant time before the message is used.
 	if !hmac.Equal(expected, checksum) {
 		return nil, false, 0, errors.New("the checksum of the RFC 1964 wrap token does not verify")
 	}
@@ -174,6 +184,7 @@ func unwrapRFC1964(token []byte, key types.EncryptionKey, fromAcceptor bool) (me
 		return nil, false, 0, err
 	}
 
+	// ASVS v5.0.0-11.2.5: The padding is only looked at after the checksum has been verified, so it is no oracle.
 	pad := int(body[len(body)-1])
 	if pad == 0 || pad > c.padding() || pad > len(body)-confounderLen {
 		return nil, false, 0, fmt.Errorf("invalid padding of %d bytes in the RFC 1964 wrap token", pad)
@@ -227,6 +238,7 @@ func parseRFC1964(c rfc1964Cipher, token []byte, id byte) (header, seq, checksum
 		return nil, nil, nil, nil, fmt.Errorf("the RFC 1964 token is of mechanism %s, not Kerberos", oid)
 	}
 
+	// ASVS v5.0.0-1.4.1: The length is checked before the fields are read.
 	if len(b) < 16+c.checksumLen() {
 		return nil, nil, nil, nil, fmt.Errorf("the RFC 1964 token of %d bytes is too short", len(b))
 	}
@@ -235,6 +247,7 @@ func parseRFC1964(c rfc1964Cipher, token []byte, id byte) (header, seq, checksum
 		return nil, nil, nil, nil, fmt.Errorf("wrong Token ID. Expected %02x01, was %x", id, b[:2])
 	}
 
+	// ASVS v5.0.0-9.1.2: The peer cannot choose another algorithm than the one of the key.
 	if !bytes.Equal(b[2:4], c.signAlg()) {
 		return nil, nil, nil, nil, fmt.Errorf("unexpected signing algorithm %x in the RFC 1964 token", b[2:4])
 	}
@@ -260,6 +273,7 @@ func plainSequence(c rfc1964Cipher, fromAcceptor bool, seq uint32) []byte {
 func readSequence(c rfc1964Cipher, plain []byte, fromAcceptor bool) (uint32, error) {
 	seq := c.byteOrder().Uint32(plain)
 
+	// ASVS v5.0.0-9.2.2: A message cannot be reflected to its sender.
 	if !hmac.Equal(plain, plainSequence(c, fromAcceptor, seq)) {
 		return 0, errors.New("the RFC 1964 token is not from the other end of the context")
 	}
@@ -290,6 +304,8 @@ type rfc1964Cipher interface {
 // newRFC1964Cipher only accepts the encryption types that are registered, as those that use these tokens are deprecated by
 // RFC 8429 and aren't unless the application asks for them. See crypto.RegisterDeprecatedRC4HMAC and
 // crypto.RegisterDeprecatedDes3CbcSha1Kd.
+//
+// ASVS v5.0.0-11.3.2: These encryption types are refused unless the application has registered them.
 func newRFC1964Cipher(key types.EncryptionKey) (rfc1964Cipher, error) {
 	if _, err := crypto.GetEType(key.KeyType); err != nil {
 		return nil, fmt.Errorf("could not use the key for an RFC 1964 token: %w", err)
@@ -315,6 +331,9 @@ func newRFC1964Cipher(key types.EncryptionKey) (rfc1964Cipher, error) {
 }
 
 // rc4Token is RFC 4757 Section 7.
+//
+// UNAVOIDABLE MISS ASVS v5.0.0-11.2.3, v5.0.0-11.3.2: RC4 is disallowed. RFC 4757 has it, and it is only used if the
+// application calls RegisterDeprecatedRC4HMAC.
 type rc4Token struct {
 	key    []byte
 	export bool
@@ -331,6 +350,8 @@ func (rc4Token) padding() int { return 1 }
 func (rc4Token) byteOrder() rfc1964ByteOrder { return binary.BigEndian }
 
 func (c rc4Token) checksum(usage uint32, header, data []byte) ([]byte, error) {
+	// UNAVOIDABLE MISS ASVS v5.0.0-11.4.1, v5.0.0-11.4.3: MD5 should not be used for any cryptographic purpose. RFC
+	// 4757 has it in the checksum, which is also shortened to 64 bits.
 	h := md5.New() //nolint:gosec // See the import.
 	h.Write(binary.LittleEndian.AppendUint32(nil, usage))
 	h.Write(header)
@@ -357,6 +378,8 @@ func (c rc4Token) derive(key []byte) []byte {
 		return rfc4757.HMAC(key, []byte{0, 0, 0, 0})
 	}
 
+	// UNAVOIDABLE MISS ASVS v5.0.0-11.2.3: Keys should have at least 128 bits of security. This is the export variant,
+	// with 40 bits of the key. RFC 4757 defines it.
 	k := rfc4757.HMAC(key, []byte("fortybits\x00\x00\x00\x00\x00"))
 	copy(k[7:], bytes.Repeat([]byte{0xAB}, 9))
 
@@ -374,6 +397,9 @@ func rc4XOR(key, b []byte) []byte {
 
 // des3Token is RFC 1964 Section 1.2 with the algorithms that MIT krb5, Heimdal and the JDK use for triple DES. No RFC
 // assigned these: they are from the expired draft-raeburn-cat-gssapi-krb5-3des.
+//
+// UNAVOIDABLE MISS ASVS v5.0.0-11.2.3, v5.0.0-11.3.2: Triple DES is disallowed and has 112 bits of security. It is only
+// used if the application calls RegisterDeprecatedDes3CbcSha1Kd. The token format for these keys has no other cipher.
 type des3Token struct {
 	key   types.EncryptionKey
 	block cipher.Block
@@ -406,6 +432,8 @@ func (c des3Token) sequence(checksum, seq []byte, encrypt bool) []byte {
 }
 
 func (c des3Token) crypt(_, body []byte, encrypt bool) {
+	// UNAVOIDABLE MISS ASVS v5.0.0-11.3.4: An initialization vector should be new for every message. RFC 1964 has one
+	// of zero, and a random confounder as the first block instead.
 	c.cbc(make([]byte, des.BlockSize), body, encrypt) //nolint:gosec // RFC 1964 Section 1.2.2.3 has an IV of zero, and a confounder.
 }
 

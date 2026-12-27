@@ -115,6 +115,7 @@ func serviceTicket(cl *client.Client, spn string, opts ...KRB5TokenOption) (mess
 		return cl.GetServiceTicket(spn)
 	}
 
+	// ASVS v5.0.0-9.2.3: A ticket is only sent to the service that it is for.
 	if want := types.NewServicePrincipalName(spn); !imp.Ticket.SName.Equal(want) {
 		return messages.Ticket{}, types.EncryptionKey{}, fmt.Errorf("the ticket obtained on behalf of %s@%s is for %s, not for %s", imp.CName.PrincipalNameString(), imp.CRealm, imp.Ticket.SName.PrincipalNameString(), spn)
 	}
@@ -124,6 +125,8 @@ func serviceTicket(cl *client.Client, spn string, opts ...KRB5TokenOption) (mess
 
 // AcceptSecContext is the GSS-API method for the service to verify the context token provided by the client and
 // establish a context.
+//
+// ASVS v5.0.0-7.2.1, v5.0.0-8.3.1: The client is authenticated by the service with its own key.
 func (s *SPNEGO) AcceptSecContext(ct gssapi.ContextToken) (bool, context.Context, gssapi.Status) {
 	var ctx context.Context
 
@@ -175,7 +178,12 @@ func (s *SPNEGO) MechListMIC() []byte {
 }
 
 // Log will write to the service's logger if it is configured.
+//
+// MISS ASVS v5.0.0-16.4.1: Data should be encoded to prevent log injection. Values from the client are written as they
+// are, including line breaks.
 func (s *SPNEGO) Log(format string, v ...any) {
+	// DEFAULT MISS ASVS v5.0.0-16.3.1, v5.0.0-16.3.3, v5.0.0-16.3.4: Security events should be logged. None are if no
+	// logger is configured.
 	if s.serviceSettings.Logger() != nil {
 		s.serviceSettings.Logger().Output(2, fmt.Sprintf(format, v...))
 	}
@@ -247,6 +255,7 @@ func (s *SPNEGOToken) Unmarshal(b []byte) error {
 		}
 		// Check the OID is the SPNEGO OID value.
 		SPNEGOOID := gssapi.OIDSPNEGO.OID()
+		// ASVS v5.0.0-2.2.1, v5.0.0-9.2.2: A token of another mechanism is refused.
 		if !oid.Equal(SPNEGOOID) {
 			return fmt.Errorf("OID %s does not match SPNEGO OID %s", oid.String(), SPNEGOOID.String())
 		}
@@ -278,6 +287,7 @@ func (s *SPNEGOToken) Unmarshal(b []byte) error {
 
 // Verify the SPNEGOToken.
 func (s *SPNEGOToken) Verify() (bool, gssapi.Status) {
+	// ASVS v5.0.0-2.2.1: A token has to be of exactly one type.
 	if (!s.Init && !s.Resp) || (s.Init && s.Resp) {
 		return false, gssapi.Status{Code: gssapi.StatusDefectiveToken, Message: "invalid SPNEGO token, unclear if NegTokenInit or NegTokenResp"}
 	}
@@ -287,6 +297,7 @@ func (s *SPNEGOToken) Verify() (bool, gssapi.Status) {
 
 		ok, status := s.NegTokenInit.Verify()
 		if ok {
+			// ASVS v5.0.0-16.5.3: The identity is only available after the token has been verified.
 			s.context = s.NegTokenInit.Context()
 		}
 
@@ -298,6 +309,7 @@ func (s *SPNEGOToken) Verify() (bool, gssapi.Status) {
 
 		ok, status := s.NegTokenResp.Verify()
 		if ok {
+			// ASVS v5.0.0-16.5.3: The identity is only available after the token has been verified.
 			s.context = s.NegTokenResp.Context()
 		}
 

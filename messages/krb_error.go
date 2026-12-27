@@ -39,6 +39,9 @@ type KRBError struct {
 }
 
 // NewKRBError creates a new KRBError.
+//
+// MISS ASVS v5.0.0-16.5.1: A peer should only get a generic message. The text can have details such as a name that
+// isn't in the keytab. The HTTP handler in spnego doesn't send it, but an application that does should replace it.
 func NewKRBError(sname types.PrincipalName, realm string, code int32, etext string) KRBError {
 	t := time.Now().UTC()
 
@@ -55,6 +58,8 @@ func NewKRBError(sname types.PrincipalName, realm string, code int32, etext stri
 }
 
 // Unmarshal bytes b into the KRBError struct.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
 func (k *KRBError) Unmarshal(b []byte) error {
 	_, err := asn1.UnmarshalWithParams(b, k, fmt.Sprintf("application,explicit,tag:%v", asn1apptag.KRBError))
 	if err != nil {
@@ -62,6 +67,7 @@ func (k *KRBError) Unmarshal(b []byte) error {
 	}
 
 	expectedMsgType := msgtype.KRB_ERROR
+	// ASVS v5.0.0-9.2.2: A message of another type is refused.
 	if k.MsgType != expectedMsgType {
 		return krberror.NewErrorf(krberror.KRBMsgError, "message ID does not indicate a KRB_ERROR. Expected: %v; Actual: %v", expectedMsgType, k.MsgType)
 	}
@@ -82,6 +88,9 @@ func (k *KRBError) Marshal() ([]byte, error) {
 }
 
 // Error method implementing error interface on KRBError struct.
+//
+// MISS ASVS v5.0.0-16.4.1: Data should be encoded to prevent log injection. The text is from the peer, not
+// authenticated, and can contain line breaks.
 func (k KRBError) Error() string {
 	etxt := fmt.Sprintf("KRB Error: %s", errorcode.Lookup(k.ErrorCode))
 	if k.EText != "" {

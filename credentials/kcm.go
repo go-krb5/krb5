@@ -24,9 +24,11 @@ const (
 )
 
 const (
-	kcmUUIDLen  = 16
+	kcmUUIDLen = 16
+	// ASVS v5.0.0-1.4.2, v5.0.0-15.2.2: The size of a reply is limited before memory is allocated for it.
 	kcmMaxReply = 10 << 20 // As MIT krb5 bounds replies.
-	kcmTimeout  = 10 * time.Second
+	// ASVS v5.0.0-13.2.6: Connections have a timeout.
+	kcmTimeout = 10 * time.Second
 	// KRB5_FCC_NOFILE, the status of an operation on a missing cache.
 	kcmErrNoCache uint32 = 0x96c73ac3
 )
@@ -62,6 +64,7 @@ func (k kcmConn) call(op uint16, args ...[]byte) ([]byte, error) {
 		return nil, fmt.Errorf("kcm error code %#x", code)
 	}
 	size := binary.BigEndian.Uint32(h[:4])
+	// ASVS v5.0.0-1.4.2, v5.0.0-2.2.1: A length from the peer is checked to be in range before it is used.
 	if size < 4 || size > kcmMaxReply {
 		return nil, fmt.Errorf("kcm reply of %d bytes is malformed", size)
 	}
@@ -81,6 +84,8 @@ func (k kcmConn) call(op uint16, args ...[]byte) ([]byte, error) {
 
 // loadKCMCCache loads a cache of the KCM daemon on socket, or the default
 // cache of the user if name is empty.
+//
+// ASVS v5.0.0-13.3.1: The tickets are kept by a daemon that controls who can access them, rather than in a file.
 func loadKCMCCache(socket, name string) (*CCache, error) {
 	if socket == "-" {
 		return nil, errors.New("kcm is disabled by kcm_socket")
@@ -89,8 +94,11 @@ func loadKCMCCache(socket, name string) (*CCache, error) {
 	if err != nil {
 		return nil, err
 	}
+	// ASVS v5.0.0-1.4.3: The connection is always released.
 	defer conn.Close()
 	// Bounds the whole load, as a daemon may never answer.
+	//
+	// ASVS v5.0.0-13.2.6, v5.0.0-16.5.2: A daemon that doesn't answer cannot block the caller forever.
 	if err := conn.SetDeadline(time.Now().Add(kcmTimeout)); err != nil {
 		return nil, err
 	}
@@ -115,6 +123,7 @@ func loadKCMCCache(socket, name string) (*CCache, error) {
 	if err != nil {
 		return nil, err
 	}
+	// ASVS v5.0.0-2.2.1: The structure of the reply is validated.
 	if len(ids)%kcmUUIDLen != 0 {
 		return nil, fmt.Errorf("kcm uuid list of %d bytes", len(ids))
 	}

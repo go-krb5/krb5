@@ -82,6 +82,7 @@ func NewSupportedETypesFromIDs(ids []int32) SupportedETypes {
 
 // UnmarshalSupportedETypes reads the four octet little-endian value MS-KILE Section 2.2.7 defines.
 func UnmarshalSupportedETypes(b []byte) (SupportedETypes, error) {
+	// ASVS v5.0.0-1.4.1, v5.0.0-2.2.1: The length of the untrusted value is checked before it is read.
 	if len(b) != supportedETypeLen {
 		return 0, fmt.Errorf("PA-SUPPORTED-ENCTYPES is %d octets rather than %d", len(b), supportedETypeLen)
 	}

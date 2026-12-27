@@ -68,6 +68,8 @@ type KrbCredInfo struct {
 //
 // The EncKrbCredPart is encrypted under key with key usage 14, per RFC 4120 Section 5.8.1. For the GSS-API
 // delegation of RFC 4121 Section 4.1.1 that key is the session key of the ticket authenticating the context.
+//
+// ASVS v5.0.0-2.2.3: Every ticket has to have its description.
 func NewKRBCred(tkts []Ticket, info []KrbCredInfo, key types.EncryptionKey) (KRBCred, error) {
 	var k KRBCred
 
@@ -83,6 +85,7 @@ func NewKRBCred(tkts []Ticket, info []KrbCredInfo, key types.EncryptionKey) (KRB
 		return k, krberror.Errorf(err, krberror.EncodingError, "error marshalling EncKrbCredPart")
 	}
 
+	// ASVS v5.0.0-11.3.3: The keys of the tickets are encrypted and their integrity protected.
 	ed, err := crypto.GetEncryptedData(b, key, keyusage.KRB_CRED_ENCPART, 0)
 	if err != nil {
 		return k, krberror.Errorf(err, krberror.EncryptingError, "error encrypting KRB_CRED EncPart")
@@ -142,6 +145,8 @@ func (k *KRBCred) Marshal() ([]byte, error) {
 }
 
 // Unmarshal bytes b into the KRBCred struct.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
 func (k *KRBCred) Unmarshal(b []byte) error {
 	var m marshalKRBCred
 
@@ -151,6 +156,7 @@ func (k *KRBCred) Unmarshal(b []byte) error {
 	}
 
 	expectedMsgType := msgtype.KRB_CRED
+	// ASVS v5.0.0-9.2.2: A message of another type is refused.
 	if m.MsgType != expectedMsgType {
 		return krberror.NewErrorf(krberror.KRBMsgError, "message ID does not indicate a KRB_CRED. Expected: %v; Actual: %v", expectedMsgType, m.MsgType)
 	}
@@ -178,6 +184,9 @@ func (k *KRBCred) Unmarshal(b []byte) error {
 func (k *KRBCred) DecryptEncPart(key types.EncryptionKey) error {
 	b := k.EncPart.Cipher
 
+	// MISS ASVS v5.0.0-9.1.2, v5.0.0-11.3.3: The absence of encryption should never be accepted. RFC 4120 has it for
+	// credentials that are inside another encrypted message, but this doesn't know whether they are. That is so for
+	// those in an AP_REQ.
 	if k.EncPart.EType != 0 {
 		var err error
 
@@ -209,6 +218,7 @@ func (k *KRBCred) CCache() (*credentials.CCache, error) {
 		return nil, krberror.NewErrorf(krberror.KRBMsgError, "KRB_CRED conveys no credentials")
 	}
 
+	// ASVS v5.0.0-2.2.3: Every ticket has to have its description.
 	if len(k.Tickets) != len(info) {
 		return nil, krberror.NewErrorf(krberror.KRBMsgError,
 			"KRB_CRED carries %d tickets and %d KrbCredInfo entries; they must correspond", len(k.Tickets), len(info))
@@ -254,6 +264,8 @@ func (k *EncKrbCredPart) Marshal() ([]byte, error) {
 }
 
 // Unmarshal bytes b into the encrypted part of KRB_CRED.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
 func (k *EncKrbCredPart) Unmarshal(b []byte) error {
 	_, err := asn1.UnmarshalWithParams(b, k, fmt.Sprintf("application,explicit,tag:%v", asn1apptag.EncKrbCredPart))
 	if err != nil {

@@ -23,6 +23,9 @@ const (
 
 // NTLMSupplementalCred implements NTLM_SUPPLEMENTAL_CREDENTIAL, MS-PAC Section 2.6.4:
 // https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-pac/39f588d6-21e3-4e09-a9f2-d8f7b9b998bf
+//
+// UNAVOIDABLE MISS ASVS v5.0.0-11.4.2: Passwords should be stored with an approved password hashing function. These are
+// LM and NT hashes, which can be used like the password itself. MS-PAC defines them.
 type NTLMSupplementalCred struct {
 	Version    uint32 // A 32-bit unsigned integer that defines the credential version.This field MUST be 0x00000000.
 	Flags      uint32
@@ -31,6 +34,8 @@ type NTLMSupplementalCred struct {
 }
 
 // Unmarshal converts the bytes provided into a NTLMSupplementalCred.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
 func (c *NTLMSupplementalCred) Unmarshal(b []byte) (err error) {
 	// If this fails, the hashes of an earlier call must not be left with the new flags.
 	c.LMPassword, c.NTPassword = nil, nil
@@ -42,6 +47,7 @@ func (c *NTLMSupplementalCred) Unmarshal(b []byte) (err error) {
 		return err
 	}
 
+	// ASVS v5.0.0-2.2.1: Only the known version of the format is accepted.
 	if c.Version != 0 {
 		err = errors.New("NTLMSupplementalCred version is not zero")
 		return
@@ -93,6 +99,8 @@ type SECPKGSupplementalCred struct {
 }
 
 // Unmarshal converts the bytes provided into a SECPKGSupplementalCred.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
 func (c *SECPKGSupplementalCred) Unmarshal(b []byte) (err error) {
 	dec := ndr.NewDecoder(bytes.NewReader(b))
 

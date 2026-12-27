@@ -38,6 +38,9 @@ import (
 // on the wire; unmarshalling into it lets a peer append an element and have it read back as a decrypted part the
 // KDC never sealed. Tagging it optional does not keep it out of the SEQUENCE, it only makes it skippable, which is
 // why the separation has to be a distinct type. Every other message in this package has the same twin.
+//
+// ASVS v5.0.0-14.2.6, v5.0.0-15.3.3: Only these fields are ever sent or read, so the session key isn't sent and a peer
+// cannot set the decrypted part.
 type marshalTicket struct {
 	TktVNO int `asn1:"explicit,tag:0"`
 
@@ -92,6 +95,7 @@ func NewTicket(cname types.PrincipalName, crealm string, sname types.PrincipalNa
 		return Ticket{}, types.EncryptionKey{}, krberror.Errorf(err, krberror.EncryptingError, "error getting etype for new ticket")
 	}
 
+	// ASVS v5.0.0-11.5.1, v5.0.0-11.6.1: Every ticket has a new random session key.
 	sessionKey, err := types.GenerateEncryptionKey(etype)
 	if err != nil {
 		return Ticket{}, types.EncryptionKey{}, krberror.Errorf(err, krberror.EncryptingError, "error generating session key")
@@ -140,6 +144,8 @@ func NewTicket(cname types.PrincipalName, crealm string, sname types.PrincipalNa
 //
 // The receiver is replaced rather than filled in, so that unmarshalling one ticket over another does not leave the
 // previous ticket's decrypted part behind for a caller to read as though it belonged to this one.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
 func (t *Ticket) Unmarshal(b []byte) error {
 	var m marshalTicket
 
@@ -147,6 +153,7 @@ func (t *Ticket) Unmarshal(b []byte) error {
 		return err
 	}
 
+	// ASVS v5.0.0-15.3.3: The value is replaced, so nothing of an earlier ticket is mistaken for part of this one.
 	*t = Ticket{
 		TktVNO:  m.TktVNO,
 		Realm:   m.Realm,
@@ -175,6 +182,8 @@ func (t *Ticket) Marshal() ([]byte, error) {
 }
 
 // Unmarshal bytes b into the EncTicketPart struct.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
 func (t *EncTicketPart) Unmarshal(b []byte) error {
 	_, err := asn1.UnmarshalWithParams(b, t, fmt.Sprintf("application,explicit,tag:%d", asn1apptag.EncTicketPart))
 	return err
@@ -199,6 +208,7 @@ func unmarshalTicketsSequence(in asn1.RawValue) ([]Ticket, error) {
 		raw  asn1.RawValue
 	)
 
+	// ASVS v5.0.0-1.4.1: The position never passes the end of the data.
 	for p < (len(b)) {
 		_, err := asn1.UnmarshalWithParams(b[p:], &raw, fmt.Sprintf("application,tag:%d", asn1apptag.Ticket))
 		if err != nil {
@@ -259,6 +269,9 @@ func MarshalTicketSequence(tkts []Ticket) (asn1.RawValue, error) {
 // DecryptEncPart decrypts the encrypted part of the ticket.
 // The sname argument can be used to specify which service principal's key should be used to decrypt the ticket.
 // If nil is passed as the sname then the service principal specified within the ticket it used.
+//
+// ASVS v5.0.0-9.1.3, v5.0.0-9.2.3: A ticket is only accepted when it is encrypted with a key of this service in the
+// keytab.
 func (t *Ticket) DecryptEncPart(keytab *keytab.Keytab, sname *types.PrincipalName) error {
 	if sname == nil {
 		sname = &t.SName
@@ -274,6 +287,9 @@ func (t *Ticket) DecryptEncPart(keytab *keytab.Keytab, sname *types.PrincipalNam
 
 // Decrypt decrypts the encrypted part of the ticket using the key provided.
 func (t *Ticket) Decrypt(key types.EncryptionKey) error {
+	// ASVS v5.0.0-9.1.1, v5.0.0-11.3.3: The integrity of the ticket is verified before its contents are used.
+	//
+	// ASVS v5.0.0-9.2.2: The key usage has other messages with the same key fail to decrypt as a ticket.
 	b, err := crypto.DecryptEncPart(t.EncPart, key, keyusage.KDC_REP_TICKET)
 	if err != nil {
 		return fmt.Errorf("error decrypting Ticket EncPart: %w", err)
@@ -294,6 +310,8 @@ func (t *Ticket) Decrypt(key types.EncryptionKey) error {
 // discardLogger stands in for a nil *log.Logger. Writing to a nil one dereferences its mutex and panics rather
 // than discarding, and callers reach here holding whatever service.Settings.Logger returned, which is nil unless
 // a logger was configured.
+//
+// DEFAULT MISS ASVS v5.0.0-16.3.4: Failures should be logged. Without a logger these messages are discarded.
 var discardLogger = log.New(io.Discard, "", 0)
 
 // GetPACType returns a Microsoft PAC that has been extracted from the ticket and processed.
@@ -312,6 +330,7 @@ func (t *Ticket) GetPACType(keytab *keytab.Keytab, sname *types.PrincipalName, l
 		var ad2 types.AuthorizationData
 
 		if err := ad2.Unmarshal(ad.ADData); err != nil {
+			// ASVS v5.0.0-16.3.4: Unexpected errors are logged.
 			l.Printf("PAC authorization data could not be unmarshaled: %v", err)
 			continue
 		}
@@ -352,6 +371,8 @@ func (t *Ticket) GetPACType(keytab *keytab.Keytab, sname *types.PrincipalName, l
 }
 
 // Valid checks it the ticket is currently valid. Max duration passed endtime passed in as argument.
+//
+// ASVS v5.0.0-9.2.1: A ticket is only accepted between its start and end times, with the clock skew allowed.
 func (t *Ticket) Valid(d time.Duration) (bool, error) {
 	// Check for future tickets or invalid tickets.
 	time := time.Now().UTC()

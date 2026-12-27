@@ -55,6 +55,9 @@ func NewAPReq(tkt Ticket, sessionKey types.EncryptionKey, auth types.Authenticat
 // RFC 4120 Section 7.5.1 assigns key usage 7 to the "TGS-REQ PA-TGS-REQ padata AP-REQ Authenticator", which is a
 // property of where the AP_REQ sits and not of what its ticket names. The ticket is a TGT whenever a new service
 // ticket is being obtained, but it is the service ticket itself when one is being renewed, and both take usage 7.
+//
+// ASVS v5.0.0-9.2.2: An authenticator for the KDC has another key usage than one for a service, so neither is accepted
+// as the other.
 func newAPReqPATGSReq(tkt Ticket, sessionKey types.EncryptionKey, auth types.Authenticator) (APReq, error) {
 	return newAPReq(tkt, sessionKey, auth, keyusage.TGS_REQ_PA_TGS_REQ_AP_REQ_AUTHENTICATOR)
 }
@@ -91,6 +94,8 @@ func encryptAuthenticator(a types.Authenticator, sessionKey types.EncryptionKey,
 	// The authenticator is sealed under the session key, and RFC 4120 Section 5.2.9 has the kvno "only present in
 	// messages encrypted under long lasting keys, such as principals' secret keys". The ticket's kvno names the
 	// service's key, not this one, so none is written.
+	//
+	// ASVS v5.0.0-11.3.3: The authenticator is encrypted and its integrity protected.
 	ed, err = crypto.GetEncryptedData(m, sessionKey, uint32(usage), 0) //nolint:gosec // G115: a key usage number.
 	if err != nil {
 		return ed, krberror.Errorf(err, krberror.EncryptingError, "error encrypting Authenticator")
@@ -102,6 +107,8 @@ func encryptAuthenticator(a types.Authenticator, sessionKey types.EncryptionKey,
 // DecryptAuthenticator decrypts the Authenticator within the AP_REQ.
 // sessionKey may simply be the key within the decrypted EncPart of the ticket within the AP_REQ.
 func (a *APReq) DecryptAuthenticator(sessionKey types.EncryptionKey) (err error) {
+	// ASVS v5.0.0-9.1.1, v5.0.0-11.3.3: The integrity of the authenticator is verified, which shows that the client has
+	// the session key.
 	ab, err := crypto.DecryptEncPart(a.EncryptedAuthenticator, sessionKey, keyusage.AP_REQ_AUTHENTICATOR)
 	if err != nil {
 		return fmt.Errorf("error decrypting authenticator: %w", err)
@@ -115,6 +122,8 @@ func (a *APReq) DecryptAuthenticator(sessionKey types.EncryptionKey) (err error)
 }
 
 // Unmarshal bytes b into the APReq struct.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
 func (a *APReq) Unmarshal(b []byte) error {
 	var m marshalAPReq
 
@@ -123,6 +132,7 @@ func (a *APReq) Unmarshal(b []byte) error {
 		return krberror.Errorf(err, krberror.EncodingError, "unmarshal error of AP_REQ")
 	}
 
+	// ASVS v5.0.0-9.2.2: A message of another type is refused.
 	if m.MsgType != msgtype.KRB_AP_REQ {
 		return NewKRBError(types.PrincipalName{}, "", errorcode.KRB_AP_ERR_MSG_TYPE, errorcode.Lookup(errorcode.KRB_AP_ERR_MSG_TYPE))
 	}
@@ -192,6 +202,9 @@ type verifyOptions struct {
 //
 // MIT krb5 compares the addresses only when the application has given it the client's address, so an acceptor that
 // does not know it, such as one behind a proxy or one fed tokens by another protocol, accepts such tickets.
+//
+// MISS ASVS v5.0.0-8.2.4: Access that depends on the address of the client should be enforced. An application that uses
+// this option doesn't when it has no address.
 func IgnoreTicketAddressesWithoutClientAddress() VerifyOption {
 	return func(o *verifyOptions) {
 		o.ignoreTicketAddressesWithoutClientAddress = true
@@ -200,6 +213,9 @@ func IgnoreTicketAddressesWithoutClientAddress() VerifyOption {
 
 // Verify an AP_REQ using service's keytab, spn and max acceptable clock skew duration.
 // The service ticket encrypted part and authenticator will be decrypted as part of this operation.
+//
+// ASVS v5.0.0-7.2.1, v5.0.0-8.3.1: The client is authenticated by the service with its own key, and nothing the client
+// claims is trusted.
 func (a *APReq) Verify(kt *keytab.Keytab, d time.Duration, cAddr types.HostAddress, snameOverride *types.PrincipalName, opts ...VerifyOption) (bool, error) {
 	var o verifyOptions
 
@@ -225,12 +241,15 @@ func (a *APReq) Verify(kt *keytab.Keytab, d time.Duration, cAddr types.HostAddre
 		sname = snameOverride
 	}
 
+	// ASVS v5.0.0-6.8.2, v5.0.0-9.1.1, v5.0.0-9.2.3: The ticket has to be issued by the KDC for this service.
 	err := a.Ticket.DecryptEncPart(kt, sname)
 	if err != nil {
 		return false, krberror.Errorf(err, krberror.DecryptingError, "error decrypting encpart of service ticket provided")
 	}
 
 	// Check time validity of ticket.
+	//
+	// ASVS v5.0.0-9.2.1: The ticket has to be within its validity time.
 	ok, err := a.Ticket.Valid(d)
 	if err != nil || !ok {
 		return ok, err
@@ -243,16 +262,21 @@ func (a *APReq) Verify(kt *keytab.Keytab, d time.Duration, cAddr types.HostAddre
 	if len(a.Ticket.DecryptedEncPart.CAddr) > 0 && !ignore {
 		// If client addresses are present check if any of them match the source IP that sent the APReq
 		// If there is no match return KRB_AP_ERR_BADADDR error.
+		//
+		// ASVS v5.0.0-8.2.4: A ticket that is limited to addresses is refused from others.
 		if !types.HostAddressesContains(a.Ticket.DecryptedEncPart.CAddr, cAddr) {
 			return false, NewKRBError(a.Ticket.SName, a.Ticket.Realm, errorcode.KRB_AP_ERR_BADADDR, "client address not within the list contained in the service ticket")
 		}
 	}
 
+	// ASVS v5.0.0-6.8.1: A realm in between cannot vouch for a user of another realm unless it is trusted to.
 	if err = a.Ticket.verifyTransited(&o); err != nil {
 		return false, err
 	}
 
 	// Decrypt authenticator with session key from ticket's encrypted part.
+	//
+	// ASVS v5.0.0-6.8.2, v5.0.0-9.1.1: The client has to prove that it has the key of the ticket.
 	err = a.DecryptAuthenticator(a.Ticket.DecryptedEncPart.Key)
 	if err != nil {
 		return false, NewKRBError(a.Ticket.SName, a.Ticket.Realm, errorcode.KRB_AP_ERR_BAD_INTEGRITY, "could not decrypt authenticator")
@@ -263,10 +287,13 @@ func (a *APReq) Verify(kt *keytab.Keytab, d time.Duration, cAddr types.HostAddre
 	// the client holds, so its client identity is not trustworthy on its own; only the ticket's encrypted part is
 	// sealed by the KDC. Omitting the realm comparison would let a client present a ticket for its own principal while
 	// naming any realm it chooses in the authenticator.
+	//
+	// ASVS v5.0.0-2.2.3: The name that the client claims has to be the one that the KDC authenticated.
 	if !a.Authenticator.CName.Equal(a.Ticket.DecryptedEncPart.CName) {
 		return false, NewKRBError(a.Ticket.SName, a.Ticket.Realm, errorcode.KRB_AP_ERR_BADMATCH, "CName in Authenticator does not match that in service ticket")
 	}
 
+	// ASVS v5.0.0-2.2.3, v5.0.0-6.8.1: The realm that the client claims has to be the one that the KDC authenticated.
 	if a.Authenticator.CRealm != a.Ticket.DecryptedEncPart.CRealm {
 		return false, NewKRBError(a.Ticket.SName, a.Ticket.Realm, errorcode.KRB_AP_ERR_BADMATCH, "CRealm in Authenticator does not match that in service ticket")
 	}
@@ -275,6 +302,7 @@ func (a *APReq) Verify(kt *keytab.Keytab, d time.Duration, cAddr types.HostAddre
 	ct := a.Authenticator.CTime.Add(time.Duration(a.Authenticator.Cusec) * time.Microsecond)
 
 	t := time.Now().UTC()
+	// ASVS v5.0.0-9.2.1: The authenticator has to be recent, which limits how long it can be replayed.
 	if t.Sub(ct) > d || ct.Sub(t) > d {
 		return false, NewKRBError(a.Ticket.SName, a.Ticket.Realm, errorcode.KRB_AP_ERR_SKEW, fmt.Sprintf("clock skew with client too large. greater than %v seconds", d))
 	}

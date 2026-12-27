@@ -61,6 +61,7 @@ func (cl *Client) setPrincipal(rep messages.ASRep) {
 	})
 
 	if before != nil && !before.canonical.equal(p) {
+		// ASVS v5.0.0-7.2.4, v5.0.0-7.4.1: The sessions of an earlier identity are ended when a login has another one.
 		cl.sessions.destroy()
 		cl.cache.clear()
 	}

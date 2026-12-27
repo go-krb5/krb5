@@ -123,6 +123,7 @@ func (m *KRB5Token) Unmarshal(b []byte) error {
 		return fmt.Errorf("error unmarshalling KRB5Token OID: %w", err)
 	}
 
+	// ASVS v5.0.0-2.2.1, v5.0.0-9.2.2: A token of another mechanism is refused.
 	if !isKerberosMech(oid) {
 		return fmt.Errorf("error unmarshalling KRB5Token, OID is %s not %s or %s",
 			oid.String(), gssapi.OIDKRB5.OID().String(), gssapi.OIDMSLegacyKRB5.OID().String())
@@ -130,6 +131,7 @@ func (m *KRB5Token) Unmarshal(b []byte) error {
 
 	m.OID = oid
 
+	// ASVS v5.0.0-1.4.1: The length is checked before the data is read.
 	if len(r) < 2 {
 		return fmt.Errorf("krb5token too short")
 	}
@@ -169,6 +171,9 @@ func (m *KRB5Token) Unmarshal(b []byte) error {
 }
 
 // Verify a KRB5Token.
+//
+// ASVS v5.0.0-9.1.1, v5.0.0-9.2.2: Only an AP_REQ that has been verified authenticates a client, and every other type
+// of token fails.
 func (m *KRB5Token) Verify() (bool, gssapi.Status) {
 	switch hex.EncodeToString(m.tokID) {
 	case TOK_ID_KRB_AP_REQ:
@@ -204,6 +209,8 @@ func (m *KRB5Token) Verify() (bool, gssapi.Status) {
 	case TOK_ID_KRB_AP_REP:
 		// Client side
 		// TODO how to verify the AP_REP - not yet implemented.
+		//
+		// ASVS v5.0.0-16.5.3: What isn't supported fails.
 		return false, gssapi.Status{Code: gssapi.StatusFailure, Message: "verifying an AP_REP is not currently supported by krb5"}
 	case TOK_ID_KRB_ERROR:
 		if m.KRBError.MsgType != msgtype.KRB_ERROR {
@@ -258,6 +265,9 @@ type krb5TokenOptions struct {
 //
 //	cb, err := gssapi.NewChannelBindingTLSServerEndPointFromState(&state)
 //	s := SPNEGOClient(cl, spn, ChannelBinding(cb)).
+//
+// DEFAULT MISS ASVS v5.0.0-12.3.5: Authentication should be bound to the TLS connection so that it cannot be relayed.
+// It isn't unless this is used.
 func ChannelBinding(cb *gssapi.ChannelBinding) KRB5TokenOption {
 	return func(o *krb5TokenOptions) {
 		o.channelBinding = cb
@@ -274,6 +284,8 @@ func ChannelBinding(cb *gssapi.ChannelBinding) KRB5TokenOption {
 // it only against services trusted with that.
 //
 //	s := SPNEGOClient(cl, spn, Delegation()).
+//
+// ASVS v5.0.0-13.2.2: The identity is only delegated when the application asks for it.
 func Delegation() KRB5TokenOption {
 	return func(o *krb5TokenOptions) {
 		o.delegation = true
@@ -289,6 +301,8 @@ func Delegation() KRB5TokenOption {
 // SPNEGOToken.ResponseToken, and answers an AP_REQ carrying neither with no AP_REP.
 //
 //	s := SPNEGOClient(cl, spn, MutualAuthentication()).
+//
+// DEFAULT MISS ASVS v5.0.0-12.3.5: Both ends should be authenticated. The server isn't unless this is used.
 func MutualAuthentication() KRB5TokenOption {
 	return func(o *krb5TokenOptions) {
 		o.mutual = true
@@ -476,9 +490,12 @@ func delegationRequested(cl *client.Client, tkt messages.Ticket, flags []int) bo
 	// replaces one flag with the other, produces the gate. A caller that names the policy flag at all has asked
 	// for the gate, so honouring it is the reading that cannot surprise anyone into over-delegating.
 	if policy {
+		// ASVS v5.0.0-13.2.2: With this flag the identity is only delegated to services that the KDC trusts with it.
 		return cl.OKAsDelegate(tkt.SName)
 	}
 
+	// DEFAULT MISS ASVS v5.0.0-13.2.2: Without the policy flag, a service that the KDC doesn't mark as trusted gets the
+	// identity as well when delegation is asked for.
 	return deleg
 }
 
@@ -585,6 +602,8 @@ func (m *KRB5Token) apRepSequenceNumber() (int64, error) {
 		return m.apRepSeqNum, nil
 	}
 
+	// ASVS v5.0.0-11.3.4: The sequence number is from a CSPRNG, so contexts with the same key don't start from the same
+	// one.
 	n, err := rand.Int(rand.Reader, big.NewInt(math.MaxUint32))
 	if err != nil {
 		return 0, fmt.Errorf("spnego: generate the acceptor sequence number: %w", err)
@@ -642,6 +661,7 @@ func (m *KRB5Token) assertedSubkey() (types.EncryptionKey, error) {
 	}
 
 	seed := make([]byte, e.GetKeySeedBitLength()/8)
+	// ASVS v5.0.0-11.5.1, v5.0.0-11.6.1: The key is from a CSPRNG and has the full length of its type.
 	if _, err = rand.Read(seed); err != nil {
 		return types.EncryptionKey{}, fmt.Errorf("spnego: generate the acceptor subkey: %w", err)
 	}

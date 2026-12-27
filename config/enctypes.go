@@ -57,6 +57,9 @@ var mitETypeFamilies = map[string][]int32{
 	"camellia": {etypeID.CAMELLIA256_CTS_CMAC, etypeID.CAMELLIA128_CTS_CMAC},
 }
 
+// DEFAULT MISS ASVS v5.0.0-11.2.3, v5.0.0-11.4.1: The strongest algorithms should be preferred. This order is that of
+// MIT krb5, with the types that have HMAC-SHA1 first. Triple DES and RC4 are named but are only used when an
+// application registers them. Set permitted_enctypes to change it.
 var defaultETypeNames = []string{
 	etypeNameAES256SHA1,
 	etypeNameAES128SHA1,
@@ -109,10 +112,13 @@ func parseETypes(words []string, allowWeak bool) []int32 {
 		// The crypto registry, not this package, decides what is supported: an application that unregisters an
 		// encryption type must not have it advertised to the KDC, and one that registers an additional
 		// implementation must be able to name it here.
+		//
+		// ASVS v5.0.0-11.3.2: Single DES and the export types are withheld unless allow_weak_crypto is set.
 		if !allowWeak && weakEType(id) {
 			return
 		}
 
+		// ASVS v5.0.0-9.1.2: Only algorithms on the allowlist of the registry are asked for.
 		if _, err := crypto.GetEType(id); err != nil {
 			return
 		}

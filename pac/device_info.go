@@ -44,6 +44,8 @@ type DeviceInfo struct {
 }
 
 // Unmarshal bytes into the DeviceInfo struct.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
 func (k *DeviceInfo) Unmarshal(b []byte) (err error) {
 	dec := ndr.NewDecoder(bytes.NewReader(b))
 

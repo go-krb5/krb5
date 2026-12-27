@@ -29,6 +29,9 @@ const (
 // Credentials struct for a user.
 // Contains either a keytab, password or both.
 // Keytabs are used over passwords if both are defined.
+//
+// MISS ASVS v5.0.0-11.7.2, v5.0.0-13.3.3: Secrets should be kept in an isolated module and exposed as briefly as
+// possible. The password and the keys are held in the memory of the process for as long as the credentials exist.
 type Credentials struct {
 	username        string
 	displayName     string
@@ -47,6 +50,8 @@ type Credentials struct {
 
 // marshalCredentials is used to enable marshaling and unmarshalling of credentials
 // without having exported fields on the Credentials struct.
+//
+// ASVS v5.0.0-14.2.6, v5.0.0-16.2.5: Only whether there is a password or a keytab is output, never the secrets.
 type marshalCredentials struct {
 	Username        string
 	DisplayName     string
@@ -64,6 +69,8 @@ type marshalCredentials struct {
 }
 
 // ADCredentials contains information obtained from the PAC.
+//
+// ASVS v5.0.0-15.3.1: Only the fields of the PAC that an application needs are passed on.
 type ADCredentials struct {
 	EffectiveName       string
 	FullName            string
@@ -89,8 +96,10 @@ func New(username string, realm string) *Credentials {
 		keytab:          keytab.New(),
 		attributes:      make(map[string]any),
 		groupMembership: make(map[string]bool),
-		sessionID:       uuid.Must(uuid.NewRandom()).String(),
-		human:           true,
+		// MISS ASVS v5.0.0-7.2.3, v5.0.0-11.5.1: An identifier of a session should have at least 128 bits of entropy
+		// from a CSPRNG. This is from crypto/rand, but a version 4 UUID only has 122 random bits.
+		sessionID: uuid.Must(uuid.NewRandom()).String(),
+		human:     true,
 	}
 }
 
@@ -148,6 +157,8 @@ func (c *Credentials) SetValidUntil(t time.Time) {
 }
 
 // SetADCredentials adds ADCredentials attributes to the credentials.
+//
+// ASVS v5.0.0-8.3.1: The groups used for authorization come from the PAC that the KDC issued, not from the client.
 func (c *Credentials) SetADCredentials(a ADCredentials) {
 	c.SetAttribute(AttributeKeyADCredentials, a)
 
@@ -184,6 +195,10 @@ func (c *Credentials) GetADCredentials() ADCredentials {
 // ticket is useless without the session key that goes with it. It is still the caller's business if the two differ:
 // authorising on UserName and then acting through DelegatedCredentials may act as a principal other than the one
 // that was authorised.
+//
+// MISS ASVS v5.0.0-2.2.3, v5.0.0-8.3.3: Related data should be consistent, and access based on the user that was
+// authenticated. The name in the delegated credentials is chosen by the client and not compared with that of its
+// ticket.
 func (c *Credentials) SetDelegatedCredentials(cc *CCache) {
 	c.SetAttribute(AttributeKeyDelegatedCredentials, cc)
 }
@@ -221,6 +236,9 @@ func (c *Credentials) SetCName(pn types.PrincipalName) {
 }
 
 // Domain returns the credential's domain.
+//
+// ASVS v5.0.0-6.8.1: The realm is the namespace of a user name. An application with users of several realms has to
+// compare both.
 func (c *Credentials) Domain() string {
 	return c.realm
 }
@@ -294,6 +312,9 @@ func (c *Credentials) SetAuthenticated(b bool) {
 }
 
 // AddAuthzAttribute adds an authorization attribute to the credential.
+//
+// MISS ASVS v5.0.0-15.4.1: Shared state should be synchronized. The attributes and groups are maps without a lock, so
+// credentials that are changed must not be used by several goroutines.
 func (c *Credentials) AddAuthzAttribute(a string) {
 	c.groupMembership[a] = true
 }
@@ -322,6 +343,9 @@ func (c *Credentials) DisableAuthzAttribute(a string) {
 }
 
 // Authorized indicates if the credential has the specified authorizing attribute.
+//
+// ASVS v5.0.0-8.2.1, v5.0.0-16.5.3: Access needs an explicit permission. An attribute that is unknown or disabled is
+// denied.
 func (c *Credentials) Authorized(a string) bool {
 	if enabled, ok := c.groupMembership[a]; ok && enabled {
 		return true
@@ -336,6 +360,11 @@ func (c *Credentials) SessionID() string {
 }
 
 // Expired indicates if the credential has expired.
+//
+// ASVS v5.0.0-7.3.2: A session has an absolute maximum lifetime, which is the end time of the ticket. The caller has to
+// check this.
+//
+// MISS ASVS v5.0.0-7.3.2: Credentials without an expiry time never expire.
 func (c *Credentials) Expired() bool {
 	if !c.validUntil.IsZero() && time.Now().UTC().After(c.validUntil) {
 		return true
@@ -373,6 +402,9 @@ func (c *Credentials) RemoveAttribute(k string) {
 //
 // Delegated credentials are left out. They hold the client's forwarded TGT and its session key, and the result is
 // what a session manager stores, possibly in a cookie on the client.
+//
+// MISS ASVS v5.0.0-9.1.1: Self-contained tokens should have a signature or MAC. The result has neither, nor is it
+// encrypted, so a session manager that gives it to the client has to add these.
 func (c *Credentials) Marshal() ([]byte, error) {
 	gob.Register(map[string]any{})
 	gob.Register(ADCredentials{})
@@ -403,6 +435,8 @@ func (c *Credentials) Marshal() ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
+// ASVS v5.0.0-14.2.6, v5.0.0-14.3.3: Delegated tickets and their keys are not stored in the session, which may be a
+// cookie in a browser.
 func marshalAttributes(a map[string]any) map[string]any {
 	if _, ok := a[AttributeKeyDelegatedCredentials]; !ok {
 		return a
@@ -420,6 +454,11 @@ func marshalAttributes(a map[string]any) map[string]any {
 }
 
 // Unmarshal a byte slice into Credentials.
+//
+// ASVS v5.0.0-1.5.2: Data is only decoded to this type and the types registered here.
+//
+// MISS ASVS v5.0.0-1.5.2: Untrusted data should not reach an unsafe deserializer. The documentation of encoding/gob
+// says it isn't hardened against adversarial input, so the session manager has to authenticate the data first.
 func (c *Credentials) Unmarshal(b []byte) error {
 	gob.Register(map[string]any{})
 	gob.Register(ADCredentials{})
@@ -449,6 +488,8 @@ func (c *Credentials) Unmarshal(b []byte) error {
 }
 
 // JSON return details of the Credentials in a JSON format.
+//
+// MISS ASVS v5.0.0-16.2.5: A session identifier should only be logged hashed or masked. It is output in full here.
 func (c *Credentials) JSON() (string, error) {
 	mc := marshalCredentials{
 		Username:      c.username,

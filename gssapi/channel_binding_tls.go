@@ -34,6 +34,9 @@ var ErrChannelBindingUndefined = errors.New("channel binding is undefined for th
 //
 // The hash is selected from the certificate's own signature algorithm per RFC 5929 Section 4.1. Certificates whose
 // signature algorithm uses no single hash function, such as Ed25519, produce ErrChannelBindingUndefined.
+//
+// ASVS v5.0.0-12.3.5: Authentication is bound to the certificate of the server, so it cannot be relayed to a server
+// with another one.
 func NewChannelBindingTLSServerEndPoint(cert *x509.Certificate) (*ChannelBinding, error) {
 	if cert == nil {
 		return nil, errors.New("no certificate provided")
@@ -75,6 +78,8 @@ func NewChannelBindingTLSServerEndPointFromState(cs *tls.ConnectionState) (*Chan
 // algorithm using no single hash function leaves the binding undefined.
 func tlsServerEndPointHash(alg x509.SignatureAlgorithm) (hash.Hash, error) {
 	switch alg {
+	// ASVS v5.0.0-11.4.1, v5.0.0-11.4.3: A certificate with a disallowed hash function still has its binding made with
+	// SHA-256.
 	case x509.MD5WithRSA, x509.SHA1WithRSA, x509.DSAWithSHA1, x509.ECDSAWithSHA1,
 		x509.SHA256WithRSA, x509.DSAWithSHA256, x509.ECDSAWithSHA256, x509.SHA256WithRSAPSS:
 		return sha256.New(), nil
@@ -85,6 +90,7 @@ func tlsServerEndPointHash(alg x509.SignatureAlgorithm) (hash.Hash, error) {
 	case x509.MD2WithRSA:
 		return nil, fmt.Errorf("%w: certificate signature algorithm %s uses a hash function Go does not implement", ErrChannelBindingUndefined, alg)
 	default:
+		// ASVS v5.0.0-16.5.3: An error is returned rather than a binding that isn't defined.
 		return nil, fmt.Errorf("%w: certificate signature algorithm %s does not use a single hash function", ErrChannelBindingUndefined, alg)
 	}
 }
@@ -123,6 +129,9 @@ var channelBindingExporterContext = []byte{}
 // RFC 9266 requires either TLS 1.3 or the extended master secret extension of RFC 7627. Go enforces exactly that
 // precondition in ExportKeyingMaterial, and also refuses when renegotiation is enabled, so its error is wrapped in
 // ErrChannelBindingUndefined and returned unchanged.
+//
+// ASVS v5.0.0-12.1.1, v5.0.0-12.3.5: Authentication is bound to this TLS connection. It needs TLS 1.3, or TLS 1.2 with
+// the extended master secret.
 func NewChannelBindingTLSExporter(cs *tls.ConnectionState) (*ChannelBinding, error) {
 	if cs == nil {
 		return nil, errors.New("no TLS connection state provided")
@@ -142,6 +151,8 @@ func NewChannelBindingTLSExporter(cs *tls.ConnectionState) (*ChannelBinding, err
 // Go does not populate TLSUnique for TLS 1.3 connections, nor for resumed connections without the extended master
 // secret extension of RFC 7627, and this returns ErrChannelBindingUndefined in those cases. Prefer
 // NewChannelBindingTLSExporter on TLS 1.3, or NewChannelBindingTLSServerEndPoint which works on both versions.
+//
+// ASVS v5.0.0-12.3.5: Authentication is bound to this TLS connection.
 func NewChannelBindingTLSUnique(cs *tls.ConnectionState) (*ChannelBinding, error) {
 	if cs == nil {
 		return nil, errors.New("no TLS connection state provided")

@@ -27,11 +27,17 @@ func EncryptData(key, data []byte, e etype.EType) ([]byte, []byte, error) {
 
 	ivz := make([]byte, aes.BlockSize)
 
+	// ASVS v5.0.0-11.2.1: The AES-CBC beneath the ciphertext stealing is the implementation of the Go standard library.
+	//
+	// UNAVOIDABLE MISS ASVS v5.0.0-11.3.2: Only approved modes such as GCM should be used. AES-CBC with ciphertext
+	// stealing is a legacy mode in ASVS, and Kerberos defines no encryption type with an AEAD mode.
 	return aescts.Encrypt(key, ivz, data)
 }
 
 // EncryptMessage encrypts the message provided using the methods specific to the etype provided as defined in RFC 8009.
 // The encrypted data is concatenated with its integrity hash to create an encrypted message.
+//
+// ASVS v5.0.0-11.3.3, v5.0.0-11.3.5: An approved MAC is computed over the ciphertext, in encrypt-then-MAC order.
 func EncryptMessage(key, message []byte, usage uint32, e etype.EType) ([]byte, []byte, error) {
 	if len(key) != e.GetKeyByteSize() {
 		return []byte{}, []byte{}, fmt.Errorf("incorrect keysize: expected: %v actual: %v", e.GetKeyByteSize(), len(key))
@@ -39,6 +45,8 @@ func EncryptMessage(key, message []byte, usage uint32, e etype.EType) ([]byte, [
 
 	c := make([]byte, e.GetConfounderByteSize())
 
+	// ASVS v5.0.0-11.3.4, v5.0.0-11.5.1: The initial vector is all zeros, and these 128 random bits from a CSPRNG take
+	// its place as the first block so that equal messages encrypt differently.
 	_, err := rand.Read(c)
 	if err != nil {
 		return []byte{}, []byte{}, fmt.Errorf("could not generate random confounder: %w", err)
@@ -48,6 +56,8 @@ func EncryptMessage(key, message []byte, usage uint32, e etype.EType) ([]byte, [
 
 	// RFC 4120 Section 7.5.1 assigns no key usage number zero, and decryption derives unconditionally, so a
 	// message encrypted without deriving could never be decrypted by this library.
+	//
+	// ASVS v5.0.0-2.2.1: A message that is not bound to a purpose is refused.
 	if usage == 0 {
 		return []byte{}, []byte{}, errors.New("key usage 0 is not assigned by RFC 4120 section 7.5.1")
 	}
@@ -92,6 +102,8 @@ func DecryptMessage(key, ciphertext []byte, usage uint32, e etype.EType) ([]byte
 	// An encrypted message is a confounder and the message, encrypted, followed by the integrity hash. Anything
 	// shorter than a confounder plus a hash cannot be one, and slicing the hash off it would index out of range.
 	// The length is chosen by whoever encoded the message, so this has to be a returned error rather than a panic.
+	//
+	// ASVS v5.0.0-1.4.1, v5.0.0-1.4.2: The length of the untrusted ciphertext is checked before it is sliced.
 	if min := e.GetConfounderByteSize() + e.GetHMACBitLength()/8; len(ciphertext) < min {
 		return nil, fmt.Errorf("ciphertext is too short to be an encrypted message: %d bytes, need at least %d", len(ciphertext), min)
 	}
@@ -107,6 +119,9 @@ func DecryptMessage(key, ciphertext []byte, usage uint32, e etype.EType) ([]byte
 		return nil, err
 	}
 	// Verify checksum.
+	//
+	// ASVS v5.0.0-11.2.5, v5.0.0-11.3.3: A message whose integrity doesn't verify is refused, and its plaintext is not
+	// returned. Ciphertext stealing has no padding, so there is no padding oracle.
 	if !e.VerifyIntegrity(key, ciphertext, b, usage) {
 		return nil, errors.New("integrity verification failed")
 	}
@@ -115,6 +130,8 @@ func DecryptMessage(key, ciphertext []byte, usage uint32, e etype.EType) ([]byte
 }
 
 // GetIntegityHash returns a keyed integrity hash of the bytes provided as defined in RFC 8009.
+//
+// ASVS v5.0.0-11.3.5: The MAC is over the initial vector and the ciphertext, which is encrypt-then-MAC.
 func GetIntegityHash(iv, c, key []byte, usage uint32, e etype.EType) ([]byte, error) {
 	// Generate and append integrity hash
 	// Rather than calculating the hash over the confounder and plaintext
@@ -126,6 +143,8 @@ func GetIntegityHash(iv, c, key []byte, usage uint32, e etype.EType) ([]byte, er
 // VerifyIntegrity verifies the integrity of cipertext bytes ct.
 //
 // A ct too short to carry an integrity hash fails verification rather than indexing past its end.
+//
+// ASVS v5.0.0-16.5.3: An integrity hash that is missing or cannot be computed fails verification.
 func VerifyIntegrity(key, ct []byte, usage uint32, etype etype.EType) bool {
 	if len(ct) < etype.GetHMACBitLength()/8 {
 		return false
@@ -137,5 +156,6 @@ func VerifyIntegrity(key, ct []byte, usage uint32, etype etype.EType) bool {
 	ib := append(ivz, ct[:len(ct)-(etype.GetHMACBitLength()/8)]...)
 	expectedMAC, _ := common.GetIntegrityHash(ib, key, usage, etype)
 
+	// ASVS v5.0.0-11.2.4: MACs are compared in constant time.
 	return hmac.Equal(h, expectedMAC)
 }

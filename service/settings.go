@@ -16,6 +16,12 @@ import (
 )
 
 // Settings defines service side configuration settings.
+//
+// DEFAULT MISS ASVS v5.0.0-12.3.5: Services should verify each other in a way that resists relaying. The binding to the
+// TLS channel isn't required unless RequireChannelBinding is used.
+//
+// DEFAULT MISS ASVS v5.0.0-16.3.1, v5.0.0-16.3.2, v5.0.0-16.3.3, v5.0.0-16.3.4: Authentication, its failures and errors
+// should be logged. Nothing is without a logger, see Logger.
 type Settings struct {
 	Keytab                *keytab.Keytab
 	ktprinc               *types.PrincipalName
@@ -53,6 +59,9 @@ func NewSettings(kt *keytab.Keytab, settings ...func(*Settings)) *Settings {
 // RequireHostAddr used to configure service side to required host addresses to be specified in Kerberos tickets.
 //
 // s := NewSettings(kt, RequireHostAddr(true)).
+//
+// DEFAULT MISS ASVS v5.0.0-8.2.4: Access can depend on the address of the client. Tickets without addresses are
+// accepted unless this is set.
 func RequireHostAddr(b bool) func(*Settings) {
 	return func(s *Settings) {
 		s.requireHostAddr = b
@@ -68,6 +77,9 @@ func (s *Settings) RequireHostAddr() bool {
 // Defaults to enabled if not specified.
 //
 // s := NewSettings(kt, DecodePAC(false)).
+//
+// MISS ASVS v5.0.0-6.8.2: Signatures on the claims of an identity provider should always be validated. If this is
+// disabled the PAC isn't, but nothing in it is used either.
 func DecodePAC(b bool) func(*Settings) {
 	return func(s *Settings) {
 		s.disablePACDecoding = !b
@@ -91,6 +103,8 @@ func (s *Settings) DecodePAC() bool {
 // credentials of a ticket accepted this way carry no ADCredentials from the logon information.
 //
 // s := NewSettings(kt, AcceptPACWithoutLogonInfo(true)).
+//
+// ASVS v5.0.0-16.5.3: A PAC that isn't complete is refused unless this is set.
 func AcceptPACWithoutLogonInfo(b bool) func(*Settings) {
 	return func(s *Settings) {
 		s.acceptPACWithoutLogonInfo = b
@@ -114,6 +128,9 @@ func (s *Settings) AcceptPACWithoutLogonInfo() bool {
 // tickets from a client whose address it does not know.
 //
 // s := NewSettings(kt, IgnoreTicketAddressesWithoutClientAddress(true)).
+//
+// MISS ASVS v5.0.0-8.2.4: Access that depends on the address of the client should be enforced. A service that uses this
+// doesn't when it has no address.
 func IgnoreTicketAddressesWithoutClientAddress(b bool) func(*Settings) {
 	return func(s *Settings) {
 		s.ignoreTicketAddressesWithoutClientAddress = b
@@ -136,6 +153,8 @@ func (s *Settings) IgnoreTicketAddressesWithoutClientAddress() bool {
 // KRB_AP_PATH_NOT_ACCEPTED. Realms that share a key directly have none between them, and need no setting.
 //
 // s := NewSettings(kt, PermitTransitedRealms("HUB.EXAMPLE.ORG")).
+//
+// ASVS v5.0.0-6.8.1: Realms that may vouch for users of others have to be listed.
 func PermitTransitedRealms(realms ...string) func(*Settings) {
 	return func(s *Settings) {
 		s.permittedTransitedRealms = append(s.permittedTransitedRealms, realms...)
@@ -159,6 +178,9 @@ func (s *Settings) PermittedTransitedRealms() []string {
 // realm that is trusted for its own principals only can impersonate those of others.
 //
 // s := NewSettings(kt, AcceptUncheckedTransitedRealms(true)).
+//
+// MISS ASVS v5.0.0-6.8.1: A user should not be spoofed by another identity provider. A service that uses this lets
+// every realm on the way do so.
 func AcceptUncheckedTransitedRealms(b bool) func(*Settings) {
 	return func(s *Settings) {
 		s.acceptUncheckedTransitedRealms = b
@@ -217,6 +239,9 @@ func (s *Settings) AcceptDistinctAuthenticatorsWithSameTime() bool {
 // and the reply carrying the AP-REP must reach the initiator for it to learn the key.
 //
 // s := NewSettings(kt, AssertAcceptorSubkey(true)).
+//
+// ASVS v5.0.0-11.3.4: With a key that is new for every context, the sequence numbers of one aren't used with the key of
+// another.
 func AssertAcceptorSubkey(b bool) func(*Settings) {
 	return func(s *Settings) {
 		s.assertAcceptorSubkey = b
@@ -245,6 +270,11 @@ func (s *Settings) ClientAddress() types.HostAddress {
 // Logger used to configure service side with a logger.
 //
 // s := NewSettings(kt, Logger(l)).
+//
+// ASVS v5.0.0-16.2.3: The application decides where logs are written.
+//
+// MISS ASVS v5.0.0-16.2.4, v5.0.0-16.4.1: Logs should have a common format and encode their data. This takes a plain
+// text logger, and names from the client are written as they are.
 func Logger(l *log.Logger) func(*Settings) {
 	return func(s *Settings) {
 		s.logger = l
@@ -261,6 +291,8 @@ func (s *Settings) Logger() *log.Logger {
 // s := NewSettings(kt, KeytabPrincipal("someaccount")).
 func KeytabPrincipal(p string) func(*Settings) {
 	return func(s *Settings) {
+		// ASVS v5.0.0-9.1.3, v5.0.0-9.2.3: The key is chosen by the configuration of the service and not by the name in
+		// the ticket.
 		pn, _ := types.ParseSPNString(p)
 		s.ktprinc = &pn
 	}
@@ -285,6 +317,7 @@ func MaxClockSkew(d time.Duration) func(*Settings) {
 // If none is defined a duration of 5 minutes is returned.
 func (s *Settings) MaxClockSkew() time.Duration {
 	if s.maxClockSkew.Nanoseconds() == 0 {
+		// ASVS v5.0.0-9.2.1: Times are only accepted with a limited clock skew.
 		return time.Duration(5) * time.Minute
 	}
 
@@ -308,6 +341,8 @@ func (s *Settings) SName() string {
 // SessionManager configures a session manager to establish sessions with clients to avoid excessive authentication challenges.
 //
 // s := NewSettings(kt, SessionManager(sm)).
+//
+// ASVS v5.0.0-7.2.1: Sessions are verified by the service itself, with what the application gives here.
 func SessionManager(sm SessionMgr) func(*Settings) {
 	return func(s *Settings) {
 		s.sessionMgr = sm
@@ -352,6 +387,10 @@ func (s *Settings) UnauthorizedHandler() http.Handler {
 // must check that error rather than discarding it before passing the result here.
 //
 // s := NewSettings(kt, RequireChannelBinding(cb)).
+//
+// ASVS v5.0.0-12.3.5: A ticket that is relayed over another TLS connection is refused.
+//
+// MISS ASVS v5.0.0-16.5.3: An error should not leave a control disabled. A nil binding does so without a warning.
 func RequireChannelBinding(cb *gssapi.ChannelBinding) func(*Settings) {
 	return func(s *Settings) {
 		s.channelBinding = cb
@@ -379,6 +418,9 @@ func (s *Settings) RequireChannelBinding() *gssapi.ChannelBinding {
 // already satisfies a rule asking only that the peer could have bound.
 //
 //	s := NewSettings(kt, RequireChannelBindingSupport(true)).
+//
+// MISS ASVS v5.0.0-12.3.5: A client that supports binding but sent none is accepted, so relaying isn't prevented. Use
+// RequireChannelBinding.
 func RequireChannelBindingSupport(b bool) func(*Settings) {
 	return func(s *Settings) {
 		s.channelBindingSupport = b
@@ -396,6 +438,13 @@ func (s *Settings) RequireChannelBindingSupport() bool {
 //
 // - Get an existing session returning the value in the session under the key provided.
 // Return nil bytes and/or error if there is no session.
+//
+// MISS ASVS v5.0.0-7.4.1, v5.0.0-7.4.2, v5.0.0-7.4.5: It should be possible to end sessions. This has no method for it,
+// so the application has to do that with the session manager itself.
+//
+// MISS ASVS v5.0.0-3.3.1, v5.0.0-3.3.2, v5.0.0-3.3.3, v5.0.0-3.3.4, v5.0.0-7.2.3, v5.0.0-7.3.1: Session tokens need
+// secure cookies, 128 bits of entropy and an inactivity timeout. The library provides none of these and leaves all to
+// the implementation.
 type SessionMgr interface {
 	New(w http.ResponseWriter, r *http.Request, k any, v []byte) error
 	Get(r *http.Request, k any) ([]byte, error)

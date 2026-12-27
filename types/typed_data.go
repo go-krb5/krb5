@@ -17,6 +17,8 @@ type TypedData struct {
 type TypedDataSequence []TypedData
 
 // Unmarshal bytes into the TypedDataSequence.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
 func (a *TypedDataSequence) Unmarshal(b []byte) error {
 	_, err := asn1.Unmarshal(b, a, asn1.WithUnmarshalAllowTypeGeneralString(true))
 	return err

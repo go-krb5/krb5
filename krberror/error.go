@@ -39,6 +39,8 @@ func (e Krberror) Error() string {
 
 // Unwrap returns the error this one was created from, so that errors.Is and errors.As reach it, for example to read
 // the error code of a messages.KRBError returned by the KDC.
+//
+// ASVS v5.0.0-16.5.3: Callers can tell failures apart by their cause, so that they don't have to guess from the text.
 func (e Krberror) Unwrap() error {
 	return e.cause
 }

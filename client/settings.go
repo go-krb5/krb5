@@ -29,6 +29,7 @@ type Settings struct {
 }
 
 type keptPAData struct {
+	// ASVS v5.0.0-15.4.1: Shared state is synchronized. The parameters are only accessed while holding this lock.
 	mu    sync.Mutex
 	cname types.PrincipalName
 	realm string
@@ -74,7 +75,11 @@ type jsonSettings struct {
 // NewSettings creates a new client settings struct.
 func NewSettings(settings ...func(*Settings)) *Settings {
 	s := &Settings{
+		// DEFAULT MISS ASVS v5.0.0-12.3.1: All connections should use an encrypted protocol. By default Kerberos
+		// messages are sent over plain TCP and UDP. Their secrets are encrypted by Kerberos itself, but the names of
+		// the client and the service are not. UseDialer can supply an encrypted transport.
 		dialer: &net.Dialer{
+			// ASVS v5.0.0-13.2.6: Connecting to a KDC has a timeout.
 			Timeout: time.Second * 5,
 		},
 	}
@@ -125,6 +130,8 @@ func (s *Settings) AssumePreAuthentication() bool {
 // s := NewSettings(kt, Logger(l)).
 func Logger(l *log.Logger) func(*Settings) {
 	return func(s *Settings) {
+		// DEFAULT MISS ASVS v5.0.0-16.3.1, v5.0.0-16.3.4: Authentication and unexpected errors should be logged.
+		// Nothing is logged unless this option is used.
 		s.logger = l
 	}
 }
@@ -137,12 +144,18 @@ func (s *Settings) Logger() *log.Logger {
 // Log will write to the service's logger if it is configured.
 func (cl *Client) Log(format string, v ...any) {
 	if cl.settings.Logger() != nil {
+		// MISS ASVS v5.0.0-16.2.1, v5.0.0-16.2.4: Log entries should have the metadata for an investigation in a common
+		// format. These are free text, and the time depends on the flags of the logger.
+		//
+		// MISS ASVS v5.0.0-16.4.1: Data has to be encoded to prevent log injection. The format is applied as it is, and
+		// realms and errors from the KDC are logged without encoding.
 		cl.settings.Logger().Output(2, fmt.Sprintf(format, v...))
 	}
 }
 
 // JSON returns a JSON representation of the settings.
 func (s *Settings) JSON() (string, error) {
+	// ASVS v5.0.0-14.2.6: Only the fields that are needed for diagnostics are output.
 	js := jsonSettings{
 		DisablePAFXFast:         s.disablePAFXFast,
 		AssumePreAuthentication: s.assumePreAuthentication.Load(),

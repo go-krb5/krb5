@@ -49,6 +49,8 @@ func NewServicePrincipalName(spn string) PrincipalName {
 func NewPrincipalName(ntype int32, spn string) PrincipalName {
 	components, _, err := splitPrincipalName(spn, false)
 	if err != nil {
+		// MISS ASVS v5.0.0-1.5.3, v5.0.0-2.2.1: Invalid input should be refused, and parsed in one way everywhere. A
+		// name with an unpaired quote is split without unquoting here, which ParsePrincipalName refuses.
 		components = strings.Split(spn, "/")
 	}
 
@@ -71,6 +73,9 @@ func (pn PrincipalName) GetSalt(realm string) string {
 }
 
 // Equal tests if the PrincipalName is equal to the one provided.
+//
+// ASVS v5.0.0-15.3.5: Names are compared exactly and by component, so that a "/" within a component doesn't match a
+// separator.
 func (pn PrincipalName) Equal(n PrincipalName) bool {
 	if len(pn.NameString) != len(n.NameString) {
 		return false
@@ -90,6 +95,8 @@ func (pn PrincipalName) Equal(n PrincipalName) bool {
 // The components are joined with "/" and quoted as RFC 1964 Section 2.1.1 describes, so that the string reads back as
 // the same components: a "/", "@" or "\" within a component is preceded by a "\", and a newline, tab, backspace or
 // null is written as "\n", "\t", "\b" or "\0".
+//
+// ASVS v5.0.0-1.1.2: The components are quoted as the last step, so that the text cannot be read as another name.
 func (pn PrincipalName) PrincipalNameString() string {
 	var sb strings.Builder
 
@@ -133,6 +140,9 @@ func (pn PrincipalName) PrincipalNameStringWithRealm(realm string) string {
 // that ParsePrincipalName refuses, such as one with a second unquoted "@", is read as it was before quoting was
 // supported: the realm is everything after the last "@" and the rest is split on "/". Use ParsePrincipalName to have
 // such strings refused.
+//
+// MISS ASVS v5.0.0-1.5.3, v5.0.0-2.2.1: Invalid input should be refused, and parsed in one way everywhere. A string
+// that ParsePrincipalName refuses is read here in a lenient way. Use ParsePrincipalName for untrusted names.
 func ParseSPNString(spn string) (pn PrincipalName, realm string) {
 	pn, realm, err := ParsePrincipalName(spn)
 	if err == nil {
@@ -159,6 +169,9 @@ func ParseSPNString(spn string) (pn PrincipalName, realm string) {
 // The name type is KRB_NT_SRV_INST for a two component name beginning "krbtgt", which RFC 4120 Section 7.3 gives the
 // ticket-granting service, KRB_NT_WELLKNOWN for a name of two or more components beginning "WELLKNOWN", which RFC 6111
 // Section 3.1 defines, and KRB_NT_PRINCIPAL otherwise.
+//
+// ASVS v5.0.0-1.1.1, v5.0.0-2.2.1: The name is unquoted once while it is split, and refused when its structure is
+// ambiguous.
 func ParsePrincipalName(s string) (pn PrincipalName, realm string, err error) {
 	components, realm, err := splitPrincipalName(s, true)
 	if err != nil {
@@ -243,6 +256,10 @@ func unquotePrincipalNameByte(c byte) byte {
 	}
 }
 
+// ASVS v5.0.0-1.1.2: The characters with a meaning in the string form of a name are quoted.
+//
+// MISS ASVS v5.0.0-16.4.1: Data has to be encoded to prevent log injection. Newlines are, but RFC 1964 doesn't quote a
+// carriage return or other control characters such as an escape, and these names are logged.
 func quotePrincipalNameComponent(sb *strings.Builder, c string) {
 	for i := 0; i < len(c); i++ {
 		switch b := c[i]; b {

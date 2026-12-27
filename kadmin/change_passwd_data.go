@@ -30,6 +30,8 @@ func (c *ChangePasswdData) Marshal() ([]byte, error) {
 }
 
 // Unmarshal bytes b into the ChangePasswdData struct.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
 func (c *ChangePasswdData) Unmarshal(b []byte) error {
 	_, err := asn1.Unmarshal(b, c)
 

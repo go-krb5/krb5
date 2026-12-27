@@ -19,7 +19,12 @@ import (
 // RFC 4757 Section 2 takes the MD4 hash of the password's "Windows UNICODE" form, each character "encoded in
 // little-endian format of 2 octets each", which is UTF-16LE. A character outside the Basic Multilingual Plane takes a
 // surrogate pair, and a password that is not valid UTF-8 has no such form and is refused.
+//
+// UNAVOIDABLE MISS ASVS v5.0.0-11.4.1, v5.0.0-11.4.4: A key derived from a password has to be stretched with an
+// approved function. RFC 4757 Section 2 defines it as one unsalted MD4 hash.
 func StringToKey(secret string) ([]byte, error) {
+	// ASVS v5.0.0-1.4.1, v5.0.0-6.2.8: A password that would be changed by the conversion to UTF-16 is refused rather
+	// than used in another form.
 	if !utf8.ValidString(secret) {
 		return nil, errors.New("rc4-hmac string-to-key requires a password that is valid UTF-8")
 	}

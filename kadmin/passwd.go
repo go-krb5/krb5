@@ -19,6 +19,15 @@ import (
 // This is the original Kerberos change password protocol, in which the KDC changes the password of the principal named
 // in the ticket. It requires nothing of the requestor beyond an initial ticket, so it is the operation to use for a
 // principal changing its own password. To set another principal's password use SetPasswdMsg.
+//
+// ASVS v5.0.0-6.2.2: Users can change their password.
+//
+// MISS ASVS v5.0.0-6.2.1, v5.0.0-6.2.4, v5.0.0-6.2.12: A new password should be at least 8 characters long and be
+// checked against common and breached passwords. It is sent as given, which leaves these to the policy of the KDC and
+// the application.
+//
+// ASVS v5.0.0-6.2.5, v5.0.0-6.2.8, v5.0.0-6.2.9: The new password is sent exactly as given, without rules on its
+// composition or maximum length.
 func ChangePasswdMsg(cname types.PrincipalName, realm, password string, tkt messages.Ticket, sessionKey types.EncryptionKey) (r Request, k types.EncryptionKey, err error) {
 	return newRequest(VersionChangePassword, cname, realm, []byte(password), tkt, sessionKey)
 }
@@ -29,6 +38,13 @@ func ChangePasswdMsg(cname types.PrincipalName, realm, password string, tkt mess
 // This is the set password protocol defined by RFC 3244, in which the KDC sets the password of the target principal
 // administratively. The requestor must be authorized to administer the target principal; on Active Directory that is
 // the Reset Password extended right. A principal changing its own password should use ChangePasswdMsg instead.
+//
+// MISS ASVS v5.0.0-6.2.1, v5.0.0-6.2.4, v5.0.0-6.2.12: A new password should be at least 8 characters long and be
+// checked against common and breached passwords. It is sent as given, which leaves these to the policy of the KDC and
+// the application.
+//
+// UNAVOIDABLE MISS ASVS v5.0.0-6.4.6: An administrator should be able to start a reset but not to choose the password.
+// RFC 3244 has the administrator send the new password.
 func SetPasswdMsg(cname types.PrincipalName, realm string, targname types.PrincipalName, targrealm, password string, tkt messages.Ticket, sessionKey types.EncryptionKey) (r Request, k types.EncryptionKey, err error) {
 	chgpasswd := ChangePasswdData{
 		NewPasswd: []byte(password),
@@ -64,6 +80,8 @@ func newRequest(version uint16, cname types.PrincipalName, realm string, userDat
 		return
 	}
 
+	// ASVS v5.0.0-7.2.4, v5.0.0-11.5.1: Each request has a new random key, so that an earlier reply cannot be replayed
+	// for it.
 	err = auth.GenerateSeqNumberAndSubKey(etype.GetETypeID(), etype.GetKeyByteSize())
 	if err != nil {
 		err = krberror.Errorf(err, krberror.KRBMsgError, "error generating subkey")
@@ -91,6 +109,7 @@ func newRequest(version uint16, cname types.PrincipalName, realm string, userDat
 	}
 	kpriv := messages.NewKRBPriv(kp)
 
+	// ASVS v5.0.0-11.3.3, v5.0.0-14.2.1: The new password is only sent encrypted and with its integrity protected.
 	err = kpriv.EncryptEncPart(k)
 	if err != nil {
 		err = krberror.Errorf(err, krberror.EncryptingError, "error encrypting kpasswd request data")

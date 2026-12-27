@@ -16,11 +16,13 @@ import (
 // PseudoRandom is the pseudo-random function that each encryption type defines, which RFC 3961 Section 3 introduces and
 // protocols such as RFC 4402 and RFC 6113 derive keys with: https://www.rfc-editor.org/rfc/rfc3961#section-3
 func PseudoRandom(key types.EncryptionKey, input []byte) ([]byte, error) {
+	// ASVS v5.0.0-9.1.2: Only algorithms on the allowlist are used.
 	et, err := GetEType(key.KeyType)
 	if err != nil {
 		return nil, fmt.Errorf("error getting encryption type: %w", err)
 	}
 
+	// ASVS v5.0.0-2.2.1, v5.0.0-11.2.3: A key that is shorter than its encryption type requires is refused.
 	if n := et.GetKeyByteSize(); len(key.KeyValue) != n {
 		return nil, fmt.Errorf("the key is %d octets long, where encryption type %d has %d", len(key.KeyValue), key.KeyType, n)
 	}

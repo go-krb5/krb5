@@ -23,6 +23,8 @@ import (
 // MaxNegotiationLegs bounds the number of SPNEGO tokens the client will send in answer to one request. RFC 4178
 // negotiations with the Kerberos mechanism take one leg, or two when the target asks to continue, so the bound is
 // slack; it is there because a target that keeps challenging would otherwise keep the client answering forever.
+//
+// ASVS v5.0.0-15.2.2: A server cannot keep the client answering challenges forever.
 const MaxNegotiationLegs = 4
 
 // negotiationAction is what a Negotiate challenge asks the client to do next.
@@ -163,6 +165,8 @@ func negotiationNext(token []byte) (negotiationAction, NegTokenResp, error) {
 
 	// RFC 4178 Section 4.2.2 has the target name the mechanism it selected in its first reply. One that is named
 	// and is not Kerberos is a mechanism this client cannot continue with.
+	//
+	// ASVS v5.0.0-9.1.2: A server cannot have the client use another mechanism than Kerberos.
 	if len(nr.SupportedMech) > 0 && !isKerberosMech(nr.SupportedMech) {
 		return negotiationStop, nr, nil
 	}
@@ -176,6 +180,7 @@ func negotiationNext(token []byte) (negotiationAction, NegTokenResp, error) {
 		// mechlistMIC token in that first reply". Without it there is nothing to verify and no way to proceed
 		// that would not amount to answering an unauthenticated request for a MIC.
 		if len(nr.MechListMIC) == 0 {
+			// ASVS v5.0.0-16.5.3: A missing checksum is an error.
 			return negotiationStop, nr, errors.New("the target asked for the mechListMIC exchange but sent no mechListMIC of its own")
 		}
 
@@ -210,6 +215,7 @@ func (c *Client) negotiate(req *http.Request, resp *http.Response, token []byte)
 		// The AP-REP is read whether or not mutual authentication was asked for: a subkey the acceptor asserts in
 		// it protects the mechListMIC the target sent and the one this client answers with, RFC 4121 Section 2.
 		if c.pending != nil && len(nr.ResponseToken) > 0 {
+			// ASVS v5.0.0-12.3.5: The server has to prove its identity.
 			if err = c.pending.VerifyMutual(token); err != nil {
 				return false, err
 			}
@@ -295,6 +301,7 @@ func setSPNEGOMechListMICHeader(cl *client.Client, r *http.Request, spn string, 
 		return err
 	}
 
+	// ASVS v5.0.0-9.1.1: The list of mechanisms is verified, so a downgrade is detected.
 	targetSeq, err := verifyMechListMIC(targetMIC, payload, key, true, acceptorSubkey)
 	if err != nil {
 		return err
@@ -395,6 +402,8 @@ func requestSPN(cl *client.Client, r *http.Request, spn string, opts ...KRB5Toke
 
 		cl.Log("the KDC does not know %s, canonicalizing the hostname with DNS", pn.PrincipalNameString())
 
+		// DEFAULT MISS ASVS v5.0.0-12.3.5: The identity of a server should not depend on DNS. With
+		// dns_canonicalize_hostname set to fallback it does when the KDC doesn't know the name.
 		if pn, err = setRequestSPN(r, true); err != nil {
 			return "", err
 		}

@@ -36,6 +36,11 @@ type KRBSafeBody struct {
 }
 
 // Unmarshal bytes b into the KRBSafe struct.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
+//
+// MISS ASVS v5.0.0-9.1.1, v5.0.0-11.3.3: The integrity of a message should be verified before it is used. The checksum
+// is decoded but nothing verifies it, so the caller has to.
 func (s *KRBSafe) Unmarshal(b []byte) error {
 	_, err := asn1.UnmarshalWithParams(b, s, fmt.Sprintf("application,explicit,tag:%v", asn1apptag.KRBSafe))
 	if err != nil {
@@ -43,6 +48,7 @@ func (s *KRBSafe) Unmarshal(b []byte) error {
 	}
 
 	expectedMsgType := msgtype.KRB_SAFE
+	// ASVS v5.0.0-9.2.2: A message of another type is refused.
 	if s.MsgType != expectedMsgType {
 		return krberror.NewErrorf(krberror.KRBMsgError, "message ID does not indicate a KRB_SAFE. Expected: %v; Actual: %v", expectedMsgType, s.MsgType)
 	}

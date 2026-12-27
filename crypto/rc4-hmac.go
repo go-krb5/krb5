@@ -17,6 +17,9 @@ import (
 )
 
 // RC4HMAC implements Kerberos encryption type rc4-hmac.
+//
+// UNAVOIDABLE MISS ASVS v5.0.0-11.2.3, v5.0.0-11.3.2, v5.0.0-11.3.5: RC4 is a disallowed cipher, and the MAC is over
+// the plaintext. RegisterDeprecatedRC4HMAC is needed to use it. RFC 4757 defines both.
 type RC4HMAC struct {
 }
 
@@ -42,6 +45,8 @@ func (e RC4HMAC) GetKeySeedBitLength() int {
 
 // GetHashFunc returns the hash function for this etype.
 func (e RC4HMAC) GetHashFunc() func() hash.Hash {
+	// UNAVOIDABLE MISS ASVS v5.0.0-11.4.1: MD5 must not be used for any cryptographic purpose. RFC 4757 defines this
+	// encryption type with it.
 	return md5.New
 }
 
@@ -72,6 +77,8 @@ func (e RC4HMAC) GetCypherBlockBitLength() int {
 
 // StringToKey returns a key derived from the string provided.
 func (e RC4HMAC) StringToKey(secret string, salt string, s2kparams string) ([]byte, error) {
+	// UNAVOIDABLE MISS ASVS v5.0.0-11.4.4: The key is an unsalted MD4 hash of the password, without stretching. RFC
+	// 4757 Section 2 defines it like this.
 	return rfc4757.StringToKey(secret)
 }
 
@@ -130,5 +137,6 @@ func (e RC4HMAC) VerifyChecksum(protocolKey, data, chksum []byte, usage uint32) 
 		return false
 	}
 
+	// ASVS v5.0.0-11.2.4: MACs are compared in constant time.
 	return hmac.Equal(checksum, chksum)
 }

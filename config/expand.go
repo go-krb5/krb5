@@ -49,6 +49,8 @@ func ExpandPath(path string) (string, error) {
 	}
 }
 
+// ASVS v5.0.0-2.2.1, v5.0.0-5.3.2: Only parameters on an allowlist are expanded in the paths of files, and to values
+// from the system.
 func expandToken(token string) (string, error) {
 	switch token {
 	case "TEMP":

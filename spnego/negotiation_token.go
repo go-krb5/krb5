@@ -138,6 +138,8 @@ func (n *NegTokenInit) Unmarshal(b []byte) error {
 // Kerberos is selected wherever it appears in mechTypes rather than only at the head of the list. RFC 4178 Section
 // 4.2.2 has the acceptor name the mechanism it selected and ask for another leg, which is what an initiator offering
 // NegoEx or NTLM ahead of Kerberos, the ordinary Windows case, expects to happen.
+//
+// ASVS v5.0.0-9.1.1, v5.0.0-9.1.2: The token has to be one of Kerberos and is verified before it is accepted.
 func (n *NegTokenInit) Verify() (bool, gssapi.Status) {
 	i := kerberosMechIndex(n.MechTypes)
 	if i < 0 {
@@ -198,6 +200,8 @@ func (n *NegTokenInit) exchangeMechListMIC(mt *KRB5Token) error {
 // exchangeMechListMIC verifies an initiator's mechListMIC against the mechanism list it protects and returns the MIC
 // the acceptor owes in reply, or nil when the initiator sent none and there is no exchange to perform.
 func exchangeMechListMIC(mic, raw []byte, mechTypes []asn1.ObjectIdentifier, mt *KRB5Token) ([]byte, error) {
+	// MISS ASVS v5.0.0-9.1.1: The list of mechanisms should be protected. A client that sends no checksum is accepted.
+	// This is safe as Kerberos is the only mechanism.
 	if len(mic) == 0 {
 		return nil, nil
 	}
@@ -212,6 +216,7 @@ func exchangeMechListMIC(mic, raw []byte, mechTypes []asn1.ObjectIdentifier, mt 
 		return nil, err
 	}
 
+	// ASVS v5.0.0-9.1.1: The list of mechanisms is verified, so a downgrade is detected.
 	if _, err = verifyMechListMIC(mic, payload, key, false, false); err != nil {
 		return nil, err
 	}
@@ -307,6 +312,8 @@ func (n *NegTokenResp) Unmarshal(b []byte) error {
 // RFC 4178 Section 4.2.2 puts supportedMech "only in the first reply from the target", so a token continuing an
 // exchange carries none and the mechanism is the one already agreed. Its absence is therefore accepted; a
 // mechanism that is named and is not Kerberos is not.
+//
+// ASVS v5.0.0-9.1.1, v5.0.0-9.1.2: The token has to be one of Kerberos and is verified before it is accepted.
 func (n *NegTokenResp) Verify() (bool, gssapi.Status) {
 	if len(n.SupportedMech) > 0 && !isKerberosMech(n.SupportedMech) {
 		return false, gssapi.Status{Code: gssapi.StatusBadMech, Message: "no supported mechanism specified in negotiation"}
@@ -356,6 +363,7 @@ func (n *NegTokenResp) Verify() (bool, gssapi.Status) {
 // be indistinguishable, to anyone reading the result, from having verified it.
 func (n *NegTokenResp) exchangeMechListMIC(mt *KRB5Token) error {
 	if len(n.MechListMIC) > 0 && len(n.mechTypesRaw) == 0 && len(n.mechTypes) == 0 {
+		// ASVS v5.0.0-16.5.3: A checksum that cannot be verified is an error.
 		return errors.New("the negotiation carries a mechListMIC but this acceptor did not retain the mechanism list it protects, so it cannot be verified: drive the whole exchange through one SPNEGO value")
 	}
 
@@ -389,6 +397,8 @@ func (n *NegTokenResp) Context() context.Context {
 //
 // The boolean indicates if the response is a NegTokenInit.
 // If error is nil and the boolean is false the response is a NegTokenResp.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to these two types.
 func UnmarshalNegToken(b []byte) (bool, any, error) {
 	var a asn1.RawValue
 
@@ -409,6 +419,8 @@ func UnmarshalNegToken(b []byte) (bool, any, error) {
 		// MechTypeList is a SEQUENCE OF, so a token carrying a zero length one decodes without error. RFC 4178
 		// Section 4.2.1 defines the field as "one or more security mechanisms available for the initiator", so a
 		// token offering none is malformed: there is no mechanism to negotiate.
+		//
+		// ASVS v5.0.0-2.2.1: A token without a mechanism is refused.
 		if len(n.MechTypes) == 0 {
 			return false, nil, errors.New("NegTokenInit does not contain any mechanism types")
 		}

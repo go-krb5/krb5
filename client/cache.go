@@ -22,17 +22,20 @@ import (
 // Cache for service tickets held by the client.
 type Cache struct {
 	Entries map[string]CacheEntry
-	mux     sync.RWMutex
+	// ASVS v5.0.0-15.4.1: Shared state is synchronized. The entries are only accessed while holding this lock.
+	mux sync.RWMutex
 }
 
 // CacheEntry holds details for a cache entry.
 type CacheEntry struct {
-	SPN        string
-	Ticket     messages.Ticket `json:"-"`
-	AuthTime   time.Time
-	StartTime  time.Time
-	EndTime    time.Time
-	RenewTill  time.Time
+	SPN string
+	// ASVS v5.0.0-14.2.6, v5.0.0-16.2.5: Tickets are left out of the JSON output that is used for diagnostics.
+	Ticket    messages.Ticket `json:"-"`
+	AuthTime  time.Time
+	StartTime time.Time
+	EndTime   time.Time
+	RenewTill time.Time
+	// ASVS v5.0.0-14.2.6, v5.0.0-16.2.5: Keys are left out of the JSON output that is used for diagnostics.
 	SessionKey types.EncryptionKey `json:"-"`
 
 	// SupportedETypes are the encryption types the application server advertised in the PA-SUPPORTED-ENCTYPES
@@ -117,6 +120,8 @@ func (c *Cache) addEntry(tkt messages.Ticket, authTime, startTime, endTime, rene
 }
 
 // clear deletes all the cache entries.
+//
+// ASVS v5.0.0-7.4.1, v5.0.0-14.2.2: Cached tickets and their keys are removed when the client is destroyed.
 func (c *Cache) clear() {
 	c.mux.Lock()
 	defer c.mux.Unlock()
@@ -139,6 +144,8 @@ func (c *Cache) RemoveEntry(spn string) {
 func (cl *Client) GetCachedTicket(spn string) (messages.Ticket, types.EncryptionKey, bool) {
 	if e, ok := cl.cache.getEntry(spn); ok {
 		// If within time window of ticket return it.
+		//
+		// ASVS v5.0.0-9.2.1: A cached ticket is only used within its validity time.
 		if time.Now().UTC().After(e.StartTime) && time.Now().UTC().Before(e.EndTime) {
 			cl.Log("ticket received from cache for %s", spn)
 			return e.Ticket, e.SessionKey, true
@@ -186,6 +193,9 @@ func (cl *Client) renewTicket(e CacheEntry) (CacheEntry, error) {
 //
 // A ticket that is not cached reports false. The flag gates handing a service the client's whole identity, so an
 // unknown answer is treated as a refusal rather than as permission.
+//
+// ASVS v5.0.0-8.2.1, v5.0.0-16.5.3: The identity of the client is only delegated where the KDC permits it, and an
+// unknown answer is a refusal.
 func (cl *Client) OKAsDelegate(spn types.PrincipalName) bool {
 	e, ok := cl.cache.getEntry(spn.PrincipalNameString())
 	if !ok {

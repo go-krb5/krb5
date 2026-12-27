@@ -9,6 +9,9 @@ package etype
 import "hash"
 
 // EType is the interface defining the Encryption Type.
+//
+// ASVS v5.0.0-11.2.2: Crypto agility. Every algorithm is used through this interface, so that ciphers, hashes, MACs and
+// key lengths can be swapped.
 type EType interface {
 	GetETypeID() int32
 	GetHashID() int32

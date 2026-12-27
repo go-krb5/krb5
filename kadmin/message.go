@@ -52,6 +52,7 @@ type Reply struct {
 
 // Marshal a Request into a byte slice.
 func (m *Request) Marshal() (b []byte, err error) {
+	// ASVS v5.0.0-2.2.1: The version is checked against an allowlist, as it decides whose password is changed.
 	if m.Version != VersionChangePassword && m.Version != VersionSetPassword {
 		return nil, fmt.Errorf("invalid kadmin request protocol version number: %#04x", m.Version)
 	}
@@ -64,6 +65,7 @@ func (m *Request) Marshal() (b []byte, err error) {
 		return nil, fmt.Errorf("error marshaling AP_REQ: %v", e)
 	}
 
+	// ASVS v5.0.0-1.4.2: The length is checked before it is converted to a smaller integer.
 	if len(ab) > math.MaxUint16 {
 		return nil, errors.New("length of AP_REQ greater then max Uint16 size")
 	}
@@ -81,6 +83,7 @@ func (m *Request) Marshal() (b []byte, err error) {
 
 	b = append(b, pb...)
 
+	// ASVS v5.0.0-1.4.2: The length is checked before it is converted to a smaller integer.
 	if len(b)+2 > math.MaxUint16 {
 		return nil, errors.New("length of message greater then max Uint16 size")
 	}
@@ -102,6 +105,7 @@ const resultCodeLen = 2
 
 // Unmarshal a byte slice into a Reply.
 func (m *Reply) Unmarshal(b []byte) error {
+	// ASVS v5.0.0-1.4.1: The untrusted reply is checked to be long enough before its header is read.
 	if len(b) < replyHeaderLen {
 		return fmt.Errorf("kadmin reply is %d bytes, shorter than its %d byte header", len(b), replyHeaderLen)
 	}
@@ -115,6 +119,8 @@ func (m *Reply) Unmarshal(b []byte) error {
 
 	m.APREPLength = int(binary.BigEndian.Uint16(b[4:6]))
 
+	// ASVS v5.0.0-1.4.1, v5.0.0-2.2.3: The lengths that the untrusted reply declares have to be consistent with each
+	// other and with the data received.
 	if m.MessageLength < replyHeaderLen || m.MessageLength > len(b) {
 		return fmt.Errorf("kadmin reply declares a message length of %d, which is not between %d and the %d bytes received",
 			m.MessageLength, replyHeaderLen, len(b))
@@ -156,6 +162,8 @@ func (m *Reply) Unmarshal(b []byte) error {
 //
 // A caller must not treat an unreadable response as a successful one: KRB5_KPASSWD_SUCCESS is zero, so defaulting
 // the code would report a password change that never happened as having succeeded.
+//
+// ASVS v5.0.0-16.5.3: A reply without a result code is an error rather than a success.
 func parseResponse(b []byte) (c uint16, s string, err error) {
 	if len(b) < resultCodeLen {
 		return 0, "", fmt.Errorf("kadmin response is %d bytes, too short to carry its %d byte result code",
@@ -171,6 +179,8 @@ func (m *Reply) Decrypt(key types.EncryptionKey) error {
 		return m.KRBError
 	}
 
+	// ASVS v5.0.0-9.1.1, v5.0.0-12.3.5: The result is only accepted when it is protected with the key sent in this
+	// request, which only the server that the ticket is for can have read.
 	err := m.KRBPriv.DecryptEncPart(key)
 	if err != nil {
 		return err

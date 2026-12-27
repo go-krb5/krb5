@@ -87,6 +87,9 @@ var ETypesByName = map[string]int32{
 // Deprecated: this reports the fixed set of encryption types the library implements, which is not the same as the set
 // it will use. Which encryption types are usable is decided by the crypto package registry and is configurable at
 // runtime, so resolve the name with ETypesByName and then check crypto.GetEType instead.
+//
+// MISS ASVS v5.0.0-9.1.2: An allowlist should only have approved algorithms. This one is fixed, has triple DES and RC4,
+// and doesn't reflect the registry. It is deprecated and the library doesn't use it.
 func ETypeSupported(etype string) int32 {
 	// Slice of supported enctype IDs.
 	s := []int32{

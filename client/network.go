@@ -22,6 +22,9 @@ const (
 	// Section 7.2.2 is chosen by the peer and the largest a uint32 can express is 4GiB, so it is not allocated
 	// unchecked. A reply is a ticket and its encrypted part; even an Active Directory one carrying a large PAC
 	// is tens of kilobytes, so a megabyte is generous.
+	//
+	// ASVS v5.0.0-1.4.2, v5.0.0-15.2.2: The size of a reply is limited, so that a peer cannot have the client allocate
+	// up to 4 GB.
 	maxKDCReply = 1 << 20
 
 	// tcpLengthReserved is the high bit of the TCP length prefix. RFC 4120 Section 7.2.2: "The high bit of the
@@ -40,6 +43,8 @@ const (
 )
 
 // SendToKDC performs network actions to send data to the KDC.
+//
+// ASVS v5.0.0-16.5.2: When a KDC or transport fails the next one is tried, and an error is returned when all do.
 func (cl *Client) sendToKDC(b []byte, realm string) (rb []byte, err error) {
 	if cl.Config.LibDefaults.UDPPreferenceLimit == 1 {
 		if rb, err = cl.sendKDCTCP(realm, b); err != nil {
@@ -125,6 +130,7 @@ func dialSendUDP(dialer Dialer, kdcs map[int]string, b []byte) (rb []byte, err e
 			continue
 		}
 
+		// ASVS v5.0.0-13.2.6: Each exchange has a timeout, and each KDC is tried once.
 		if err = conn.SetDeadline(time.Now().Add(5 * time.Second)); err != nil {
 			errs = append(errs, fmt.Sprintf("error setting deadline on connection to %s: %v", kdcs[i], err))
 			conn.Close()
@@ -148,6 +154,7 @@ func dialSendUDP(dialer Dialer, kdcs map[int]string, b []byte) (rb []byte, err e
 func sendUDP(conn net.Conn, b []byte) ([]byte, error) {
 	var r []byte
 
+	// ASVS v5.0.0-1.4.3: The connection is closed on every path.
 	defer conn.Close()
 
 	_, err := conn.Write(b)
@@ -202,6 +209,7 @@ func dialSendTCP(dialer Dialer, kdcs map[int]string, b []byte) ([]byte, error) {
 			continue
 		}
 
+		// ASVS v5.0.0-13.2.6: Each exchange has a timeout, and each KDC is tried once.
 		if err := conn.SetDeadline(time.Now().Add(5 * time.Second)); err != nil {
 			errs = append(errs, fmt.Sprintf("error setting deadline on connection to %s: %v", kdcs[i], err))
 			conn.Close()
@@ -226,6 +234,7 @@ func dialSendTCP(dialer Dialer, kdcs map[int]string, b []byte) ([]byte, error) {
 // The length prefix that precedes the reply is chosen by the peer, so it is validated before it is used to size an
 // allocation: RFC 4120 Section 7.2.2 reserves its high bit, and the remainder is bounded by maxKDCReply.
 func sendTCP(conn net.Conn, b []byte) ([]byte, error) {
+	// ASVS v5.0.0-1.4.3: The connection is closed on every path.
 	defer conn.Close()
 
 	var r []byte
@@ -249,6 +258,7 @@ func sendTCP(conn net.Conn, b []byte) ([]byte, error) {
 
 	s := binary.BigEndian.Uint32(sh)
 
+	// ASVS v5.0.0-1.4.2, v5.0.0-2.2.1: The untrusted length is validated before it is used to allocate memory.
 	if s&tcpLengthReserved != 0 {
 		return r, fmt.Errorf("KDC %s set the reserved high bit of the response length, which RFC 4120 section 7.2.2 requires to be zero", conn.RemoteAddr().String())
 	}
@@ -257,6 +267,7 @@ func sendTCP(conn net.Conn, b []byte) ([]byte, error) {
 		return r, fmt.Errorf("no response data from KDC %s", conn.RemoteAddr().String())
 	}
 
+	// ASVS v5.0.0-1.4.2, v5.0.0-15.2.2: The untrusted length is validated before it is used to allocate memory.
 	if s > maxKDCReply {
 		return r, fmt.Errorf("KDC %s declared a response of %d bytes, which exceeds the maximum of %d", conn.RemoteAddr().String(), s, maxKDCReply)
 	}
@@ -272,6 +283,10 @@ func sendTCP(conn net.Conn, b []byte) ([]byte, error) {
 }
 
 // checkForKRBError checks if the response bytes from the KDC are a KRBError.
+//
+// MISS ASVS v5.0.0-9.1.1: Contents should only be accepted when a signature or MAC protects them. RFC 4120 doesn't
+// protect a KRB-ERROR, so that anyone on the network can make a request fail. The FAST armor of RFC 6113 that would
+// protect it is not implemented.
 func checkForKRBError(b []byte) (rb []byte, err error) {
 	var e messages.KRBError
 

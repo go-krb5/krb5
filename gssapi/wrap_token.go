@@ -161,14 +161,19 @@ func getChecksumHeader(flags byte, senderSeqNum uint64) []byte {
 // Verify computes the token's checksum with the provided key and usage,
 // and compares it to the checksum present in the token.
 // In case of any failure, (false, Err) is returned, with Err an explanatory error.
+//
+// ASVS v5.0.0-4.1.5, v5.0.0-11.3.3: The payload and the header are verified with a keyed checksum.
 func (wt *WrapToken) Verify(key types.EncryptionKey, keyUsage uint32) (bool, error) {
 	computed, cErr := wt.computeCheckSum(key, keyUsage)
 	if cErr != nil {
 		return false, cErr
 	}
 
+	// ASVS v5.0.0-11.2.4: The comparison is in constant time.
 	if !hmac.Equal(computed, wt.CheckSum) {
 		return false, fmt.Errorf(
+			// MISS ASVS v5.0.0-16.5.1: Errors should not have sensitive data. This has the correct checksum of what the
+			// peer sent, so an application that returns it lets the peer forge a token.
 			"checksum mismatch. Computed: %s, Contained in token: %s",
 			hex.EncodeToString(computed), hex.EncodeToString(wt.CheckSum))
 	}
@@ -179,6 +184,11 @@ func (wt *WrapToken) Verify(key types.EncryptionKey, keyUsage uint32) (bool, err
 // Unmarshal bytes into the corresponding WrapToken.
 // If expectFromAcceptor is true, we expect the token to have been emitted by the gss acceptor,
 // and will check the according flag, returning an error if the token does not match the expectation.
+//
+// ASVS v5.0.0-1.4.1, v5.0.0-1.5.2: Every length is checked against the data before it is used.
+//
+// MISS ASVS v5.0.0-9.1.1: Data should be verified before it is used. This doesn't, so the caller has to call Verify,
+// and check the sequence number.
 func (wt *WrapToken) Unmarshal(b []byte, expectFromAcceptor bool) error {
 	// Check if we can read a whole header.
 	if len(b) < 16 {
@@ -194,6 +204,7 @@ func (wt *WrapToken) Unmarshal(b []byte, expectFromAcceptor bool) error {
 	flags := b[2]
 
 	isFromAcceptor := flags&0x01 == 1
+	// ASVS v5.0.0-9.2.2: A message cannot be reflected to its sender.
 	if isFromAcceptor && !expectFromAcceptor {
 		return errors.New("unexpected acceptor flag is set: not expecting a token from the acceptor")
 	}
@@ -220,6 +231,8 @@ func (wt *WrapToken) Unmarshal(b []byte, expectFromAcceptor bool) error {
 	data := unrotate(b[HdrLen:], int(rrc))
 
 	// Sanity check on the checksum length.
+	//
+	// ASVS v5.0.0-1.4.1: The checksum cannot be longer than the data.
 	if int(checksumL) > len(data) {
 		return fmt.Errorf("inconsistent checksum length: %d bytes to parse, checksum length is %d", len(b), checksumL)
 	}
@@ -245,9 +258,11 @@ func NewInitiatorWrapToken(payload []byte, key types.EncryptionKey) (*WrapToken,
 	}
 
 	token := WrapToken{
-		Flags:     0x00,
-		EC:        uint16(encType.GetHMACBitLength() / 8),
-		RRC:       0,
+		Flags: 0x00,
+		EC:    uint16(encType.GetHMACBitLength() / 8),
+		RRC:   0,
+		// MISS ASVS v5.0.0-4.1.5: Messages should be protected from replay. All tokens of this function have the
+		// sequence number zero. Use SecurityLayerSession instead.
 		SndSeqNum: 0,
 		Payload:   payload,
 	}

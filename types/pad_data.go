@@ -91,54 +91,72 @@ type PAReqEncPARep struct {
 }
 
 // Unmarshal bytes into the PAData.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
 func (pa *PAData) Unmarshal(b []byte) error {
 	_, err := asn1.Unmarshal(b, pa, asn1.WithUnmarshalAllowTypeGeneralString(true))
 	return err
 }
 
 // Unmarshal bytes into the PADataSequence.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
 func (pas *PADataSequence) Unmarshal(b []byte) error {
 	_, err := asn1.Unmarshal(b, pas, asn1.WithUnmarshalAllowTypeGeneralString(true))
 	return err
 }
 
 // Unmarshal bytes into the PAReqEncPARep.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
 func (pa *PAReqEncPARep) Unmarshal(b []byte) error {
 	_, err := asn1.Unmarshal(b, pa, asn1.WithUnmarshalAllowTypeGeneralString(true))
 	return err
 }
 
 // Unmarshal bytes into the PAEncTimestamp.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
 func (pa *PAEncTimestamp) Unmarshal(b []byte) error {
 	_, err := asn1.Unmarshal(b, pa, asn1.WithUnmarshalAllowTypeGeneralString(true))
 	return err
 }
 
 // Unmarshal bytes into the PAEncTSEnc.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
 func (pa *PAEncTSEnc) Unmarshal(b []byte) error {
 	_, err := asn1.Unmarshal(b, pa, asn1.WithUnmarshalAllowTypeGeneralString(true))
 	return err
 }
 
 // Unmarshal bytes into the ETypeInfo.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
 func (a *ETypeInfo) Unmarshal(b []byte) error {
 	_, err := asn1.Unmarshal(b, a, asn1.WithUnmarshalAllowTypeGeneralString(true))
 	return err
 }
 
 // Unmarshal bytes into the ETypeInfoEntry.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
 func (a *ETypeInfoEntry) Unmarshal(b []byte) error {
 	_, err := asn1.Unmarshal(b, a, asn1.WithUnmarshalAllowTypeGeneralString(true))
 	return err
 }
 
 // Unmarshal bytes into the ETypeInfo2.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
 func (a *ETypeInfo2) Unmarshal(b []byte) error {
 	_, err := asn1.Unmarshal(b, a, asn1.WithUnmarshalAllowTypeGeneralString(true))
 	return err
 }
 
 // Unmarshal bytes into the ETypeInfo2Entry.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
 func (a *ETypeInfo2Entry) Unmarshal(b []byte) error {
 	_, err := asn1.Unmarshal(b, a, asn1.WithUnmarshalAllowTypeGeneralString(true))
 	return err

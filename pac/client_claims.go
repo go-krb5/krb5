@@ -22,6 +22,8 @@ type ClientClaimsInfo struct {
 }
 
 // Unmarshal bytes into the ClientClaimsInfo struct.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
 func (k *ClientClaimsInfo) Unmarshal(b []byte) (err error) {
 	dec := ndr.NewDecoder(bytes.NewReader(b))
 	m := new(mstypes.ClaimsSetMetadata)
