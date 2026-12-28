@@ -62,7 +62,7 @@ def b64(path):
 def write(out, name, data):
     path = os.path.join(out, name)
     with open(path, "w") as f:
-        json.dump({"generator": "test/mit", "mit_krb5": version(), **data}, f, indent=1)
+        json.dump({"generator": "test/interop/mit", "mit_krb5": version(), **data}, f, indent=1)
         f.write("\n")
 
     # The container runs as root, so the file is given to whoever owns the directory.

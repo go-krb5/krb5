@@ -48,7 +48,7 @@ Three more aren't about a specification:
 - It also ignored `service.AcceptPACWithoutLogonInfo` and `service.DecodePAC`, so it couldn't be used with the KDC of MIT krb5.
 - Times that a ticket doesn't have were written to a credential cache as a date in 2042 rather than as 0, so Heimdal took the ticket for one that isn't valid yet.
 
-These aren't violations, but are missing: FAST ([RFC 6113](https://datatracker.ietf.org/doc/html/rfc6113)), message protection for the acceptor of a context in `spnego`, which has to be set up with `gssapi`, and a context without SPNEGO, which the `GSSAPI` mechanism of SASL and PostgreSQL need. [Its test](internal/suite/peer_test.go) builds one from the token of `spnego`.
+These aren't violations, but are missing: FAST ([RFC 6113](https://datatracker.ietf.org/doc/html/rfc6113)), message protection for the acceptor of a context in `spnego`, which has to be set up with `gssapi`, and a context without SPNEGO, which the `GSSAPI` mechanism of SASL and PostgreSQL need. [Its test](internal/suite/peer.go) builds one from the token of `spnego`.
 
 ## Others
 

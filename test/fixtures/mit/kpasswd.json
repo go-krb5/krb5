@@ -1,5 +1,5 @@
 {
- "generator": "test/mit",
+ "generator": "test/interop/mit",
  "mit_krb5": "Kerberos 5 release 1.22.3",
  "realm": "KRBTEST.COM",
  "changepw_keytab": "BQIAAABSAAIAC0tSQlRFU1QuQ09NAAZrYWRtaW4ACGNoYW5nZXB3AAAAAWst8LwBABIAIPono++x3qbo4kKrl7mNwgpE2HVDfRnQOqig7UJlNQr4AAAAAQAAAEIAAgALS1JCVEVTVC5DT00ABmthZG1pbgAIY2hhbmdlcHcAAAABay3wvAEAEQAQTlq1qERHh12LxOPjT1Kz3QAAAAE=",

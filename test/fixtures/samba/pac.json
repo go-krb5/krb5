@@ -1,5 +1,5 @@
 {
- "generator": "test/samba",
+ "generator": "test/interop/samba",
  "samba": "4.22.11-Debian-4.22.11+dfsg-0+deb13u3",
  "ntlm_credentials": [
   {

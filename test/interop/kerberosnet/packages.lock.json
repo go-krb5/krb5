@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net10.0": {
+      "Kerberos.NET": {
+        "type": "Direct",
+        "requested": "[4.6.168, )",
+        "resolved": "4.6.168",
+        "contentHash": "QJaRtUTd73h0AXnbxzHfExJhiDA8+eh+EbW0ov4RVrJ5VUP9oX/XxYtBMPfF5YDL3QFyO/5Se0S8BQvXPwasmQ==",
+        "dependencies": {
+          "System.Security.Cryptography.Pkcs": "8.0.1"
+        }
+      },
+      "Microsoft.AspNetCore.Authentication.Negotiate": {
+        "type": "Direct",
+        "requested": "[10.0.*, )",
+        "resolved": "10.0.16",
+        "contentHash": "aORjDVoLEHCEJxiPe/2Aya3016sntWhfc7/Z0pUgdqfsU53leuljLxg0PJq+8bT0vFmQ86EgEXMt8Kk8aV/24w==",
+        "dependencies": {
+          "System.DirectoryServices.Protocols": "10.0.16"
+        }
+      },
+      "System.DirectoryServices.Protocols": {
+        "type": "Transitive",
+        "resolved": "10.0.16",
+        "contentHash": "W/0fvj3BmSsMCFvh/0nCxqDqNP95Kj1QBlRdBg1nncUziFM5RLCFqoMKMc7ETKhPTdyq82LleXWSI1nwusDztA=="
+      },
+      "System.Security.Cryptography.Pkcs": {
+        "type": "Transitive",
+        "resolved": "8.0.1",
+        "contentHash": "CoCRHFym33aUSf/NtWSVSZa99dkd0Hm7OCZUxORBjRB16LNhIEOf8THPqzIYlvKM0nNDAPTRBa1FxEECrgaxxA=="
+      }
+    }
+  }
+}

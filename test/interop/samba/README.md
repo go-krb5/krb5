@@ -14,7 +14,7 @@ Where Samba departs from the specifications, this page says **spec violation** a
 
 Tested as a KDC with `client`, and as both sides of the GSS-API with `spnego` and `service`, with AES-SHA1 and RC4, which are what it has. This was
 the package of Debian 13, whose GSS-API is that of MIT krb5 1.21.3. Everything works without settings. The library also reads the PAC
-structures that it writes: see [the fixtures](FIXTURES.md).
+structures that it writes: see [the fixtures](#fixtures).
 
 ```go
 h := spnego.SPNEGOKRB5Authenticate(handler, kt) // GetADCredentials of the credentials has the groups.
@@ -57,3 +57,8 @@ MIT realm couldn't use services of the domain.
 - **A service that impersonates users logs in as its account,** such as `web`, and not as `HTTP/web.interop.test`.
 - **`samba-tool` only makes trusts with other domain controllers.** One with an MIT realm needs the LSA interface, as in
   [trust.py](trust.py), and has to be of the type for a Windows domain. The KDC ignores those of the type for MIT realms.
+
+## Fixtures
+
+[generate.sh](generate.sh) writes `test/fixtures/samba/pac.json` with the Python bindings of Samba, for the parts of a PAC that MIT krb5
+doesn't write. It needs nothing but Docker.

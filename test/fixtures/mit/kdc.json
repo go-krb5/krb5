@@ -1,5 +1,5 @@
 {
- "generator": "test/mit",
+ "generator": "test/interop/mit",
  "mit_krb5": "Kerberos 5 release 1.22.3",
  "realms": [
   {

@@ -31,7 +31,7 @@ session, err := gssapi.NewSecurityLayerSession(ticket.DecryptedEncPart.Key, gssa
 )
 ```
 
-The [test](../internal/suite/ldap_test.go) shows all of the steps.
+The [test](impacket_test.go) shows all of the steps.
 
 ### Things to know
 

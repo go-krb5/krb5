@@ -18,7 +18,7 @@ types, both sides negotiated each of the security layers with the mechanism `GSS
 and encrypted. The client also used `GSS-SPNEGO`. Requests and replies were longer than a buffer.
 
 `GSSAPI` has the tokens of Kerberos without SPNEGO, and the application negotiates the layer with
-[Wrap tokens that are only signed](https://datatracker.ietf.org/doc/html/rfc4752#section-3.1). The [test](../internal/suite/ldap_test.go) shows all of the steps. `GSS-SPNEGO` needs less:
+[Wrap tokens that are only signed](https://datatracker.ietf.org/doc/html/rfc4752#section-3.1). The [test](ldap_test.go) shows all of the steps. `GSS-SPNEGO` needs less:
 
 ```go
 s := spnego.SPNEGOClient(cl, "ldap/ldap.example.org", spnego.MutualAuthentication())

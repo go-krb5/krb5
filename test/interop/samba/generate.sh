@@ -1,15 +1,18 @@
-#!/bin/sh
+#!/usr/bin/env bash
 
 # SPDX-FileCopyrightText: 2026 The go-krb5 Authors
 #
 # SPDX-License-Identifier: Apache-2.0
 
 # Regenerates the fixtures in test/fixtures/samba with Samba in a container.
-set -eu
 
-dir=$(cd "$(dirname "$0")" && pwd)
-out="${dir}/../../fixtures/samba"
+set -euo pipefail
 
-mkdir -p "${out}"
-docker build -q -t go-krb5-samba-fixtures -f "${dir}/Dockerfile.fixtures" "${dir}" >/dev/null
-docker run --rm -v "${out}:/out" go-krb5-samba-fixtures
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+IMAGE="${INTEROP_IMAGES:-go-krb5-interop}-samba-fixtures"
+OUT="${PWD%/*}/fixtures/samba"
+
+mkdir -p "${OUT}"
+docker build -q --target fixtures -t "${IMAGE}" -f samba/Dockerfile . >/dev/null
+docker run --rm -v "${OUT}:/out" "${IMAGE}"

@@ -97,26 +97,22 @@ By default the library does as the RFCs say, including what they only recommend.
 | All, for RC4 and triple DES           | `crypto.RegisterDeprecatedRC4HMAC` and `crypto.RegisterDeprecatedDes3CbcSha1Kd` | These encryption types aren't used |
 | [MIT krb5](mit/README.md), for Camellia      | `crypto.RegisterCamellia`                     | These encryption types aren't used                          |
 
-## Do it yourself
+## Running the tests
 
-The tests need Go and Docker on Linux, and nothing else. They start the containers and remove them again:
+The tests need Go and Docker on Linux, and nothing else. Each directory has those of one implementation:
 
-```sh
-test/interop/run.sh
+```shell
+test/interop/run.sh                          # all of them, one after the other
+test/interop/run.sh mit samba                # those of some directories
+test/interop/samba/run.sh -v -run TestTrust  # those of one, with flags of go test
 ```
 
-That tests all of the implementations, one after the other. To test only some of them, name `mit`, `mit-ldap`, `heimdal`, `samba`,
-`kerby`, `kerberosnet`, `java`, `httpd`, `openldap`, `postgresql`, `sspi-rs` or `impacket`:
+They build the images, and remove the containers again, also when they are interrupted. The shared tests are in
+[internal/suite](internal/suite). To have images with other names, such as for a second checkout, set `INTEROP_IMAGES` to a prefix
+other than `go-krb5-interop`.
 
-```sh
-test/interop/run.sh samba
-```
-
-If a run is interrupted, its containers can be left behind. This removes those of every run, so don't use it during another one:
-
-```sh
-docker ps -aq --filter label=go-krb5-interop | xargs -r docker rm -f
-```
+This directory is a Go module of its own, so `go test ./...` in the root of the repository doesn't run them. Within this module, they don't
+run with `go test -short`. Without it, they fail if Docker or an image is missing.
 
 To try something by hand, start a container. It has the realm `INTEROP.TEST` and prints `ready` when the KDC runs:
 

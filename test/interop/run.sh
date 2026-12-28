@@ -1,30 +1,36 @@
-#!/bin/sh
+#!/usr/bin/env bash
 
 # SPDX-FileCopyrightText: 2026 The go-krb5 Authors
 #
 # SPDX-License-Identifier: Apache-2.0
 
-# Builds the images and runs the interoperability tests, one implementation after the other. Arguments name the
-# implementations, such as "mit samba"; the default is all of them. A failure doesn't keep the next ones from running.
-set -eu
+# Runs the interoperability tests, one implementation after the other. A failure doesn't keep the next ones from running.
+#
+# Usage:
+#   run.sh             Run all of them.
+#   run.sh <name>...   Run those of the named directories, such as "mit samba".
 
-cd "$(dirname "$0")"
-[ $# -gt 0 ] || set -- mit mit-ldap heimdal samba kerby kerberosnet java httpd openldap postgresql sspi-rs impacket
+set -euo pipefail
 
-for name in "$@"; do
-  case ${name} in
-    mit|mit-ldap|heimdal|samba|kerby|kerberosnet|java|httpd|openldap|postgresql|sspi-rs|impacket) ;;
-    *) echo "unknown implementation: ${name} (mit, mit-ldap, heimdal, samba, kerby, kerberosnet, java, httpd, openldap, postgresql, sspi-rs or impacket)" >&2; exit 2 ;;
-  esac
+cd "$(dirname "${BASH_SOURCE[0]}")"
+
+if [[ $# -eq 0 ]]; then
+  for SCRIPT in */run.sh; do
+    NAME="$(dirname "${SCRIPT}")"
+
+    # internal/run.sh is what the others call.
+    [[ "${NAME}" == internal ]] || set -- "$@" "${NAME}"
+  done
+fi
+
+FAILED=()
+
+for NAME in "$@"; do
+  echo "==> ${NAME}"
+  "./${NAME}/run.sh" || FAILED+=("${NAME}")
 done
 
-failed=
-
-for name in "$@"; do
-  echo "=== ${name}"
-  if ! ./build.sh "${name}" || ! INTEROP=1 go test -count=1 -run "/^${name}\$" ./internal/suite; then
-    failed="${failed} ${name}"
-  fi
-done
-
-[ -z "${failed}" ] || { echo "failed:${failed}" >&2; exit 1; }
+if [[ ${#FAILED[@]} -ne 0 ]]; then
+  echo "failed: ${FAILED[*]}" >&2
+  exit 1
+fi

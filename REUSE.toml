@@ -19,6 +19,9 @@ path = [
 	".renovaterc",
 	"test/fixtures/mit/**",
 	"test/fixtures/samba/**",
+	"test/interop/go.mod",
+	"test/interop/go.sum",
+	"test/interop/kerberosnet/packages.lock.json",
 	"test/interop/sspi-rs/Cargo.lock",
 ]
 precedence = "aggregate"

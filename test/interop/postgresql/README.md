@@ -26,7 +26,7 @@ session, err := gssapi.NewSecurityLayerSession(key, gssapi.SecurityLayerConfiden
 conn = gssapi.NewSecureConn(conn, session)
 ```
 
-The [test](../internal/suite/postgres_test.go) shows all of the steps.
+The [test](postgresql_test.go) shows all of the steps.
 
 ### Things to know
 

@@ -2,7 +2,19 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-FROM debian:trixie-slim
+# What generate.sh runs.
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS fixtures
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends python3-samba \
+ && rm -rf /var/lib/apt/lists/*
+
+COPY samba/generate.py /src/
+
+ENTRYPOINT ["python3", "/src/generate.py", "/out"]
+
+# What the tests run.
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \

@@ -223,7 +223,7 @@ def upn():
 def main():
     path = os.path.join(sys.argv[1], "pac.json")
     fixture = {
-        "generator": "test/samba", "samba": samba.version, "ntlm_credentials": list(ntlm_credentials()),
+        "generator": "test/interop/samba", "samba": samba.version, "ntlm_credentials": list(ntlm_credentials()),
         "delegations": list(delegations()), "device": device(), "device_claims": list(device_claims()),
         "upn_dns": list(upn()),
     }
