@@ -57,3 +57,56 @@ func TestZeroPadShouldNotWriteToItsInput(t *testing.T) {
 	assert.Equal(t, []byte{1, 2, 3, 0, 0, 0, 0, 0}, actual)
 	assert.Equal(t, []byte{1, 2, 3, 4, 5, 6, 7, 8}, have)
 }
+
+func TestPadShouldRejectInvalidInput(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name      string
+		have      []byte
+		blockSize int
+		expected  string
+	}{
+		{name: "BlockSize", have: []byte{1}, expected: "invalid message block size when padding"},
+		{name: "Empty", blockSize: 8, expected: "data not valid to pad: Zero size"},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			_, err := common.ZeroPad(tc.have, tc.blockSize)
+			assert.EqualError(t, err, tc.expected)
+
+			_, err = common.PKCS7Pad(tc.have, tc.blockSize)
+			assert.EqualError(t, err, tc.expected)
+		})
+	}
+}
+
+func TestPKCS7PadShouldBeRemovedByPKCS7Unpad(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name     string
+		have     []byte
+		expected []byte
+	}{
+		{name: "PartialBlock", have: []byte{1, 2, 3}, expected: []byte{1, 2, 3, 5, 5, 5, 5, 5}},
+		{name: "FullBlock", have: []byte{1, 2, 3, 4, 5, 6, 7, 8}, expected: []byte{1, 2, 3, 4, 5, 6, 7, 8, 8, 8, 8, 8, 8, 8, 8, 8}},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			padded, err := common.PKCS7Pad(tc.have, 8)
+			require.NoError(t, err)
+			assert.Equal(t, tc.expected, padded)
+
+			actual, err := common.PKCS7Unpad(padded, 8)
+			require.NoError(t, err)
+			assert.Equal(t, tc.have, actual)
+		})
+	}
+}

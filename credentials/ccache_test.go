@@ -7,6 +7,8 @@ package credentials
 
 import (
 	"encoding/hex"
+	"os"
+	"path/filepath"
 	"runtime"
 	"testing"
 
@@ -176,6 +178,41 @@ func TestCCacheUnmarshalRejectsMalformedData(t *testing.T) {
 			})
 		})
 	}
+}
+
+func TestCCacheUnmarshalRejectsAnUnknownFormat(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name     string
+		have     []byte
+		expected string
+	}{
+		{name: "FirstByte", have: []byte{0x04, 0x04}, expected: "invalid credential cache data. First byte does not equal 5"},
+		{name: "Version", have: []byte{0x05, 0x05}, expected: "invalid credential cache data. Keytab version is not within 1 to 4"},
+		{name: "HeaderTag", have: []byte{0x05, 0x04, 0x00, 0x04, 0x00, 0x02, 0x00, 0x00}, expected: "invalid credential cache header found"},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			var c CCache
+
+			assert.EqualError(t, c.Unmarshal(tc.have), tc.expected)
+		})
+	}
+}
+
+func TestLoadCCacheRejectsAShortFile(t *testing.T) {
+	t.Parallel()
+
+	name := filepath.Join(t.TempDir(), "krb5cc")
+	require.NoError(t, os.WriteFile(name, []byte{0x05, 0x04}, 0o600))
+
+	_, err := LoadCCache(name)
+
+	assert.EqualError(t, err, "invalid credential cache data: file too short")
 }
 
 func TestCCacheUnmarshalRejectsImplausibleCounts(t *testing.T) {

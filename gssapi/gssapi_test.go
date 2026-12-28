@@ -29,3 +29,25 @@ func TestOID(t *testing.T) {
 		assert.True(t, oid.Equal(tst.name.OID()), "OID value not as expected for %s", tst.name)
 	}
 }
+
+func TestStatusErrorDescribesTheCode(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name     string
+		have     Status
+		expected string
+	}{
+		{name: "Code", have: Status{Code: StatusBadBindings}, expected: "channel binding mismatch"},
+		{name: "CodeAndMessage", have: Status{Code: StatusDefectiveToken, Message: "too short"}, expected: "defective token detected: too short"},
+		{name: "UnknownCode", have: Status{Code: -1}, expected: "unknown GSS-API error status"},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.EqualError(t, tc.have, tc.expected)
+		})
+	}
+}
