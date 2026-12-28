@@ -188,6 +188,8 @@ func echo(w http.ResponseWriter, r *http.Request) {
 
 	body, _ := io.ReadAll(r.Body)
 
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+
 	_, _ = fmt.Fprintf(w, "%s@%s|%s|", creds.UserName(), creds.Realm(), delegated)
 	_, _ = w.Write(body)
 }
