@@ -4,6 +4,14 @@
 
 package interop
 
+import (
+	"math"
+
+	"github.com/go-krb5/krb5/gssapi"
+	"github.com/go-krb5/krb5/service"
+	"github.com/go-krb5/krb5/spnego"
+)
+
 const (
 	realm            = "INTEROP.TEST"
 	servicePrincipal = "HTTP/web.interop.test"
@@ -19,11 +27,23 @@ const (
 )
 
 var (
-	kdcs = []implementation{
-		{name: "mit", etypes: []string{aes256, aes128, aes256sha2, aes128sha2, des3, rc4}},
-		{name: "heimdal", etypes: []string{aes256, aes128, aes256sha2, aes128sha2, des3, rc4}, passwordOverUDP: true, startsAtZero: true, s4u2proxy: true},
-		{name: "samba", etypes: []string{aes256, aes128, rc4}, s4u2proxy: true, pac: true},
-	}
+	everyEType = []string{aes256, aes128, aes256sha2, aes128sha2, des3, rc4}
 
-	java = implementation{name: "java", etypes: []string{aes256, aes128, aes256sha2, aes128sha2, des3, rc4}}
+	implementations = []implementation{
+		{name: "mit", etypes: everyEType, kdc: true, passwords: true, ccache: true, aliases: true, transited: true, s4u2self: true},
+		{name: "mit-ldap", etypes: everyEType, kdc: true, passwords: true, ccache: true, aliases: true, transited: true, s4u2self: true, s4u2proxy: true},
+		{name: "heimdal", etypes: everyEType, kdc: true, passwords: true, ccache: true, aliases: true, s4u2self: true, s4u2proxy: true, passwordOverUDP: true, startsAtZero: true},
+		{name: "samba", etypes: []string{aes256, aes128, rc4}, kdc: true, passwords: true, ccache: true, s4u2self: true, s4u2proxy: true, pac: true},
+		{
+			name: "kerby", etypes: []string{aes256, aes128, des3, rc4}, kdc: true, ccache: true, withoutDelegation: true, withoutLegacyMessages: true, reports: servicePrincipal + "@" + realm + "||hello",
+			initiator:     []spnego.KRB5TokenOption{spnego.AcceptAPRepUnderSubkey(), spnego.AcceptorSequenceFromInitiator()},
+			acceptor:      []func(*service.Settings){service.AcceptMissingGSSAPIChecksum(true), service.AnswerWithoutMutualRequest(true)},
+			acceptorLayer: []gssapi.SecurityLayerOption{gssapi.InitialReceiveSequenceNumber(math.MaxUint32)},
+		},
+		{
+			name: "kerberosnet", etypes: []string{aes256, aes128, aes256sha2, aes128sha2}, kdc: true, ccache: true, pac: true, withoutMessages: true, withoutDelegation: true,
+			initiator: []spnego.KRB5TokenOption{spnego.AcceptUnframedAPRep()},
+		},
+		{name: "java", etypes: everyEType, limitsETypes: true},
+	}
 )

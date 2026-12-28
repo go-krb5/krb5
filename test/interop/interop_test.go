@@ -26,7 +26,7 @@ import (
 )
 
 func TestLogin(t *testing.T) {
-	forEach(t, kdcs, func(t *testing.T, p *peer) {
+	forEach(t, func(i implementation) bool { return i.kdc }, func(t *testing.T, p *peer) {
 		for _, etype := range p.etypes {
 			testCases := []struct {
 				name     string
@@ -66,7 +66,7 @@ func TestLogin(t *testing.T) {
 
 // RFC 6806 Section 6.
 func TestAlias(t *testing.T) {
-	forEach(t, kdcs[:2], func(t *testing.T, p *peer) {
+	forEach(t, func(i implementation) bool { return i.aliases }, func(t *testing.T, p *peer) {
 		cl := p.login(t, "alias", "Passw0rd-user", "canonicalize = true")
 
 		cname, crealm := cl.Principal()
@@ -80,7 +80,7 @@ func TestAlias(t *testing.T) {
 
 // RFC 3244 Section 2.
 func TestPassword(t *testing.T) {
-	forEach(t, kdcs, func(t *testing.T, p *peer) {
+	forEach(t, func(i implementation) bool { return i.passwords }, func(t *testing.T, p *peer) {
 		tcp := "udp_preference_limit = 1"
 		if p.passwordOverUDP {
 			tcp = "udp_preference_limit = 2"
@@ -129,8 +129,8 @@ func TestPassword(t *testing.T) {
 }
 
 func TestInitiator(t *testing.T) {
-	forEach(t, append(kdcs[:3:3], java), func(t *testing.T, p *peer) {
-		for _, etype := range p.etypes {
+	forEach(t, nil, func(t *testing.T, p *peer) {
+		for _, etype := range p.messageETypes() {
 			testCases := []struct {
 				name     string
 				have     []spnego.KRB5TokenOption
@@ -142,12 +142,21 @@ func TestInitiator(t *testing.T) {
 
 			for _, tc := range testCases {
 				t.Run(etype+"/"+tc.name, func(t *testing.T) {
-					if p.name == java.name {
+					if p.limitsETypes {
 						p.setEType(t, etype)
 					}
 
 					cl := p.login(t, "user", "Passw0rd-user", only(etype), "forwardable = true")
-					assert.Equal(t, tc.expected, p.initiate(t, cl, tc.have...))
+					expected := tc.expected
+
+					switch {
+					case p.withoutMessages:
+						expected = strings.TrimSuffix(expected, "|hello")
+					case p.reports != "":
+						expected = p.reports
+					}
+
+					assert.Equal(t, expected, p.initiate(t, cl, tc.have...))
 				})
 			}
 		}
@@ -156,8 +165,8 @@ func TestInitiator(t *testing.T) {
 
 // RFC 4757 Section 7.3.
 func TestInitiatorWithoutMutualAuthentication(t *testing.T) {
-	forEach(t, append(kdcs[:3:3], java), func(t *testing.T, p *peer) {
-		if p.name == java.name {
+	forEach(t, func(i implementation) bool { return !i.withoutMessages && !i.withoutLegacyMessages }, func(t *testing.T, p *peer) {
+		if p.limitsETypes {
 			p.setEType(t, rc4)
 		}
 
@@ -178,7 +187,7 @@ func TestInitiatorWithoutMutualAuthentication(t *testing.T) {
 		for _, tc := range testCases {
 			t.Run(tc.name, func(t *testing.T) {
 				c := p.converse(t, "accept")
-				s := spnego.SPNEGOClient(p.login(t, "user", "Passw0rd-user", only(rc4)), servicePrincipal)
+				s := spnego.SPNEGOClient(p.login(t, "user", "Passw0rd-user", only(rc4)), servicePrincipal, p.initiator...)
 
 				token, err := s.InitSecContext()
 				require.NoError(t, err)
@@ -203,8 +212,8 @@ func TestInitiatorWithoutMutualAuthentication(t *testing.T) {
 }
 
 func TestAcceptor(t *testing.T) {
-	forEach(t, append(kdcs[:3:3], java), func(t *testing.T, p *peer) {
-		for _, etype := range p.etypes {
+	forEach(t, nil, func(t *testing.T, p *peer) {
+		for _, etype := range p.messageETypes() {
 			testCases := []struct {
 				name string
 				have []string
@@ -215,6 +224,10 @@ func TestAcceptor(t *testing.T) {
 			}
 
 			for _, tc := range testCases {
+				if len(tc.have) > 3 && p.withoutDelegation {
+					continue
+				}
+
 				t.Run(etype+"/"+tc.name, func(t *testing.T) {
 					creds := p.accept(t, etype, tc.have)
 					assert.Equal(t, "user", creds.UserName())
@@ -241,7 +254,7 @@ func TestAcceptor(t *testing.T) {
 }
 
 func TestCredentialCache(t *testing.T) {
-	forEach(t, kdcs, func(t *testing.T, p *peer) {
+	forEach(t, func(i implementation) bool { return i.ccache }, func(t *testing.T, p *peer) {
 		t.Run("Read", func(t *testing.T) {
 			p.exec(t, "Passw0rd-user\n", "sh", "-c", "kinit -c FILE:/var/krb5/cc user || kinit.heimdal -c FILE:/var/krb5/cc --password-file=STDIN user")
 
@@ -259,7 +272,7 @@ func TestCredentialCache(t *testing.T) {
 
 // MS-SFU Sections 3.1.5.1.1 and 3.1.5.2.1.
 func TestServiceForUser(t *testing.T) {
-	forEach(t, kdcs, func(t *testing.T, p *peer) {
+	forEach(t, func(i implementation) bool { return i.s4u2self }, func(t *testing.T, p *peer) {
 		cl := client.NewWithKeytab(servicePrincipal, realm, p.keytab(t, "service"), p.config(t, "forwardable = true"))
 		if p.pac {
 			cl = p.login(t, "web", "Passw0rd-web", "forwardable = true")
@@ -286,7 +299,7 @@ func TestServiceForUser(t *testing.T) {
 
 // RFC 4120 Section 2.7.
 func TestTransitedRealms(t *testing.T) {
-	forEach(t, kdcs[:1], func(t *testing.T, p *peer) {
+	forEach(t, func(i implementation) bool { return i.transited }, func(t *testing.T, p *peer) {
 		cfg := p.config(t, "", "[capaths]\n FAR.TEST = {\n  INTEROP.TEST = HUB.TEST\n }")
 
 		cl := client.NewWithPassword("far", "FAR.TEST", "Passw0rd-far", cfg)
@@ -337,7 +350,7 @@ func TestTransitedRealms(t *testing.T) {
 	})
 }
 
-func forEach(t *testing.T, implementations []implementation, run func(t *testing.T, p *peer)) {
+func forEach(t *testing.T, can func(i implementation) bool, run func(t *testing.T, p *peer)) {
 	t.Helper()
 
 	if os.Getenv("INTEROP") != "1" {
@@ -345,6 +358,10 @@ func forEach(t *testing.T, implementations []implementation, run func(t *testing
 	}
 
 	for _, i := range implementations {
+		if can != nil && !can(i) {
+			continue
+		}
+
 		t.Run(i.name, func(t *testing.T) {
 			run(t, start(t, i))
 		})

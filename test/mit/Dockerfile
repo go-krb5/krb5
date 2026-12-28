@@ -9,16 +9,17 @@ ARG KRB5_SHA256=fe90af8441ad9fa9b064b8e53077cefb782a96f8a68276b031dc54af1789ff0b
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-      ca-certificates curl gcc g++ make bison libc6-dev libssl-dev python3 python3-venv \
+      ca-certificates curl gcc g++ make bison libc6-dev libldap-dev libssl-dev python3 python3-venv \
  && rm -rf /var/lib/apt/lists/*
 
 RUN curl -fsSL -o /tmp/krb5.tar.gz "https://kerberos.org/dist/krb5/${KRB5_VERSION%.*}/krb5-${KRB5_VERSION}.tar.gz" \
  && echo "$KRB5_SHA256  /tmp/krb5.tar.gz" | sha256sum -c - \
  && tar -xzf /tmp/krb5.tar.gz -C /tmp \
  && cd /tmp/krb5-${KRB5_VERSION}/src \
- && ./configure --prefix=/usr/local --disable-rpath --without-system-verto >/dev/null \
+ && ./configure --prefix=/usr/local --disable-rpath --without-system-verto --with-ldap >/dev/null \
  && make -j"$(nproc)" >/dev/null \
  && make install >/dev/null \
+ && install -D -m 644 -t /usr/local/share/krb5 plugins/kdb/ldap/libkdb_ldap/kerberos.schema \
  && rm -rf /tmp/krb5* \
  && apt-get purge -y --auto-remove curl \
  && if dpkg -l | grep -q 'libkrb5-3\|libgssapi-krb5'; then echo "a system krb5 library is still installed" >&2; exit 1; fi \

@@ -9,12 +9,12 @@
 set -eu
 
 cd "$(dirname "$0")"
-[ $# -gt 0 ] || set -- mit heimdal samba java
+[ $# -gt 0 ] || set -- mit mit-ldap heimdal samba kerby kerberosnet java
 
 for name in "$@"; do
   case $name in
-    mit|heimdal|samba|java) ;;
-    *) echo "unknown implementation: $name (mit, heimdal, samba or java)" >&2; exit 2 ;;
+    mit|mit-ldap|heimdal|samba|kerby|kerberosnet|java) ;;
+    *) echo "unknown implementation: $name (mit, mit-ldap, heimdal, samba, kerby, kerberosnet or java)" >&2; exit 2 ;;
   esac
 done
 

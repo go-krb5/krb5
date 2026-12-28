@@ -15,15 +15,17 @@ tested. The pages mark each **spec violation**, with a link to the section of th
 
 | KDC                       | Versions | Login | Password changes            | Impersonation        | Other realms                |
 | ------------------------- | -------- | ----- | --------------------------- | -------------------- | --------------------------- |
-| [MIT krb5](mit.md)        | 1.22.3   | Yes   | Yes                         | S4U2Self only[^1]    | Yes                         |
+| [MIT krb5](mit.md)        | 1.22.3   | Yes   | Yes                         | Yes, with LDAP[^1]   | Yes                         |
 | [Heimdal](heimdal.md)     | 7.8.0    | Yes   | Yes, but only over UDP      | Yes                  | Not tried                   |
 | [Samba](samba.md)         | 4.22.11  | Yes   | Yes                         | Yes                  | Not tried                   |
+| [Apache Kerby](kerby.md)  | 2.1.2    | Yes   | It has no service for them  | It doesn't have it   | Not tried                   |
+| [Kerberos.NET](kerberosnet.md) | 4.6.168 | Yes, over TCP | It has no service for them | It doesn't have it | Not tried               |
 
-[^1]: S4U2Proxy needs the LDAP database of MIT krb5, which wasn't set up.
+[^1]: S4U2Proxy needs the LDAP database of MIT krb5. With its other database only S4U2Self works.
 
 With each of them, the client logged in with every encryption type that both have, with a password and with a keytab, over UDP and TCP,
-and then got a service ticket. It asked for renewable tickets and for canonicalization, used a credential cache that `kinit` had written,
-changed its own password, one that had expired, and that of another user as an administrator.
+and then got a service ticket. It asked for renewable tickets and for canonicalization, and used a credential cache that the other
+implementation had written. Where the KDC has a service for it, the client changed its own password, one that had expired, and that of another user as an administrator.
 
 ## GSS-API peers, for `spnego`, `gssapi` and `service`
 
@@ -32,9 +34,11 @@ changed its own password, one that had expired, and that of another user as an a
 | [MIT krb5](mit.md)    | 1.22.3    | Yes                   | With a setting                     |
 | [Heimdal](heimdal.md) | 7.8.0     | Yes                   | Yes                                |
 | [Samba](samba.md)     | 4.22.11   | Yes                   | Yes, with the user from the PAC    |
+| [Apache Kerby](kerby.md) | 2.1.0  | With settings, and only AES | With settings, and only AES  |
+| [Kerberos.NET](kerberosnet.md) | 4.6.168 | With a setting, and without messages | Only up to the reply, without messages |
 | [OpenJDK](java.md)    | 21.0.13.1 | Yes                   | With the setting for the KDC       |
 
-With each of them and every encryption type, both sides authenticated each other, exchanged encrypted messages in both directions and
+With each of them and every encryption type, except as Apache Kerby and Kerberos.NET say, both sides authenticated each other, exchanged encrypted messages in both directions and
 delegated credentials. As a service, this library took Kerberos tokens and SPNEGO tokens. The tickets for OpenJDK came from the KDC of MIT
 krb5, and the GSS-API of the domain controller was that of MIT krb5 1.21.3.
 
@@ -46,6 +50,9 @@ By default the library does as the RFCs say, including what they only recommend.
 | ------------------------------------- | --------------------------------------------- | ----------------------------------------------------------- |
 | [MIT krb5](mit.md)                    | `service.AcceptPACWithoutLogonInfo`           | **Services refuse the tickets** of its KDC                  |
 | [MIT krb5](mit.md)                    | `service.PermitTransitedRealms`               | Services refuse clients that came through a realm that isn't on the hierarchical path, if the KDC didn't check it |
+| [Apache Kerby](kerby.md)              | `spnego.AcceptAPRepUnderSubkey` and `spnego.AcceptorSequenceFromInitiator` | Clients refuse its reply, and then its messages |
+| [Apache Kerby](kerby.md)              | `service.AcceptMissingGSSAPIChecksum`, `service.AnswerWithoutMutualRequest` and `gssapi.InitialReceiveSequenceNumber` | **Services refuse its tokens**, then it waits for a reply, and then its messages are refused |
+| [Kerberos.NET](kerberosnet.md)        | `spnego.AcceptUnframedAPRep`                  | Clients refuse its reply                                    |
 | [Heimdal](heimdal.md)                 | `udp_preference_limit` other than 1           | Passwords can't be changed                                  |
 | All, for RC4 without mutual authentication | `gssapi.AllowSharedKeystream`, which has a warning, except with [Heimdal](heimdal.md) | Messages can't be encrypted. Use `spnego.MutualAuthentication` rather than this setting |
 | All, for RC4 messages that are only signed | `gssapi.AllowReplayableIntegrity`, which has a warning | Messages can only be encrypted. Negotiate the confidentiality layer rather than this setting |
@@ -59,7 +66,8 @@ The tests need Go and Docker on Linux, and nothing else. They start the containe
 test/interop/run.sh
 ```
 
-That tests all of the implementations, one after the other. To test only some of them, name `mit`, `heimdal`, `samba` or `java`:
+That tests all of the implementations, one after the other. To test only some of them, name `mit`, `mit-ldap`, `heimdal`, `samba`,
+`kerby`, `kerberosnet` or `java`:
 
 ```sh
 test/interop/run.sh samba
