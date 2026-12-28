@@ -45,6 +45,7 @@ type implementation struct {
 	s4u2self  bool
 	s4u2proxy bool
 	pac       bool
+	trusts    bool
 
 	passwordOverUDP       bool
 	startsAtZero          bool
@@ -114,7 +115,14 @@ func start(t *testing.T, i implementation) *peer {
 	crypto.RegisterDeprecatedDes3CbcSha1Kd()
 	crypto.RegisterDeprecatedRC4HMAC()
 
-	p := &peer{implementation: i, id: docker(t, "run", "-d", "--label", "go-krb5-interop", "--add-host", "web.interop.test:host-gateway", "go-krb5-interop-"+i.name)}
+	return run(t, i)
+}
+
+func run(t *testing.T, i implementation, options ...string) *peer {
+	t.Helper()
+
+	args := append([]string{"run", "-d", "--label", "go-krb5-interop", "--add-host", "web.interop.test:host-gateway"}, options...)
+	p := &peer{implementation: i, id: docker(t, append(args, "go-krb5-interop-"+i.name)...)}
 	t.Cleanup(func() { docker(t, "rm", "-f", p.id) })
 
 	require.Eventually(t, func() bool {
@@ -301,11 +309,13 @@ func (p *peer) allowETypes(t *testing.T, etype string) {
 func (p *peer) acceptContext(t *testing.T, args []string, settings ...func(*service.Settings)) *accepted {
 	t.Helper()
 
-	kt := p.keytab(t, "service")
-	c := p.converse(t, args...)
+	return acceptFrom(t, p.converse(t, args...), p.keytab(t, "service"), args[1] == "krb5", append(append(settings, service.AcceptPACWithoutLogonInfo(!p.pac)), p.acceptor...)...)
+}
+
+func acceptFrom(t *testing.T, c *conversation, kt *keytab.Keytab, raw bool, settings ...func(*service.Settings)) *accepted {
+	t.Helper()
 
 	have := c.get(t)
-	raw := args[1] == "krb5"
 
 	var st spnego.SPNEGOToken
 
@@ -315,7 +325,7 @@ func (p *peer) acceptContext(t *testing.T, args []string, settings ...func(*serv
 		require.NoError(t, st.Unmarshal(have))
 	}
 
-	ok, ctx, status := spnego.SPNEGOService(kt, append(append(settings, service.AcceptPACWithoutLogonInfo(!p.pac)), p.acceptor...)...).AcceptSecContext(&st)
+	ok, ctx, status := spnego.SPNEGOService(kt, settings...).AcceptSecContext(&st)
 	if !ok {
 		return &accepted{conversation: c, err: status}
 	}

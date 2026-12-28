@@ -27,6 +27,8 @@ ConfigKeyK5LoginAuthorative = "ConfigKeyK5LoginAuthorative"
 S2KparamsToItertions = "S2KparamsToItertions"
 # Exported by the test data
 KDC_PORT_TEST_GOKRB5_LASTEST = "KDC_PORT_TEST_GOKRB5_LASTEST"
+# A function of Samba
+LoadParm = "LoadParm"
 
 [files]
 ignore-hidden = false

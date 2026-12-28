@@ -29,7 +29,8 @@ the services that it may get tickets for. Everything else is the same with both.
 #### Spec violations
 
 - **Set `service.AcceptPACWithoutLogonInfo` for services.** The KDC puts a PAC in every ticket, but without the logon information that says
-  who the user is in a Windows domain. The user has no groups then.
+  who the user is in a Windows domain. The user has no groups then. That is also so for users of a Windows domain that it trusts, whose groups
+  it leaves out.
 
   **Spec violation:** a PAC has to have that: [MS-PAC Section 2.4](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-pac/3341cfa2-6ef5-42e0-b7bc-4544884bf399).
 
@@ -44,4 +45,5 @@ the services that it may get tickets for. Everything else is the same with both.
 - **`allow_rc4` and `allow_des3`** have to be set in its `krb5.conf` for these encryption types. [RFC 8429 Section 7](https://datatracker.ietf.org/doc/html/rfc8429#section-7) recommends to have them off.
 - **`starttime` is missing** from tickets that start right away, and `authtime` is the start. [RFC 4120 Section 5.3](https://datatracker.ietf.org/doc/html/rfc4120#section-5.3) allows that.
 - **S4U2Proxy needs the LDAP database.** With DB2 its KDC refuses it, as nothing can allow a service to use it. S4U2Self works with both.
-- **Aliases in other realms** can't be created, so its KDC never refers a client to another realm.
+- **Aliases in other realms** can't be created, so its KDC never refers a client that logs in to another realm.
+- **A trust with Samba** works for the users of Samba only: see [Samba](samba.md).
