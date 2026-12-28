@@ -12,7 +12,7 @@ RUN apt-get update \
       ca-certificates curl gcc g++ make bison libc6-dev libldap-dev libssl-dev python3 python3-venv \
  && rm -rf /var/lib/apt/lists/*
 
-RUN curl -fsSL -o /tmp/krb5.tar.gz "https://kerberos.org/dist/krb5/${KRB5_VERSION%.*}/krb5-${KRB5_VERSION}.tar.gz" \
+RUN curl -fsSL --retry 5 --retry-connrefused --connect-timeout 20 -o /tmp/krb5.tar.gz "https://kerberos.org/dist/krb5/${KRB5_VERSION%.*}/krb5-${KRB5_VERSION}.tar.gz" \
  && echo "$KRB5_SHA256  /tmp/krb5.tar.gz" | sha256sum -c - \
  && tar -xzf /tmp/krb5.tar.gz -C /tmp \
  && cd /tmp/krb5-${KRB5_VERSION}/src \

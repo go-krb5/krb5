@@ -46,6 +46,20 @@ sizes, only signed, or had a separate signature, and the keys were the subkeys o
 this library took Kerberos tokens and SPNEGO tokens. The tickets for OpenJDK came from the KDC of MIT
 krb5, and the GSS-API of the domain controller was that of MIT krb5 1.21.3.
 
+## Web clients and servers, for `spnego`
+
+| Peer                                       | Versions          | As a client of theirs | As a service for theirs |
+| ------------------------------------------ | ----------------- | --------------------- | ----------------------- |
+| [Apache httpd](httpd.md) with mod_auth_gssapi | 2.4.72, 1.6.4  | Yes                   | It is only a server     |
+| [curl](httpd.md)                           | 8.14.1            | It is only a client   | Yes                     |
+| [.NET](kerberosnet.md#web-client-and-server-of-net), with ASP.NET Core | 10.0 | Yes   | Yes                     |
+| [OpenJDK](java.md)                         | 21.0.13.1         | It has no server      | Yes                     |
+
+Each of them used `Negotiate` authentication ([RFC 4559](https://datatracker.ietf.org/doc/html/rfc4559)) with `spnego.NewClient` or `spnego.SPNEGOKRB5Authenticate`, over HTTP and
+HTTPS, and sent the body of a request again after the challenge. Over HTTPS, this library required the channel binding of the certificate
+(`tls-server-end-point`, [RFC 5929 Section 4](https://datatracker.ietf.org/doc/html/rfc5929#section-4)) from the clients. **The servers don't check it:** they accept a wrong one. The
+tickets were AES-256 ones of the KDC of MIT krb5, or of Kerberos.NET for .NET.
+
 ## Settings
 
 By default the library does as the RFCs say, including what they only recommend. These need something else:
@@ -73,7 +87,7 @@ test/interop/run.sh
 ```
 
 That tests all of the implementations, one after the other. To test only some of them, name `mit`, `mit-ldap`, `heimdal`, `samba`,
-`kerby`, `kerberosnet` or `java`:
+`kerby`, `kerberosnet`, `java` or `httpd`:
 
 ```sh
 test/interop/run.sh samba
@@ -115,6 +129,8 @@ Use that address in the `krb5.conf` of your program:
 | Service               | `HTTP/web.interop.test`, with the keytab `/var/krb5/service.keytab` in the container                      |
 | Keytab of `user`      | `/var/krb5/user.keytab`                                                                                   |
 | Peer of the GSS-API   | `gsspeer`, which [gsspeer.c](../../test/interop/peer/gsspeer.c) describes. It reads and writes tokens with their length in front |
+| Web client            | `httppeer` with a URL, in the images `httpd`, `java` and `kerberosnet`. It sends its standard input          |
+| Web server            | Ports 80 and 443, in the images `httpd` and `kerberosnet`                                                    |
 
 `docker rm -f kdc` removes it.
 

@@ -9,11 +9,11 @@
 set -eu
 
 cd "$(dirname "$0")"
-[ $# -gt 0 ] || set -- mit mit-ldap heimdal samba kerby kerberosnet java
+[ $# -gt 0 ] || set -- mit mit-ldap heimdal samba kerby kerberosnet java httpd
 
 for name in "$@"; do
   case $name in
-    mit|mit-ldap|java) docker build -t go-krb5-interop-mit-base ../mit; docker build -t go-krb5-interop-mit -f mit/Dockerfile . ;;
+    mit|mit-ldap|java|httpd) docker build -t go-krb5-interop-mit-base ../mit; docker build -t go-krb5-interop-mit -f mit/Dockerfile . ;;
   esac
   [ "$name" = mit ] || docker build -t "go-krb5-interop-$name" -f "$name/Dockerfile" .
 done

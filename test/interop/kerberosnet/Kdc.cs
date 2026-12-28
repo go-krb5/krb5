@@ -65,6 +65,7 @@ static class Kdc
 
         using var listener = new TcpListener(IPAddress.Any, 88);
         listener.Start();
+        await Web.Serve();
         Console.WriteLine("ready");
 
         while (true)

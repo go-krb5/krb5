@@ -11,6 +11,8 @@ SPDX-License-Identifier: Apache-2.0
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.Negotiate" Version="10.0.*" />
     <PackageReference Include="Kerberos.NET" Version="4.6.168" />
   </ItemGroup>
 </Project>

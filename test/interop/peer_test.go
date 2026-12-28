@@ -61,6 +61,11 @@ type implementation struct {
 	withoutForwarded      bool
 	longMIC               bool
 	bindingAddressType    uint32
+	onlyWeb               bool
+	webClient             bool
+	webServer             bool
+	webDelegates          bool
+	webDelegation         bool
 
 	subkey        []spnego.KRB5TokenOption
 	initiator     []spnego.KRB5TokenOption
@@ -109,7 +114,7 @@ func start(t *testing.T, i implementation) *peer {
 	crypto.RegisterDeprecatedDes3CbcSha1Kd()
 	crypto.RegisterDeprecatedRC4HMAC()
 
-	p := &peer{implementation: i, id: docker(t, "run", "-d", "--label", "go-krb5-interop", "go-krb5-interop-"+i.name)}
+	p := &peer{implementation: i, id: docker(t, "run", "-d", "--label", "go-krb5-interop", "--add-host", "web.interop.test:host-gateway", "go-krb5-interop-"+i.name)}
 	t.Cleanup(func() { docker(t, "rm", "-f", p.id) })
 
 	require.Eventually(t, func() bool {

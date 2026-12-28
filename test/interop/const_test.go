@@ -7,6 +7,7 @@ package interop
 import (
 	"bytes"
 	"math"
+	"strings"
 
 	"github.com/go-krb5/krb5/gssapi"
 	"github.com/go-krb5/krb5/service"
@@ -30,6 +31,8 @@ const (
 var (
 	everyEType = []string{aes256, aes128, aes256sha2, aes128sha2, des3, rc4}
 
+	webBody = strings.Repeat("body ", 20000)
+
 	spnegoMutual = spnego.MutualAuthentication()
 
 	layerNames = map[gssapi.SecurityLayer]string{gssapi.SecurityLayerConfidentiality: "Confidentiality", gssapi.SecurityLayerIntegrity: "Integrity"}
@@ -48,10 +51,11 @@ var (
 			acceptorLayer: []gssapi.SecurityLayerOption{gssapi.InitialReceiveSequenceNumber(math.MaxUint32), gssapi.SequenceNumbersOf32Bits()},
 		},
 		{
-			name: "kerberosnet", refusal: "KRB_ERR_GENERIC", changesRenewal: true, withoutUserToUser: true, withoutForwarded: true, etypes: []string{aes256, aes128, aes256sha2, aes128sha2}, kdc: true, ccache: true, pac: true, withoutMessages: true, withoutChannelBinding: true, withoutDelegation: true,
+			name: "kerberosnet", webClient: true, webServer: true, refusal: "KRB_ERR_GENERIC", changesRenewal: true, withoutUserToUser: true, withoutForwarded: true, etypes: []string{aes256, aes128, aes256sha2, aes128sha2}, kdc: true, ccache: true, pac: true, withoutMessages: true, withoutChannelBinding: true, withoutDelegation: true,
 			initiator: []spnego.KRB5TokenOption{spnego.AcceptUnframedAPRep()},
 			subkey:    []spnego.KRB5TokenOption{spnego.AcceptAPRepUnderSubkey()},
 		},
-		{name: "java", etypes: everyEType, limitsETypes: true, bindingAddressType: 255},
+		{name: "java", etypes: everyEType, limitsETypes: true, bindingAddressType: 255, webClient: true, webDelegates: true},
+		{name: "httpd", onlyWeb: true, webClient: true, webServer: true, webDelegation: true},
 	}
 )
