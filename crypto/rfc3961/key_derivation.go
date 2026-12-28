@@ -107,7 +107,7 @@ func DES3StringToKey(secret, salt string, e etype.EType) ([]byte, error) {
 // take it to be 16.
 //
 // The encryption types that do not follow the simplified profile define a function of their own: see
-// rfc4757.PseudoRandom, and rfc8009.DeriveRandom for the PRF of RFC 8009 Section 5.
+// rfc4757.PseudoRandom, rfc6803.DeriveRandom, and rfc8009.DeriveRandom for the PRF of RFC 8009 Section 5.
 //
 // UNAVOIDABLE MISS ASVS v5.0.0-11.4.1: The hash is SHA-1 for the encryption types this serves, which is not approved
 // for key derivation. RFC 3961 Section 5.3 defines it.

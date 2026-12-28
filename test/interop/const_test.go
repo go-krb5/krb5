@@ -7,6 +7,7 @@ package interop
 import (
 	"bytes"
 	"math"
+	"slices"
 	"strings"
 
 	"github.com/go-krb5/krb5/gssapi"
@@ -40,10 +41,16 @@ const (
 	aes128sha2 = "aes128-cts-hmac-sha256-128"
 	des3       = "des3-cbc-sha1"
 	rc4        = "arcfour-hmac-md5"
+
+	camellia256 = "camellia256-cts-cmac"
+	camellia128 = "camellia128-cts-cmac"
 )
 
 var (
 	everyEType = []string{aes256, aes128, aes256sha2, aes128sha2, des3, rc4}
+
+	// Only the library of MIT krb5 has RFC 6803 among these.
+	mitETypes = append(slices.Clone(everyEType), camellia256, camellia128)
 
 	webBody = strings.Repeat("body ", 20000)
 
@@ -54,8 +61,8 @@ var (
 	messageSizes = [][]byte{[]byte("one"), {}, bytes.Repeat([]byte{0x02}, 16), bytes.Repeat([]byte{0x03}, 17), bytes.Repeat([]byte{0x04}, 70000), []byte("last")}
 
 	implementations = []implementation{
-		{name: "mit", etypes: everyEType, kdc: true, passwords: true, ccache: true, aliases: true, transited: true, s4u2self: true},
-		{name: "mit-ldap", etypes: everyEType, kdc: true, passwords: true, ccache: true, aliases: true, transited: true, s4u2self: true, s4u2proxy: true},
+		{name: "mit", etypes: mitETypes, kdc: true, passwords: true, ccache: true, aliases: true, transited: true, s4u2self: true},
+		{name: "mit-ldap", etypes: mitETypes, kdc: true, passwords: true, ccache: true, aliases: true, transited: true, s4u2self: true, s4u2proxy: true},
 		{name: "heimdal", etypes: everyEType, kdc: true, passwords: true, ccache: true, aliases: true, s4u2self: true, s4u2proxy: true, passwordOverUDP: true, startsAtZero: true, longMIC: true},
 		{name: "samba", etypes: []string{aes256, aes128, rc4}, kdc: true, passwords: true, ccache: true, s4u2self: true, s4u2proxy: true, pac: true, trusts: true},
 		{

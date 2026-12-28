@@ -92,6 +92,7 @@ These settings give up part of that. An audit should look for each of them:
 
   - crypto.RegisterDeprecatedRC4HMAC and crypto.RegisterDeprecatedDes3CbcSha1Kd (11.2.3, 11.3.2, 11.3.5, 11.4.1,
     11.4.4). Deriving a triple DES key from a password isn't constant-time either (11.2.4).
+  - crypto.RegisterCamellia (11.3.2, 11.3.5, 11.4.1).
   - crypto.AllowIterationCountsBelowDefault (11.4.4).
   - gssapi.AllowSharedKeystream (11.3.4) and gssapi.AllowReplayableIntegrity (11.3.3).
   - gssapi.SequenceNumbersOf32Bits (4.1.5), after 2^32 messages.

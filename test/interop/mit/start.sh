@@ -56,7 +56,7 @@ ${module:+  database_module = $module
 }  acl_file = $dir/kadm5.acl
   max_renewable_life = 7d
   reject_bad_transit = false
-  supported_enctypes = aes256-cts:normal aes128-cts:normal aes256-sha2:normal aes128-sha2:normal des3-cbc-sha1:normal rc4-hmac:normal
+  supported_enctypes = aes256-cts:normal aes128-cts:normal aes256-sha2:normal aes128-sha2:normal des3-cbc-sha1:normal rc4-hmac:normal camellia256-cts:normal camellia128-cts:normal
  }
 EOF
 }

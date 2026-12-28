@@ -91,7 +91,7 @@ func TestPseudoRandomShouldYieldTheCombinedKeysMITDoes(t *testing.T) {
 // encryption types that predate RFC 8009, which are given as the output of KRB-FX-CF2 for two keys derived from the
 // strings "key1" and "key2" and the peppers "a" and "b": https://www.rfc-editor.org/rfc/rfc6113#appendix-A
 func TestPseudoRandomShouldMatchRFC6113AppendixA(t *testing.T) {
-	registerDeprecated(t)
+	registerOptional(t)
 
 	testCases := []struct {
 		name     string
@@ -179,19 +179,20 @@ func (m mitCryptoMessage) name() string {
 	return fmt.Sprintf("usage%d/%dbytes", m.Usage, len(m.Plain))
 }
 
-func registerDeprecated(t *testing.T) {
+func registerOptional(t *testing.T) {
 	t.Helper()
 
 	restoreRegistries(t)
 
 	RegisterDeprecatedDes3CbcSha1Kd()
 	RegisterDeprecatedRC4HMAC()
+	RegisterCamellia()
 }
 
 func forEachMITEType(t *testing.T, run func(t *testing.T, e etype.EType, f mitCrypto)) {
 	t.Helper()
 
-	registerDeprecated(t)
+	registerOptional(t)
 
 	b, err := os.ReadFile("../test/testdata/mit/crypto.json")
 	require.NoError(t, err)
@@ -201,7 +202,7 @@ func forEachMITEType(t *testing.T, run func(t *testing.T, e etype.EType, f mitCr
 	}
 
 	require.NoError(t, json.Unmarshal(b, &fixture))
-	require.Len(t, fixture.ETypes, 6)
+	require.Len(t, fixture.ETypes, 8)
 
 	for _, f := range fixture.ETypes {
 		e, err := GetEType(f.EType)

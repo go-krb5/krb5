@@ -14,7 +14,8 @@ import (
 )
 
 func TestStringToKeyShouldRefuseIterationCountsBelowTheDefault(t *testing.T) {
-	t.Parallel()
+	restoreRegistries(t)
+	RegisterCamellia()
 
 	for _, tc := range iterationCountTestCases() {
 		e, err := GetEType(tc.etype)
@@ -35,6 +36,9 @@ func TestAllowIterationCountsBelowDefaultShouldAcceptCountsBelowTheDefault(t *te
 	t.Cleanup(func() {
 		AllowIterationCountsBelowDefault(false)
 	})
+
+	restoreRegistries(t)
+	RegisterCamellia()
 
 	for _, tc := range iterationCountTestCases() {
 		e, err := GetEType(tc.etype)
@@ -60,5 +64,7 @@ func iterationCountTestCases() []iterationCountTestCase {
 		{etypeID.AES256_CTS_HMAC_SHA384_192, "00007fff", true},
 		{etypeID.AES128_CTS_HMAC_SHA256_128, "00008000", false},
 		{etypeID.AES256_CTS_HMAC_SHA384_192, "00008001", false},
+		{etypeID.CAMELLIA128_CTS_CMAC, "00007fff", true},
+		{etypeID.CAMELLIA256_CTS_CMAC, "00008000", false},
 	}
 }

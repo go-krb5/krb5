@@ -202,7 +202,7 @@ func AcceptorSubkey() SecurityLayerOption {
 //
 // Received tokens are accepted whatever their rotation count, with or without this option.
 //
-// The option is only accepted with the AES encryption types of RFC 3962 and RFC 8009. Neither Windows nor MIT krb5
+// The option is only accepted with the encryption types of RFC 3962, RFC 6803 and RFC 8009. Neither Windows nor MIT krb5
 // produces RFC 4121 tokens with the older types: MS-KILE has Windows use RFC 4757 tokens for RC4-HMAC, and MIT krb5
 // uses RFC 1964 tokens for RC4-HMAC and triple DES. With RC4-HMAC the rotation would not reach the trailer either,
 // since RFC 4757 puts the checksum at the start of the ciphertext.
@@ -222,7 +222,7 @@ func RotateTrailer() SecurityLayerOption {
 // field of 28 and a rotation of RRC plus EC. MIT krb5 matches this in both directions and so does the session; tokens
 // from a peer that is not using the DCE style are misread by a session that is, and the other way round.
 //
-// Like RotateTrailer, the option is only accepted with the AES encryption types of RFC 3962 and RFC 8009.
+// Like RotateTrailer, the option is only accepted with the encryption types of RFC 3962, RFC 6803 and RFC 8009.
 func DCEStyle() SecurityLayerOption {
 	return func(s *SecurityLayerSession) {
 		s.rotateTrailer = true
@@ -233,7 +233,8 @@ func DCEStyle() SecurityLayerOption {
 func rotatableEType(id int32) bool {
 	switch id {
 	case etypeID.AES128_CTS_HMAC_SHA1_96, etypeID.AES256_CTS_HMAC_SHA1_96,
-		etypeID.AES128_CTS_HMAC_SHA256_128, etypeID.AES256_CTS_HMAC_SHA384_192:
+		etypeID.AES128_CTS_HMAC_SHA256_128, etypeID.AES256_CTS_HMAC_SHA384_192,
+		etypeID.CAMELLIA128_CTS_CMAC, etypeID.CAMELLIA256_CTS_CMAC:
 		return true
 	default:
 		return false
@@ -290,7 +291,7 @@ func NewSecurityLayerSession(key types.EncryptionKey, layer SecurityLayer, isIni
 	}
 
 	if s.rotateTrailer && !rotatableEType(key.KeyType) {
-		return nil, fmt.Errorf("the RotateTrailer and DCEStyle token layouts are only supported with the encryption types of RFC 3962 and RFC 8009, not encryption type %d", key.KeyType)
+		return nil, fmt.Errorf("the RotateTrailer and DCEStyle token layouts are only supported with the encryption types of RFC 3962, RFC 6803 and RFC 8009, not encryption type %d", key.KeyType)
 	}
 
 	if UsesRFC1964Tokens(key.KeyType) {
