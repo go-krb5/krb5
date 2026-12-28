@@ -36,6 +36,8 @@ type Settings struct {
 	channelBinding        *gssapi.ChannelBinding
 	channelBindingSupport bool
 
+	acceptMissingGSSAPIChecksum               bool
+	answerWithoutMutualRequest                bool
 	acceptPACWithoutLogonInfo                 bool
 	ignoreTicketAddressesWithoutClientAddress bool
 	acceptDistinctAuthenticatorsWithSameTime  bool
@@ -114,6 +116,55 @@ func AcceptPACWithoutLogonInfo(b bool) func(*Settings) {
 // AcceptPACWithoutLogonInfo indicates whether the service accepts a PAC that carries no logon information buffer.
 func (s *Settings) AcceptPACWithoutLogonInfo() bool {
 	return s.acceptPACWithoutLogonInfo
+}
+
+// AcceptMissingGSSAPIChecksum configures the service to accept a GSS-API token whose authenticator doesn't carry the
+// checksum of the mechanism. It is false unless set, and such a token is then refused with KRB_AP_ERR_INAPP_CKSUM.
+//
+// This is an interoperability option, not part of the specification. RFC 4121 Section 4.1.1 says "the authenticator in the
+// KRB_AP_REQ message MUST include the optional sequence number and the checksum field" and "the checksum type MUST be
+// 0x8003", https://www.rfc-editor.org/rfc/rfc4121#section-4.1.1
+//
+// Apache Kerby sends neither, and some SMB clients send no checksum, or that of another type as older versions of Samba do.
+// MIT krb5 and Windows accept them. The checksum is what carries the channel binding, the flags and a delegated credential of
+// the client, so a client accepted this way has none of them. RequireChannelBinding and RequireChannelBindingSupport still
+// refuse it.
+//
+// s := NewSettings(kt, AcceptMissingGSSAPIChecksum(true)).
+//
+// ASVS v5.0.0-2.2.1: A token that isn't complete is refused unless this is set.
+func AcceptMissingGSSAPIChecksum(b bool) func(*Settings) {
+	return func(s *Settings) {
+		s.acceptMissingGSSAPIChecksum = b
+	}
+}
+
+// AcceptMissingGSSAPIChecksum indicates whether the service accepts a GSS-API token without the checksum of the mechanism.
+func (s *Settings) AcceptMissingGSSAPIChecksum() bool {
+	return s.acceptMissingGSSAPIChecksum
+}
+
+// AnswerWithoutMutualRequest configures the service to answer every AP-REQ with an AP-REP. It is false unless set, and
+// only a client that asks for mutual authentication then gets one.
+//
+// This is an interoperability option, not part of the specification. RFC 4120 Section 3.2.4 says that if mutual
+// authentication is being performed "the KRB_AP_REQ message will have MUTUAL-REQUIRED set in its ap-options field, and a
+// KRB_AP_REP message is required in response", https://www.rfc-editor.org/rfc/rfc4120#section-3.2.4
+//
+// Apache Kerby waits for an AP-REP without having set that option or the flag of the GSS-API. A client that doesn't expect
+// an AP-REP can fail when it gets one, so set this only where all of the clients need it.
+//
+// s := NewSettings(kt, AnswerWithoutMutualRequest(true)).
+func AnswerWithoutMutualRequest(b bool) func(*Settings) {
+	return func(s *Settings) {
+		s.answerWithoutMutualRequest = b
+	}
+}
+
+// AnswerWithoutMutualRequest indicates whether the service answers an AP-REQ that doesn't ask for mutual authentication
+// with an AP-REP.
+func (s *Settings) AnswerWithoutMutualRequest() bool {
+	return s.answerWithoutMutualRequest
 }
 
 // IgnoreTicketAddressesWithoutClientAddress configures the service to skip the check of a ticket's addresses when no

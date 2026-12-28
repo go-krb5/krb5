@@ -44,7 +44,9 @@ func (s *SPNEGO) NewSecurityLayerSession(layer gssapi.SecurityLayer, maxBufferSi
 	}
 
 	recv := s.sentSeqNum
-	if s.acceptorReplied {
+	// Counting from the number of the initiator after an AP-REP is interoperability with Apache Kerby when allowed, not RFC 4120
+	// Section 5.5.1: https://www.rfc-editor.org/rfc/rfc4120#section-5.5.1
+	if s.acceptorReplied && !newKRB5TokenOptions(s.tokenOptions...).acceptorSequenceFromInitiator {
 		recv = s.acceptorSeqNum
 	}
 
