@@ -21,11 +21,12 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/go-krb5/x/identity"
+
 	"github.com/go-krb5/krb5/credentials"
 	"github.com/go-krb5/krb5/gssapi"
 	"github.com/go-krb5/krb5/service"
 	"github.com/go-krb5/krb5/spnego"
-	"github.com/go-krb5/x/identity"
 )
 
 // RFC 4559 Section 4 and RFC 5929 Section 4.

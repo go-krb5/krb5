@@ -22,6 +22,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/go-krb5/x/encoding/asn1"
+
 	"github.com/go-krb5/krb5/client"
 	"github.com/go-krb5/krb5/config"
 	"github.com/go-krb5/krb5/credentials"
@@ -33,7 +35,6 @@ import (
 	"github.com/go-krb5/krb5/service"
 	"github.com/go-krb5/krb5/spnego"
 	"github.com/go-krb5/krb5/types"
-	"github.com/go-krb5/x/encoding/asn1"
 )
 
 // Implementation is what the shared tests have to know about a peer. By default it does everything that isn't named here.

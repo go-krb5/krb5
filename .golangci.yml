@@ -102,6 +102,7 @@ formatters:
         - standard
         - default
         - prefix(github.com/go-krb5)
+        - prefix(github.com/go-krb5/krb5)
         - localmodule
     goimports:
       local-prefixes:
