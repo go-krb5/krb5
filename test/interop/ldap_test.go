@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/go-krb5/krb5/gssapi"
+	"github.com/go-krb5/krb5/messages"
 	"github.com/go-krb5/krb5/service"
 	"github.com/go-krb5/krb5/spnego"
 )
@@ -140,11 +141,11 @@ func TestLDAPClient(t *testing.T) {
 
 					c := &ldapConn{Conn: conn}
 
-					a, reply := acceptToken(t, kt, c.credentials(t), true, service.AcceptPACWithoutLogonInfo(true))
+					a, reply := acceptToken(t, kt, c.credentials(t, "GSSAPI"), true, service.AcceptPACWithoutLogonInfo(true))
 					require.NoError(t, a.err)
 					c.respond(t, ldapSASLBindInProgress, reply)
 
-					assert.Empty(t, c.credentials(t))
+					assert.Empty(t, c.credentials(t, "GSSAPI"))
 
 					negotiation := p.acceptorSession(t, a, gssapi.SecurityLayerIntegrity)
 
@@ -152,7 +153,7 @@ func TestLDAPClient(t *testing.T) {
 					require.NoError(t, err)
 					c.respond(t, ldapSASLBindInProgress, offer)
 
-					choice, err := negotiation.Unwrap(c.credentials(t))
+					choice, err := negotiation.Unwrap(c.credentials(t, "GSSAPI"))
 					require.NoError(t, err)
 					require.GreaterOrEqual(t, len(choice), 4)
 					assert.Equal(t, byte(tc.expected), choice[0])
@@ -170,6 +171,79 @@ func TestLDAPClient(t *testing.T) {
 
 					require.NoError(t, cmd.Wait(), out.String())
 					assert.Equal(t, "u:user\n", out.String())
+				})
+			}
+		}
+	})
+}
+
+func TestLDAPSearch(t *testing.T) {
+	forEach(t, func(i implementation) bool { return i.ldapSearch }, func(t *testing.T, p *peer) {
+		kt := p.keytab(t, "service")
+
+		testCases := []struct {
+			name string
+			have string
+		}{
+			{name: "None", have: "plain"},
+			{name: "Confidentiality", have: "signing"},
+		}
+
+		for _, etype := range p.etypes {
+			for _, tc := range testCases {
+				t.Run(etype+"/"+tc.name, func(t *testing.T) {
+					p.setEType(t, etype)
+
+					listener, address := p.listen(t)
+
+					_, port, err := net.SplitHostPort(address)
+					require.NoError(t, err)
+
+					var out bytes.Buffer
+
+					cmd := exec.CommandContext(t.Context(), "docker", "exec", p.id, "gsspeer", "search", port, tc.have) //nolint:gosec // The arguments are those of the tests.
+					cmd.Stdout, cmd.Stderr = &out, &out
+					require.NoError(t, cmd.Start())
+
+					conn, err := listener.Accept()
+					require.NoError(t, err)
+
+					defer conn.Close()
+
+					c := &ldapConn{Conn: conn}
+
+					var st spnego.SPNEGOToken
+					require.NoError(t, st.Unmarshal(c.credentials(t, "GSS-SPNEGO")))
+
+					ok, _, status := spnego.SPNEGOService(kt, append(p.acceptor, service.AcceptPACWithoutLogonInfo(true))...).AcceptSecContext(&st)
+					require.True(t, ok, status.Error())
+
+					reply, err := st.ResponseToken()
+					require.NoError(t, err)
+					c.respond(t, 0, reply)
+
+					if tc.have == "signing" {
+						var req messages.APReq
+						require.NoError(t, req.Unmarshal(st.NegTokenInit.MechTokenBytes))
+						require.NoError(t, req.Ticket.DecryptEncPart(kt, nil))
+
+						session, err := gssapi.NewSecurityLayerSession(req.Ticket.DecryptedEncPart.Key, gssapi.SecurityLayerConfidentiality, false, 0, gssapi.AcceptorSubkey(), gssapi.InitialReceiveSequenceNumber(0), gssapi.AllowSharedKeystream())
+						require.NoError(t, err)
+
+						c.Conn = gssapi.NewSecureConn(c.Conn, session)
+					}
+
+					request := c.receive(t)
+					assert.Equal(t, byte(0x63), request[1].tag)
+
+					id := ber(0x02, request[0].value)
+					entry := ber(0x64, ber(0x04, []byte(ldapBase)), ber(0x30, ber(0x30, ber(0x04, []byte("description")), ber(0x31, ber(0x04, []byte(webBody))))))
+
+					_, err = c.Write(append(ber(0x30, id, entry), ber(0x30, id, ber(0x65, ber(0x0A, []byte{0}), ber(0x04), ber(0x04)))...))
+					require.NoError(t, err)
+
+					require.NoError(t, cmd.Wait(), out.String())
+					assert.Equal(t, webBody+"\n", out.String())
 				})
 			}
 		}
@@ -222,7 +296,7 @@ func (c *ldapConn) use(t *testing.T, name string) {
 	assert.Equal(t, byte(0x65), c.receive(t)[1].tag)
 }
 
-func (c *ldapConn) credentials(t *testing.T) []byte {
+func (c *ldapConn) credentials(t *testing.T, mechanism string) []byte {
 	t.Helper()
 
 	message := c.receive(t)
@@ -231,7 +305,7 @@ func (c *ldapConn) credentials(t *testing.T) []byte {
 	c.id = message[0].value[0]
 
 	sasl := elements(t, elements(t, message[1].value)[2].value)
-	require.Equal(t, "GSSAPI", string(sasl[0].value))
+	require.Equal(t, mechanism, string(sasl[0].value))
 
 	if len(sasl) == 1 {
 		return nil

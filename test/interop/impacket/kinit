@@ -1,0 +1,14 @@
+#!/bin/sh
+
+# SPDX-FileCopyrightText: 2026 The go-krb5 Authors
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# Runs the kinit of MIT krb5, and has Impacket write the credential cache that -c names again.
+set -eu
+
+/usr/local/bin/kinit "$@"
+
+case ${1:-} in
+  -c) exec /opt/impacket/bin/python /opt/impacket/peer.py rewrite "${2#FILE:}" ;;
+esac

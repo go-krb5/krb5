@@ -89,6 +89,7 @@ session, err := gssapi.NewSecurityLayerSession(key, gssapi.SecurityLayerConfiden
 - **Messages with triple DES** can't be read by either side. Kerby derives a key for them, where MIT krb5, Heimdal and OpenJDK use the session
   key as it is. No RFC has this format.
 - **It has no AES with SHA-2,** no S4U2Self or S4U2Proxy, no service to change passwords, and no delegation in its GSS-API.
+- **It doesn't notice when a message is sent again.** [RFC 2743 Section 1.2.3](https://datatracker.ietf.org/doc/html/rfc2743#section-1.2.3) has that as optional.
 - **Its client wants `[capaths]`,** even for a service in its own realm: `INTEROP.TEST = { INTEROP.TEST = . }`.
 - **Names of the form `HTTP@web.interop.test`** aren't translated. Give it `HTTP/web.interop.test@INTEROP.TEST`.
 - **Preauthentication is on or off for the whole KDC,** so logins without it weren't tried.

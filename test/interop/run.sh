@@ -9,12 +9,12 @@
 set -eu
 
 cd "$(dirname "$0")"
-[ $# -gt 0 ] || set -- mit mit-ldap heimdal samba kerby kerberosnet java httpd openldap postgresql
+[ $# -gt 0 ] || set -- mit mit-ldap heimdal samba kerby kerberosnet java httpd openldap postgresql sspi-rs impacket
 
 for name in "$@"; do
   case $name in
-    mit|mit-ldap|heimdal|samba|kerby|kerberosnet|java|httpd|openldap|postgresql) ;;
-    *) echo "unknown implementation: $name (mit, mit-ldap, heimdal, samba, kerby, kerberosnet, java, httpd, openldap or postgresql)" >&2; exit 2 ;;
+    mit|mit-ldap|heimdal|samba|kerby|kerberosnet|java|httpd|openldap|postgresql|sspi-rs|impacket) ;;
+    *) echo "unknown implementation: $name (mit, mit-ldap, heimdal, samba, kerby, kerberosnet, java, httpd, openldap, postgresql, sspi-rs or impacket)" >&2; exit 2 ;;
   esac
 done
 

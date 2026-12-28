@@ -129,7 +129,7 @@ func TestPassword(t *testing.T) {
 }
 
 func TestInitiator(t *testing.T) {
-	forEach(t, nil, func(t *testing.T, p *peer) {
+	forEach(t, func(i implementation) bool { return !i.application && !i.withoutAcceptor }, func(t *testing.T, p *peer) {
 		for _, etype := range p.messageETypes() {
 			testCases := []struct {
 				name     string
@@ -154,6 +154,8 @@ func TestInitiator(t *testing.T) {
 						expected = strings.TrimSuffix(expected, "|hello")
 					case p.reports != "":
 						expected = p.reports
+					case p.ignoresDelegation:
+						expected = "user@INTEROP.TEST||hello"
 					}
 
 					assert.Equal(t, expected, p.initiate(t, cl, tc.have...))
@@ -165,7 +167,9 @@ func TestInitiator(t *testing.T) {
 
 // RFC 4757 Section 7.3.
 func TestInitiatorWithoutMutualAuthentication(t *testing.T) {
-	forEach(t, func(i implementation) bool { return !i.withoutMessages && !i.withoutLegacyMessages }, func(t *testing.T, p *peer) {
+	forEach(t, func(i implementation) bool {
+		return !i.withoutMessages && !i.withoutLegacyMessages && !i.withoutAcceptor
+	}, func(t *testing.T, p *peer) {
 		if p.limitsETypes {
 			p.setEType(t, rc4)
 		}
