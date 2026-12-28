@@ -28,6 +28,15 @@ func TestAcceptMissingGSSAPIChecksumShouldBeOffUnlessSet(t *testing.T) {
 	assert.False(t, NewSettings(nil, AcceptMissingGSSAPIChecksum(false)).AcceptMissingGSSAPIChecksum())
 }
 
+// RFC 4121 Section 4.1.
+func TestAcceptUnframedAPReqShouldBeOffUnlessSet(t *testing.T) {
+	t.Parallel()
+
+	assert.False(t, NewSettings(nil).AcceptUnframedAPReq())
+	assert.True(t, NewSettings(nil, AcceptUnframedAPReq(true)).AcceptUnframedAPReq())
+	assert.False(t, NewSettings(nil, AcceptUnframedAPReq(false)).AcceptUnframedAPReq())
+}
+
 // RFC 4120 Section 3.2.4.
 func TestAnswerWithoutMutualRequestShouldBeOffUnlessSet(t *testing.T) {
 	t.Parallel()

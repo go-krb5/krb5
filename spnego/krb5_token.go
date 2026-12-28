@@ -156,6 +156,28 @@ func (m *KRB5Token) Unmarshal(b []byte) error {
 	return nil
 }
 
+func (m *KRB5Token) unmarshalInitial(b []byte, settings *service.Settings) error {
+	if settings == nil || !settings.AcceptUnframedAPReq() {
+		return m.Unmarshal(b)
+	}
+
+	// Interoperability with Impacket when allowed, not RFC 4121 Section 4.1, which has all tokens framed:
+	// https://www.rfc-editor.org/rfc/rfc4121#section-4.1
+	var req messages.APReq
+	if err := req.Unmarshal(b); err != nil {
+		return m.Unmarshal(b)
+	}
+
+	tokID, err := hex.DecodeString(TOK_ID_KRB_AP_REQ)
+	if err != nil {
+		return err
+	}
+
+	m.OID, m.tokID, m.APReq = gssapi.OIDKRB5.OID(), tokID, req
+
+	return nil
+}
+
 // Verify a KRB5Token.
 //
 // ASVS v5.0.0-9.1.1, v5.0.0-9.2.2: Only an AP_REQ that has been verified authenticates a client, and every other type
