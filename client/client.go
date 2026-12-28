@@ -172,22 +172,10 @@ func (cl *Client) Key(etype etype.EType, kvno int, krberr *messages.KRBError) (t
 	} else if cl.Credentials.HasPassword() {
 		// ASVS v5.0.0-11.2.5: The default salt comes from the identity of the client, not from the error of the KDC.
 		cname, realm := cl.Credentials.CName(), cl.Credentials.Domain()
-		pas := cl.settings.preAuthPAData.load(cname, realm)
 
-		if krberr != nil && len(krberr.EData) > 0 &&
-			(krberr.ErrorCode == errorcode.KDC_ERR_PREAUTH_REQUIRED || krberr.ErrorCode == errorcode.KDC_ERR_PREAUTH_FAILED) {
-			pas = nil
-
-			err := pas.Unmarshal(krberr.EData)
-			if err != nil {
-				return types.EncryptionKey{}, 0, fmt.Errorf("could not get PAData from KRBError to generate key from password: %w", err)
-			}
-
-			// RFC 4120 Section 5.2.7.3: "clients SHOULD ignore a PA-PW-SALT accompanying a KRB-ERROR message that
-			// requests additional pre-authentication". https://www.rfc-editor.org/rfc/rfc4120#section-5.2.7.3
-			//
-			// ASVS v5.0.0-2.2.1: Input that RFC 4120 says to ignore, as nothing authenticates it, is removed.
-			pas = slices.DeleteFunc(pas, func(pa types.PAData) bool { return pa.PADataType == patype.PA_PW_SALT })
+		pas, err := cl.keyPAData(krberr)
+		if err != nil {
+			return types.EncryptionKey{}, 0, err
 		}
 
 		// RFC 4120 Section 3.1: "the contents of the KRB_ERROR message are not integrity-protected", so the
@@ -202,6 +190,25 @@ func (cl *Client) Key(etype etype.EType, kvno int, krberr *messages.KRBError) (t
 	}
 
 	return types.EncryptionKey{}, 0, errors.New("credential has neither keytab or password to generate key")
+}
+
+func (cl *Client) keyPAData(krberr *messages.KRBError) (types.PADataSequence, error) {
+	if krberr == nil || len(krberr.EData) == 0 ||
+		(krberr.ErrorCode != errorcode.KDC_ERR_PREAUTH_REQUIRED && krberr.ErrorCode != errorcode.KDC_ERR_PREAUTH_FAILED) {
+		return cl.settings.preAuthPAData.load(cl.Credentials.CName(), cl.Credentials.Domain()), nil
+	}
+
+	var pas types.PADataSequence
+
+	if err := pas.Unmarshal(krberr.EData); err != nil {
+		return nil, fmt.Errorf("could not get PAData from KRBError to generate key from password: %w", err)
+	}
+
+	// RFC 4120 Section 5.2.7.3: "clients SHOULD ignore a PA-PW-SALT accompanying a KRB-ERROR message that
+	// requests additional pre-authentication". https://www.rfc-editor.org/rfc/rfc4120#section-5.2.7.3
+	//
+	// ASVS v5.0.0-2.2.1: Input that RFC 4120 says to ignore, as nothing authenticates it, is removed.
+	return slices.DeleteFunc(pas, func(pa types.PAData) bool { return pa.PADataType == patype.PA_PW_SALT }), nil
 }
 
 // ASVS v5.0.0-9.1.2: A reply cannot switch the key to another encryption type than the one chosen.

@@ -141,6 +141,49 @@ func TestLoginKeepsTheSaltThatDecryptedTheReply(t *testing.T) {
 	}
 }
 
+// RFC 4120 Section 3.1.3.
+func TestLoginUsesTheSaltOfTheErrorWhenTheReplyHasNone(t *testing.T) {
+	testCases := []struct {
+		name string
+		have string
+	}{
+		{name: "SameName", have: asUser},
+		{name: "CanonicalizedName", have: "canonical"},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			kdc := newASKDC(t, func(n int, req messages.ASReq) []byte {
+				if n == 1 {
+					return preAuthRequiredReply(t, kdcSalt)
+				}
+
+				var rep messages.ASRep
+
+				require.NoError(t, rep.Unmarshal(renamedReply(t, asRepReply(t, req, kdcSalt), tc.have)))
+
+				rep.PAData = nil
+
+				b, err := rep.Marshal()
+				require.NoError(t, err)
+
+				return b
+			})
+			cl := asClient(t, kdc.addr)
+			cl.Config.LibDefaults.Canonicalize = true
+
+			require.NoError(t, cl.Login())
+			require.NoError(t, cl.Login())
+
+			reqs := kdc.seen()
+			require.Len(t, reqs, 3)
+			assert.NoError(t, decryptEncTimestamp(t, reqs[2], saltedKey(t)))
+		})
+	}
+}
+
 func TestLoginDoesNotKeepASaltTheKDCDidNotConfirm(t *testing.T) {
 	t.Parallel()
 

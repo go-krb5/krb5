@@ -6,6 +6,8 @@
 package client
 
 import (
+	"slices"
+
 	"github.com/go-krb5/krb5/crypto"
 	"github.com/go-krb5/krb5/crypto/etype"
 	"github.com/go-krb5/krb5/iana/errorcode"
@@ -34,7 +36,10 @@ func (cl *Client) ASExchange(realm string, asReq messages.ASReq, referral int) (
 		return messages.ASRep{}, krberror.Errorf(err, krberror.EncodingError, "AS Exchange Error: failed marshaling AS_REQ")
 	}
 
-	var ASRep messages.ASRep
+	var (
+		ASRep  messages.ASRep
+		krberr *messages.KRBError
+	)
 
 	rb, err := cl.sendToKDC(b, realm)
 	if err != nil {
@@ -44,7 +49,9 @@ func (cl *Client) ASExchange(realm string, asReq messages.ASReq, referral int) (
 				// From now on assume this client will need to do this pre-auth and set the PAData.
 				cl.settings.assumePreAuthentication.Store(true)
 
-				err = setPAData(cl, &e, &asReq)
+				krberr = &e
+
+				err = setPAData(cl, krberr, &asReq)
 				if err != nil {
 					return messages.ASRep{}, krberror.Errorf(err, krberror.KRBMsgError, "AS Exchange Error: failed setting AS_REQ PAData for pre-authentication required")
 				}
@@ -90,15 +97,54 @@ func (cl *Client) ASExchange(realm string, asReq messages.ASReq, referral int) (
 		return messages.ASRep{}, krberror.Errorf(err, krberror.EncodingError, "AS Exchange Error: failed to process the AS_REP")
 	}
 
-	// ASVS v5.0.0-9.1.1, v5.0.0-12.3.5: The reply is only used once it has been decrypted with the key of the client,
-	// which authenticates the KDC, and its contents match the request.
-	if ok, err := ASRep.Verify(cl.Config, cl.Credentials, asReq); !ok {
-		return messages.ASRep{}, krberror.Errorf(err, krberror.KRBMsgError, "AS Exchange Error: AS_REP is not valid or client password/keytab incorrect")
+	if err = cl.verifyASRep(&ASRep, asReq, krberr); err != nil {
+		return messages.ASRep{}, err
 	}
 
 	cl.settings.preAuthPAData.store(cl.Credentials.CName(), cl.Credentials.Domain(), ASRep.PAData)
 
 	return ASRep, nil
+}
+
+func (cl *Client) verifyASRep(rep *messages.ASRep, asReq messages.ASReq, krberr *messages.KRBError) error {
+	if err := cl.addKeyPAData(rep, krberr); err != nil {
+		return krberror.Errorf(err, krberror.EncodingError, "AS Exchange Error: failed to process the AS_REP")
+	}
+
+	// ASVS v5.0.0-9.1.1, v5.0.0-12.3.5: The reply is only used once it has been decrypted with the key of the client,
+	// which authenticates the KDC, and its contents match the request.
+	if ok, err := rep.Verify(cl.Config, cl.Credentials, asReq); !ok {
+		return krberror.Errorf(err, krberror.KRBMsgError, "AS Exchange Error: AS_REP is not valid or client password/keytab incorrect")
+	}
+
+	return nil
+}
+
+// RFC 4120 Section 3.1.3 has the KDC give the salt and parameters of the key "in a KRB-ERROR or in an AS-REP", so those
+// of the error count when the reply has none: https://www.rfc-editor.org/rfc/rfc4120#section-3.1.3
+//
+// ASVS v5.0.0-9.1.1: What comes from the unauthenticated error only makes the key that the reply is then verified with.
+func (cl *Client) addKeyPAData(rep *messages.ASRep, krberr *messages.KRBError) error {
+	if !cl.Credentials.HasPassword() || slices.ContainsFunc(rep.PAData, isKeyPAData) {
+		return nil
+	}
+
+	pas, err := cl.keyPAData(krberr)
+	if err != nil {
+		return err
+	}
+
+	for _, pa := range paDataForEType(pas, rep.EncPart.EType) {
+		if isKeyPAData(pa) {
+			rep.PAData = append(rep.PAData, pa)
+		}
+	}
+
+	return nil
+}
+
+func isKeyPAData(pa types.PAData) bool {
+	return pa.PADataType == patype.PA_ETYPE_INFO2 || pa.PADataType == patype.PA_ETYPE_INFO || pa.PADataType == patype.PA_PW_SALT
 }
 
 func referralASReq(req messages.ASReq, realm string) messages.ASReq {
