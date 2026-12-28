@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"strings"
 	"time"
@@ -175,6 +176,11 @@ func (kt *Keytab) AddEntry(principalName, realm, password string, ts time.Time, 
 	key, _, err := crypto.GetKeyFromPassword(password, princ, realm, encType, types.PADataSequence{})
 	if err != nil {
 		return err
+	}
+
+	// ASVS v5.0.0-1.4.2: The count is checked before it is converted to a smaller integer. Version 1 counts the realm too.
+	if len(princ.NameString) >= math.MaxInt16 {
+		return fmt.Errorf("principal has %d components, more than a keytab can hold", len(princ.NameString))
 	}
 
 	ktep := newPrincipal()
@@ -400,8 +406,12 @@ func (e entry) marshal(v int) (b []byte, err error) {
 	t[4] = e.KVNO8
 
 	endian.PutUint16(t[5:7], uint16(e.Key.KeyType))
-	// MISS ASVS v5.0.0-1.4.2: Conversions should be checked for overflow. A longer key would be written with a wrong
-	// length.
+
+	// ASVS v5.0.0-1.4.2: The length is checked before it is converted to a smaller integer. The format has it signed.
+	if len(e.Key.KeyValue) > math.MaxInt16 {
+		return nil, fmt.Errorf("key of %d bytes is longer than a keytab can hold", len(e.Key.KeyValue))
+	}
+
 	endian.PutUint16(t[7:9], uint16(len(e.Key.KeyValue)))
 
 	b = append(b, t...)
@@ -527,8 +537,11 @@ func marshalString(s string, v int) ([]byte, error) {
 		endian = binary.LittleEndian
 	}
 
-	// MISS ASVS v5.0.0-1.4.2: Conversions should be checked for overflow. A name of more than 65535 bytes is written
-	// with a wrong length.
+	// ASVS v5.0.0-1.4.2: The length is checked before it is converted to a smaller integer. The format has it signed.
+	if len(sb) > math.MaxInt16 {
+		return nil, fmt.Errorf("name of %d bytes is longer than a keytab can hold", len(sb))
+	}
+
 	endian.PutUint16(b[0:], uint16(len(sb)))
 
 	buf := new(bytes.Buffer)
