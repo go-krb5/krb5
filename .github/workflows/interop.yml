@@ -1,0 +1,54 @@
+# SPDX-FileCopyrightText: 2026 The go-krb5 Authors
+#
+# SPDX-License-Identifier: Apache-2.0
+
+---
+name: 'Interoperability'
+on:
+  pull_request:
+    branches:
+      - 'master'
+  push:
+    branches:
+      - 'master'
+  merge_group:
+    branches:
+      - 'master'
+permissions:
+  contents: 'read'
+jobs:
+  interop:
+    name: '${{ matrix.name }}'
+    runs-on: 'ubuntu-latest'
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        include:
+          - name: 'MIT krb5'
+            implementation: 'mit'
+          - name: 'Heimdal'
+            implementation: 'heimdal'
+          - name: 'Samba'
+            implementation: 'samba'
+          - name: 'OpenJDK'
+            implementation: 'java'
+      fail-fast: false
+    steps:
+      - name: 'Harden Runner'
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: 'audit'
+      - name: 'Checkout'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 'Setup (go)'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27'
+      - name: 'Test'
+        env:
+          IMPLEMENTATION: ${{ matrix.implementation }}
+        run: |
+          test/interop/run.sh "${IMPLEMENTATION}"
+...

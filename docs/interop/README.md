@@ -56,19 +56,20 @@ By default the library does as the RFCs say, including what they only recommend.
 The tests need Go and Docker on Linux, and nothing else. They start the containers and remove them again:
 
 ```sh
-test/interop/build.sh
-INTEROP=1 go test -count=1 ./test/interop
+test/interop/run.sh
 ```
 
-Without `-count=1`, Go can repeat an earlier result instead of testing an image that was built again.
+That tests all of the implementations, one after the other. To test only some of them, name `mit`, `heimdal`, `samba` or `java`:
+
+```sh
+test/interop/run.sh samba
+```
 
 If a run is interrupted, its containers can be left behind. This removes those of every run, so don't use it during another one:
 
 ```sh
 docker ps -aq --filter label=go-krb5-interop | xargs -r docker rm -f
 ```
-
-To test one implementation, name it: `test/interop/build.sh samba`, and `-run '/samba'`.
 
 To try something by hand, start a container. It has the realm `INTEROP.TEST` and prints `ready` when the KDC runs:
 
