@@ -37,6 +37,7 @@ type Settings struct {
 	channelBindingSupport bool
 
 	acceptMissingGSSAPIChecksum               bool
+	acceptUnframedAPReq                       bool
 	answerWithoutMutualRequest                bool
 	acceptPACWithoutLogonInfo                 bool
 	ignoreTicketAddressesWithoutClientAddress bool
@@ -143,6 +144,29 @@ func AcceptMissingGSSAPIChecksum(b bool) func(*Settings) {
 // AcceptMissingGSSAPIChecksum indicates whether the service accepts a GSS-API token without the checksum of the mechanism.
 func (s *Settings) AcceptMissingGSSAPIChecksum() bool {
 	return s.acceptMissingGSSAPIChecksum
+}
+
+// AcceptUnframedAPReq configures the service to accept an AP-REQ on its own in a NegTokenInit of SPNEGO, without the
+// framing of the GSS-API. It is false unless set, and such a token is then refused.
+//
+// This is an interoperability option, not part of the specification. RFC 4121 Section 4.1 says that "all context
+// establishment tokens emitted by the Kerberos Version 5 GSS-API mechanism SHALL have the framing",
+// https://www.rfc-editor.org/rfc/rfc4121#section-4.1
+//
+// The LDAP client of Impacket sends it in this form. It is verified like any other, and the reply has the framing.
+//
+// s := NewSettings(kt, AcceptUnframedAPReq(true)).
+//
+// ASVS v5.0.0-2.2.1: A token that isn't complete is refused unless this is set.
+func AcceptUnframedAPReq(b bool) func(*Settings) {
+	return func(s *Settings) {
+		s.acceptUnframedAPReq = b
+	}
+}
+
+// AcceptUnframedAPReq indicates whether the service accepts an AP-REQ without the framing of the GSS-API.
+func (s *Settings) AcceptUnframedAPReq() bool {
+	return s.acceptUnframedAPReq
 }
 
 // AnswerWithoutMutualRequest configures the service to answer every AP-REQ with an AP-REP. It is false unless set, and

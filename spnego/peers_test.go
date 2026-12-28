@@ -11,6 +11,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/go-krb5/x/encoding/asn1"
+
 	"github.com/go-krb5/krb5/client"
 	"github.com/go-krb5/krb5/gssapi"
 	"github.com/go-krb5/krb5/iana/chksumtype"
@@ -56,6 +58,53 @@ func TestAcceptorRequiresTheGSSAPIChecksum(t *testing.T) {
 			if tc.expected != "" {
 				assert.ErrorContains(t, status, tc.expected)
 				assert.Nil(t, token.Context())
+			}
+		})
+	}
+}
+
+// RFC 4121 Section 4.1.
+func TestAcceptorRequiresTheFraming(t *testing.T) {
+	complete := types.Checksum{CksumType: chksumtype.GSSAPI, Checksum: append([]byte{16}, make([]byte, gssapi.ChecksumMinLen-1)...)}
+	accept := []func(*service.Settings){service.AcceptUnframedAPReq(true)}
+
+	testCases := []struct {
+		name     string
+		have     types.Checksum
+		settings []func(*service.Settings)
+		framed   bool
+		cut      int
+		expected string
+	}{
+		{name: "Framed", have: complete, framed: true},
+		{name: "Unframed", have: complete, expected: "error unmarshalling KRB5Token OID"},
+		{name: "FramedWhereUnframedIsAccepted", have: complete, settings: accept, framed: true},
+		{name: "UnframedAccepted", have: complete, settings: accept},
+		{name: "UnframedAcceptedWithoutAChecksum", settings: accept, expected: "KRB_AP_ERR_INAPP_CKSUM"},
+		{name: "UnframedAcceptedButTruncated", have: complete, settings: accept, cut: 1, expected: "error unmarshalling KRB5Token OID"},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			token, settings := checksumToken(t, tc.have, tc.settings...)
+
+			b, err := token.APReq.Marshal()
+			require.NoError(t, err)
+
+			if tc.framed {
+				b, err = token.Marshal()
+				require.NoError(t, err)
+			}
+
+			init := NegTokenInit{MechTypes: []asn1.ObjectIdentifier{gssapi.OIDMSLegacyKRB5.OID()}, MechTokenBytes: b[:len(b)-tc.cut], settings: settings}
+
+			ok, status := init.Verify()
+			assert.Equal(t, tc.expected == "", ok)
+
+			if tc.expected != "" {
+				assert.ErrorContains(t, status, tc.expected)
 			}
 		})
 	}

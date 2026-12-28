@@ -156,8 +156,7 @@ func (n *NegTokenInit) Verify() (bool, gssapi.Status) {
 	mt := new(KRB5Token)
 
 	if n.mechToken == nil {
-		err := mt.Unmarshal(n.MechTokenBytes)
-		if err != nil {
+		if err := mt.unmarshalInitial(n.MechTokenBytes, n.settings); err != nil {
 			return false, gssapi.Status{Code: gssapi.StatusDefectiveToken, Message: err.Error()}
 		}
 
