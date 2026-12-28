@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"strings"
 	"time"
@@ -93,7 +94,7 @@ func (kt *Keytab) GetEncryptionKey(princName types.PrincipalName, realm string, 
 			continue
 		}
 
-		if kvno != 0 && k.KVNO != uint32(kvno) {
+		if kvno != 0 && k.KVNO != uint32(kvno) { //nolint:gosec // G115: a key version number.
 			continue
 		}
 
@@ -151,6 +152,7 @@ func newEntry() entry {
 	}
 }
 
+// String returns a table of the entries, without their keys.
 func (kt Keytab) String() string {
 	var s string
 
@@ -177,9 +179,14 @@ func (kt *Keytab) AddEntry(principalName, realm, password string, ts time.Time, 
 		return err
 	}
 
+	// ASVS v5.0.0-1.4.2: The count is checked before it is converted to a smaller integer. Version 1 counts the realm too.
+	if len(princ.NameString) >= math.MaxInt16 {
+		return fmt.Errorf("principal has %d components, more than a keytab can hold", len(princ.NameString))
+	}
+
 	ktep := newPrincipal()
 
-	ktep.NumComponents = int16(len(princ.NameString))
+	ktep.NumComponents = int16(len(princ.NameString)) //nolint:gosec // G115: the same 16 bits.
 	if kt.version == 1 {
 		ktep.NumComponents += 1
 	}
@@ -218,7 +225,7 @@ func newPrincipal() principal {
 func Load(ktPath string) (*Keytab, error) {
 	kt := new(Keytab)
 
-	b, err := os.ReadFile(ktPath)
+	b, err := os.ReadFile(ktPath) //nolint:gosec // G703: the application chooses the file.
 	if err != nil {
 		return kt, err
 	}
@@ -243,7 +250,7 @@ func (kt *Keytab) Marshal() ([]byte, error) {
 	return b, nil
 }
 
-// Write the keytab bytes to io.Writer.
+// Write the keytab bytes to [io.Writer].
 // Returns the number of bytes written.
 func (kt *Keytab) Write(w io.Writer) (int, error) {
 	b, err := kt.Marshal()
@@ -257,7 +264,7 @@ func (kt *Keytab) Write(w io.Writer) (int, error) {
 // Unmarshal byte slice of Keytab data into Keytab type.
 //
 // ASVS v5.0.0-1.4.1, v5.0.0-1.5.2: Every length is checked against the data that remains before it is used.
-func (kt *Keytab) Unmarshal(b []byte) error {
+func (kt *Keytab) Unmarshal(b []byte) error { //nolint:gocyclo // One step per field of the format.
 	if len(b) < 2 {
 		return fmt.Errorf("byte array is less than 2 bytes: %d", len(b))
 	}
@@ -323,7 +330,7 @@ func (kt *Keytab) Unmarshal(b []byte) error {
 				return err
 			}
 
-			ke.KVNO8 = uint8(rei8)
+			ke.KVNO8 = uint8(rei8) //nolint:gosec // G115: the same 8 bits.
 
 			rei16, err := readInt16(eb, &p, &endian)
 			if err != nil {
@@ -351,7 +358,7 @@ func (kt *Keytab) Unmarshal(b []byte) error {
 					return err
 				}
 
-				ke.KVNO = uint32(ri32)
+				ke.KVNO = uint32(ri32) //nolint:gosec // G115: the same 32 bits.
 			}
 
 			if ke.KVNO == 0 {
@@ -395,14 +402,18 @@ func (e entry) marshal(v int) (b []byte, err error) {
 	}
 
 	t := make([]byte, 9)
-	endian.PutUint32(t[0:4], uint32(e.Timestamp.Unix()))
+	endian.PutUint32(t[0:4], uint32(e.Timestamp.Unix())) //nolint:gosec // G115: the format has 32 bits for a time.
 
 	t[4] = e.KVNO8
 
-	endian.PutUint16(t[5:7], uint16(e.Key.KeyType))
-	// MISS ASVS v5.0.0-1.4.2: Conversions should be checked for overflow. A longer key would be written with a wrong
-	// length.
-	endian.PutUint16(t[7:9], uint16(len(e.Key.KeyValue)))
+	endian.PutUint16(t[5:7], uint16(e.Key.KeyType)) //nolint:gosec // G115: the format has 16 bits for a type.
+
+	// ASVS v5.0.0-1.4.2: The length is checked before it is converted to a smaller integer. The format has it signed.
+	if len(e.Key.KeyValue) > math.MaxInt16 {
+		return nil, fmt.Errorf("key of %d bytes is longer than a keytab can hold", len(e.Key.KeyValue))
+	}
+
+	endian.PutUint16(t[7:9], uint16(len(e.Key.KeyValue))) //nolint:gosec // G115: checked above.
 
 	b = append(b, t...)
 
@@ -419,8 +430,8 @@ func (e entry) marshal(v int) (b []byte, err error) {
 
 	b = append(b, t...)
 
-	t = make([]byte, 4)
-	endian.PutUint32(t, uint32(len(b)))
+	t = make([]byte, 4, 4+len(b))
+	endian.PutUint32(t, uint32(len(b))) //nolint:gosec // G115: the parts of an entry are limited above.
 
 	b = append(t, b...)
 
@@ -489,7 +500,7 @@ func (p principal) marshal(v int) ([]byte, error) {
 
 	// MISS ASVS v5.0.0-1.4.2: Conversions should be checked for overflow. The count is written as it is, even if it
 	// isn't the number of components.
-	endian.PutUint16(b[0:], uint16(p.NumComponents))
+	endian.PutUint16(b[0:], uint16(p.NumComponents)) //nolint:gosec // G115: the same 16 bits.
 
 	realm, err := marshalString(p.Realm, v)
 	if err != nil {
@@ -509,7 +520,7 @@ func (p principal) marshal(v int) ([]byte, error) {
 
 	if v != 1 {
 		t := make([]byte, 4)
-		endian.PutUint32(t, uint32(p.NameType))
+		endian.PutUint32(t, uint32(p.NameType)) //nolint:gosec // G115: the same 32 bits.
 		b = append(b, t...)
 	}
 
@@ -518,7 +529,7 @@ func (p principal) marshal(v int) ([]byte, error) {
 
 func marshalString(s string, v int) ([]byte, error) {
 	sb := []byte(s)
-	b := make([]byte, 2)
+	b := make([]byte, 2, 2+len(sb))
 
 	var endian binary.ByteOrder
 
@@ -527,20 +538,14 @@ func marshalString(s string, v int) ([]byte, error) {
 		endian = binary.LittleEndian
 	}
 
-	// MISS ASVS v5.0.0-1.4.2: Conversions should be checked for overflow. A name of more than 65535 bytes is written
-	// with a wrong length.
-	endian.PutUint16(b[0:], uint16(len(sb)))
-
-	buf := new(bytes.Buffer)
-
-	err := binary.Write(buf, endian, sb)
-	if err != nil {
-		return b, err
+	// ASVS v5.0.0-1.4.2: The length is checked before it is converted to a smaller integer. The format has it signed.
+	if len(sb) > math.MaxInt16 {
+		return nil, fmt.Errorf("name of %d bytes is longer than a keytab can hold", len(sb))
 	}
 
-	b = append(b, buf.Bytes()...)
+	endian.PutUint16(b[0:], uint16(len(sb))) //nolint:gosec // G115: checked above.
 
-	return b, err
+	return append(b, sb...), nil
 }
 
 func readTimestamp(b []byte, p *int, e *binary.ByteOrder) (time.Time, error) {

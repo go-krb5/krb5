@@ -8,7 +8,7 @@ package crypto
 import (
 	"crypto/aes"
 	"crypto/hmac"
-	"crypto/sha1"
+	"crypto/sha1" //nolint:gosec // G505: RFC 3961 and RFC 3962 define the encryption type with it.
 	"hash"
 
 	"github.com/go-krb5/krb5/crypto/common"

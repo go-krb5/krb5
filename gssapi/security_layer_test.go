@@ -458,7 +458,7 @@ func TestSecurityLayerSessionUnwrapRejections(t *testing.T) {
 		token, err := initiator.Wrap(message)
 		require.NoError(t, err)
 
-		binary.BigEndian.PutUint16(token[4:6], uint16(len(token)))
+		binary.BigEndian.PutUint16(token[4:6], uint16(len(token))) //nolint:gosec // G115: a few octets.
 
 		_, err = acceptor.Unwrap(token)
 		require.Error(t, err)
@@ -572,7 +572,7 @@ func TestSecurityLayerSessionSASLFraming(t *testing.T) {
 
 	// RFC 4422 section 3.7: a four octet length in network byte order that excludes itself.
 	require.Greater(t, len(frame), SASLFrameHeaderLen)
-	assert.Equal(t, uint32(len(frame)-SASLFrameHeaderLen), binary.BigEndian.Uint32(frame[:SASLFrameHeaderLen]))
+	assert.Equal(t, uint32(len(frame)-SASLFrameHeaderLen), binary.BigEndian.Uint32(frame[:SASLFrameHeaderLen])) //nolint:gosec // G115: a few octets.
 
 	r := bytes.NewReader(frame)
 

@@ -154,7 +154,7 @@ func (c *AuthenticatorChecksum) Unmarshal(b []byte) error {
 				ErrDelegationMalformed, dlgth, len(b)-ChecksumDelegMinLen)
 		}
 
-		c.Deleg = bytes.Clone(b[ChecksumDelegMinLen : ChecksumDelegMinLen+dlgth])
+		c.Deleg = bytes.Clone(b[ChecksumDelegMinLen : ChecksumDelegMinLen+dlgth]) //nolint:gosec // G602: the length is checked above.
 		rest = b[ChecksumDelegMinLen+dlgth:]
 	}
 

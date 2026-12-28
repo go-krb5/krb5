@@ -76,7 +76,7 @@ func (c *CredentialsInfo) Unmarshal(b []byte, k types.EncryptionKey) (err error)
 // ASVS v5.0.0-9.1.1, v5.0.0-11.3.3: The integrity of the credentials is verified before they are used.
 func (c *CredentialsInfo) DecryptEncPart(k types.EncryptionKey) error {
 	// ASVS v5.0.0-9.1.2: A key is only used with its own algorithm.
-	if k.KeyType != int32(c.EType) {
+	if k.KeyType != int32(c.EType) { //nolint:gosec // G115: the same 32 bits, which MS-PAC has as a signed number.
 		return fmt.Errorf("key provided is not the correct type. Type needed: %d, type provided: %d", c.EType, k.KeyType)
 	}
 

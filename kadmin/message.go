@@ -58,7 +58,7 @@ func (m *Request) Marshal() (b []byte, err error) {
 	}
 
 	al := make([]byte, 2)
-	binary.BigEndian.PutUint16(al, uint16(len(ab)))
+	binary.BigEndian.PutUint16(al, uint16(len(ab))) //nolint:gosec // G115: checked above.
 
 	b = append(b, al...)
 	b = append(b, ab...)
@@ -75,8 +75,7 @@ func (m *Request) Marshal() (b []byte, err error) {
 		return nil, errors.New("length of message greater then max Uint16 size")
 	}
 
-	ml := make([]byte, 2)
-	binary.BigEndian.PutUint16(ml, uint16(len(b)+2))
+	ml := binary.BigEndian.AppendUint16(make([]byte, 0, 2+len(b)), uint16(len(b)+2)) //nolint:gosec // G115: checked above.
 
 	b = append(ml, b...)
 

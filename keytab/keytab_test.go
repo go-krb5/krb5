@@ -9,8 +9,10 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/hex"
+	"math"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -341,6 +343,58 @@ func TestUnmarshalStopsAtAHolePastTheEndOfTheKeytab(t *testing.T) {
 			assert.Empty(t, kt.Entries)
 		})
 	}
+}
+
+func TestMarshalRefusesWhatTheFormatCannotHold(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name     string
+		have     func(e *entry)
+		expected string
+	}{
+		{name: "LongestName", have: func(e *entry) { e.Principal.Components = []string{strings.Repeat("a", math.MaxInt16)} }},
+		{name: "LongestKey", have: func(e *entry) { e.Key.KeyValue = make([]byte, math.MaxInt16) }},
+		{name: "TooLongName", have: func(e *entry) { e.Principal.Components = []string{strings.Repeat("a", math.MaxInt16+1)} }, expected: "name of 32768 bytes is longer than a keytab can hold"},
+		{name: "TooLongRealm", have: func(e *entry) { e.Principal.Realm = strings.Repeat("a", math.MaxInt16+1) }, expected: "name of 32768 bytes is longer than a keytab can hold"},
+		{name: "TooLongKey", have: func(e *entry) { e.Key.KeyValue = make([]byte, math.MaxInt16+1) }, expected: "key of 32768 bytes is longer than a keytab can hold"},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			kt := New()
+			require.NoError(t, kt.AddEntry("user", "TEST.GOKRB5", "password", time.Unix(1700000000, 0), 1, etypeID.AES256_CTS_HMAC_SHA1_96))
+
+			tc.have(&kt.Entries[0])
+
+			b, err := kt.Marshal()
+
+			if tc.expected != "" {
+				require.EqualError(t, err, tc.expected)
+
+				return
+			}
+
+			require.NoError(t, err)
+
+			actual := New()
+			require.NoError(t, actual.Unmarshal(b))
+			assert.Equal(t, kt.Entries[0].Principal, actual.Entries[0].Principal)
+			assert.Equal(t, kt.Entries[0].Key, actual.Entries[0].Key)
+		})
+	}
+}
+
+func TestAddEntryRefusesTooManyComponents(t *testing.T) {
+	t.Parallel()
+
+	kt := New()
+	err := kt.AddEntry(strings.Repeat("a/", math.MaxInt16), "TEST.GOKRB5", "password", time.Unix(1700000000, 0), 1, etypeID.AES256_CTS_HMAC_SHA1_96)
+
+	require.EqualError(t, err, "principal has 32768 components, more than a keytab can hold")
+	assert.Empty(t, kt.Entries)
 }
 
 func TestUnmarshalKeepsATimestampAfter2038(t *testing.T) {

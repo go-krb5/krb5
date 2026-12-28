@@ -149,7 +149,7 @@ func permittedHostAddress(ip net.IP) bool {
 	return ip.To4() != nil || !ip.IsLinkLocalUnicast()
 }
 
-// HostAddressesFromNetIPs returns a HostAddresses type from a slice of net.IP.
+// HostAddressesFromNetIPs returns a HostAddresses type from a slice of [net.IP].
 func HostAddressesFromNetIPs(ips []net.IP) (ha HostAddresses) {
 	for _, ip := range ips {
 		ha = append(ha, HostAddressFromNetIP(ip))
@@ -158,7 +158,7 @@ func HostAddressesFromNetIPs(ips []net.IP) (ha HostAddresses) {
 	return ha
 }
 
-// HostAddressFromNetIP returns a HostAddress type from a net.IP.
+// HostAddressFromNetIP returns a HostAddress type from a [net.IP].
 func HostAddressFromNetIP(ip net.IP) HostAddress {
 	if ip.To4() != nil {
 		// Is IPv4.

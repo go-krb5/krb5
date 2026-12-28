@@ -75,7 +75,7 @@ func UnsetFlag(f *asn1.BitString, i int) {
 		return
 	}
 
-	f.Bytes[b] = f.Bytes[b] &^ (1 << p)
+	f.Bytes[b] &^= (1 << p)
 }
 
 // IsFlagSet tests if a flag is set in the ASN1 BitString.

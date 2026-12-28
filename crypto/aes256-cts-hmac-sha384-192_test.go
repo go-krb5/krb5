@@ -7,6 +7,7 @@ package crypto
 
 import (
 	"encoding/hex"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -122,7 +123,7 @@ func TestAes256CtsHmacSha384192Crypto(t *testing.T) {
 		ct, err := hex.DecodeString(test.cipher)
 		require.NoError(t, err)
 
-		cfm := append(cf, m...)
+		cfm := slices.Concat(cf, m)
 
 		_, c, err := e.EncryptData(ke, cfm)
 		assert.NoError(t, err)
@@ -147,7 +148,7 @@ func TestAes256CtsHmacSha384192Crypto(t *testing.T) {
 		assert.Equal(t, m, dm)
 
 		ivz := make([]byte, e.GetConfounderByteSize())
-		hm := append(ivz, b...)
+		hm := slices.Concat(ivz, b)
 		mac, _ := common.GetIntegrityHash(hm, protocolBaseKey, testUsage, e)
 
 		assert.Equal(t, test.hash, hex.EncodeToString(mac))

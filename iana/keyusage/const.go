@@ -24,9 +24,13 @@ const (
 	KRB_SAFE_CHKSUM                                = 15
 	KERB_NON_KERB_SALT                             = 16
 	KERB_NON_KERB_CKSUM_SALT                       = 17
+
 	// 18.  Reserved for future use in Kerberos and related protocols.
+
 	AD_KDC_ISSUED_CHKSUM = 19
+
 	// 20-21.  Reserved for future use in Kerberos and related protocols.
+
 	GSSAPI_ACCEPTOR_SEAL           = 22
 	GSSAPI_ACCEPTOR_SIGN           = 23
 	GSSAPI_INITIATOR_SEAL          = 24

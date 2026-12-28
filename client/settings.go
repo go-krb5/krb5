@@ -99,6 +99,7 @@ func DisablePAFXFAST(b bool) func(*Settings) {
 	}
 }
 
+// UseDialer sets the dialer which connects to the KDCs.
 func UseDialer(dialer Dialer) func(*Settings) {
 	return func(s *Settings) {
 		s.dialer = dialer
@@ -148,7 +149,7 @@ func (cl *Client) Log(format string, v ...any) {
 		//
 		// MISS ASVS v5.0.0-16.4.1: Data has to be encoded to prevent log injection. The format is applied as it is, and
 		// realms and errors from the KDC are logged without encoding.
-		cl.settings.Logger().Output(2, fmt.Sprintf(format, v...))
+		_ = cl.settings.Logger().Output(2, fmt.Sprintf(format, v...))
 	}
 }
 

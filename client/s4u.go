@@ -37,7 +37,7 @@ type Impersonation struct {
 // Active Directory's TRUSTED_TO_AUTH_FOR_DELEGATION); without that, ErrEvidenceNotForwardable is returned before
 // anything is asked of the target. The delegation itself is honoured only towards services the KDC lists for this
 // client (MIT's krbAllowedToDelegateTo, Active Directory's msDS-AllowedToDelegateTo); a refusal comes back as the
-// KDC's KRB_ERROR, recoverable with errors.As.
+// KDC's KRB_ERROR, recoverable with [errors.As].
 //
 // The tickets are deliberately not added to the client's cache. They are in another principal's name, and handing
 // one back from GetServiceTicket for this client's own requests would be a correctness bug. Callers that repeat an

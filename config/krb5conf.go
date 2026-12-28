@@ -700,13 +700,13 @@ func NewFromString(s string) (*Config, error) {
 	return NewFromReader(reader)
 }
 
-// NewFromReader creates a new Config struct from an io.Reader.
+// NewFromReader creates a new Config struct from an [io.Reader].
 func NewFromReader(r io.Reader) (*Config, error) {
 	scanner := bufio.NewScanner(r)
 	return NewFromScanner(scanner)
 }
 
-// NewFromScanner creates a new Config struct from a bufio.Scanner. Files named by include and includedir directives
+// NewFromScanner creates a new Config struct from a [bufio.Scanner]. Files named by include and includedir directives
 // are read relative to the working directory.
 func NewFromScanner(scanner *bufio.Scanner) (*Config, error) {
 	root, err := readProfileScanner(scanner)

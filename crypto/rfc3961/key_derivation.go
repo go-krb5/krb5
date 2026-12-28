@@ -131,8 +131,7 @@ func PseudoRandom(key, b []byte, e etype.EType) ([]byte, error) {
 }
 
 func stretch56Bits(b []byte) []byte {
-	d := make([]byte, len(b))
-	copy(d, b)
+	d := append(make([]byte, 0, len(b)+1), b...)
 
 	var lb byte
 
@@ -141,9 +140,9 @@ func stretch56Bits(b []byte) []byte {
 
 		d[i] = nb
 		if bv != 0 {
-			lb = lb | (1 << uint(i+1))
+			lb |= (1 << uint(i+1))
 		} else {
-			lb = lb &^ (1 << uint(i+1))
+			lb &^= (1 << uint(i+1))
 		}
 	}
 

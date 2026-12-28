@@ -22,7 +22,7 @@ import (
 //
 // ASVS v5.0.0-6.2.8, v5.0.0-6.2.9: The password is used exactly as given, with no truncation, case change or maximum
 // length.
-func GetKeyFromPassword(passwd string, cname types.PrincipalName, realm string, etypeID int32, pas types.PADataSequence) (types.EncryptionKey, etype.EType, error) {
+func GetKeyFromPassword(passwd string, cname types.PrincipalName, realm string, etypeID int32, pas types.PADataSequence) (types.EncryptionKey, etype.EType, error) { //nolint:gocyclo // One case per type of pre-authentication data.
 	var key types.EncryptionKey
 
 	// ASVS v5.0.0-9.1.2: Only algorithms on an allowlist may be used, so an encryption type that is not in the registry

@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/go-krb5/x/encoding/asn1"
@@ -184,7 +185,7 @@ func (s *SPNEGO) Log(format string, v ...any) {
 	// DEFAULT MISS ASVS v5.0.0-16.3.1, v5.0.0-16.3.3, v5.0.0-16.3.4: Security events should be logged. None are if no
 	// logger is configured.
 	if s.serviceSettings.Logger() != nil {
-		s.serviceSettings.Logger().Output(2, fmt.Sprintf(format, v...))
+		_ = s.serviceSettings.Logger().Output(2, fmt.Sprintf(format, v...))
 	}
 }
 
@@ -215,9 +216,7 @@ func (s *SPNEGOToken) Marshal() ([]byte, error) {
 			return b, fmt.Errorf("could not marshal NegTokenInit: %w", err)
 		}
 
-		b = append(hb, tb...)
-
-		return asn1tools.AddASNAppTag(b, 0), nil
+		return asn1tools.AddASNAppTag(slices.Concat(hb, tb), 0), nil
 	}
 
 	if s.Resp {

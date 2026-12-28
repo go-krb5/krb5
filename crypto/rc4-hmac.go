@@ -7,7 +7,7 @@ package crypto
 
 import (
 	"crypto/hmac"
-	"crypto/md5"
+	"crypto/md5" //nolint:gosec // G501: RFC 4757 defines the encryption type with it.
 	"hash"
 
 	"github.com/go-krb5/krb5/crypto/rfc3961"

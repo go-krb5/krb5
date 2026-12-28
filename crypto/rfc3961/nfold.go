@@ -128,7 +128,7 @@ func setBit(b *[]byte, p, v int) {
 	pBit := uint(p % 8)
 	oldByte := (*b)[pByte]
 
-	var newByte = byte(v<<(8-(pBit+1))) | oldByte
+	var newByte = byte(v<<(8-(pBit+1))) | oldByte //nolint:gosec // G115: a single bit.
 
 	(*b)[pByte] = newByte
 }

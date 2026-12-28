@@ -42,7 +42,7 @@ func transitedOptions(s *Settings) (opts []messages.VerifyOption) {
 // ASVS v5.0.0-7.2.1, v5.0.0-8.3.1: The client is authenticated by the service with its own key.
 //
 // ASVS v5.0.0-16.5.3: No credentials are returned with an error.
-func VerifyAPREQ(APReq *messages.APReq, s *Settings) (bool, *credentials.Credentials, error) {
+func VerifyAPREQ(apReq *messages.APReq, s *Settings) (bool, *credentials.Credentials, error) { //nolint:gocyclo // One check after the other, which are easier to audit together.
 	var opts []messages.VerifyOption
 
 	if s.IgnoreTicketAddressesWithoutClientAddress() {
@@ -55,30 +55,30 @@ func VerifyAPREQ(APReq *messages.APReq, s *Settings) (bool, *credentials.Credent
 
 	// ASVS v5.0.0-6.8.2, v5.0.0-9.1.1, v5.0.0-9.2.1, v5.0.0-9.2.3: The ticket has to be from the KDC, for this service
 	// and valid now, and the client has to have its key.
-	ok, err := APReq.Verify(s.Keytab, s.MaxClockSkew(), s.ClientAddress(), s.KeytabPrincipal(), opts...)
+	ok, err := apReq.Verify(s.Keytab, s.MaxClockSkew(), s.ClientAddress(), s.KeytabPrincipal(), opts...)
 	if err != nil || !ok {
 		return false, nil, err
 	}
 
 	// ASVS v5.0.0-8.2.4: A ticket that works from any address is refused if the service requires addresses.
-	if s.RequireHostAddr() && len(APReq.Ticket.DecryptedEncPart.CAddr) < 1 {
+	if s.RequireHostAddr() && len(apReq.Ticket.DecryptedEncPart.CAddr) < 1 {
 		return false, nil,
-			messages.NewKRBError(APReq.Ticket.SName, APReq.Ticket.Realm, errorcode.KRB_AP_ERR_BADADDR, "ticket does not contain HostAddress values required")
+			messages.NewKRBError(apReq.Ticket.SName, apReq.Ticket.Realm, errorcode.KRB_AP_ERR_BADADDR, "ticket does not contain HostAddress values required")
 	}
 
 	if cb := s.RequireChannelBinding(); cb != nil {
 		// ASVS v5.0.0-12.3.5: The client has to be at the other end of the same TLS connection.
-		if err = verifyChannelBinding(APReq, cb); err != nil {
+		if err = verifyChannelBinding(apReq, cb); err != nil {
 			return false, nil, err
 		}
 	} else if s.RequireChannelBindingSupport() {
-		if err = verifyChannelBindingSupport(APReq); err != nil {
+		if err = verifyChannelBindingSupport(apReq); err != nil {
 			return false, nil, err
 		}
 	}
 
 	// Check for replay.
-	sname, srealm := replayCacheService(&APReq.Ticket, s)
+	sname, srealm := replayCacheService(&apReq.Ticket, s)
 
 	// Telling authenticators with the same time apart is interoperability with MIT krb5 when allowed, not RFC 4120
 	// Section 3.2.3, which compares only the names and the time: https://www.rfc-editor.org/rfc/rfc4120#section-3.2.3
@@ -86,17 +86,17 @@ func VerifyAPREQ(APReq *messages.APReq, s *Settings) (bool, *credentials.Credent
 
 	rc := GetReplayCache(s.MaxClockSkew())
 	// ASVS v5.0.0-6.8.3: A ticket and authenticator that were presented before are refused.
-	if rc.isReplay(sname, srealm, APReq.Authenticator, newAuthenticatorHash(APReq.EncryptedAuthenticator), distinct) {
+	if rc.isReplay(sname, srealm, apReq.Authenticator, newAuthenticatorHash(apReq.EncryptedAuthenticator), distinct) {
 		return false, nil,
-			messages.NewKRBError(APReq.Ticket.SName, APReq.Ticket.Realm, errorcode.KRB_AP_ERR_REPEAT, "replay detected")
+			messages.NewKRBError(apReq.Ticket.SName, apReq.Ticket.Realm, errorcode.KRB_AP_ERR_REPEAT, "replay detected")
 	}
 
-	creds := credentials.NewFromPrincipalName(APReq.Ticket.DecryptedEncPart.CName, APReq.Ticket.DecryptedEncPart.CRealm)
+	creds := credentials.NewFromPrincipalName(apReq.Ticket.DecryptedEncPart.CName, apReq.Ticket.DecryptedEncPart.CRealm)
 	creds.SetAuthTime(time.Now().UTC())
 	// ASVS v5.0.0-7.3.2: The identity isn't valid for longer than the ticket.
-	creds.SetValidUntil(APReq.Ticket.DecryptedEncPart.EndTime)
+	creds.SetValidUntil(apReq.Ticket.DecryptedEncPart.EndTime)
 
-	if err = extractDelegatedCredential(APReq, creds); err != nil {
+	if err = extractDelegatedCredential(apReq, creds); err != nil {
 		return false, nil, err
 	}
 
@@ -111,7 +111,7 @@ func VerifyAPREQ(APReq *messages.APReq, s *Settings) (bool, *credentials.Credent
 		}
 
 		// ASVS v5.0.0-6.8.2: The signature of the PAC is validated before its claims are used.
-		isPAC, p, err := APReq.Ticket.GetPACType(s.Keytab, s.KeytabPrincipal(), s.Logger(), popts...)
+		isPAC, p, err := apReq.Ticket.GetPACType(s.Keytab, s.KeytabPrincipal(), s.Logger(), popts...)
 		if isPAC && err != nil {
 			return false, nil, err
 		}
@@ -146,42 +146,42 @@ func (e badChannelBindingError) Error() string {
 	return e.krberr.Error()
 }
 
-// Unwrap exposes the sentinel and the KRB_ERROR so that errors.Is(err, ErrBadChannelBinding) and
-// errors.As(err, &messages.KRBError{}) both succeed.
+// Unwrap exposes the sentinel and the KRB_ERROR so that [errors.Is](err, ErrBadChannelBinding) and
+// [errors.As](err, &messages.KRBError{}) both succeed.
 func (e badChannelBindingError) Unwrap() []error {
 	return []error{ErrBadChannelBinding, e.krberr}
 }
 
-func newBadChannelBindingError(APReq *messages.APReq, etext string) error {
+func newBadChannelBindingError(apReq *messages.APReq, etext string) error {
 	return badChannelBindingError{
-		krberr: messages.NewKRBError(APReq.Ticket.SName, APReq.Ticket.Realm, errorcode.KRB_AP_ERR_BADMATCH, etext),
+		krberr: messages.NewKRBError(apReq.Ticket.SName, apReq.Ticket.Realm, errorcode.KRB_AP_ERR_BADMATCH, etext),
 	}
 }
 
 // ASVS v5.0.0-12.3.5, v5.0.0-16.5.3: A binding that is missing or cannot be read is refused like one that doesn't
 // match.
-func verifyChannelBinding(APReq *messages.APReq, cb *gssapi.ChannelBinding) error {
-	cksum := APReq.Authenticator.Cksum.Checksum
+func verifyChannelBinding(apReq *messages.APReq, cb *gssapi.ChannelBinding) error {
+	cksum := apReq.Authenticator.Cksum.Checksum
 
-	if APReq.Authenticator.Cksum.CksumType != chksumtype.GSSAPI || len(cksum) < gssapi.ChecksumMinLen {
-		return newBadChannelBindingError(APReq, "authenticator does not contain a GSSAPI checksum carrying channel bindings")
+	if apReq.Authenticator.Cksum.CksumType != chksumtype.GSSAPI || len(cksum) < gssapi.ChecksumMinLen {
+		return newBadChannelBindingError(apReq, "authenticator does not contain a GSSAPI checksum carrying channel bindings")
 	}
 
 	var c gssapi.AuthenticatorChecksum
 
 	if err := c.Unmarshal(cksum); err != nil {
 		if lgth, ok := errors.AsType[gssapi.ChecksumLgthError](err); ok {
-			return newBadChannelBindingError(APReq, fmt.Sprintf("authenticator GSSAPI checksum %s", lgth.Error()))
+			return newBadChannelBindingError(apReq, fmt.Sprintf("authenticator GSSAPI checksum %s", lgth.Error()))
 		}
 
-		return newBadChannelBindingError(APReq, fmt.Sprintf("authenticator GSSAPI checksum could not be read: %s", err.Error()))
+		return newBadChannelBindingError(apReq, fmt.Sprintf("authenticator GSSAPI checksum could not be read: %s", err.Error()))
 	}
 
 	expected := cb.Bnd()
 
 	// ASVS v5.0.0-11.2.4: The comparison is in constant time.
 	if !hmac.Equal(c.Bnd[:], expected[:]) {
-		return newBadChannelBindingError(APReq, "channel binding mismatch")
+		return newBadChannelBindingError(apReq, "channel binding mismatch")
 	}
 
 	return nil
@@ -201,9 +201,9 @@ func (e badDelegationError) Unwrap() []error {
 	return []error{ErrBadDelegation, e.krberr}
 }
 
-func newBadDelegationError(APReq *messages.APReq, etext string) error {
+func newBadDelegationError(apReq *messages.APReq, etext string) error {
 	return badDelegationError{
-		krberr: messages.NewKRBError(APReq.Ticket.SName, APReq.Ticket.Realm, errorcode.KRB_AP_ERR_INAPP_CKSUM, etext),
+		krberr: messages.NewKRBError(apReq.Ticket.SName, apReq.Ticket.Realm, errorcode.KRB_AP_ERR_INAPP_CKSUM, etext),
 	}
 }
 
@@ -211,10 +211,10 @@ func newBadDelegationError(APReq *messages.APReq, etext string) error {
 //
 // MISS ASVS v5.0.0-13.2.2, v5.0.0-14.2.6: Only what is needed should be accepted. A service cannot refuse a delegated
 // ticket, which gives it the whole identity of the client.
-func extractDelegatedCredential(APReq *messages.APReq, creds *credentials.Credentials) error {
-	cksum := APReq.Authenticator.Cksum.Checksum
+func extractDelegatedCredential(apReq *messages.APReq, creds *credentials.Credentials) error {
+	cksum := apReq.Authenticator.Cksum.Checksum
 
-	if APReq.Authenticator.Cksum.CksumType != chksumtype.GSSAPI || len(cksum) < gssapi.ChecksumMinLen {
+	if apReq.Authenticator.Cksum.CksumType != chksumtype.GSSAPI || len(cksum) < gssapi.ChecksumMinLen {
 		return nil
 	}
 
@@ -225,7 +225,7 @@ func extractDelegatedCredential(APReq *messages.APReq, creds *credentials.Creden
 			return nil
 		}
 
-		return newBadDelegationError(APReq, fmt.Sprintf("authenticator GSSAPI checksum %s", err.Error()))
+		return newBadDelegationError(apReq, fmt.Sprintf("authenticator GSSAPI checksum %s", err.Error()))
 	}
 
 	if !c.Delegated() {
@@ -235,16 +235,16 @@ func extractDelegatedCredential(APReq *messages.APReq, creds *credentials.Creden
 	var cred messages.KRBCred
 
 	if err := cred.Unmarshal(c.Deleg); err != nil {
-		return newBadDelegationError(APReq, fmt.Sprintf("delegated credential could not be read: %s", err.Error()))
+		return newBadDelegationError(apReq, fmt.Sprintf("delegated credential could not be read: %s", err.Error()))
 	}
 
-	if err := decryptDelegatedCredential(&cred, APReq); err != nil {
-		return newBadDelegationError(APReq, err.Error())
+	if err := decryptDelegatedCredential(&cred, apReq); err != nil {
+		return newBadDelegationError(apReq, err.Error())
 	}
 
 	cc, err := cred.CCache()
 	if err != nil {
-		return newBadDelegationError(APReq, fmt.Sprintf("delegated credential could not be used: %s", err.Error()))
+		return newBadDelegationError(apReq, fmt.Sprintf("delegated credential could not be used: %s", err.Error()))
 	}
 
 	creds.SetDelegatedCredentials(cc)
@@ -252,15 +252,15 @@ func extractDelegatedCredential(APReq *messages.APReq, creds *credentials.Creden
 	return nil
 }
 
-func decryptDelegatedCredential(cred *messages.KRBCred, APReq *messages.APReq) error {
+func decryptDelegatedCredential(cred *messages.KRBCred, apReq *messages.APReq) error {
 	keys := make([]types.EncryptionKey, 0, 2)
 
-	if len(APReq.Authenticator.SubKey.KeyValue) > 0 {
-		keys = append(keys, APReq.Authenticator.SubKey)
+	if len(apReq.Authenticator.SubKey.KeyValue) > 0 {
+		keys = append(keys, apReq.Authenticator.SubKey)
 	}
 
 	// ASVS v5.0.0-9.1.3: The keys are only those of this exchange.
-	keys = append(keys, APReq.Ticket.DecryptedEncPart.Key)
+	keys = append(keys, apReq.Ticket.DecryptedEncPart.Key)
 
 	var err error
 
@@ -274,28 +274,28 @@ func decryptDelegatedCredential(cred *messages.KRBCred, APReq *messages.APReq) e
 }
 
 // MISS ASVS v5.0.0-12.3.5: A client that supports binding but sent none is accepted, so relaying isn't prevented.
-func verifyChannelBindingSupport(APReq *messages.APReq) error {
-	cksum := APReq.Authenticator.Cksum.Checksum
+func verifyChannelBindingSupport(apReq *messages.APReq) error {
+	cksum := apReq.Authenticator.Cksum.Checksum
 
-	if APReq.Authenticator.Cksum.CksumType != chksumtype.GSSAPI || len(cksum) < gssapi.ChecksumMinLen {
-		return newBadChannelBindingError(APReq, "authenticator does not contain a GSSAPI checksum carrying channel bindings")
+	if apReq.Authenticator.Cksum.CksumType != chksumtype.GSSAPI || len(cksum) < gssapi.ChecksumMinLen {
+		return newBadChannelBindingError(apReq, "authenticator does not contain a GSSAPI checksum carrying channel bindings")
 	}
 
 	var c gssapi.AuthenticatorChecksum
 
 	if err := c.Unmarshal(cksum); err != nil {
-		return newBadChannelBindingError(APReq, fmt.Sprintf("authenticator GSSAPI checksum could not be read: %s", err.Error()))
+		return newBadChannelBindingError(apReq, fmt.Sprintf("authenticator GSSAPI checksum could not be read: %s", err.Error()))
 	}
 
 	if c.Bnd != ([16]byte{}) {
 		return nil
 	}
 
-	if types.ADAPOptionsFromAuthorizationData(APReq.Authenticator.AuthorizationData).Has(types.ADAPOptionsCBT) {
+	if types.ADAPOptionsFromAuthorizationData(apReq.Authenticator.AuthorizationData).Has(types.ADAPOptionsCBT) {
 		return nil
 	}
 
-	return newBadChannelBindingError(APReq,
+	return newBadChannelBindingError(apReq,
 		"authenticator carries no channel binding and does not advertise KERB_AP_OPTIONS_CBT, so the client cannot bind to the outer channel")
 }
 

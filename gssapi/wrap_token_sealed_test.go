@@ -75,11 +75,11 @@ func TestWrapTokenUnrotatesTheRotateCount(t *testing.T) {
 
 	body := token[HdrLen:]
 
-	for _, rrc := range []uint16{0, 1, 5, uint16(len(body)), uint16(len(body)) + 3, 60000} {
+	for _, rrc := range []uint16{0, 1, 5, uint16(len(body)), uint16(len(body)) + 3, 60000} { //nolint:gosec // G115: a few octets.
 		rotated := append([]byte(nil), token[:HdrLen]...)
 		rotated = append(rotated, rotateRight(body, rrc)...)
 		rotated[6] = byte(rrc >> 8)
-		rotated[7] = byte(rrc)
+		rotated[7] = byte(rrc) //nolint:gosec // G115: the low octet.
 
 		var wt WrapToken
 

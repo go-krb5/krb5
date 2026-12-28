@@ -11,6 +11,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/go-krb5/x/aescts"
 
@@ -51,7 +52,7 @@ func EncryptMessage(key, message []byte, usage uint32, e etype.EType) ([]byte, [
 		return []byte{}, []byte{}, fmt.Errorf("could not generate random confounder: %w", err)
 	}
 
-	plainBytes := append(c, message...)
+	plainBytes := slices.Concat(c, message)
 
 	// RFC 4120 Section 7.5.1 assigns no key usage number zero, and decryption derives unconditionally, so a
 	// message encrypted without deriving could never be decrypted by this library.
@@ -135,7 +136,8 @@ func GetIntegrityHash(iv, c, key []byte, usage uint32, e etype.EType) ([]byte, e
 	// Generate and append integrity hash
 	// Rather than calculating the hash over the confounder and plaintext
 	// it is calculated over the iv concatenated with the AES cipher output.
-	ib := append(iv, c...)
+	ib := slices.Concat(iv, c)
+
 	return common.GetIntegrityHash(ib, key, usage, e)
 }
 
@@ -152,7 +154,7 @@ func VerifyIntegrity(key, ct []byte, usage uint32, etype etype.EType) bool {
 	h := make([]byte, etype.GetHMACBitLength()/8)
 	copy(h, ct[len(ct)-etype.GetHMACBitLength()/8:])
 	ivz := make([]byte, etype.GetConfounderByteSize())
-	ib := append(ivz, ct[:len(ct)-(etype.GetHMACBitLength()/8)]...)
+	ib := slices.Concat(ivz, ct[:len(ct)-(etype.GetHMACBitLength()/8)])
 	expectedMAC, _ := common.GetIntegrityHash(ib, key, usage, etype)
 
 	// ASVS v5.0.0-11.2.4: MACs are compared in constant time.

@@ -7,11 +7,12 @@ package rfc3961
 
 import (
 	"crypto/cipher"
-	"crypto/des"
+	"crypto/des" //nolint:gosec // G502: RFC 3961 defines the encryption type with it.
 	"crypto/hmac"
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/go-krb5/krb5/crypto/common"
 	"github.com/go-krb5/krb5/crypto/etype"
@@ -30,7 +31,7 @@ func DES3EncryptData(key, data []byte, e etype.EType) ([]byte, []byte, error) {
 	data, _ = common.ZeroPad(data, e.GetMessageBlockByteSize())
 
 	// ASVS v5.0.0-11.2.1: The cipher is the implementation of the Go standard library.
-	block, err := des.NewTripleDESCipher(key)
+	block, err := des.NewTripleDESCipher(key) //nolint:gosec // G405: see the import.
 	if err != nil {
 		return nil, nil, fmt.Errorf("error creating cipher: %w", err)
 	}
@@ -39,7 +40,7 @@ func DES3EncryptData(key, data []byte, e etype.EType) ([]byte, []byte, error) {
 	ivz := make([]byte, des.BlockSize)
 
 	ct := make([]byte, len(data))
-	mode := cipher.NewCBCEncrypter(block, ivz)
+	mode := cipher.NewCBCEncrypter(block, ivz) //nolint:gosec // G407: RFC 3961 has an IV of zero, and a confounder.
 	mode.CryptBlocks(ct, data)
 
 	if len(ct) < e.GetMessageBlockByteSize() {
@@ -69,7 +70,7 @@ func DES3EncryptMessage(key, message []byte, usage uint32, e etype.EType) ([]byt
 		return []byte{}, []byte{}, fmt.Errorf("could not generate random confounder: %w", err)
 	}
 
-	plainBytes := append(c, message...)
+	plainBytes := slices.Concat(c, message)
 	plainBytes, _ = common.ZeroPad(plainBytes, e.GetMessageBlockByteSize())
 
 	// RFC 4120 Section 7.5.1 assigns no key usage number zero, and decryption derives unconditionally, so a
@@ -111,7 +112,7 @@ func DES3DecryptData(key, data []byte, e etype.EType) ([]byte, error) {
 		return []byte{}, errors.New("ciphertext is not a multiple of the block size")
 	}
 
-	block, err := des.NewTripleDESCipher(key)
+	block, err := des.NewTripleDESCipher(key) //nolint:gosec // G405: see the import.
 	if err != nil {
 		return []byte{}, fmt.Errorf("error creating cipher: %w", err)
 	}

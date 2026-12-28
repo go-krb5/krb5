@@ -6,6 +6,7 @@ package client
 
 import (
 	"bytes"
+	"log"
 	"testing"
 	"time"
 
@@ -56,4 +57,14 @@ func TestDiagnosticsReportsTheEncryptionTypesTheKeytabLacks(t *testing.T) {
 			assert.Contains(t, b.String(), "TCP KDCs: {\n  \"1\": \"127.0.0.1:88\"\n}")
 		})
 	}
+}
+
+func TestLogWritesToTheLoggerOfTheClient(t *testing.T) {
+	t.Parallel()
+
+	var b bytes.Buffer
+
+	NewWithPassword("testuser", "TEST.GOKRB5", "password", config.New(), Logger(log.New(&b, "", 0))).Log("a %s", "message")
+
+	assert.Equal(t, "a message\n", b.String())
 }

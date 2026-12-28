@@ -236,7 +236,7 @@ func NewInitiatorWrapToken(payload []byte, key types.EncryptionKey) (*WrapToken,
 
 	token := WrapToken{
 		Flags: 0x00,
-		EC:    uint16(encType.GetHMACBitLength() / 8),
+		EC:    uint16(encType.GetHMACBitLength() / 8), //nolint:gosec // G115: a few octets.
 		RRC:   0,
 		// MISS ASVS v5.0.0-4.1.5: Messages should be protected from replay. All tokens of this function have the
 		// sequence number zero. Use SecurityLayerSession instead.
