@@ -8,9 +8,6 @@ on:
   pull_request:
     branches:
       - 'master'
-  push:
-    branches:
-      - 'master'
   merge_group:
     branches:
       - 'master'
@@ -25,29 +22,29 @@ jobs:
       matrix:
         include:
           - name: 'MIT krb5'
-            implementation: 'mit'
+            directory: 'mit'
           - name: 'MIT krb5 with LDAP'
-            implementation: 'mit-ldap'
+            directory: 'mit-ldap'
           - name: 'Heimdal'
-            implementation: 'heimdal'
+            directory: 'heimdal'
           - name: 'Samba'
-            implementation: 'samba'
+            directory: 'samba'
           - name: 'Apache Kerby'
-            implementation: 'kerby'
+            directory: 'kerby'
           - name: 'Kerberos.NET'
-            implementation: 'kerberosnet'
+            directory: 'kerberosnet'
           - name: 'OpenJDK'
-            implementation: 'java'
+            directory: 'java'
           - name: 'Apache httpd and curl'
-            implementation: 'httpd'
+            directory: 'httpd'
           - name: 'OpenLDAP'
-            implementation: 'openldap'
+            directory: 'openldap'
           - name: 'PostgreSQL'
-            implementation: 'postgresql'
+            directory: 'postgresql'
           - name: 'sspi-rs'
-            implementation: 'sspi-rs'
+            directory: 'sspi-rs'
           - name: 'Impacket'
-            implementation: 'impacket'
+            directory: 'impacket'
       fail-fast: false
     # The pull request has run these. The merge queue skips the steps rather than the job, as these checks are
     # required, and a matrix that is skipped doesn't report them by their names.
@@ -67,10 +64,11 @@ jobs:
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '1.27'
+          cache-dependency-path: 'test/interop/go.sum'
       - name: 'Test'
         if: github.event_name != 'merge_group'
         env:
-          IMPLEMENTATION: ${{ matrix.implementation }}
+          DIRECTORY: ${{ matrix.directory }}
         run: |
-          test/interop/run.sh "${IMPLEMENTATION}"
+          "test/interop/${DIRECTORY}/run.sh"
 ...

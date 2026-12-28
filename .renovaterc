@@ -47,6 +47,13 @@
       "automerge": true,
       "automergeType": "pr",
       "platformAutomerge": true
+    },
+    {
+      "description": "The other modules use this module from its own directory.",
+      "matchPackageNames": [
+        "github.com/go-krb5/krb5"
+      ],
+      "enabled": false
     }
   ]
 }
