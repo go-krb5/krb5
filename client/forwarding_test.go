@@ -18,15 +18,15 @@ import (
 	"github.com/go-krb5/krb5/iana/etypeID"
 	"github.com/go-krb5/krb5/iana/flags"
 	"github.com/go-krb5/krb5/iana/nametype"
+	"github.com/go-krb5/krb5/internal/fixture"
 	"github.com/go-krb5/krb5/messages"
-	"github.com/go-krb5/krb5/test/testdata"
 	"github.com/go-krb5/krb5/types"
 )
 
 func TestForwardedTGTShouldRefuseANonForwardableSession(t *testing.T) {
 	t.Parallel()
 
-	c, err := config.NewFromString(testdata.KRB5_CONF)
+	c, err := config.NewFromString(fixture.Read(t, "../test/fixtures/gokrb5/krb5.conf"))
 	require.NoError(t, err)
 
 	cl := NewWithPassword("testuser1", "TEST.GOKRB5", "passwordvalue", c)
@@ -103,7 +103,7 @@ func TestForwardedTGTShouldNotPanicForACCacheClient(t *testing.T) {
 func ccacheWithCurrentTGT(t *testing.T) *credentials.CCache {
 	t.Helper()
 
-	b, err := hex.DecodeString(testdata.CCACHE_TEST)
+	b, err := hex.DecodeString(fixture.Read(t, "../test/fixtures/gokrb5/ccache.hex"))
 	require.NoError(t, err)
 
 	cc := new(credentials.CCache)
@@ -131,7 +131,7 @@ func ccacheWithCurrentTGT(t *testing.T) *credentials.CCache {
 func configWithoutKDCs(t *testing.T) *config.Config {
 	t.Helper()
 
-	c, err := config.NewFromString(testdata.KRB5_CONF)
+	c, err := config.NewFromString(fixture.Read(t, "../test/fixtures/gokrb5/krb5.conf"))
 	require.NoError(t, err)
 
 	var cleared bool

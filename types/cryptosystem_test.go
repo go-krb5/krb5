@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/go-krb5/krb5/iana"
-	"github.com/go-krb5/krb5/test/testdata"
+	"github.com/go-krb5/krb5/internal/fixture"
 )
 
 func TestUnmarshalEncryptedData(t *testing.T) {
@@ -24,9 +24,9 @@ func TestUnmarshalEncryptedData(t *testing.T) {
 		have         string
 		expectedKVNO int
 	}{
-		{name: "PositiveKVNO", have: testdata.MarshaledKRB5enc_data, expectedKVNO: iana.PVNO},
-		{name: "KVNOWithTheMostSignificantBitSet", have: testdata.MarshaledKRB5enc_dataMSBSetkvno, expectedKVNO: -16777216},
-		{name: "KVNOOfMinusOne", have: testdata.MarshaledKRB5enc_dataKVNONegOne, expectedKVNO: -1},
+		{name: "PositiveKVNO", have: fixture.ASN1(t, "enc_data"), expectedKVNO: iana.PVNO},
+		{name: "KVNOWithTheMostSignificantBitSet", have: fixture.ASN1(t, "enc_data(MSB-set kvno)"), expectedKVNO: -16777216},
+		{name: "KVNOOfMinusOne", have: fixture.ASN1(t, "enc_data(kvno=-1)"), expectedKVNO: -1},
 	}
 
 	for _, tc := range testCases {
@@ -40,9 +40,9 @@ func TestUnmarshalEncryptedData(t *testing.T) {
 
 			require.NoError(t, a.Unmarshal(b))
 
-			assert.Equal(t, testdata.TEST_ETYPE, a.EType)
+			assert.Equal(t, testEType, a.EType)
 			assert.Equal(t, tc.expectedKVNO, a.KVNO)
-			assert.Equal(t, []byte(testdata.TEST_CIPHERTEXT), a.Cipher)
+			assert.Equal(t, []byte(testCiphertext), a.Cipher)
 		})
 	}
 }
@@ -52,7 +52,7 @@ func TestUnmarshalEncryptionKey(t *testing.T) {
 
 	var a EncryptionKey
 
-	b, err := hex.DecodeString(testdata.MarshaledKRB5keyblock)
+	b, err := hex.DecodeString(fixture.ASN1(t, "keyblock"))
 	require.NoError(t, err)
 
 	require.NoError(t, a.Unmarshal(b))
@@ -66,7 +66,7 @@ func TestMarshalEncryptedData(t *testing.T) {
 
 	var a EncryptedData
 
-	b, err := hex.DecodeString(testdata.MarshaledKRB5enc_data)
+	b, err := hex.DecodeString(fixture.ASN1(t, "enc_data"))
 	require.NoError(t, err)
 
 	require.NoError(t, a.Unmarshal(b))

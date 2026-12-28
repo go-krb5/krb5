@@ -17,10 +17,10 @@ import (
 	"github.com/go-krb5/krb5/iana/adtype"
 	"github.com/go-krb5/krb5/iana/errorcode"
 	"github.com/go-krb5/krb5/iana/nametype"
+	"github.com/go-krb5/krb5/internal/fixture"
 	"github.com/go-krb5/krb5/keytab"
 	"github.com/go-krb5/krb5/messages"
 	"github.com/go-krb5/krb5/pac"
-	"github.com/go-krb5/krb5/test/testdata"
 	"github.com/go-krb5/krb5/types"
 )
 
@@ -170,7 +170,7 @@ func interopAPReq(t *testing.T, edit func(etp *messages.EncTicketPart)) (*messag
 	cl := getClient(t)
 	sname := types.NewPrincipalName(nametype.KRB_NT_PRINCIPAL, "HTTP/host.test.gokrb5")
 
-	b, err := hex.DecodeString(testdata.HTTP_KEYTAB)
+	b, err := hex.DecodeString(fixture.Read(t, "../test/fixtures/gokrb5/http.keytab.hex"))
 	require.NoError(t, err)
 
 	kt := keytab.New()

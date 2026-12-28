@@ -23,8 +23,8 @@ import (
 	"github.com/go-krb5/krb5/iana/nametype"
 	"github.com/go-krb5/krb5/iana/patype"
 	"github.com/go-krb5/krb5/iana/trtype"
+	"github.com/go-krb5/krb5/internal/fixture"
 	"github.com/go-krb5/krb5/keytab"
-	"github.com/go-krb5/krb5/test/testdata"
 	"github.com/go-krb5/krb5/types"
 )
 
@@ -41,23 +41,23 @@ func TestUnmarshalTicket(t *testing.T) {
 	}{
 		{
 			name:    "Ticket",
-			have:    testdata.MarshaledKRB5ticket,
+			have:    fixture.ASN1(t, "ticket"),
 			message: &Ticket{},
 			expected: &Ticket{
 				TktVNO:  iana.PVNO,
-				Realm:   testdata.TEST_REALM,
+				Realm:   athenaRealm,
 				SName:   testdataPrincipalName(),
 				EncPart: testdataEncryptedData(),
 			},
 		},
 		{
 			name:    "EncTicketPart",
-			have:    testdata.MarshaledKRB5enc_tkt_part,
+			have:    fixture.ASN1(t, "enc_tkt_part"),
 			message: &EncTicketPart{},
 			expected: &EncTicketPart{
 				Flags:     asn1.BitString{Bytes: []byte{0xfe, 0xdc, 0xba, 0x98}, BitLength: 32},
 				Key:       types.EncryptionKey{KeyType: 1, KeyValue: []byte("12345678")},
-				CRealm:    testdata.TEST_REALM,
+				CRealm:    athenaRealm,
 				CName:     testdataPrincipalName(),
 				Transited: TransitedEncoding{TRType: trtype.DOMAIN_X500_COMPRESS, Contents: []byte("EDU,MIT.,ATHENA.,WASHINGTON.EDU,CS.")},
 				AuthTime:  tt,
@@ -66,19 +66,19 @@ func TestUnmarshalTicket(t *testing.T) {
 				RenewTill: tt,
 				CAddr:     types.HostAddresses{testdataHostAddress(), testdataHostAddress()},
 				AuthorizationData: types.AuthorizationData{
-					{ADType: adtype.ADIfRelevant, ADData: []byte(testdata.TEST_AUTHORIZATION_DATA_VALUE)},
-					{ADType: adtype.ADIfRelevant, ADData: []byte(testdata.TEST_AUTHORIZATION_DATA_VALUE)},
+					{ADType: adtype.ADIfRelevant, ADData: []byte(testAuthorizationDataValue)},
+					{ADType: adtype.ADIfRelevant, ADData: []byte(testAuthorizationDataValue)},
 				},
 			},
 		},
 		{
 			name:    "EncTicketPartOptionalsNULL",
-			have:    testdata.MarshaledKRB5enc_tkt_partOptionalsNULL,
+			have:    fixture.ASN1(t, "enc_tkt_part(optionals NULL)"),
 			message: &EncTicketPart{},
 			expected: &EncTicketPart{
 				Flags:     asn1.BitString{Bytes: []byte{0xfe, 0xdc, 0xba, 0x98}, BitLength: 32},
 				Key:       types.EncryptionKey{KeyType: 1, KeyValue: []byte("12345678")},
-				CRealm:    testdata.TEST_REALM,
+				CRealm:    athenaRealm,
 				CName:     testdataPrincipalName(),
 				Transited: TransitedEncoding{TRType: trtype.DOMAIN_X500_COMPRESS, Contents: []byte("EDU,MIT.,ATHENA.,WASHINGTON.EDU,CS.")},
 				AuthTime:  tt,
@@ -105,7 +105,7 @@ func TestMarshalTicket(t *testing.T) {
 
 	var a Ticket
 
-	b, err := hex.DecodeString(testdata.MarshaledKRB5ticket)
+	b, err := hex.DecodeString(fixture.ASN1(t, "ticket"))
 	require.NoError(t, err)
 
 	require.NoError(t, a.Unmarshal(b))
@@ -119,7 +119,7 @@ func TestMarshalTicket(t *testing.T) {
 func TestAuthorizationDataGetPACTypeGOKRB5TestData(t *testing.T) {
 	t.Parallel()
 
-	b, err := hex.DecodeString(testdata.MarshaledPAC_AuthorizationData_GOKRB5)
+	b, err := hex.DecodeString(fixture.Read(t, "../test/fixtures/active-directory/authorization_data.hex"))
 	require.NoError(t, err)
 
 	var a types.AuthorizationData
@@ -137,7 +137,7 @@ func TestAuthorizationDataGetPACTypeGOKRB5TestData(t *testing.T) {
 		},
 	}
 
-	b, err = hex.DecodeString(testdata.KEYTAB_SYSHTTP_TEST_GOKRB5)
+	b, err = hex.DecodeString(fixture.Read(t, "../test/fixtures/gokrb5/syshttp.keytab.hex"))
 	require.NoError(t, err)
 
 	kt := keytab.New()
@@ -206,7 +206,7 @@ func TestGetPACTypeWithoutAPAC(t *testing.T) {
 func TestGetPACTypePACNotFirstInIfRelevant(t *testing.T) {
 	t.Parallel()
 
-	b, err := hex.DecodeString(testdata.MarshaledPAC_AuthorizationData_GOKRB5)
+	b, err := hex.DecodeString(fixture.Read(t, "../test/fixtures/active-directory/authorization_data.hex"))
 	require.NoError(t, err)
 
 	var a types.AuthorizationData
@@ -238,7 +238,7 @@ func TestGetPACTypePACNotFirstInIfRelevant(t *testing.T) {
 		},
 	}
 
-	b, err = hex.DecodeString(testdata.KEYTAB_SYSHTTP_TEST_GOKRB5)
+	b, err = hex.DecodeString(fixture.Read(t, "../test/fixtures/gokrb5/syshttp.keytab.hex"))
 	require.NoError(t, err)
 
 	kt := keytab.New()
@@ -385,7 +385,7 @@ func testWireTicket() Ticket {
 func testdataTime(t *testing.T) time.Time {
 	t.Helper()
 
-	tt, err := time.Parse(testdata.TEST_TIME_FORMAT, testdata.TEST_TIME)
+	tt, err := time.Parse(testTimeFormat, testTime)
 	require.NoError(t, err)
 
 	return tt
@@ -394,18 +394,18 @@ func testdataTime(t *testing.T) time.Time {
 func testdataTicket() Ticket {
 	return Ticket{
 		TktVNO:  iana.PVNO,
-		Realm:   testdata.TEST_REALM,
+		Realm:   athenaRealm,
 		SName:   testdataPrincipalName(),
 		EncPart: testdataEncryptedData(),
 	}
 }
 
 func testdataPrincipalName() types.PrincipalName {
-	return types.PrincipalName{NameType: nametype.KRB_NT_PRINCIPAL, NameString: testdata.TEST_PRINCIPALNAME_NAMESTRING}
+	return types.PrincipalName{NameType: nametype.KRB_NT_PRINCIPAL, NameString: testPrincipalName}
 }
 
 func testdataEncryptedData() types.EncryptedData {
-	return types.EncryptedData{EType: testdata.TEST_ETYPE, KVNO: iana.PVNO, Cipher: []byte(testdata.TEST_CIPHERTEXT)}
+	return types.EncryptedData{EType: testEType, KVNO: iana.PVNO, Cipher: []byte(testCiphertext)}
 }
 
 func testdataHostAddress() types.HostAddress {
@@ -414,7 +414,7 @@ func testdataHostAddress() types.HostAddress {
 
 func testdataPAData() types.PADataSequence {
 	return types.PADataSequence{
-		{PADataType: patype.PA_SAM_RESPONSE, PADataValue: []byte(testdata.TEST_PADATA_VALUE)},
-		{PADataType: patype.PA_SAM_RESPONSE, PADataValue: []byte(testdata.TEST_PADATA_VALUE)},
+		{PADataType: patype.PA_SAM_RESPONSE, PADataValue: []byte(testPADataValue)},
+		{PADataType: patype.PA_SAM_RESPONSE, PADataValue: []byte(testPADataValue)},
 	}
 }

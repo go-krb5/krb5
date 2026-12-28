@@ -16,14 +16,14 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/go-krb5/krb5/iana/nametype"
-	"github.com/go-krb5/krb5/test/testdata"
+	"github.com/go-krb5/krb5/internal/fixture"
 	"github.com/go-krb5/krb5/types"
 )
 
 func TestParse(t *testing.T) {
 	t.Parallel()
 
-	b, err := hex.DecodeString(testdata.CCACHE_TEST)
+	b, err := hex.DecodeString(fixture.Read(t, "../test/fixtures/gokrb5/ccache.hex"))
 	require.NoError(t, err)
 
 	c := new(CCache)
@@ -54,7 +54,7 @@ func TestParse(t *testing.T) {
 func TestCCacheGetClientPrincipalName(t *testing.T) {
 	t.Parallel()
 
-	b, err := hex.DecodeString(testdata.CCACHE_TEST)
+	b, err := hex.DecodeString(fixture.Read(t, "../test/fixtures/gokrb5/ccache.hex"))
 	require.NoError(t, err)
 
 	c := new(CCache)
@@ -71,7 +71,7 @@ func TestCCacheGetClientPrincipalName(t *testing.T) {
 func TestCCacheGetClientCredentials(t *testing.T) {
 	t.Parallel()
 
-	b, err := hex.DecodeString(testdata.CCACHE_TEST)
+	b, err := hex.DecodeString(fixture.Read(t, "../test/fixtures/gokrb5/ccache.hex"))
 	require.NoError(t, err)
 
 	c := new(CCache)
@@ -92,7 +92,7 @@ func TestCCacheGetClientCredentials(t *testing.T) {
 func TestCCacheGetClientRealm(t *testing.T) {
 	t.Parallel()
 
-	b, err := hex.DecodeString(testdata.CCACHE_TEST)
+	b, err := hex.DecodeString(fixture.Read(t, "../test/fixtures/gokrb5/ccache.hex"))
 	require.NoError(t, err)
 
 	c := new(CCache)
@@ -105,7 +105,7 @@ func TestCCacheGetClientRealm(t *testing.T) {
 func TestCCacheGetEntry(t *testing.T) {
 	t.Parallel()
 
-	b, err := hex.DecodeString(testdata.CCACHE_TEST)
+	b, err := hex.DecodeString(fixture.Read(t, "../test/fixtures/gokrb5/ccache.hex"))
 	require.NoError(t, err)
 
 	c := new(CCache)
@@ -125,7 +125,7 @@ func TestCCacheGetEntry(t *testing.T) {
 func TestCCacheGetEntries(t *testing.T) {
 	t.Parallel()
 
-	b, err := hex.DecodeString(testdata.CCACHE_TEST)
+	b, err := hex.DecodeString(fixture.Read(t, "../test/fixtures/gokrb5/ccache.hex"))
 	require.NoError(t, err)
 
 	c := new(CCache)
@@ -139,7 +139,7 @@ func TestCCacheGetEntries(t *testing.T) {
 func TestCCacheUnmarshalRejectsMalformedData(t *testing.T) {
 	t.Parallel()
 
-	valid, err := hex.DecodeString(testdata.CCACHE_TEST)
+	valid, err := hex.DecodeString(fixture.Read(t, "../test/fixtures/gokrb5/ccache.hex"))
 	require.NoError(t, err)
 
 	testCases := []struct {

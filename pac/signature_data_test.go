@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/go-krb5/krb5/iana/chksumtype"
-	"github.com/go-krb5/krb5/test/testdata"
+	"github.com/go-krb5/krb5/internal/fixture"
 )
 
 func TestPACSignatureDataUnmarshal(t *testing.T) {
@@ -28,14 +28,14 @@ func TestPACSignatureDataUnmarshal(t *testing.T) {
 	}{
 		{
 			name:              "ServerSignature",
-			have:              testdata.MarshaledPAC_Server_Signature,
+			have:              fixture.Read(t, "../test/fixtures/active-directory/server_signature.hex"),
 			expectedType:      uint32(chksumtype.HMAC_SHA1_96_AES256),
 			expectedSignature: "1e251d98d552be7df384f550",
 			expectedZeroed:    "10000000000000000000000000000000",
 		},
 		{
 			name:              "KDCSignature",
-			have:              testdata.MarshaledPAC_KDC_Signature,
+			have:              fixture.Read(t, "../test/fixtures/active-directory/kdc_signature.hex"),
 			expectedType:      chksumtype.KERB_CHECKSUM_HMAC_MD5_UNSIGNED,
 			expectedSignature: "340be28b48765d0519ee9346cf53d822",
 			expectedZeroed:    "76ffffff00000000000000000000000000000000",

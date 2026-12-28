@@ -20,8 +20,8 @@ import (
 	"github.com/go-krb5/krb5/client"
 	"github.com/go-krb5/krb5/config"
 	"github.com/go-krb5/krb5/iana/etypeID"
+	"github.com/go-krb5/krb5/internal/fixture"
 	"github.com/go-krb5/krb5/keytab"
-	"github.com/go-krb5/krb5/test/testdata"
 )
 
 func TestClientGetServiceTicketOlderKDC(t *testing.T) {
@@ -29,16 +29,16 @@ func TestClientGetServiceTicketOlderKDC(t *testing.T) {
 		t.Skip("needs the KDCs of go-krb5/krb5-test, which are not used with -short")
 	}
 
-	b, err := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
+	b, err := hex.DecodeString(fixture.Read(t, "../../../test/fixtures/gokrb5/testuser1.keytab.hex"))
 	require.NoError(t, err)
 
 	kt := keytab.New()
 	require.NoError(t, kt.Unmarshal(b))
 
-	c, err := config.NewFromString(testdata.KRB5_CONF)
+	c, err := config.NewFromString(fixture.Read(t, "../../../test/fixtures/gokrb5/krb5.conf"))
 	require.NoError(t, err)
 
-	c.Realms[0].KDC = []string{net.JoinHostPort(cmp.Or(os.Getenv("TEST_KDC_ADDR"), testdata.KDC_IP_TEST_GOKRB5), testdata.KDC_PORT_TEST_GOKRB5_OLD)}
+	c.Realms[0].KDC = []string{net.JoinHostPort(cmp.Or(os.Getenv("TEST_KDC_ADDR"), "10.80.88.88"), "78")}
 	cl := client.NewWithKeytab("testuser1", "TEST.GOKRB5", kt, c)
 
 	require.NoError(t, cl.Login())
@@ -58,13 +58,13 @@ func TestClientFindsTheKDCInDNS(t *testing.T) {
 		t.Skip("needs the DNS server of go-krb5/krb5-test, which is not used with -short")
 	}
 
-	b, err := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
+	b, err := hex.DecodeString(fixture.Read(t, "../../../test/fixtures/gokrb5/testuser1.keytab.hex"))
 	require.NoError(t, err)
 
 	kt := keytab.New()
 	require.NoError(t, kt.Unmarshal(b))
 
-	c, err := config.NewFromString(testdata.KRB5_CONF)
+	c, err := config.NewFromString(fixture.Read(t, "../../../test/fixtures/gokrb5/krb5.conf"))
 	require.NoError(t, err)
 
 	c.LibDefaults.DNSLookupKDC = true

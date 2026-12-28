@@ -18,8 +18,8 @@ import (
 	"github.com/go-krb5/krb5/config"
 	"github.com/go-krb5/krb5/iana/etypeID"
 	"github.com/go-krb5/krb5/iana/nametype"
+	"github.com/go-krb5/krb5/internal/fixture"
 	"github.com/go-krb5/krb5/keytab"
-	"github.com/go-krb5/krb5/test/testdata"
 	"github.com/go-krb5/krb5/types"
 )
 
@@ -33,8 +33,8 @@ func TestClientSuccessfulLoginAD(t *testing.T) {
 		username string
 		keytab   string
 	}{
-		{name: "WithPreAuth", username: "testuser1", keytab: testdata.KEYTAB_TESTUSER1_USER_GOKRB5},
-		{name: "WithoutPreAuth", username: "testuser3", keytab: testdata.KEYTAB_TESTUSER3_USER_GOKRB5},
+		{name: "WithPreAuth", username: "testuser1", keytab: fixture.Read(t, "testdata/testuser1.keytab.hex")},
+		{name: "WithoutPreAuth", username: "testuser3", keytab: fixture.Read(t, "testdata/testuser3.keytab.hex")},
 	}
 
 	for _, tc := range testCases {
@@ -45,7 +45,7 @@ func TestClientSuccessfulLoginAD(t *testing.T) {
 			kt := keytab.New()
 			require.NoError(t, kt.Unmarshal(b))
 
-			c, _ := config.NewFromString(testdata.KRB5_CONF_AD)
+			c, _ := config.NewFromString(fixture.Read(t, "testdata/krb5.conf"))
 			cl := client.NewWithKeytab(tc.username, "USER.GOKRB5", kt, c, client.DisablePAFXFAST(true))
 
 			require.NoError(t, cl.Login())
@@ -58,13 +58,13 @@ func TestClientGetServiceTicketAD(t *testing.T) {
 		t.Skip("needs the domains of go-krb5/krb5-test, which are not used with -short")
 	}
 
-	b, err := hex.DecodeString(testdata.KEYTAB_TESTUSER1_USER_GOKRB5)
+	b, err := hex.DecodeString(fixture.Read(t, "testdata/testuser1.keytab.hex"))
 	require.NoError(t, err)
 
 	kt := keytab.New()
 	require.NoError(t, kt.Unmarshal(b))
 
-	c, _ := config.NewFromString(testdata.KRB5_CONF_AD)
+	c, _ := config.NewFromString(fixture.Read(t, "testdata/krb5.conf"))
 	cl := client.NewWithKeytab("testuser1", "USER.GOKRB5", kt, c)
 
 	require.NoError(t, cl.Login())
@@ -77,7 +77,7 @@ func TestClientGetServiceTicketAD(t *testing.T) {
 	assert.Equal(t, spn, tkt.SName.PrincipalNameString())
 	assert.Equal(t, int32(18), key.KeyType)
 
-	b, _ = hex.DecodeString(testdata.KEYTAB_TESTUSER2_USER_GOKRB5)
+	b, _ = hex.DecodeString(fixture.Read(t, "testdata/testuser2.keytab.hex"))
 	skt := keytab.New()
 	require.NoError(t, skt.Unmarshal(b))
 
@@ -110,27 +110,27 @@ func TestClientGetServiceTicketADCanonicalize(t *testing.T) {
 		{
 			name:            "TrustedDomain",
 			have:            "HTTP/host.res.gokrb5",
-			keytab:          testdata.KEYTAB_SYSHTTP_RES_GOKRB5,
+			keytab:          fixture.Read(t, "testdata/syshttp.keytab.hex"),
 			account:         "sysHTTP",
 			expectedKeyType: etypeID.ETypesByName["rc4-hmac"],
 		},
 		{
 			name:    "UserDomain",
 			have:    "HTTP/user2.user.gokrb5",
-			keytab:  testdata.KEYTAB_TESTUSER2_USER_GOKRB5,
+			keytab:  fixture.Read(t, "testdata/testuser2.keytab.hex"),
 			account: "testuser2",
 		},
 	}
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			b, err := hex.DecodeString(testdata.KEYTAB_TESTUSER1_USER_GOKRB5)
+			b, err := hex.DecodeString(fixture.Read(t, "testdata/testuser1.keytab.hex"))
 			require.NoError(t, err)
 
 			kt := keytab.New()
 			require.NoError(t, kt.Unmarshal(b))
 
-			c, _ := config.NewFromString(testdata.KRB5_CONF_AD)
+			c, _ := config.NewFromString(fixture.Read(t, "testdata/krb5.conf"))
 			c.LibDefaults.Canonicalize = true
 			c.LibDefaults.DefaultTktEnctypes = []string{"rc4-hmac"}
 			c.LibDefaults.DefaultTktEnctypeIDs = []int32{etypeID.ETypesByName["rc4-hmac"]}

@@ -14,7 +14,7 @@ import (
 
 	"github.com/go-krb5/krb5/iana"
 	"github.com/go-krb5/krb5/iana/msgtype"
-	"github.com/go-krb5/krb5/test/testdata"
+	"github.com/go-krb5/krb5/internal/fixture"
 	"github.com/go-krb5/krb5/types"
 )
 
@@ -31,7 +31,7 @@ func TestUnmarshalAPRep(t *testing.T) {
 	}{
 		{
 			name:    "APRep",
-			have:    testdata.MarshaledKRB5ap_rep,
+			have:    fixture.ASN1(t, "ap_rep"),
 			message: &APRep{},
 			expected: &APRep{
 				PVNO:    iana.PVNO,
@@ -41,7 +41,7 @@ func TestUnmarshalAPRep(t *testing.T) {
 		},
 		{
 			name:    "EncAPRepPart",
-			have:    testdata.MarshaledKRB5ap_rep_enc_part,
+			have:    fixture.ASN1(t, "ap_rep_enc_part"),
 			message: &EncAPRepPart{},
 			expected: &EncAPRepPart{
 				CTime:          tt,
@@ -52,7 +52,7 @@ func TestUnmarshalAPRep(t *testing.T) {
 		},
 		{
 			name:    "EncAPRepPartOptionalsNULL",
-			have:    testdata.MarshaledKRB5ap_rep_enc_partOptionalsNULL,
+			have:    fixture.ASN1(t, "ap_rep_enc_part(optionals NULL)"),
 			message: &EncAPRepPart{},
 			expected: &EncAPRepPart{
 				CTime: tt,
@@ -82,9 +82,9 @@ func TestMarshalAPRep(t *testing.T) {
 		have    string
 		message marshaler
 	}{
-		{name: "APRep", have: testdata.MarshaledKRB5ap_rep, message: &APRep{}},
-		{name: "EncAPRepPart", have: testdata.MarshaledKRB5ap_rep_enc_part, message: &EncAPRepPart{}},
-		{name: "EncAPRepPartOptionalsNULL", have: testdata.MarshaledKRB5ap_rep_enc_partOptionalsNULL, message: &EncAPRepPart{}},
+		{name: "APRep", have: fixture.ASN1(t, "ap_rep"), message: &APRep{}},
+		{name: "EncAPRepPart", have: fixture.ASN1(t, "ap_rep_enc_part"), message: &EncAPRepPart{}},
+		{name: "EncAPRepPartOptionalsNULL", have: fixture.ASN1(t, "ap_rep_enc_part(optionals NULL)"), message: &EncAPRepPart{}},
 	}
 
 	for _, tc := range testCases {

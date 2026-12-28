@@ -16,22 +16,22 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/go-krb5/krb5/internal/fixture"
 	"github.com/go-krb5/krb5/keytab"
-	"github.com/go-krb5/krb5/test/testdata"
 	"github.com/go-krb5/krb5/types"
 )
 
 func TestPACTypeVerify(t *testing.T) {
 	t.Parallel()
 
-	b, err := hex.DecodeString(testdata.MarshaledPAC_AD_WIN2K_PAC)
+	b, err := hex.DecodeString(fixture.Read(t, "../test/fixtures/active-directory/pac.hex"))
 	require.NoError(t, err)
 
 	var pac PACType
 
 	require.NoError(t, pac.Unmarshal(b))
 
-	b, _ = hex.DecodeString(testdata.KEYTAB_SYSHTTP_TEST_GOKRB5)
+	b, _ = hex.DecodeString(fixture.Read(t, "../test/fixtures/gokrb5/syshttp.keytab.hex"))
 	kt := keytab.New()
 	require.NoError(t, kt.Unmarshal(b))
 
@@ -158,14 +158,14 @@ func TestProcessPACInfoBuffersRejectsInvalidBuffers(t *testing.T) {
 func TestPACTypeVerifyShouldAcceptAMissingLogonInfoOnlyWhenAllowed(t *testing.T) {
 	t.Parallel()
 
-	b, err := hex.DecodeString(testdata.MarshaledPAC_AD_WIN2K_PAC)
+	b, err := hex.DecodeString(fixture.Read(t, "../test/fixtures/active-directory/pac.hex"))
 	require.NoError(t, err)
 
 	var pac PACType
 
 	require.NoError(t, pac.Unmarshal(b))
 
-	b, err = hex.DecodeString(testdata.KEYTAB_SYSHTTP_TEST_GOKRB5)
+	b, err = hex.DecodeString(fixture.Read(t, "../test/fixtures/gokrb5/syshttp.keytab.hex"))
 	require.NoError(t, err)
 
 	kt := keytab.New()

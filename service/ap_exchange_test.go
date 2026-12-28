@@ -30,9 +30,9 @@ import (
 	"github.com/go-krb5/krb5/iana/flags"
 	"github.com/go-krb5/krb5/iana/keyusage"
 	"github.com/go-krb5/krb5/iana/nametype"
+	"github.com/go-krb5/krb5/internal/fixture"
 	"github.com/go-krb5/krb5/keytab"
 	"github.com/go-krb5/krb5/messages"
-	"github.com/go-krb5/krb5/test/testdata"
 	"github.com/go-krb5/krb5/types"
 )
 
@@ -44,7 +44,7 @@ func TestVerifyAPREQ(t *testing.T) {
 		NameType:   nametype.KRB_NT_PRINCIPAL,
 		NameString: []string{"HTTP", "host.test.gokrb5"},
 	}
-	b, _ := hex.DecodeString(testdata.HTTP_KEYTAB)
+	b, _ := hex.DecodeString(fixture.Read(t, "../test/fixtures/gokrb5/http.keytab.hex"))
 	kt := keytab.New()
 	require.NoError(t, kt.Unmarshal(b))
 
@@ -173,7 +173,7 @@ func TestVerifyAPREQShouldRefuse(t *testing.T) {
 				NameString: []string{"HTTP", "host.test.gokrb5"},
 			}
 
-			b, err := hex.DecodeString(testdata.HTTP_KEYTAB)
+			b, err := hex.DecodeString(fixture.Read(t, "../test/fixtures/gokrb5/http.keytab.hex"))
 			require.NoError(t, err)
 
 			kt := keytab.New()
@@ -228,7 +228,7 @@ func TestVerifyAPREQReplay(t *testing.T) {
 		NameType:   nametype.KRB_NT_PRINCIPAL,
 		NameString: []string{"HTTP", "host.test.gokrb5"},
 	}
-	b, _ := hex.DecodeString(testdata.HTTP_KEYTAB)
+	b, _ := hex.DecodeString(fixture.Read(t, "../test/fixtures/gokrb5/http.keytab.hex"))
 	kt := keytab.New()
 	require.NoError(t, kt.Unmarshal(b))
 
@@ -277,7 +277,7 @@ func TestVerifyAPREQWithChannelBindingConfigured(t *testing.T) {
 		NameType:   nametype.KRB_NT_PRINCIPAL,
 		NameString: []string{"HTTP", "host.test.gokrb5"},
 	}
-	b, _ := hex.DecodeString(testdata.HTTP_KEYTAB)
+	b, _ := hex.DecodeString(fixture.Read(t, "../test/fixtures/gokrb5/http.keytab.hex"))
 	kt := keytab.New()
 	require.NoError(t, kt.Unmarshal(b))
 
@@ -665,7 +665,7 @@ func TestVerifyAPREQWithUnparseableAuthorizationDataAndNoLogger(t *testing.T) {
 		NameString: []string{"HTTP", "host.test.gokrb5"},
 	}
 
-	b, _ := hex.DecodeString(testdata.HTTP_KEYTAB)
+	b, _ := hex.DecodeString(fixture.Read(t, "../test/fixtures/gokrb5/http.keytab.hex"))
 	kt := keytab.New()
 	require.NoError(t, kt.Unmarshal(b))
 
@@ -719,7 +719,7 @@ func TestVerifyAPREQReplayWithRewrittenTicketSName(t *testing.T) {
 		NameString: []string{"HTTP", "host.test.gokrb5"},
 	}
 
-	b, err := hex.DecodeString(testdata.HTTP_KEYTAB)
+	b, err := hex.DecodeString(fixture.Read(t, "../test/fixtures/gokrb5/http.keytab.hex"))
 	require.NoError(t, err)
 
 	kt := keytab.New()
@@ -860,13 +860,13 @@ func newTestAuthenticator(t *testing.T, creds credentials.Credentials) types.Aut
 }
 
 func getClient(t *testing.T) *client.Client {
-	b, err := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
+	b, err := hex.DecodeString(fixture.Read(t, "../test/fixtures/gokrb5/testuser1.keytab.hex"))
 	require.NoError(t, err)
 
 	kt := keytab.New()
 	require.NoError(t, kt.Unmarshal(b))
 
-	c, err := config.NewFromString(testdata.KRB5_CONF)
+	c, err := config.NewFromString(fixture.Read(t, "../test/fixtures/gokrb5/krb5.conf"))
 	require.NoError(t, err)
 
 	cl := client.NewWithKeytab("testuser1", "TEST.GOKRB5", kt, c)

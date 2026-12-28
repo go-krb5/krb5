@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/go-krb5/krb5/test/testdata"
+	"github.com/go-krb5/krb5/internal/fixture"
 )
 
 func TestConfigGetKDCsUsesConfiguredKDC(t *testing.T) {
@@ -38,7 +38,7 @@ func TestConfigGetKDCsUsesConfiguredKDC(t *testing.T) {
 }
 
 func TestResolveKDCNoDNS(t *testing.T) {
-	c, err := NewFromString(testdata.KRB5_CONF)
+	c, err := NewFromString(fixture.Read(t, "../test/fixtures/gokrb5/krb5.conf"))
 	require.NoError(t, err)
 
 	c.LibDefaults.DNSLookupKDC = false

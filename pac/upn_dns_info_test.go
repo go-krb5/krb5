@@ -14,13 +14,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/go-krb5/krb5/test/testdata"
+	"github.com/go-krb5/krb5/internal/fixture"
 )
 
 func TestUPNDNSInfoUnmarshal(t *testing.T) {
 	t.Parallel()
 
-	b, err := hex.DecodeString(testdata.MarshaledPAC_UPN_DNS_Info)
+	b, err := hex.DecodeString(fixture.Read(t, "../test/fixtures/active-directory/upn_dns_info.hex"))
 	require.NoError(t, err)
 
 	var k UPNDNSInfo

@@ -17,7 +17,7 @@ path = [
 	".github/assets/**",
 	".github/logo.png",
 	".renovaterc",
-	"test/fixtures/mit/**",
+	"test/fixtures/mit/*.json",
 	"test/fixtures/samba/**",
 	"test/interop/go.mod",
 	"test/interop/go.sum",
@@ -32,7 +32,10 @@ SPDX-License-Identifier = "Apache-2.0"
 path = [
 	"go.mod",
 	"go.sum",
+	"test/fixtures/active-directory/**",
+	"test/fixtures/gokrb5/**",
 	"test/fixtures/mit/testuser1.testtab",
+	"test/interop/krb5-test/testdata/**",
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = [
@@ -40,3 +43,15 @@ SPDX-FileCopyrightText = [
 	"2025 The go-krb5 Authors",
 ]
 SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = "test/fixtures/mit/asn1.txt"
+precedence = "override"
+SPDX-FileCopyrightText = "1985-2026 Massachusetts Institute of Technology"
+SPDX-License-Identifier = "BSD-2-Clause"
+
+[[annotations]]
+path = "test/fixtures/ms-pac/**"
+precedence = "override"
+SPDX-FileCopyrightText = "Microsoft Corporation"
+SPDX-License-Identifier = "LicenseRef-Microsoft-Open-Specifications"

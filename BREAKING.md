@@ -274,6 +274,8 @@ change will be elaborated on in time):
   checksum of the GSS-API with `KRB_AP_ERR_INAPP_CKSUM`, as RFC 4121 Section 4.1.1 requires the checksum and its type.
   Apache Kerby, some SMB clients and old versions of Samba don't send it. Use `service.AcceptMissingGSSAPIChecksum` for
   them. `service.VerifyAPREQ` isn't affected.
+- The packages `github.com/go-krb5/krb5/test` and `github.com/go-krb5/krb5/test/testdata` are removed. They only had
+  helpers and data for the tests of this module, which are now files in `test/fixtures`.
 
 ### Renamed
 

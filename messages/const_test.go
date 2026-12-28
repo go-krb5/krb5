@@ -29,3 +29,16 @@ const (
 const s4uRealm = "EXAMPLE.COM"
 
 const utf8Realm = "PŘÍKLAD.CZ"
+
+const (
+	testAuthorizationDataValue       = "foobar"
+	testCiphertext                   = "krbASN.1 test message"
+	testEType                  int32 = 0
+	testNonce                        = 42
+	testPADataValue                  = "pa-data"
+	athenaRealm                      = "ATHENA.MIT.EDU"
+	testTime                         = "19940610060317"
+	testTimeFormat                   = "20060102150405"
+)
+
+var testPrincipalName = []string{"hftsai", "extra"}

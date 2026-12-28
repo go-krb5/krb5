@@ -14,7 +14,7 @@ import (
 
 	"github.com/go-krb5/krb5/iana"
 	"github.com/go-krb5/krb5/iana/msgtype"
-	"github.com/go-krb5/krb5/test/testdata"
+	"github.com/go-krb5/krb5/internal/fixture"
 	"github.com/go-krb5/krb5/types"
 )
 
@@ -31,7 +31,7 @@ func TestUnmarshalKRBSafe(t *testing.T) {
 	}{
 		{
 			name:    "Full",
-			have:    testdata.MarshaledKRB5safe,
+			have:    fixture.ASN1(t, "safe"),
 			message: &KRBSafe{},
 			expected: &KRBSafe{
 				PVNO:    iana.PVNO,
@@ -49,7 +49,7 @@ func TestUnmarshalKRBSafe(t *testing.T) {
 		},
 		{
 			name:    "OptionalsNULL",
-			have:    testdata.MarshaledKRB5safeOptionalsNULL,
+			have:    fixture.ASN1(t, "safe(optionals NULL)"),
 			message: &KRBSafe{},
 			expected: &KRBSafe{
 				PVNO:    iana.PVNO,

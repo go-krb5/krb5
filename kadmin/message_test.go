@@ -15,8 +15,8 @@ import (
 
 	"github.com/go-krb5/krb5/iana"
 	"github.com/go-krb5/krb5/iana/msgtype"
+	"github.com/go-krb5/krb5/internal/fixture"
 	"github.com/go-krb5/krb5/messages"
-	"github.com/go-krb5/krb5/test/testdata"
 	"github.com/go-krb5/krb5/types"
 )
 
@@ -25,7 +25,7 @@ func TestUnmarshalReply(t *testing.T) {
 
 	var a Reply
 
-	b, err := hex.DecodeString(testdata.MarshaledKpasswd_Rep)
+	b, err := hex.DecodeString(fixture.Read(t, "../test/fixtures/gokrb5/kpasswd_rep.hex"))
 	require.NoError(t, err)
 
 	require.NoError(t, a.Unmarshal(b))

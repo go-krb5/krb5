@@ -26,7 +26,7 @@ import (
 	"github.com/go-krb5/krb5/iana/msgtype"
 	"github.com/go-krb5/krb5/iana/nametype"
 	"github.com/go-krb5/krb5/iana/patype"
-	"github.com/go-krb5/krb5/test/testdata"
+	"github.com/go-krb5/krb5/internal/fixture"
 	"github.com/go-krb5/krb5/types"
 )
 
@@ -40,12 +40,12 @@ func TestUnmarshalKDCReq(t *testing.T) {
 	full := KDCReqBody{
 		KDCOptions:        asn1.BitString{Bytes: []byte{0xfe, 0xdc, 0xba, 0x90}, BitLength: 32},
 		CName:             testdataPrincipalName(),
-		Realm:             testdata.TEST_REALM,
+		Realm:             athenaRealm,
 		SName:             testdataPrincipalName(),
 		From:              tt,
 		Till:              tt,
 		RTime:             tt,
-		Nonce:             testdata.TEST_NONCE,
+		Nonce:             testNonce,
 		EType:             []int32{0, 1},
 		Addresses:         types.HostAddresses{testdataHostAddress(), testdataHostAddress()},
 		EncAuthData:       testdataEncryptedData(),
@@ -54,19 +54,19 @@ func TestUnmarshalKDCReq(t *testing.T) {
 
 	secondTicket := KDCReqBody{
 		KDCOptions:        asn1.BitString{Bytes: []byte{0xfe, 0xdc, 0xba, 0x98}, BitLength: 32},
-		Realm:             testdata.TEST_REALM,
+		Realm:             athenaRealm,
 		Till:              tt,
-		Nonce:             testdata.TEST_NONCE,
+		Nonce:             testNonce,
 		EType:             []int32{0, 1},
 		AdditionalTickets: tickets,
 	}
 
 	server := KDCReqBody{
 		KDCOptions: asn1.BitString{Bytes: []byte{0xfe, 0xdc, 0xba, 0x90}, BitLength: 32},
-		Realm:      testdata.TEST_REALM,
+		Realm:      athenaRealm,
 		SName:      testdataPrincipalName(),
 		Till:       tt,
-		Nonce:      testdata.TEST_NONCE,
+		Nonce:      testNonce,
 		EType:      []int32{0, 1},
 	}
 
@@ -78,55 +78,55 @@ func TestUnmarshalKDCReq(t *testing.T) {
 	}{
 		{
 			name:     "KDCReqBody",
-			have:     testdata.MarshaledKRB5kdc_req_body,
+			have:     fixture.ASN1(t, "kdc_req_body"),
 			message:  &KDCReqBody{},
 			expected: &full,
 		},
 		{
 			name:     "KDCReqBodyOptionalsNULLExceptSecondTicket",
-			have:     testdata.MarshaledKRB5kdc_req_bodyOptionalsNULLexceptsecond_ticket,
+			have:     fixture.ASN1(t, "kdc_req_body(optionals NULL except second_ticket)"),
 			message:  &KDCReqBody{},
 			expected: &secondTicket,
 		},
 		{
 			name:     "KDCReqBodyOptionalsNULLExceptServer",
-			have:     testdata.MarshaledKRB5kdc_req_bodyOptionalsNULLexceptserver,
+			have:     fixture.ASN1(t, "kdc_req_body(optionals NULL except server)"),
 			message:  &KDCReqBody{},
 			expected: &server,
 		},
 		{
 			name:     "ASReq",
-			have:     testdata.MarshaledKRB5as_req,
+			have:     fixture.ASN1(t, "as_req"),
 			message:  &ASReq{},
 			expected: &ASReq{KDCReqFields{PVNO: iana.PVNO, MsgType: msgtype.KRB_AS_REQ, PAData: testdataPAData(), ReqBody: full}},
 		},
 		{
 			name:     "ASReqOptionalsNULLExceptSecondTicket",
-			have:     testdata.MarshaledKRB5as_reqOptionalsNULLexceptsecond_ticket,
+			have:     fixture.ASN1(t, "as_req(optionals NULL except second_ticket)"),
 			message:  &ASReq{},
 			expected: &ASReq{KDCReqFields{PVNO: iana.PVNO, MsgType: msgtype.KRB_AS_REQ, ReqBody: secondTicket}},
 		},
 		{
 			name:     "ASReqOptionalsNULLExceptServer",
-			have:     testdata.MarshaledKRB5as_reqOptionalsNULLexceptserver,
+			have:     fixture.ASN1(t, "as_req(optionals NULL except server)"),
 			message:  &ASReq{},
 			expected: &ASReq{KDCReqFields{PVNO: iana.PVNO, MsgType: msgtype.KRB_AS_REQ, ReqBody: server}},
 		},
 		{
 			name:     "TGSReq",
-			have:     testdata.MarshaledKRB5tgs_req,
+			have:     fixture.ASN1(t, "tgs_req"),
 			message:  &TGSReq{},
 			expected: &TGSReq{KDCReqFields{PVNO: iana.PVNO, MsgType: msgtype.KRB_TGS_REQ, PAData: testdataPAData(), ReqBody: full}},
 		},
 		{
 			name:     "TGSReqOptionalsNULLExceptSecondTicket",
-			have:     testdata.MarshaledKRB5tgs_reqOptionalsNULLexceptsecond_ticket,
+			have:     fixture.ASN1(t, "tgs_req(optionals NULL except second_ticket)"),
 			message:  &TGSReq{},
 			expected: &TGSReq{KDCReqFields{PVNO: iana.PVNO, MsgType: msgtype.KRB_TGS_REQ, ReqBody: secondTicket}},
 		},
 		{
 			name:     "TGSReqOptionalsNULLExceptServer",
-			have:     testdata.MarshaledKRB5tgs_reqOptionalsNULLexceptserver,
+			have:     fixture.ASN1(t, "tgs_req(optionals NULL except server)"),
 			message:  &TGSReq{},
 			expected: &TGSReq{KDCReqFields{PVNO: iana.PVNO, MsgType: msgtype.KRB_TGS_REQ, ReqBody: server}},
 		},
@@ -153,9 +153,9 @@ func TestMarshalKDCReq(t *testing.T) {
 		have    string
 		message marshaler
 	}{
-		{name: "KDCReqBody", have: testdata.MarshaledKRB5kdc_req_body, message: &KDCReqBody{}},
-		{name: "ASReq", have: testdata.MarshaledKRB5as_req, message: &ASReq{}},
-		{name: "TGSReq", have: testdata.MarshaledKRB5tgs_req, message: &TGSReq{}},
+		{name: "KDCReqBody", have: fixture.ASN1(t, "kdc_req_body"), message: &KDCReqBody{}},
+		{name: "ASReq", have: fixture.ASN1(t, "as_req"), message: &ASReq{}},
+		{name: "TGSReq", have: fixture.ASN1(t, "tgs_req"), message: &TGSReq{}},
 	}
 
 	for _, tc := range testCases {
@@ -180,7 +180,7 @@ func TestMarshalKDCReq(t *testing.T) {
 func TestNewForwardedTGSReqShouldRequestAForwardedTGT(t *testing.T) {
 	t.Parallel()
 
-	c, err := config.NewFromString(testdata.KRB5_CONF)
+	c, err := config.NewFromString(fixture.Read(t, "../test/fixtures/gokrb5/krb5.conf"))
 	require.NoError(t, err)
 
 	cname := types.PrincipalName{NameType: nametype.KRB_NT_PRINCIPAL, NameString: []string{"testuser1"}}
@@ -204,7 +204,7 @@ func TestNewForwardedTGSReqShouldRequestAForwardedTGT(t *testing.T) {
 func TestNewForwardedTGSReqShouldCarryOnlyTheAddressesGiven(t *testing.T) {
 	t.Parallel()
 
-	c, err := config.NewFromString(testdata.KRB5_CONF)
+	c, err := config.NewFromString(fixture.Read(t, "../test/fixtures/gokrb5/krb5.conf"))
 	require.NoError(t, err)
 
 	cname := types.PrincipalName{NameType: nametype.KRB_NT_PRINCIPAL, NameString: []string{"testuser1"}}
@@ -232,7 +232,7 @@ func TestNewForwardedTGSReqShouldCarryOnlyTheAddressesGiven(t *testing.T) {
 func TestNewForwardedTGSReqShouldPinTheEncryptionType(t *testing.T) {
 	t.Parallel()
 
-	c, err := config.NewFromString(testdata.KRB5_CONF)
+	c, err := config.NewFromString(fixture.Read(t, "../test/fixtures/gokrb5/krb5.conf"))
 	require.NoError(t, err)
 
 	cname := types.PrincipalName{NameType: nametype.KRB_NT_PRINCIPAL, NameString: []string{"testuser1"}}
@@ -254,7 +254,7 @@ func TestNewForwardedTGSReqShouldPinTheEncryptionType(t *testing.T) {
 func TestNewForwardedTGSReqShouldAdvertiseSupportedEncryptionTypes(t *testing.T) {
 	t.Parallel()
 
-	c, err := config.NewFromString(testdata.KRB5_CONF)
+	c, err := config.NewFromString(fixture.Read(t, "../test/fixtures/gokrb5/krb5.conf"))
 	require.NoError(t, err)
 
 	cname := types.PrincipalName{NameType: nametype.KRB_NT_PRINCIPAL, NameString: []string{"testuser1"}}
@@ -299,7 +299,7 @@ func TestNewASReqHonorsTheConfiguredRenewLifetime(t *testing.T) {
 func TestNewTGSReqRenewingAServiceTicketShouldUseTheTGSREQAuthenticatorKeyUsage(t *testing.T) {
 	t.Parallel()
 
-	c, err := config.NewFromString(testdata.KRB5_CONF)
+	c, err := config.NewFromString(fixture.Read(t, "../test/fixtures/gokrb5/krb5.conf"))
 	require.NoError(t, err)
 
 	cname := types.PrincipalName{NameType: nametype.KRB_NT_PRINCIPAL, NameString: []string{testUser}}

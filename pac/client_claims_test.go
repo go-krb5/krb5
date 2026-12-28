@@ -14,7 +14,7 @@ import (
 
 	"github.com/go-krb5/x/rpc/mstypes"
 
-	"github.com/go-krb5/krb5/test/testdata"
+	"github.com/go-krb5/krb5/internal/fixture"
 )
 
 func TestPACClientClaimsInfoUnmarshal(t *testing.T) {
@@ -28,7 +28,7 @@ func TestPACClientClaimsInfoUnmarshal(t *testing.T) {
 	}{
 		{
 			name:          "String",
-			have:          testdata.MarshaledPAC_ClientClaimsInfoStr,
+			have:          fixture.Read(t, "../test/fixtures/active-directory/client_claims_string.hex"),
 			expectedCount: 1,
 			expected: []mstypes.ClaimEntry{
 				{ID: ClaimsEntryIDStr, Type: mstypes.ClaimTypeIDString, TypeString: mstypes.ClaimTypeString{ValueCount: 1, Value: []mstypes.LPWSTR{{Value: ClaimsEntryValueStr}}}},
@@ -36,7 +36,7 @@ func TestPACClientClaimsInfoUnmarshal(t *testing.T) {
 		},
 		{
 			name:          "MultiValueUInt64",
-			have:          testdata.MarshaledPAC_ClientClaimsInfoMultiUint,
+			have:          fixture.Read(t, "../test/fixtures/active-directory/client_claims_uint64s.hex"),
 			expectedCount: 1,
 			expected: []mstypes.ClaimEntry{
 				{ID: ClaimsEntryIDUInt64, Type: mstypes.ClaimTypeIDUInt64, TypeUInt64: mstypes.ClaimTypeUInt64{ValueCount: 4, Value: []uint64{655369, 65543, 65542, 65536}}},
@@ -44,7 +44,7 @@ func TestPACClientClaimsInfoUnmarshal(t *testing.T) {
 		},
 		{
 			name:          "Int64",
-			have:          testdata.MarshaledPAC_ClientClaimsInfoInt,
+			have:          fixture.Read(t, "../test/fixtures/active-directory/client_claims_int64.hex"),
 			expectedCount: 1,
 			expected: []mstypes.ClaimEntry{
 				{ID: ClaimsEntryIDInt64, Type: mstypes.ClaimTypeIDInt64, TypeInt64: mstypes.ClaimTypeInt64{ValueCount: 1, Value: []int64{ClaimsEntryValueInt64}}},
@@ -52,7 +52,7 @@ func TestPACClientClaimsInfoUnmarshal(t *testing.T) {
 		},
 		{
 			name:          "MultiValueString",
-			have:          testdata.MarshaledPAC_ClientClaimsInfoMultiStr,
+			have:          fixture.Read(t, "../test/fixtures/active-directory/client_claims_strings.hex"),
 			expectedCount: 1,
 			expected: []mstypes.ClaimEntry{
 				{ID: "ad://ext/otherIpPhone:88d5de9f6b4af985", Type: mstypes.ClaimTypeIDString, TypeString: mstypes.ClaimTypeString{ValueCount: 4, Value: []mstypes.LPWSTR{{Value: "str1"}, {Value: "str2"}, {Value: "str3"}, {Value: "str4"}}}},
@@ -60,7 +60,7 @@ func TestPACClientClaimsInfoUnmarshal(t *testing.T) {
 		},
 		{
 			name:          "MultiEntry",
-			have:          testdata.MarshaledPAC_ClientClaimsInfoMulti,
+			have:          fixture.Read(t, "../test/fixtures/active-directory/client_claims_entries.hex"),
 			expectedCount: 2,
 			expected: []mstypes.ClaimEntry{
 				{ID: ClaimsEntryIDInt64, Type: mstypes.ClaimTypeIDInt64, TypeInt64: mstypes.ClaimTypeInt64{ValueCount: 1, Value: []int64{ClaimsEntryValueInt64}}},

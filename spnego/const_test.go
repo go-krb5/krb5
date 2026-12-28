@@ -46,3 +46,7 @@ const (
 var fixtureClients atomic.Uint64
 
 var oidNTLMSSP = asn1.ObjectIdentifier{1, 3, 6, 1, 4, 1, 311, 2, 2, 10}
+
+const athenaRealm = "ATHENA.MIT.EDU"
+
+var testPrincipalName = []string{"hftsai", "extra"}

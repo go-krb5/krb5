@@ -26,9 +26,9 @@ import (
 	"github.com/go-krb5/krb5/client"
 	"github.com/go-krb5/krb5/config"
 	"github.com/go-krb5/krb5/gssapi"
+	"github.com/go-krb5/krb5/internal/fixture"
 	"github.com/go-krb5/krb5/keytab"
 	"github.com/go-krb5/krb5/service"
-	"github.com/go-krb5/krb5/test/testdata"
 )
 
 func TestServiceSPNEGOKRBNoAuthHeader(t *testing.T) {
@@ -200,7 +200,7 @@ func TestClientExplicitChannelBindingShouldWinOverAutoDerivation(t *testing.T) {
 
 func httpServer(t *testing.T) *httptest.Server {
 	l := log.New(os.Stderr, "GOKRB5 Service Tests: ", log.LstdFlags)
-	b, _ := hex.DecodeString(testdata.HTTP_KEYTAB)
+	b, _ := hex.DecodeString(fixture.Read(t, "../test/fixtures/gokrb5/http.keytab.hex"))
 	kt := keytab.New()
 	require.NoError(t, kt.Unmarshal(b))
 
@@ -243,23 +243,14 @@ func testAppHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func getClient(t *testing.T) *client.Client {
-	b, _ := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
+	b, _ := hex.DecodeString(fixture.Read(t, "../test/fixtures/gokrb5/testuser1.keytab.hex"))
 	kt := keytab.New()
 	require.NoError(t, kt.Unmarshal(b))
 
-	c, _ := config.NewFromString(testdata.KRB5_CONF)
+	c, _ := config.NewFromString(fixture.Read(t, "../test/fixtures/gokrb5/krb5.conf"))
 	c.LibDefaults.NoAddresses = true
 
-	addr := os.Getenv("TEST_KDC_ADDR")
-	if addr == "" {
-		addr = testdata.KDC_IP_TEST_GOKRB5
-	}
-
-	c.Realms[0].KDC = []string{addr + ":" + testdata.KDC_PORT_TEST_GOKRB5}
-	c.Realms[0].KPasswdServer = []string{addr + ":464"}
-	cl := client.NewWithKeytab("testuser1", "TEST.GOKRB5", kt, c)
-
-	return cl
+	return client.NewWithKeytab("testuser1", "TEST.GOKRB5", kt, c)
 }
 
 type SessionMgr struct {
