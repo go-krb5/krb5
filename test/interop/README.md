@@ -151,7 +151,7 @@ Use that address in the `krb5.conf` of your program:
 
 ## Not tried yet
 
-- Microsoft Active Directory. Samba behaves much like it, but isn't the same.
+- Microsoft Active Directory. Samba behaves much like it, but isn't the same. [krb5-test](krb5-test/README.md) has tests with it, which need servers of your own.
 - Trusts between other implementations than MIT krb5 and Samba, and those that lead through more than two domains of Samba.
 - The DCE style of RPC in Windows networks, which this library doesn't implement.
 - FAST ([RFC 6113](https://datatracker.ietf.org/doc/html/rfc6113)) and PKINIT ([RFC 4556](https://datatracker.ietf.org/doc/html/rfc4556)), which this library doesn't implement.

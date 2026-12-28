@@ -7,7 +7,7 @@
 # Runs the interoperability tests, one implementation after the other. A failure doesn't keep the next ones from running.
 #
 # Usage:
-#   run.sh             Run all of them.
+#   run.sh             Run all of them, except for krb5-test, which needs servers that no container here has.
 #   run.sh <name>...   Run those of the named directories, such as "mit samba".
 
 set -euo pipefail
@@ -19,7 +19,7 @@ if [[ $# -eq 0 ]]; then
     NAME="$(dirname "${SCRIPT}")"
 
     # internal/run.sh is what the others call.
-    [[ "${NAME}" == internal ]] || set -- "$@" "${NAME}"
+    [[ "${NAME}" == internal || "${NAME}" == krb5-test ]] || set -- "$@" "${NAME}"
   done
 fi
 

@@ -249,7 +249,7 @@ func testCredentialCache(t *testing.T, p *Peer) {
 		p.Exec(t, "Passw0rd-user\n", "sh", "-c", "kinit -c FILE:/var/krb5/cc user || kinit.heimdal -c FILE:/var/krb5/cc --password-file=STDIN user")
 
 		cc := new(credentials.CCache)
-		require.NoError(t, cc.Unmarshal(p.file(t, "cc")))
+		require.NoError(t, cc.Unmarshal(p.File(t, "cc")))
 
 		cl, err := client.NewFromCCache(cc, p.Config(t))
 		require.NoError(t, err)
@@ -393,7 +393,7 @@ func (p *Peer) Keytab(t *testing.T, name string) *keytab.Keytab {
 	t.Helper()
 
 	kt := keytab.New()
-	require.NoError(t, kt.Unmarshal(p.file(t, name+".keytab")))
+	require.NoError(t, kt.Unmarshal(p.File(t, name+".keytab")))
 
 	return kt
 }
@@ -409,7 +409,8 @@ func (p *Peer) Login(t *testing.T, user, password string, settings ...string) *c
 	return cl
 }
 
-func (p *Peer) file(t *testing.T, name string) []byte {
+// File returns a file of /var/krb5 in the container.
+func (p *Peer) File(t *testing.T, name string) []byte {
 	t.Helper()
 
 	dir := t.TempDir()

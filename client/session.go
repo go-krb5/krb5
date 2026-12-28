@@ -364,15 +364,15 @@ func (cl *Client) sessionTGT(realm string) (tgt messages.Ticket, sessionKey type
 	return
 }
 
-func (cl *Client) sessionTimes(realm string) (authTime, endTime, sessionExp time.Time, err error) {
+func (cl *Client) sessionTimes(realm string) (authTime, endTime time.Time, err error) {
 	s, ok := cl.sessions.get(realm)
 	if !ok {
-		return authTime, endTime, sessionExp, fmt.Errorf("could not find TGT session for %s", realm)
+		return authTime, endTime, fmt.Errorf("could not find TGT session for %s", realm)
 	}
 
-	_, authTime, endTime, _, sessionExp = s.timeDetails()
+	_, authTime, endTime, _, _ = s.timeDetails()
 
-	return authTime, endTime, sessionExp, nil
+	return authTime, endTime, nil
 }
 
 func (cl *Client) spnRealm(spn types.PrincipalName) string {

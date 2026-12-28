@@ -11,14 +11,5 @@ import (
 )
 
 func TestInterop(t *testing.T) {
-	suite.Run(t, suite.Implementation{
-		Name:      "mit",
-		ETypes:    suite.MITETypes,
-		KDC:       true,
-		Passwords: true,
-		CCache:    true,
-		Aliases:   true,
-		Transited: true,
-		S4U2Self:  true,
-	})
+	suite.Run(t, implementation)
 }

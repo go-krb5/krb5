@@ -7,13 +7,6 @@
 package credentials
 
 const (
-	kinitCmd = "kinit"
-	kvnoCmd  = "kvno"
-	klistCmd = "klist"
-	spn      = "HTTP/host.test.gokrb5"
-)
-
-const (
 	delegatingUser  = "delegating-user"
 	delegatingRealm = "TEST.GOKRB5"
 )

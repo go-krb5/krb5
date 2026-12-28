@@ -86,6 +86,9 @@ func testTicketGrantingTicket(t *testing.T, p *Peer) {
 		require.NoError(t, err)
 		assert.Equal(t, !p.WithoutForwarded, types.IsFlagSet(&dep.Flags, flags.Forwarded))
 
+		cached, _, _ := cl.GetCachedTicket("krbtgt/" + Realm)
+		assert.NotEqual(t, tkt.EncPart.Cipher, cached.EncPart.Cipher)
+
 		_, _, err = cl.TGSREQGenerateAndExchange(types.NewServicePrincipalName(ServicePrincipal), Realm, tkt, dep.Key, false)
 		assert.NoError(t, err)
 	})

@@ -271,7 +271,7 @@ func (cl *Client) IsConfigured() (bool, error) {
 	}
 	// Client needs to have either a password, keytab or a session already (later when loading from CCache).
 	if !cl.Credentials.HasPassword() && !cl.Credentials.HasKeytab() {
-		authTime, _, _, err := cl.sessionTimes(cl.Credentials.Domain())
+		authTime, _, err := cl.sessionTimes(cl.Credentials.Domain())
 		if err != nil || authTime.IsZero() {
 			return false, errors.New("client has neither a keytab nor a password set and no session")
 		}
@@ -299,7 +299,7 @@ func (cl *Client) Login() error {
 	}
 
 	if !cl.Credentials.HasPassword() && !cl.Credentials.HasKeytab() {
-		_, endTime, _, err := cl.sessionTimes(cl.Credentials.Domain())
+		_, endTime, err := cl.sessionTimes(cl.Credentials.Domain())
 		if err != nil {
 			return krberror.Errorf(err, krberror.KRBMsgError, "no user credentials available and error getting any existing session")
 		}
@@ -332,7 +332,7 @@ func (cl *Client) Login() error {
 
 // AffirmLogin will only perform an AS exchange with the KDC if the client does not already have a TGT.
 func (cl *Client) AffirmLogin() (err error) {
-	_, endTime, _, err := cl.sessionTimes(cl.principal().realm)
+	_, endTime, err := cl.sessionTimes(cl.principal().realm)
 	if err != nil || time.Now().UTC().After(endTime) {
 		if err = cl.Login(); err != nil {
 			return fmt.Errorf("could not get valid TGT for client's realm: %w", err)

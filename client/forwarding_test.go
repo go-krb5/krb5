@@ -18,9 +18,7 @@ import (
 	"github.com/go-krb5/krb5/iana/etypeID"
 	"github.com/go-krb5/krb5/iana/flags"
 	"github.com/go-krb5/krb5/iana/nametype"
-	"github.com/go-krb5/krb5/keytab"
 	"github.com/go-krb5/krb5/messages"
-	"github.com/go-krb5/krb5/test"
 	"github.com/go-krb5/krb5/test/testdata"
 	"github.com/go-krb5/krb5/types"
 )
@@ -100,38 +98,6 @@ func TestForwardedTGTShouldNotPanicForACCacheClient(t *testing.T) {
 		"a forwardable ccache TGT must get past the forwardable check")
 	assert.ErrorContains(t, err, "error requesting a forwarded TGT",
 		"the request must fail at the KDC exchange, which is past every local check")
-}
-
-func TestForwardedTGTIntegration(t *testing.T) {
-	test.Integration(t)
-
-	b, err := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
-	require.NoError(t, err)
-
-	kt := keytab.New()
-	require.NoError(t, kt.Unmarshal(b))
-
-	c, err := config.NewFromString(testdata.KRB5_CONF)
-	require.NoError(t, err)
-
-	c.LibDefaults.Forwardable = true
-
-	cl := NewWithKeytab("testuser1", "TEST.GOKRB5", kt, c)
-	require.NoError(t, cl.Login())
-
-	svcKey := types.EncryptionKey{KeyType: etypeID.AES256_CTS_HMAC_SHA1_96, KeyValue: bytes.Repeat([]byte{0x0B}, 32)}
-	spn := types.PrincipalName{NameType: nametype.KRB_NT_PRINCIPAL, NameString: []string{"HTTP", "host.test.gokrb5"}}
-
-	tkt, dep, err := cl.ForwardedTGT(spn, svcKey)
-	require.NoError(t, err)
-
-	assert.Equal(t, []string{"krbtgt", "TEST.GOKRB5"}, tkt.SName.NameString)
-	assert.True(t, types.IsFlagSet(&dep.Flags, flags.Forwarded),
-		"the KDC must mark the issued ticket FORWARDED")
-	assert.NotEmpty(t, dep.Key.KeyValue)
-
-	_, _, cached := cl.GetCachedTicket("krbtgt/TEST.GOKRB5")
-	assert.False(t, cached, "a forwarded TGT must not enter the ticket cache")
 }
 
 func ccacheWithCurrentTGT(t *testing.T) *credentials.CCache {

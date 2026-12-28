@@ -6,20 +6,14 @@
 package spnego
 
 import (
-	"bytes"
-	"crypto/rand"
-	"encoding/base64"
 	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
 	"log"
-	"mime/multipart"
 	"net/http"
-	"net/http/cookiejar"
 	"net/http/httptest"
 	"os"
-	"sync"
 	"sync/atomic"
 	"testing"
 
@@ -34,103 +28,8 @@ import (
 	"github.com/go-krb5/krb5/gssapi"
 	"github.com/go-krb5/krb5/keytab"
 	"github.com/go-krb5/krb5/service"
-	"github.com/go-krb5/krb5/test"
 	"github.com/go-krb5/krb5/test/testdata"
 )
-
-func TestClientSetSPNEGOHeader(t *testing.T) {
-	test.Integration(t)
-
-	b, _ := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
-	kt := keytab.New()
-	require.NoError(t, kt.Unmarshal(b))
-
-	c, _ := config.NewFromString(testdata.KRB5_CONF)
-
-	addr := os.Getenv("TEST_KDC_ADDR")
-	if addr == "" {
-		addr = testdata.KDC_IP_TEST_GOKRB5
-	}
-
-	c.Realms[0].KDC = []string{addr + ":" + testdata.KDC_PORT_TEST_GOKRB5}
-	l := log.New(os.Stderr, "SPNEGO Client:", log.LstdFlags)
-	cl := client.NewWithKeytab("testuser1", "TEST.GOKRB5", kt, c, client.Logger(l))
-
-	require.NoError(t, cl.Login())
-
-	urls := []string{
-		"http://cname.test.gokrb5",
-		"http://host.test.gokrb5",
-	}
-
-	paths := []string{
-		"/modkerb/index.html",
-	}
-	for _, url := range urls {
-		for _, p := range paths {
-			r, _ := http.NewRequest(http.MethodGet, url+p, nil)
-
-			httpResp, err := http.DefaultClient.Do(r)
-			require.NoError(t, err)
-
-			assert.Equal(t, http.StatusUnauthorized, httpResp.StatusCode)
-
-			require.NoError(t, SetSPNEGOHeader(cl, r, ""))
-
-			httpResp, err = http.DefaultClient.Do(r)
-			require.NoError(t, err)
-
-			assert.Equal(t, http.StatusOK, httpResp.StatusCode)
-		}
-	}
-}
-
-func TestSPNEGOHTTPClient(t *testing.T) {
-	test.Integration(t)
-
-	b, _ := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
-	kt := keytab.New()
-	require.NoError(t, kt.Unmarshal(b))
-
-	c, _ := config.NewFromString(testdata.KRB5_CONF)
-
-	addr := os.Getenv("TEST_KDC_ADDR")
-	if addr == "" {
-		addr = testdata.KDC_IP_TEST_GOKRB5
-	}
-
-	c.Realms[0].KDC = []string{addr + ":" + testdata.KDC_PORT_TEST_GOKRB5}
-	l := log.New(os.Stderr, "SPNEGO Client:", log.LstdFlags)
-	cl := client.NewWithKeytab("testuser1", "TEST.GOKRB5", kt, c, client.Logger(l))
-
-	require.NoError(t, cl.Login())
-
-	urls := []string{
-		"http://cname.test.gokrb5",
-		"http://host.test.gokrb5",
-	}
-
-	paths := []string{
-		"/modgssapi", "/modgssapi",
-		"/redirect",
-	}
-	for _, url := range urls {
-		for _, p := range paths {
-			r, _ := http.NewRequest(http.MethodGet, url+p, nil)
-			httpCl := http.DefaultClient
-			httpCl.CheckRedirect = func(req *http.Request, via []*http.Request) error {
-				t.Logf("http client redirect: %+v", *req)
-				return nil
-			}
-			spnegoCl := NewClient(cl, httpCl, "")
-
-			httpResp, err := spnegoCl.Do(r)
-			require.NoError(t, err)
-
-			assert.Equal(t, http.StatusOK, httpResp.StatusCode)
-		}
-	}
-}
 
 func TestServiceSPNEGOKRBNoAuthHeader(t *testing.T) {
 	s := httpServer(t)
@@ -143,186 +42,6 @@ func TestServiceSPNEGOKRBNoAuthHeader(t *testing.T) {
 
 	assert.Equal(t, http.StatusUnauthorized, httpResp.StatusCode)
 	assert.Equal(t, "Negotiate", httpResp.Header.Get("WWW-Authenticate"))
-}
-
-func TestServiceSPNEGOKRBValidUser(t *testing.T) {
-	test.Integration(t)
-
-	s := httpServer(t)
-	defer s.Close()
-
-	r, _ := http.NewRequest(http.MethodGet, s.URL, nil)
-
-	cl := getClient(t)
-
-	require.NoError(t, SetSPNEGOHeader(cl, r, "HTTP/host.test.gokrb5"))
-
-	httpResp, err := http.DefaultClient.Do(r)
-	require.NoError(t, err)
-
-	assert.Equal(t, http.StatusOK, httpResp.StatusCode)
-}
-
-func TestServiceSPNEGOKRBValidUserRawKRB5Token(t *testing.T) {
-	test.Integration(t)
-
-	s := httpServer(t)
-	defer s.Close()
-
-	r, _ := http.NewRequest(http.MethodGet, s.URL, nil)
-
-	cl := getClient(t)
-	sc := SPNEGOClient(cl, "HTTP/host.test.gokrb5")
-
-	require.NoError(t, sc.AcquireCred())
-
-	st, err := sc.InitSecContext()
-	require.NoError(t, err)
-
-	nb := st.(*SPNEGOToken).NegTokenInit.MechTokenBytes
-	hs := "Negotiate " + base64.StdEncoding.EncodeToString(nb)
-	r.Header.Set(HTTPHeaderAuthRequest, hs)
-
-	httpResp, err := http.DefaultClient.Do(r)
-	require.NoError(t, err)
-
-	assert.Equal(t, http.StatusOK, httpResp.StatusCode)
-}
-
-func TestServiceSPNEGOKRBReplay(t *testing.T) {
-	test.Integration(t)
-
-	s := httpServerWithoutSessionManager(t)
-	defer s.Close()
-
-	r1, _ := http.NewRequest(http.MethodGet, s.URL, nil)
-
-	cl := getClient(t)
-
-	require.NoError(t, SetSPNEGOHeader(cl, r1, "HTTP/host.test.gokrb5"))
-
-	httpResp, err := http.DefaultClient.Do(r1)
-	require.NoError(t, err)
-
-	assert.Equal(t, http.StatusOK, httpResp.StatusCode)
-
-	httpResp, err = http.DefaultClient.Do(r1)
-	require.NoError(t, err)
-
-	assert.Equal(t, http.StatusUnauthorized, httpResp.StatusCode)
-
-	r2, err := http.NewRequest(http.MethodGet, s.URL, nil)
-	require.NoError(t, err)
-
-	require.NoError(t, SetSPNEGOHeader(cl, r2, "HTTP/host.test.gokrb5"))
-
-	httpResp, err = http.DefaultClient.Do(r2)
-	require.NoError(t, err)
-
-	assert.Equal(t, http.StatusOK, httpResp.StatusCode)
-
-	httpResp, err = http.DefaultClient.Do(r1)
-	require.NoError(t, err)
-
-	assert.Equal(t, http.StatusUnauthorized, httpResp.StatusCode)
-
-	httpResp, err = http.DefaultClient.Do(r2)
-	require.NoError(t, err)
-
-	assert.Equal(t, http.StatusUnauthorized, httpResp.StatusCode)
-}
-
-func TestServiceSPNEGOKRBReplayCacheConcurrency(t *testing.T) {
-	test.Integration(t)
-
-	s := httpServerWithoutSessionManager(t)
-	defer s.Close()
-
-	r1, err := http.NewRequest(http.MethodGet, s.URL, nil)
-	require.NoError(t, err)
-
-	cl := getClient(t)
-
-	require.NoError(t, SetSPNEGOHeader(cl, r1, "HTTP/host.test.gokrb5"))
-
-	r1h := r1.Header.Get(HTTPHeaderAuthRequest)
-
-	r2, err := http.NewRequest(http.MethodGet, s.URL, nil)
-	require.NoError(t, err)
-
-	require.NoError(t, SetSPNEGOHeader(cl, r2, "HTTP/host.test.gokrb5"))
-
-	r2h := r2.Header.Get(HTTPHeaderAuthRequest)
-
-	var wg sync.WaitGroup
-	wg.Add(2)
-
-	go httpGet(t, r1, &wg)
-	go httpGet(t, r2, &wg)
-
-	wg.Wait()
-
-	var wg2 sync.WaitGroup
-
-	noReq := 10
-	wg2.Add(noReq * 2)
-
-	for range noReq {
-		rr1, err := http.NewRequest(http.MethodGet, s.URL, nil)
-		require.NoError(t, err)
-
-		rr1.Header.Set(HTTPHeaderAuthRequest, r1h)
-
-		rr2, err := http.NewRequest(http.MethodGet, s.URL, nil)
-		require.NoError(t, err)
-
-		rr2.Header.Set(HTTPHeaderAuthRequest, r2h)
-
-		go httpGet(t, rr1, &wg2)
-		go httpGet(t, rr2, &wg2)
-	}
-
-	wg2.Wait()
-}
-
-func TestServiceSPNEGOKRBUpload(t *testing.T) {
-	test.Integration(t)
-
-	s := httpServer(t)
-	defer s.Close()
-
-	bodyBuf := &bytes.Buffer{}
-	bodyWriter := multipart.NewWriter(bodyBuf)
-
-	fileWriter, err := bodyWriter.CreateFormFile("uploadfile", "testfile.bin")
-	require.NoError(t, err)
-
-	data := make([]byte, 10240)
-	_, err = rand.Read(data)
-	require.NoError(t, err)
-
-	br := bytes.NewReader(data)
-
-	_, err = io.Copy(fileWriter, br)
-	require.NoError(t, err)
-
-	bodyWriter.Close()
-
-	r, err := http.NewRequest(http.MethodPost, s.URL, bodyBuf)
-	require.NoError(t, err)
-
-	r.Header.Set("Content-Type", bodyWriter.FormDataContentType())
-
-	cl := getClient(t)
-	cookieJar, _ := cookiejar.New(nil)
-	httpCl := http.DefaultClient
-	httpCl.Jar = cookieJar
-	spnegoCl := NewClient(cl, httpCl, "HTTP/host.test.gokrb5")
-
-	httpResp, err := spnegoCl.Do(r)
-	require.NoError(t, err)
-
-	assert.Equal(t, http.StatusOK, httpResp.StatusCode)
 }
 
 func TestSPNEGOHTTPClientRedirectLimit(t *testing.T) {
@@ -477,26 +196,6 @@ func TestClientExplicitChannelBindingShouldWinOverAutoDerivation(t *testing.T) {
 	)
 
 	assert.Same(t, explicit, newKRB5TokenOptions(c.requestTokenOptions(resp)...).channelBinding)
-}
-
-func httpGet(t *testing.T, r *http.Request, wg *sync.WaitGroup) {
-	defer wg.Done()
-
-	_, err := http.DefaultClient.Do(r)
-
-	require.NoError(t, err)
-}
-
-func httpServerWithoutSessionManager(t *testing.T) *httptest.Server {
-	l := log.New(os.Stderr, "GOKRB5 Service Tests: ", log.LstdFlags)
-	b, _ := hex.DecodeString(testdata.HTTP_KEYTAB)
-	kt := keytab.New()
-	require.NoError(t, kt.Unmarshal(b))
-
-	th := http.HandlerFunc(testAppHandler)
-	s := httptest.NewServer(SPNEGOKRB5Authenticate(th, kt, service.Logger(l)))
-
-	return s
 }
 
 func httpServer(t *testing.T) *httptest.Server {

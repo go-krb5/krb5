@@ -12,7 +12,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/go-krb5/krb5/test"
 	"github.com/go-krb5/krb5/test/testdata"
 )
 
@@ -36,42 +35,6 @@ func TestConfigGetKDCsUsesConfiguredKDC(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, 1, count)
 	require.Equal(t, "kdc2b.test.krb5:88", kdcs[1])
-}
-
-func TestResolveKDC(t *testing.T) {
-	test.Privileged(t)
-
-	c, err := NewFromString(testdata.KRB5_CONF)
-	require.NoError(t, err)
-
-	c.LibDefaults.DNSLookupKDC = true
-	c.Realms = make([]Realm, 0)
-
-	count, res, err := c.GetKDCs(c.LibDefaults.DefaultRealm, true)
-	assert.NoError(t, err)
-
-	assert.Equal(t, 5, count, "Number of SRV records not as expected: %v", res)
-	assert.Equal(t, count, len(res), "Map size does not match: %v", res)
-
-	expected := []string{
-		"kdc.test.krb5:88",
-		"kdc1a.test.krb5:88",
-		"kdc2a.test.krb5:88",
-		"kdc1b.test.krb5:88",
-		"kdc2b.test.krb5:88",
-	}
-	for _, s := range expected {
-		var found bool
-
-		for _, v := range res {
-			if s == v {
-				found = true
-				break
-			}
-		}
-
-		assert.True(t, found, "Record %s not found in results", s)
-	}
 }
 
 func TestResolveKDCNoDNS(t *testing.T) {

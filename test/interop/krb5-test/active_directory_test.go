@@ -3,7 +3,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-package client
+package krb5test
 
 import (
 	"bytes"
@@ -14,17 +14,19 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/go-krb5/krb5/client"
 	"github.com/go-krb5/krb5/config"
 	"github.com/go-krb5/krb5/iana/etypeID"
 	"github.com/go-krb5/krb5/iana/nametype"
 	"github.com/go-krb5/krb5/keytab"
-	"github.com/go-krb5/krb5/test"
 	"github.com/go-krb5/krb5/test/testdata"
 	"github.com/go-krb5/krb5/types"
 )
 
 func TestClientSuccessfulLoginAD(t *testing.T) {
-	test.AD(t)
+	if testing.Short() {
+		t.Skip("needs the domains of go-krb5/krb5-test, which are not used with -short")
+	}
 
 	testCases := []struct {
 		name     string
@@ -44,7 +46,7 @@ func TestClientSuccessfulLoginAD(t *testing.T) {
 			require.NoError(t, kt.Unmarshal(b))
 
 			c, _ := config.NewFromString(testdata.KRB5_CONF_AD)
-			cl := NewWithKeytab(tc.username, "USER.GOKRB5", kt, c, DisablePAFXFAST(true))
+			cl := client.NewWithKeytab(tc.username, "USER.GOKRB5", kt, c, client.DisablePAFXFAST(true))
 
 			require.NoError(t, cl.Login())
 		})
@@ -52,7 +54,9 @@ func TestClientSuccessfulLoginAD(t *testing.T) {
 }
 
 func TestClientGetServiceTicketAD(t *testing.T) {
-	test.AD(t)
+	if testing.Short() {
+		t.Skip("needs the domains of go-krb5/krb5-test, which are not used with -short")
+	}
 
 	b, err := hex.DecodeString(testdata.KEYTAB_TESTUSER1_USER_GOKRB5)
 	require.NoError(t, err)
@@ -61,7 +65,7 @@ func TestClientGetServiceTicketAD(t *testing.T) {
 	require.NoError(t, kt.Unmarshal(b))
 
 	c, _ := config.NewFromString(testdata.KRB5_CONF_AD)
-	cl := NewWithKeytab("testuser1", "USER.GOKRB5", kt, c)
+	cl := client.NewWithKeytab("testuser1", "USER.GOKRB5", kt, c)
 
 	require.NoError(t, cl.Login())
 
@@ -92,7 +96,9 @@ func TestClientGetServiceTicketAD(t *testing.T) {
 }
 
 func TestClientGetServiceTicketADCanonicalize(t *testing.T) {
-	test.AD(t)
+	if testing.Short() {
+		t.Skip("needs the domains of go-krb5/krb5-test, which are not used with -short")
+	}
 
 	testCases := []struct {
 		name            string
@@ -130,7 +136,7 @@ func TestClientGetServiceTicketADCanonicalize(t *testing.T) {
 			c.LibDefaults.DefaultTktEnctypeIDs = []int32{etypeID.ETypesByName["rc4-hmac"]}
 			c.LibDefaults.DefaultTGSEnctypes = []string{"rc4-hmac"}
 			c.LibDefaults.DefaultTGSEnctypeIDs = []int32{etypeID.ETypesByName["rc4-hmac"]}
-			cl := NewWithKeytab("testuser1", "USER.GOKRB5", kt, c, DisablePAFXFAST(true))
+			cl := client.NewWithKeytab("testuser1", "USER.GOKRB5", kt, c, client.DisablePAFXFAST(true))
 
 			require.NoError(t, cl.Login())
 
