@@ -15,4 +15,4 @@ RUN apt-get update \
 COPY httpd/site.conf /etc/apache2/sites-enabled/interop.conf
 COPY httpd/echo /usr/lib/cgi-bin/echo
 COPY httpd/httppeer /usr/local/bin/httppeer
-COPY httpd/web.sh /web.sh
+COPY httpd/service.sh /service.sh

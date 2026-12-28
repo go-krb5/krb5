@@ -17,11 +17,22 @@ import (
 const (
 	realm            = "INTEROP.TEST"
 	servicePrincipal = "HTTP/web.interop.test"
+	ldapBase         = "dc=interop,dc=test"
 	proxied          = "cifs/file.interop.test"
 	hostname         = "HTTP@web.interop.test"
 
+	ldapService     = "ldap/web.interop.test"
+	postgresService = "postgres/web.interop.test"
+
 	partnerRealm   = "PARTNER.TEST"
 	partnerService = "HTTP/web.partner.test"
+
+	ldapCompareTrue        = 6
+	ldapSASLBindInProgress = 14
+
+	postgresGSSENCRequest = 80877104
+	postgresProtocol      = 3 << 16
+	postgresMaxToken      = 16384 - 4
 
 	aes256     = "aes256-cts-hmac-sha1-96"
 	aes128     = "aes128-cts-hmac-sha1-96"
@@ -59,6 +70,8 @@ var (
 			subkey:    []spnego.KRB5TokenOption{spnego.AcceptAPRepUnderSubkey()},
 		},
 		{name: "java", etypes: everyEType, limitsETypes: true, bindingAddressType: 255, webClient: true, webDelegates: true},
-		{name: "httpd", onlyWeb: true, webClient: true, webServer: true, webDelegation: true},
+		{name: "httpd", application: true, webClient: true, webServer: true, webDelegation: true},
+		{name: "openldap", application: true, ldap: true},
+		{name: "postgresql", application: true, postgres: true},
 	}
 )

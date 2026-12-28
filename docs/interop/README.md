@@ -61,6 +61,16 @@ HTTPS, and sent the body of a request again after the challenge. Over HTTPS, thi
 (`tls-server-end-point`, [RFC 5929 Section 4](https://datatracker.ietf.org/doc/html/rfc5929#section-4)) from the clients. **The servers don't check it:** they accept a wrong one. The
 tickets were AES-256 ones of the KDC of MIT krb5, or of Kerberos.NET for .NET.
 
+## Applications, for `spnego` and `gssapi`
+
+| Peer                                       | Versions          | As a client of theirs | As a service for theirs |
+| ------------------------------------------ | ----------------- | --------------------- | ----------------------- |
+| [OpenLDAP](openldap.md) with Cyrus SASL    | 2.6.10, 2.1.28    | Yes                   | Yes                     |
+| [PostgreSQL](postgresql.md)                | 17.12             | Yes                   | Yes                     |
+
+Both authenticated and protected their connection with every encryption type of MIT krb5, whose KDC and GSS-API they used. These have a protocol
+of their own around the tokens, which the tests implement as far as they need it.
+
 ## Settings
 
 By default the library does as the RFCs say, including what they only recommend. These need something else:
@@ -74,6 +84,7 @@ By default the library does as the RFCs say, including what they only recommend.
 | [Kerberos.NET](kerberosnet.md)        | `spnego.AcceptUnframedAPRep`                  | Clients refuse its reply                                    |
 | [Kerberos.NET](kerberosnet.md)        | `spnego.AcceptAPRepUnderSubkey` with `spnego.InitiatorSubkey` | Clients refuse its reply               |
 | [OpenJDK](java.md)                    | Address types of 255 in `gssapi.ChannelBinding` | Channel bindings that a program sets don't match, except those of TLS |
+| [OpenLDAP](openldap.md)               | `gssapi.MaxReceiveBufferSize`, with `GSS-SPNEGO` | Long replies are refused                                 |
 | [Heimdal](heimdal.md)                 | `udp_preference_limit` other than 1           | Passwords can't be changed                                  |
 | All, for RC4 without mutual authentication | `gssapi.AllowSharedKeystream`, which has a warning, except with [Heimdal](heimdal.md) | Messages can't be encrypted. Use `spnego.MutualAuthentication` rather than this setting |
 | All, for RC4 messages that are only signed | `gssapi.AllowReplayableIntegrity`, which has a warning | Messages can only be encrypted. Negotiate the confidentiality layer rather than this setting |
@@ -88,7 +99,7 @@ test/interop/run.sh
 ```
 
 That tests all of the implementations, one after the other. To test only some of them, name `mit`, `mit-ldap`, `heimdal`, `samba`,
-`kerby`, `kerberosnet`, `java` or `httpd`:
+`kerby`, `kerberosnet`, `java`, `httpd`, `openldap` or `postgresql`:
 
 ```sh
 test/interop/run.sh samba

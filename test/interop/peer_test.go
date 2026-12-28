@@ -9,6 +9,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"io"
+	"net"
 	"os/exec"
 	"slices"
 	"strings"
@@ -62,7 +63,9 @@ type implementation struct {
 	withoutForwarded      bool
 	longMIC               bool
 	bindingAddressType    uint32
-	onlyWeb               bool
+	application           bool
+	ldap                  bool
+	postgres              bool
 	webClient             bool
 	webServer             bool
 	webDelegates          bool
@@ -86,6 +89,13 @@ type conversation struct {
 	out    io.Reader
 	stderr *bytes.Buffer
 	cmd    *exec.Cmd
+}
+
+type initiated struct {
+	key            types.EncryptionKey
+	send           uint64
+	receive        uint64
+	acceptorSubkey bool
 }
 
 type accepted struct {
@@ -315,7 +325,18 @@ func (p *peer) acceptContext(t *testing.T, args []string, settings ...func(*serv
 func acceptFrom(t *testing.T, c *conversation, kt *keytab.Keytab, raw bool, settings ...func(*service.Settings)) *accepted {
 	t.Helper()
 
-	have := c.get(t)
+	a, reply := acceptToken(t, kt, c.get(t), raw, settings...)
+	a.conversation = c
+
+	if a.err == nil {
+		c.put(t, reply)
+	}
+
+	return a
+}
+
+func acceptToken(t *testing.T, kt *keytab.Keytab, have []byte, raw bool, settings ...func(*service.Settings)) (a *accepted, reply []byte) {
+	t.Helper()
 
 	var st spnego.SPNEGOToken
 
@@ -327,7 +348,7 @@ func acceptFrom(t *testing.T, c *conversation, kt *keytab.Keytab, raw bool, sett
 
 	ok, ctx, status := spnego.SPNEGOService(kt, settings...).AcceptSecContext(&st)
 	if !ok {
-		return &accepted{conversation: c, err: status}
+		return &accepted{err: status}, nil
 	}
 
 	reply, err := st.ResponseToken()
@@ -340,15 +361,13 @@ func acceptFrom(t *testing.T, c *conversation, kt *keytab.Keytab, raw bool, sett
 		reply = resp.ResponseToken
 	}
 
-	c.put(t, reply)
-
 	creds, ok := ctx.Value(spnego.CTXKey).(*credentials.Credentials)
 	require.True(t, ok)
 
-	a := &accepted{conversation: c, creds: creds}
+	a = &accepted{creds: creds}
 	a.key, a.send, a.receive, a.acceptorSubkey = contextState(t, kt, st.NegTokenInit.MechTokenBytes, resp.ResponseToken)
 
-	return a
+	return a, reply
 }
 
 func (p *peer) accept(t *testing.T, etype string, args []string, settings ...func(*service.Settings)) *credentials.Credentials {
@@ -440,4 +459,57 @@ func contextKey(req messages.APReq, enc messages.EncAPRepPart) types.EncryptionK
 	default:
 		return req.Ticket.DecryptedEncPart.Key
 	}
+}
+
+func initiateToken(t *testing.T, cl *client.Client, kt *keytab.Keytab, spn string, exchange func(token []byte) []byte, opts ...spnego.KRB5TokenOption) *initiated {
+	t.Helper()
+
+	s := spnego.SPNEGOClient(cl, spn, append(opts, spnegoMutual)...)
+
+	token, err := s.InitSecContext()
+	require.NoError(t, err)
+
+	st, ok := token.(*spnego.SPNEGOToken)
+	require.True(t, ok)
+
+	reply := exchange(st.NegTokenInit.MechTokenBytes)
+	resp := spnego.NegTokenResp{NegState: asn1.Enumerated(spnego.NegStateAcceptCompleted), SupportedMech: gssapi.OIDKRB5.OID(), ResponseToken: reply}
+
+	b, err := resp.Marshal()
+	require.NoError(t, err)
+	require.NoError(t, s.VerifyMutual(b))
+
+	i := new(initiated)
+	i.key, i.receive, i.send, i.acceptorSubkey = contextState(t, kt, st.NegTokenInit.MechTokenBytes, reply)
+
+	return i
+}
+
+func (i *initiated) session(t *testing.T, layer gssapi.SecurityLayer, maxBufferSize int, used uint64) *gssapi.SecurityLayerSession {
+	t.Helper()
+
+	opts := []gssapi.SecurityLayerOption{gssapi.InitialSendSequenceNumber(i.send + used), gssapi.InitialReceiveSequenceNumber(i.receive + used), gssapi.AllowReplayableIntegrity()}
+	if i.acceptorSubkey {
+		opts = append(opts, gssapi.AcceptorSubkey())
+	}
+
+	session, err := gssapi.NewSecurityLayerSession(i.key, layer, true, maxBufferSize, opts...)
+	require.NoError(t, err)
+
+	return session
+}
+
+func (p *peer) listen(t *testing.T) (listener net.Listener, address string) {
+	t.Helper()
+
+	gateway := docker(t, "inspect", "-f", "{{range .NetworkSettings.Networks}}{{.Gateway}}{{end}}", p.id)
+
+	listener, err := new(net.ListenConfig).Listen(t.Context(), "tcp", net.JoinHostPort(gateway, "0"))
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = listener.Close() })
+
+	_, port, err := net.SplitHostPort(listener.Addr().String())
+	require.NoError(t, err)
+
+	return listener, net.JoinHostPort("web.interop.test", port)
 }
