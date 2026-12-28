@@ -14,5 +14,7 @@ const maxTransitedLength = 4096
 
 const s4uOptionUseReplyKeyUsage = 2
 
+const tgsName = "krbtgt"
+
 // DEFAULT MISS ASVS v5.0.0-16.3.4: Failures should be logged. Without a logger these messages are discarded.
 var discardLogger = log.New(io.Discard, "", 0)

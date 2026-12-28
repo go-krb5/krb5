@@ -55,7 +55,7 @@ type mitDuration struct {
 func loadMITConfig(t *testing.T) mitConfig {
 	t.Helper()
 
-	data, err := os.ReadFile("../test/testdata/mit/config.json")
+	data, err := os.ReadFile("../test/fixtures/mit/config.json")
 	require.NoError(t, err)
 
 	var fixture mitConfig

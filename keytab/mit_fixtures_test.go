@@ -155,7 +155,7 @@ type mitKeytabPrincipal struct {
 func loadMITKeytabs(t *testing.T) []mitKeytabFixture {
 	t.Helper()
 
-	b, err := os.ReadFile("../test/testdata/mit/keytab.json")
+	b, err := os.ReadFile("../test/fixtures/mit/keytab.json")
 	require.NoError(t, err)
 
 	var fixture struct {
@@ -179,7 +179,7 @@ func assertMITKeytabEntry(t *testing.T, expected mitKeytabEntry, actual entry) {
 	assert.Equal(t, time.Unix(expected.Timestamp, 0), actual.Timestamp)
 	assert.Equal(t, expected.Timestamp, actual.Timestamp.Unix())
 	assert.Equal(t, expected.KVNO, actual.KVNO)
-	assert.Equal(t, uint8(expected.KVNO), actual.KVNO8) //nolint:gosec
+	assert.Equal(t, uint8(expected.KVNO), actual.KVNO8)
 	assert.Equal(t, expected.KeyType, actual.Key.KeyType)
 	assert.Equal(t, hexDecode(t, expected.Key), actual.Key.KeyValue)
 }

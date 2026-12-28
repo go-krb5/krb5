@@ -4,7 +4,8 @@
 
 # OpenLDAP and Cyrus SASL of Debian, with the KDC and the GSS-API of the image of MIT krb5, which come first for the
 # loader.
-FROM go-krb5-interop-mit
+ARG IMAGES=go-krb5-interop
+FROM ${IMAGES}-mit
 
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ldap-utils libsasl2-modules-gssapi-mit slapd \

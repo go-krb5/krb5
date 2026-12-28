@@ -3,7 +3,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # MIT krb5 with its database in OpenLDAP, which S4U2Proxy needs.
-FROM go-krb5-interop-mit
+ARG IMAGES=go-krb5-interop
+FROM ${IMAGES}-mit
 
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends slapd ldap-utils \

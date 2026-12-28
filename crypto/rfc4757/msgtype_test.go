@@ -89,7 +89,7 @@ func TestUsageToMSMsgTypeShouldEncodeLittleEndianNotVarint(t *testing.T) {
 // TestUsageToMSMsgTypeGSSAPIUsages documents the mapping for the GSS-API per-message key usages of RFC 4121, which
 // fall outside the fifteen items RFC 4757 Section 3 enumerates.
 //
-// This records current behaviour rather than asserting it is right. RFC 4757 item 13 covers "data encrypted with GSS
+// This records current behavior rather than asserting it is right. RFC 4757 item 13 covers "data encrypted with GSS
 // Wrap" (T=13) and item 15 covers "data signed in GSS MIC" (T=15), yet GSSAPI_ACCEPTOR_SIGN is mapped to 13 here, the
 // wrap value, while the three other GSS-API usages pass through unchanged as 22, 24 and 25; none of which appears in
 // RFC 4757 at all. Whether that is a bug or an undocumented match for what Windows actually does has not been

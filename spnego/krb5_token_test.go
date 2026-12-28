@@ -27,10 +27,10 @@ import (
 	"github.com/go-krb5/krb5/iana/flags"
 	"github.com/go-krb5/krb5/iana/msgtype"
 	"github.com/go-krb5/krb5/iana/nametype"
+	"github.com/go-krb5/krb5/internal/fixture"
 	"github.com/go-krb5/krb5/keytab"
 	"github.com/go-krb5/krb5/messages"
 	"github.com/go-krb5/krb5/service"
-	"github.com/go-krb5/krb5/test/testdata"
 	"github.com/go-krb5/krb5/types"
 )
 
@@ -120,15 +120,15 @@ func TestKRB5TokenNewAuthenticator(t *testing.T) {
 func TestNewAPREQKRB5TokenAndMarshal(t *testing.T) {
 	t.Parallel()
 
-	creds := credentials.New("hftsai", testdata.TEST_REALM)
-	creds.SetCName(types.PrincipalName{NameType: nametype.KRB_NT_PRINCIPAL, NameString: testdata.TEST_PRINCIPALNAME_NAMESTRING})
+	creds := credentials.New("hftsai", athenaRealm)
+	creds.SetCName(types.PrincipalName{NameType: nametype.KRB_NT_PRINCIPAL, NameString: testPrincipalName})
 	cl := client.Client{
 		Credentials: creds,
 	}
 
 	var tkt messages.Ticket
 
-	b, err := hex.DecodeString(testdata.MarshaledKRB5ticket)
+	b, err := hex.DecodeString(fixture.ASN1(t, "ticket"))
 	require.NoError(t, err)
 
 	require.NoError(t, tkt.Unmarshal(b))
@@ -150,21 +150,21 @@ func TestNewAPREQKRB5TokenAndMarshal(t *testing.T) {
 	assert.Equal(t, []byte{1, 0}, mt.tokID)
 	assert.Equal(t, msgtype.KRB_AP_REQ, mt.APReq.MsgType)
 	assert.Equal(t, int32(0), mt.KRBError.ErrorCode)
-	assert.Equal(t, testdata.TEST_REALM, mt.APReq.Ticket.Realm)
-	assert.Equal(t, testdata.TEST_PRINCIPALNAME_NAMESTRING, mt.APReq.Ticket.SName.NameString)
+	assert.Equal(t, athenaRealm, mt.APReq.Ticket.Realm)
+	assert.Equal(t, testPrincipalName, mt.APReq.Ticket.SName.NameString)
 	assert.Equal(t, int32(18), mt.APReq.EncryptedAuthenticator.EType)
 }
 
 func TestNewNegTokenInitKRB5ShouldForwardChannelBindingToTheSealedAPREQ(t *testing.T) {
 	t.Parallel()
 
-	creds := credentials.New("hftsai", testdata.TEST_REALM)
-	creds.SetCName(types.PrincipalName{NameType: nametype.KRB_NT_PRINCIPAL, NameString: testdata.TEST_PRINCIPALNAME_NAMESTRING})
+	creds := credentials.New("hftsai", athenaRealm)
+	creds.SetCName(types.PrincipalName{NameType: nametype.KRB_NT_PRINCIPAL, NameString: testPrincipalName})
 	cl := &client.Client{Credentials: creds}
 
 	var tkt messages.Ticket
 
-	b, err := hex.DecodeString(testdata.MarshaledKRB5ticket)
+	b, err := hex.DecodeString(fixture.ASN1(t, "ticket"))
 	require.NoError(t, err)
 	require.NoError(t, tkt.Unmarshal(b))
 
@@ -239,7 +239,7 @@ func TestNewAuthenticatorChksumShouldCarryTheBnd(t *testing.T) {
 func TestNewAuthenticatorChksumShouldCarryTheDelegatedCredential(t *testing.T) {
 	t.Parallel()
 
-	deleg := []byte("a marshalled KRB_CRED")
+	deleg := []byte("a marshaled KRB_CRED")
 
 	c, err := newAuthenticatorChksum([]int{gssapi.ContextFlagInteg}, nil, deleg)
 	require.NoError(t, err)
@@ -262,7 +262,7 @@ func TestNewAuthenticatorChksumShouldStillRefuseTheFlagWithoutACredential(t *tes
 func TestNewKRB5TokenAPREQShouldSurfaceADelegationFailure(t *testing.T) {
 	t.Parallel()
 
-	c, err := config.NewFromString(testdata.KRB5_CONF)
+	c, err := config.NewFromString(fixture.Read(t, "../test/fixtures/gokrb5/krb5.conf"))
 	require.NoError(t, err)
 
 	var cleared bool
@@ -282,7 +282,7 @@ func TestNewKRB5TokenAPREQShouldSurfaceADelegationFailure(t *testing.T) {
 
 	var tkt messages.Ticket
 
-	b, err := hex.DecodeString(testdata.MarshaledKRB5ticket)
+	b, err := hex.DecodeString(fixture.ASN1(t, "ticket"))
 	require.NoError(t, err)
 	require.NoError(t, tkt.Unmarshal(b))
 
@@ -294,7 +294,7 @@ func TestNewKRB5TokenAPREQShouldSurfaceADelegationFailure(t *testing.T) {
 
 	require.Error(t, err)
 	assert.ErrorContains(t, err, "obtaining a forwarded TGT to delegate",
-		"the error must name the propagation hop it travelled, not just any failure")
+		"the error must name the propagation hop it traveled, not just any failure")
 	assert.ErrorContains(t, err, "does not have any defined KDCs",
 		"the error must name the underlying cause")
 	assert.NotErrorIs(t, err, client.ErrNotForwardable,
@@ -304,14 +304,14 @@ func TestNewKRB5TokenAPREQShouldSurfaceADelegationFailure(t *testing.T) {
 		"a client with no KDCs configured must be rejected locally, without attempting a KDC round trip")
 }
 
-func TestNewKRB5TokenAPREQShouldHonourTheDelegationOption(t *testing.T) {
+func TestNewKRB5TokenAPREQShouldHonorTheDelegationOption(t *testing.T) {
 	t.Parallel()
 
 	cl := ccacheClient(t, true)
 
 	var tkt messages.Ticket
 
-	b, err := hex.DecodeString(testdata.MarshaledKRB5ticket)
+	b, err := hex.DecodeString(fixture.ASN1(t, "ticket"))
 	require.NoError(t, err)
 	require.NoError(t, tkt.Unmarshal(b))
 
@@ -331,7 +331,7 @@ func TestNewKRB5TokenAPREQShouldNotDelegateWithoutTheOption(t *testing.T) {
 
 	var tkt messages.Ticket
 
-	b, err := hex.DecodeString(testdata.MarshaledKRB5ticket)
+	b, err := hex.DecodeString(fixture.ASN1(t, "ticket"))
 	require.NoError(t, err)
 	require.NoError(t, tkt.Unmarshal(b))
 
@@ -354,7 +354,7 @@ func TestNewKRB5TokenAPREQShouldReturnAMatchableErrNotForwardable(t *testing.T) 
 
 	var tkt messages.Ticket
 
-	b, err := hex.DecodeString(testdata.MarshaledKRB5ticket)
+	b, err := hex.DecodeString(fixture.ASN1(t, "ticket"))
 	require.NoError(t, err)
 	require.NoError(t, tkt.Unmarshal(b))
 
@@ -376,7 +376,7 @@ func TestNewNegTokenInitKRB5ShouldReturnAMatchableErrNotForwardable(t *testing.T
 
 	var tkt messages.Ticket
 
-	b, err := hex.DecodeString(testdata.MarshaledKRB5ticket)
+	b, err := hex.DecodeString(fixture.ASN1(t, "ticket"))
 	require.NoError(t, err)
 	require.NoError(t, tkt.Unmarshal(b))
 
@@ -465,7 +465,7 @@ func TestNewNegTokenInitKRB5ShouldPassMutualAuthenticationOn(t *testing.T) {
 
 	var tkt messages.Ticket
 
-	b, err := hex.DecodeString(testdata.MarshaledKRB5ticket)
+	b, err := hex.DecodeString(fixture.ASN1(t, "ticket"))
 	require.NoError(t, err)
 	require.NoError(t, tkt.Unmarshal(b))
 
@@ -566,7 +566,7 @@ func TestKRB5TokenVerifyShouldReportChannelBindingFailuresAsBadBindings(t *testi
 		NameString: []string{"HTTP", "host.test.gokrb5"},
 	}
 
-	b, err := hex.DecodeString(testdata.HTTP_KEYTAB)
+	b, err := hex.DecodeString(fixture.Read(t, "../test/fixtures/gokrb5/http.keytab.hex"))
 	require.NoError(t, err)
 
 	kt := keytab.New()
@@ -744,7 +744,7 @@ func TestAcceptSecContextShouldNotAuthenticateAKRBError(t *testing.T) {
 func ccacheClient(t *testing.T, forwardable bool) *client.Client {
 	t.Helper()
 
-	b, err := hex.DecodeString(testdata.CCACHE_TEST)
+	b, err := hex.DecodeString(fixture.Read(t, "../test/fixtures/gokrb5/ccache.hex"))
 	require.NoError(t, err)
 
 	cc := new(credentials.CCache)
@@ -770,7 +770,7 @@ func ccacheClient(t *testing.T, forwardable bool) *client.Client {
 		cred.RenewTill = cred.RenewTill.Add(offset)
 	}
 
-	c, err := config.NewFromString(testdata.KRB5_CONF)
+	c, err := config.NewFromString(fixture.Read(t, "../test/fixtures/gokrb5/krb5.conf"))
 	require.NoError(t, err)
 
 	var cleared bool
@@ -799,7 +799,7 @@ func mutualMarkers(t *testing.T, flagsGSSAPI, optionsAP []int, opts ...KRB5Token
 
 	var tkt messages.Ticket
 
-	b, err := hex.DecodeString(testdata.MarshaledKRB5ticket)
+	b, err := hex.DecodeString(fixture.ASN1(t, "ticket"))
 	require.NoError(t, err)
 	require.NoError(t, tkt.Unmarshal(b))
 

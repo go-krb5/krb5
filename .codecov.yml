@@ -14,12 +14,16 @@ comment:
 coverage:
   precision: 2
   round: 'down'
-  range: '70...100'
+  range: '70...90'
   status:
     project:
       default:
         base: 'auto'
         threshold: '1%'
+    patch:
+      default:
+        target: '85%'
+        threshold: '10%'
 
 # The profile names a file by its import path.
 fixes:

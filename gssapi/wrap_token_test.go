@@ -138,7 +138,7 @@ func TestWrapTokenMarshal(t *testing.T) {
 	}
 }
 
-func TestNewInitiatorTokenSignatureAndMarshalling(t *testing.T) {
+func TestNewInitiatorTokenSignatureAndMarshaling(t *testing.T) {
 	t.Parallel()
 
 	token, tErr := NewInitiatorWrapToken([]byte{0x01, 0x01, 0x00, 0x00}, getSessionKey())

@@ -26,8 +26,8 @@ import (
 	"github.com/go-krb5/krb5/iana/keyusage"
 	"github.com/go-krb5/krb5/iana/msgtype"
 	"github.com/go-krb5/krb5/iana/nametype"
+	"github.com/go-krb5/krb5/internal/fixture"
 	"github.com/go-krb5/krb5/keytab"
-	"github.com/go-krb5/krb5/test/testdata"
 	"github.com/go-krb5/krb5/types"
 )
 
@@ -36,7 +36,7 @@ func TestUnmarshalAPReq(t *testing.T) {
 
 	var a APReq
 
-	b, err := hex.DecodeString(testdata.MarshaledKRB5ap_req)
+	b, err := hex.DecodeString(fixture.ASN1(t, "ap_req"))
 	require.NoError(t, err)
 
 	require.NoError(t, a.Unmarshal(b))
@@ -45,13 +45,13 @@ func TestUnmarshalAPReq(t *testing.T) {
 	assert.Equal(t, msgtype.KRB_AP_REQ, a.MsgType)
 	assert.Equal(t, "fedcba98", hex.EncodeToString(a.APOptions.Bytes))
 	assert.Equal(t, iana.PVNO, a.Ticket.TktVNO)
-	assert.Equal(t, testdata.TEST_REALM, a.Ticket.Realm)
+	assert.Equal(t, athenaRealm, a.Ticket.Realm)
 	assert.Equal(t, nametype.KRB_NT_PRINCIPAL, a.Ticket.SName.NameType)
-	assert.Equal(t, len(testdata.TEST_PRINCIPALNAME_NAMESTRING), len(a.Ticket.SName.NameString))
-	assert.Equal(t, testdata.TEST_PRINCIPALNAME_NAMESTRING, a.Ticket.SName.NameString)
-	assert.Equal(t, testdata.TEST_ETYPE, a.Ticket.EncPart.EType)
+	assert.Equal(t, len(testPrincipalName), len(a.Ticket.SName.NameString))
+	assert.Equal(t, testPrincipalName, a.Ticket.SName.NameString)
+	assert.Equal(t, testEType, a.Ticket.EncPart.EType)
 	assert.Equal(t, iana.PVNO, a.Ticket.EncPart.KVNO)
-	assert.Equal(t, []byte(testdata.TEST_CIPHERTEXT), a.Ticket.EncPart.Cipher)
+	assert.Equal(t, []byte(testCiphertext), a.Ticket.EncPart.Cipher)
 }
 
 func TestMarshalAPReq(t *testing.T) {
@@ -59,7 +59,7 @@ func TestMarshalAPReq(t *testing.T) {
 
 	var a APReq
 
-	b, err := hex.DecodeString(testdata.MarshaledKRB5ap_req)
+	b, err := hex.DecodeString(fixture.ASN1(t, "ap_req"))
 	require.NoError(t, err)
 
 	require.NoError(t, a.Unmarshal(b))

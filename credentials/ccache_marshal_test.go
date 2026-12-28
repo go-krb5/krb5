@@ -18,23 +18,23 @@ import (
 
 	flagsbits "github.com/go-krb5/krb5/iana/flags"
 	"github.com/go-krb5/krb5/iana/nametype"
-	"github.com/go-krb5/krb5/test/testdata"
+	"github.com/go-krb5/krb5/internal/fixture"
 	"github.com/go-krb5/krb5/types"
 )
 
 func TestMarshalRoundTrip(t *testing.T) {
 	t.Parallel()
 
-	b, err := hex.DecodeString(testdata.CCACHE_TEST)
+	b, err := hex.DecodeString(fixture.Read(t, "../test/fixtures/gokrb5/ccache.hex"))
 	require.NoError(t, err, "decode test data")
 
 	c := new(CCache)
 	require.NoError(t, c.Unmarshal(b), "unmarshal test ccache")
 
-	marshalled, err := c.Marshal()
+	marshaled, err := c.Marshal()
 	require.NoError(t, err, "marshal ccache")
 
-	assert.Equal(t, b, marshalled, "marshalled bytes must equal the original")
+	assert.Equal(t, b, marshaled, "marshaled bytes must equal the original")
 }
 
 func TestMarshalRoundTripOfACredential(t *testing.T) {

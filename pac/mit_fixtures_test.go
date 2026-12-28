@@ -184,7 +184,7 @@ type mitPACLeg struct {
 func loadMITPACFixture(t *testing.T) *mitPACFixture {
 	t.Helper()
 
-	b, err := os.ReadFile("../test/testdata/mit/contexts.json")
+	b, err := os.ReadFile("../test/fixtures/mit/contexts.json")
 	require.NoError(t, err)
 
 	var f mitPACFixture
@@ -222,7 +222,7 @@ func mitChecksumEType(t *testing.T, sigType uint32) etype.EType {
 
 	require.LessOrEqual(t, sigType, uint32(math.MaxInt32))
 
-	et, err := crypto.GetChecksumEType(int32(sigType)) //nolint:gosec // Bounded by the assertion above.
+	et, err := crypto.GetChecksumEType(int32(sigType))
 	require.NoError(t, err)
 
 	return et

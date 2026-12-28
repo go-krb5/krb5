@@ -20,8 +20,8 @@ import (
 	"github.com/go-krb5/krb5/iana/etypeID"
 	"github.com/go-krb5/krb5/iana/flags"
 	"github.com/go-krb5/krb5/iana/nametype"
+	"github.com/go-krb5/krb5/internal/fixture"
 	"github.com/go-krb5/krb5/messages"
-	"github.com/go-krb5/krb5/test/testdata"
 	"github.com/go-krb5/krb5/types"
 )
 
@@ -66,7 +66,7 @@ func TestCacheAddEntryGetEntryRemoveClear(t *testing.T) {
 			assert.Equal(t, time.Unix(int64(20+i), 0).UTC(), e.EndTime)
 			assert.Equal(t, time.Unix(int64(30+i), 0).UTC(), e.RenewTill)
 			assert.Equal(t, []string{fmt.Sprintf("%d", i), "test.cache"}, e.Ticket.SName.NameString)
-			assert.Equal(t, []byte{byte(i)}, e.SessionKey.KeyValue) //nolint:gosec // G115: a small index.
+			assert.Equal(t, []byte{byte(i)}, e.SessionKey.KeyValue)
 			wg.Done()
 		}(i)
 	}
@@ -102,7 +102,7 @@ func TestCacheAddEntryGetEntryRemoveClear(t *testing.T) {
 				assert.Equal(t, time.Unix(int64(20+i), 0).UTC(), e.EndTime)
 				assert.Equal(t, time.Unix(int64(30+i), 0).UTC(), e.RenewTill)
 				assert.Equal(t, []string{fmt.Sprintf("%d", i), "test.cache"}, e.Ticket.SName.NameString)
-				assert.Equal(t, []byte{byte(i)}, e.SessionKey.KeyValue) //nolint:gosec // G115: a small index.
+				assert.Equal(t, []byte{byte(i)}, e.SessionKey.KeyValue)
 			}
 
 			wg.Done()
@@ -198,7 +198,7 @@ func TestCacheShouldRetainTheServerSupportedEncryptionTypes(t *testing.T) {
 func TestOKAsDelegateShouldReportTheCachedTicketFlag(t *testing.T) {
 	t.Parallel()
 
-	c, err := config.NewFromString(testdata.KRB5_CONF)
+	c, err := config.NewFromString(fixture.Read(t, "../test/fixtures/gokrb5/krb5.conf"))
 	require.NoError(t, err)
 
 	cl := NewWithPassword("testuser1", "TEST.GOKRB5", "passwordvalue", c)

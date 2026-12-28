@@ -15,7 +15,7 @@ import (
 
 	"github.com/go-krb5/x/rpc/mstypes"
 
-	"github.com/go-krb5/krb5/test/testdata"
+	"github.com/go-krb5/krb5/internal/fixture"
 )
 
 func TestKerbValidationInfoUnmarshal(t *testing.T) {
@@ -53,7 +53,7 @@ func TestKerbValidationInfoUnmarshal(t *testing.T) {
 	}{
 		{
 			name:                      "Microsoft",
-			have:                      testdata.MarshaledPAC_Kerb_Validation_Info_MS,
+			have:                      fixture.Read(t, "../test/fixtures/ms-pac/kerb_validation_info.hex"),
 			expectedLogOnTime:         time.Date(2006, 4, 28, 1, 42, 50, 925640100, time.UTC),
 			expectedLogOffTime:        time.Date(30828, 9, 14, 2, 48, 5, 477580700, time.UTC),
 			expectedKickOffTime:       time.Date(30828, 9, 14, 2, 48, 5, 477580700, time.UTC),
@@ -117,7 +117,7 @@ func TestKerbValidationInfoUnmarshal(t *testing.T) {
 		},
 		{
 			name:                      "GOKRB5",
-			have:                      testdata.MarshaledPAC_Kerb_Validation_Info,
+			have:                      fixture.Read(t, "../test/fixtures/active-directory/kerb_validation_info.hex"),
 			expectedLogOnTime:         time.Date(2017, 5, 6, 15, 53, 11, 825766900, time.UTC),
 			expectedLogOffTime:        time.Date(30828, 9, 14, 2, 48, 5, 477580700, time.UTC),
 			expectedKickOffTime:       time.Date(30828, 9, 14, 2, 48, 5, 477580700, time.UTC),
@@ -149,7 +149,7 @@ func TestKerbValidationInfoUnmarshal(t *testing.T) {
 		},
 		{
 			name:                      "DomainTrust",
-			have:                      testdata.MarshaledPAC_Kerb_Validation_Info_Trust,
+			have:                      fixture.Read(t, "../test/fixtures/active-directory/kerb_validation_info_trust.hex"),
 			expectedLogOnTime:         time.Date(2017, 10, 14, 12, 03, 41, 52409900, time.UTC),
 			expectedLogOffTime:        time.Date(30828, 9, 14, 2, 48, 5, 477580700, time.UTC),
 			expectedKickOffTime:       time.Date(30828, 9, 14, 2, 48, 5, 477580700, time.UTC),

@@ -43,7 +43,7 @@ func (u *S4UUserID) Marshal() ([]byte, error) {
 // PAS4UX509User implements the PA-S4U-X509-USER pre-authentication data of MS-SFU Section 2.2.2.
 //
 // A service sends it alongside PA-FOR-USER in a protocol transition (S4U2Self) request. Unlike PA-FOR-USER it is bound
-// to the request by the nonce, and a KDC that honours it echoes it in the reply under a checksum keyed with the reply
+// to the request by the nonce, and a KDC that honors it echoes it in the reply under a checksum keyed with the reply
 // key, which is how the service learns that the ticket really is in the name it asked for.
 //
 //	PA-S4U-X509-USER ::= SEQUENCE {
@@ -107,7 +107,7 @@ func (p *PAS4UX509User) PAData() (types.PAData, error) {
 	return types.PAData{PADataType: patype.PA_FOR_X509_USER, PADataValue: b}, nil
 }
 
-// VerifyProtocolTransition checks that the KDC honoured the PA-S4U-X509-USER of the protocol transition request
+// VerifyProtocolTransition checks that the KDC honored the PA-S4U-X509-USER of the protocol transition request
 // tgsReq, which is what shows the ticket is in the name that was asked for.
 //
 // PA-FOR-USER is signed on its own and is not tied to the request, so one captured from an earlier request made with

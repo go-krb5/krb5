@@ -6,10 +6,8 @@ package spnego
 
 import (
 	"encoding/base64"
-	"encoding/hex"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"sync/atomic"
 	"testing"
 
@@ -18,12 +16,7 @@ import (
 
 	"github.com/go-krb5/x/encoding/asn1"
 
-	"github.com/go-krb5/krb5/client"
-	"github.com/go-krb5/krb5/config"
 	"github.com/go-krb5/krb5/gssapi"
-	"github.com/go-krb5/krb5/keytab"
-	"github.com/go-krb5/krb5/test"
-	"github.com/go-krb5/krb5/test/testdata"
 )
 
 func TestNegotiateChallenge(t *testing.T) {
@@ -255,46 +248,6 @@ func TestClientBoundsTheNumberOfNegotiationLegs(t *testing.T) {
 	assert.Contains(t, err.Error(), "did not complete within")
 }
 
-func TestClientContinuesANegotiation(t *testing.T) {
-	test.Integration(t)
-
-	b, err := hex.DecodeString(testdata.HTTP_KEYTAB)
-	require.NoError(t, err)
-
-	kt := keytab.New()
-	require.NoError(t, kt.Unmarshal(b))
-
-	var legs atomic.Int32
-
-	inner := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.WriteHeader(http.StatusOK)
-	})
-	authenticated := SPNEGOKRB5Authenticate(inner, kt)
-
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get(HTTPHeaderAuthRequest) != "" && legs.Add(1) == 1 {
-			w.Header().Set(HTTPHeaderAuthResponse, spnegoNegTokenRespIncompleteKRB5)
-			http.Error(w, UnauthorizedMsg, http.StatusUnauthorized)
-
-			return
-		}
-
-		authenticated.ServeHTTP(w, r)
-	}))
-	t.Cleanup(srv.Close)
-
-	r, err := http.NewRequest(http.MethodGet, srv.URL, nil)
-	require.NoError(t, err)
-
-	resp, err := NewClient(integrationClient(t), srv.Client(), "HTTP/host.test.gokrb5").Do(r)
-	require.NoError(t, err)
-
-	t.Cleanup(func() { _ = resp.Body.Close() })
-
-	assert.Equal(t, http.StatusOK, resp.StatusCode)
-	assert.EqualValues(t, 2, legs.Load(), "the client must send a second token")
-}
-
 func TestClientReadsTheTokenInAChallenge(t *testing.T) {
 	t.Parallel()
 
@@ -352,29 +305,4 @@ func negTokenInitBytes(t *testing.T) []byte {
 	require.NoError(t, err)
 
 	return b
-}
-
-func integrationClient(t *testing.T) *client.Client {
-	t.Helper()
-
-	b, err := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
-	require.NoError(t, err)
-
-	kt := keytab.New()
-	require.NoError(t, kt.Unmarshal(b))
-
-	c, err := config.NewFromString(testdata.KRB5_CONF)
-	require.NoError(t, err)
-
-	addr := os.Getenv("TEST_KDC_ADDR")
-	if addr == "" {
-		addr = testdata.KDC_IP_TEST_GOKRB5
-	}
-
-	c.Realms[0].KDC = []string{addr + ":" + testdata.KDC_PORT_TEST_GOKRB5}
-
-	cl := client.NewWithKeytab("testuser1", "TEST.GOKRB5", kt, c)
-	require.NoError(t, cl.Login())
-
-	return cl
 }

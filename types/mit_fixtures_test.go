@@ -161,7 +161,7 @@ func (c mitPrincipalCase) results() map[string]mitParseResult {
 func loadMITPrincipals(t *testing.T) mitPrincipals {
 	t.Helper()
 
-	data, err := os.ReadFile("../test/testdata/mit/principals.json")
+	data, err := os.ReadFile("../test/fixtures/mit/principals.json")
 	require.NoError(t, err)
 
 	var fixture mitPrincipals

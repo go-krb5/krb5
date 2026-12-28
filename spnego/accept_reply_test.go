@@ -24,8 +24,8 @@ import (
 	"github.com/go-krb5/krb5/iana/keyusage"
 	"github.com/go-krb5/krb5/iana/msgtype"
 	"github.com/go-krb5/krb5/iana/nametype"
+	"github.com/go-krb5/krb5/internal/fixture"
 	"github.com/go-krb5/krb5/messages"
-	"github.com/go-krb5/krb5/test/testdata"
 	"github.com/go-krb5/krb5/types"
 )
 
@@ -302,14 +302,14 @@ func TestNewAPReqKeepsThePlaintextAuthenticatorOffTheWire(t *testing.T) {
 func TestNewNegTokenInitKRB5KeepsTheMechToken(t *testing.T) {
 	t.Parallel()
 
-	creds := credentials.New("hftsai", testdata.TEST_REALM)
-	creds.SetCName(types.PrincipalName{NameType: nametype.KRB_NT_PRINCIPAL, NameString: testdata.TEST_PRINCIPALNAME_NAMESTRING})
+	creds := credentials.New("hftsai", athenaRealm)
+	creds.SetCName(types.PrincipalName{NameType: nametype.KRB_NT_PRINCIPAL, NameString: testPrincipalName})
 
 	cl := client.Client{Credentials: creds}
 
 	var tkt messages.Ticket
 
-	b, err := hex.DecodeString(testdata.MarshaledKRB5ticket)
+	b, err := hex.DecodeString(fixture.ASN1(t, "ticket"))
 	require.NoError(t, err)
 	require.NoError(t, tkt.Unmarshal(b))
 
@@ -413,14 +413,14 @@ func verifiedAPREQ(t *testing.T, key types.EncryptionKey, contextFlags ...int) (
 		contextFlags = []int{gssapi.ContextFlagInteg, gssapi.ContextFlagMutual}
 	}
 
-	creds := credentials.New("hftsai", testdata.TEST_REALM)
-	creds.SetCName(types.PrincipalName{NameType: nametype.KRB_NT_PRINCIPAL, NameString: testdata.TEST_PRINCIPALNAME_NAMESTRING})
+	creds := credentials.New("hftsai", athenaRealm)
+	creds.SetCName(types.PrincipalName{NameType: nametype.KRB_NT_PRINCIPAL, NameString: testPrincipalName})
 
 	cl := client.Client{Credentials: creds}
 
 	var tkt messages.Ticket
 
-	b, err := hex.DecodeString(testdata.MarshaledKRB5ticket)
+	b, err := hex.DecodeString(fixture.ASN1(t, "ticket"))
 	require.NoError(t, err)
 	require.NoError(t, tkt.Unmarshal(b))
 

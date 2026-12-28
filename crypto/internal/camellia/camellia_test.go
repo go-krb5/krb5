@@ -86,7 +86,7 @@ func TestSBoxesShouldMatchTheTableOfTheRFC(t *testing.T) {
 func TestSBoxesShouldNotMixOctets(t *testing.T) {
 	t.Parallel()
 
-	rng := rand.New(rand.NewPCG(3713, 6803)) //nolint:gosec // G404: the same inputs each time.
+	rng := rand.New(rand.NewPCG(3713, 6803))
 
 	for range 1000 {
 		x := rng.Uint64()
@@ -104,7 +104,7 @@ func TestSBoxesShouldNotMixOctets(t *testing.T) {
 func TestPShouldMatchTheEquationsOfTheRFC(t *testing.T) {
 	t.Parallel()
 
-	rng := rand.New(rand.NewPCG(3713, 6803)) //nolint:gosec // G404: the same inputs each time.
+	rng := rand.New(rand.NewPCG(3713, 6803))
 
 	for range 1000 {
 		x := rng.Uint64()
@@ -112,7 +112,7 @@ func TestPShouldMatchTheEquationsOfTheRFC(t *testing.T) {
 		var v [8]byte
 
 		for i := range v {
-			v[i] = byte(x >> (56 - 8*i)) //nolint:gosec // G115: one octet.
+			v[i] = byte(x >> (56 - 8*i))
 		}
 
 		t1, t2, t3, t4, t5, t6, t7, t8 := v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7]

@@ -17,37 +17,10 @@ on:
 permissions:
   contents: 'read'
 jobs:
-  cover:
-    name: 'Coverage'
-    # This also runs in the merge queue, which waits for the codecov/patch status of the upload.
-    runs-on: 'ubuntu-latest'
-    steps:
-      - name: 'Harden Runner'
-        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
-        with:
-          egress-policy: 'audit'
-      - name: 'Checkout'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: 'Setup (go)'
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version: '1.27'
-      - name: 'Test'
-        run: |
-          go test -coverprofile=coverage.txt ./...
-      - name: 'Coverage'
-        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
-        with:
-          token: ${{ secrets.CODECOV_TOKEN }}
-          files: './coverage.txt'
-          disable_search: true
-          # A failed upload doesn't keep a pull request from being merged, but is seen on master.
-          fail_ci_if_error: ${{ github.event_name == 'push' }}
-  build:
+  test:
     name: 'Build and Test'
     runs-on: 'ubuntu-latest'
+    timeout-minutes: 15
     strategy:
       matrix:
         go:
@@ -67,13 +40,96 @@ jobs:
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: ${{ matrix.go }}
-      - name: 'Tidy'
+          cache-dependency-path: 'go.sum'
+      - name: 'Check Dependencies'
         run: |
           go mod tidy -diff
+          go mod verify
       - name: 'Build'
         run: |
           go build ./...
       - name: 'Test'
+        if: github.event_name != 'merge_group'
         run: |
-          go test -race ./...
+          go test -race -shuffle=on -coverpkg=./... -coverprofile=coverage.txt ./...
+      - name: 'Test (merge queue)'
+        # The pull request has had the race detector and the coverage, which take most of the time.
+        if: github.event_name == 'merge_group'
+        run: |
+          go test -shuffle=on ./...
+      - name: 'Coverage'
+        if: github.event_name != 'merge_group'
+        run: |
+          go tool cover -func=coverage.txt | tail -n 1 | tee -a "${GITHUB_STEP_SUMMARY}"
+      - name: 'Upload Coverage'
+        if: github.event_name != 'merge_group' && matrix.go == '1.27'
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: './coverage.txt'
+          disable_search: true
+          # A failed upload doesn't keep a pull request from being merged, but is seen on master.
+          fail_ci_if_error: ${{ github.event_name == 'push' }}
+  interop:
+    name: 'Interoperability Module'
+    runs-on: 'ubuntu-latest'
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: 'test/interop'
+    steps:
+      - name: 'Harden Runner'
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: 'audit'
+      - name: 'Checkout'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 'Setup (go)'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27'
+          cache-dependency-path: 'test/interop/go.sum'
+      - name: 'Check Dependencies'
+        run: |
+          go mod tidy -diff
+          go mod verify
+      - name: 'Test'
+        # The tests which need containers don't run with -short, and have a workflow of their own.
+        run: |
+          go vet ./...
+          go test -short -race -shuffle=on ./...
+      - name: 'Setup (golangci-lint)'
+        uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
+        with:
+          version: 'v2.16.0'
+          install-only: true
+      - name: 'Lint'
+        run: |
+          golangci-lint run ./...
+  fuzz:
+    name: 'Fuzz'
+    # The input is random, so what it finds may have nothing to do with a change in the merge queue. A job which is
+    # skipped counts as passed when it is a required check.
+    if: github.event_name == 'pull_request'
+    runs-on: 'ubuntu-latest'
+    timeout-minutes: 10
+    steps:
+      - name: 'Harden Runner'
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: 'audit'
+      - name: 'Checkout'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 'Setup (go)'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27'
+          cache-dependency-path: 'go.sum'
+      - name: 'Fuzz'
+        run: |
+          go test ./gssapi -run '^$' -fuzz '^FuzzUnwrapRFC1964$' -fuzztime 30s
 ...

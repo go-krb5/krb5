@@ -21,10 +21,10 @@ import (
 	"github.com/go-krb5/krb5/iana/asn1apptag"
 	"github.com/go-krb5/krb5/iana/keyusage"
 	"github.com/go-krb5/krb5/iana/nametype"
+	"github.com/go-krb5/krb5/internal/fixture"
 	"github.com/go-krb5/krb5/keytab"
 	"github.com/go-krb5/krb5/messages"
 	"github.com/go-krb5/krb5/pac"
-	"github.com/go-krb5/krb5/test/testdata"
 	"github.com/go-krb5/krb5/types"
 )
 
@@ -61,7 +61,7 @@ func TestADCredentialsNameTheServiceADelegatedTicketCameThrough(t *testing.T) {
 func TestVerifyAPREQCarriesThePACIntoTheCredentials(t *testing.T) {
 	t.Parallel()
 
-	b, err := hex.DecodeString(testdata.KEYTAB_SYSHTTP_TEST_GOKRB5)
+	b, err := hex.DecodeString(fixture.Read(t, "../test/fixtures/gokrb5/syshttp.keytab.hex"))
 	require.NoError(t, err)
 
 	kt := keytab.New()
@@ -71,7 +71,7 @@ func TestVerifyAPREQCarriesThePACIntoTheCredentials(t *testing.T) {
 	key, kvno, err := kt.GetEncryptionKey(sname, testSRealm, 0, 18)
 	require.NoError(t, err)
 
-	b, err = hex.DecodeString(testdata.MarshaledPAC_AuthorizationData_GOKRB5)
+	b, err = hex.DecodeString(fixture.Read(t, "../test/fixtures/active-directory/authorization_data.hex"))
 	require.NoError(t, err)
 
 	var ad types.AuthorizationData

@@ -270,7 +270,7 @@ type mitTypedHex struct {
 func mitCCacheFixtures(t *testing.T) []mitCCacheFixture {
 	t.Helper()
 
-	b, err := os.ReadFile("../test/testdata/mit/ccache.json")
+	b, err := os.ReadFile("../test/fixtures/mit/ccache.json")
 	require.NoError(t, err)
 
 	var doc struct {

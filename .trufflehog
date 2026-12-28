@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 The go-krb5 Authors
+#
+# SPDX-License-Identifier: Apache-2.0
+
+^.git\/
+^.claude\/
+^.github\/workflows\/.*\.yml
+^.idea\/
+^graphify-out\/
+^.*_test\.go$
+^specs\/
+^test\/fixtures\/

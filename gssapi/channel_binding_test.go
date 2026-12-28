@@ -5,7 +5,7 @@
 package gssapi
 
 import (
-	"crypto/md5" //nolint:gosec // Asserts the RFC 1964 mandated digest.
+	"crypto/md5"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -61,12 +61,12 @@ func TestChannelBindingBytes(t *testing.T) {
 	}
 }
 
-func TestChannelBindingBndShouldHashTheMarshalledStructure(t *testing.T) {
+func TestChannelBindingBndShouldHashTheMarshaledStructure(t *testing.T) {
 	t.Parallel()
 
 	cb := &ChannelBinding{ApplicationData: []byte("ab")}
 
-	assert.Equal(t, md5.Sum(cb.Bytes()), cb.Bnd()) //nolint:gosec
+	assert.Equal(t, md5.Sum(cb.Bytes()), cb.Bnd())
 }
 
 func TestChannelBindingShouldBeNilSafe(t *testing.T) {

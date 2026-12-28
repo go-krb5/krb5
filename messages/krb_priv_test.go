@@ -17,7 +17,7 @@ import (
 	"github.com/go-krb5/krb5/iana"
 	"github.com/go-krb5/krb5/iana/addrtype"
 	"github.com/go-krb5/krb5/iana/msgtype"
-	"github.com/go-krb5/krb5/test/testdata"
+	"github.com/go-krb5/krb5/internal/fixture"
 	"github.com/go-krb5/krb5/types"
 )
 
@@ -34,7 +34,7 @@ func TestUnmarshalKRBPriv(t *testing.T) {
 	}{
 		{
 			name:    "KRBPriv",
-			have:    testdata.MarshaledKRB5priv,
+			have:    fixture.ASN1(t, "priv"),
 			message: &KRBPriv{},
 			expected: &KRBPriv{
 				PVNO:    iana.PVNO,
@@ -44,7 +44,7 @@ func TestUnmarshalKRBPriv(t *testing.T) {
 		},
 		{
 			name:    "EncKrbPrivPart",
-			have:    testdata.MarshaledKRB5enc_priv_part,
+			have:    fixture.ASN1(t, "enc_priv_part"),
 			message: &EncKrbPrivPart{},
 			expected: &EncKrbPrivPart{
 				UserData:       []byte("krb5data"),
@@ -57,7 +57,7 @@ func TestUnmarshalKRBPriv(t *testing.T) {
 		},
 		{
 			name:    "EncKrbPrivPartOptionalsNULL",
-			have:    testdata.MarshaledKRB5enc_priv_partOptionalsNULL,
+			have:    fixture.ASN1(t, "enc_priv_part(optionals NULL)"),
 			message: &EncKrbPrivPart{},
 			expected: &EncKrbPrivPart{
 				UserData: []byte("krb5data"),
@@ -84,7 +84,7 @@ func TestMarshalKRBPriv(t *testing.T) {
 
 	var a KRBPriv
 
-	b, err := hex.DecodeString(testdata.MarshaledKRB5priv)
+	b, err := hex.DecodeString(fixture.ASN1(t, "priv"))
 	require.NoError(t, err)
 
 	require.NoError(t, a.Unmarshal(b))
@@ -94,7 +94,7 @@ func TestMarshalKRBPriv(t *testing.T) {
 
 	assert.Equal(t, b, mb)
 
-	be, err := hex.DecodeString(testdata.MarshaledKRB5enc_priv_part)
+	be, err := hex.DecodeString(fixture.ASN1(t, "enc_priv_part"))
 	require.NoError(t, err)
 
 	require.NoError(t, a.DecryptedEncPart.Unmarshal(be))
@@ -110,12 +110,12 @@ func TestKRBPrivEncryptEncPart(t *testing.T) {
 
 	var a KRBPriv
 
-	b, err := hex.DecodeString(testdata.MarshaledKRB5priv)
+	b, err := hex.DecodeString(fixture.ASN1(t, "priv"))
 	require.NoError(t, err)
 
 	require.NoError(t, a.Unmarshal(b))
 
-	b, err = hex.DecodeString(testdata.MarshaledKRB5enc_priv_part)
+	b, err = hex.DecodeString(fixture.ASN1(t, "enc_priv_part"))
 	require.NoError(t, err)
 
 	require.NoError(t, a.DecryptedEncPart.Unmarshal(b))
@@ -133,7 +133,7 @@ func TestKRBPrivEncryptEncPartShouldOmitTheKeyVersion(t *testing.T) {
 
 	var a KRBPriv
 
-	b, err := hex.DecodeString(testdata.MarshaledKRB5enc_priv_part)
+	b, err := hex.DecodeString(fixture.ASN1(t, "enc_priv_part"))
 	require.NoError(t, err)
 
 	require.NoError(t, a.DecryptedEncPart.Unmarshal(b))
@@ -170,7 +170,7 @@ func TestKRBPrivEncryptEncPartShouldOmitTheKeyVersion(t *testing.T) {
 func TestKRBPrivUnmarshalShouldNotAcceptADecryptedEncPart(t *testing.T) {
 	t.Parallel()
 
-	b, err := hex.DecodeString(testdata.MarshaledKRB5priv)
+	b, err := hex.DecodeString(fixture.ASN1(t, "priv"))
 	require.NoError(t, err)
 
 	forged, err := asn1.Marshal(EncKrbPrivPart{

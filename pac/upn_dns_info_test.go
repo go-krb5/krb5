@@ -14,13 +14,13 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/go-krb5/krb5/test/testdata"
+	"github.com/go-krb5/krb5/internal/fixture"
 )
 
 func TestUPNDNSInfoUnmarshal(t *testing.T) {
 	t.Parallel()
 
-	b, err := hex.DecodeString(testdata.MarshaledPAC_UPN_DNS_Info)
+	b, err := hex.DecodeString(fixture.Read(t, "../test/fixtures/active-directory/upn_dns_info.hex"))
 	require.NoError(t, err)
 
 	var k UPNDNSInfo
@@ -116,7 +116,7 @@ func upnDNSInfo(upn, domain string) []byte {
 	b := make([]byte, 12, 12+2*(len(u)+len(d)))
 
 	for i, v := range []int{2 * len(u), 12, 2 * len(d), 12 + 2*len(u)} {
-		binary.LittleEndian.PutUint16(b[i*2:], uint16(v)) //nolint:gosec
+		binary.LittleEndian.PutUint16(b[i*2:], uint16(v))
 	}
 
 	for _, c := range append(u, d...) {

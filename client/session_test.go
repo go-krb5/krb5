@@ -6,13 +6,8 @@
 package client
 
 import (
-	"encoding/hex"
 	"fmt"
-	"io"
 	"net"
-	"os"
-	"runtime"
-	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -25,115 +20,9 @@ import (
 	"github.com/go-krb5/krb5/iana/etypeID"
 	"github.com/go-krb5/krb5/iana/flags"
 	"github.com/go-krb5/krb5/iana/nametype"
-	"github.com/go-krb5/krb5/keytab"
 	"github.com/go-krb5/krb5/messages"
-	"github.com/go-krb5/krb5/test"
-	"github.com/go-krb5/krb5/test/testdata"
 	"github.com/go-krb5/krb5/types"
 )
-
-func TestMultiThreadedClientSession(t *testing.T) {
-	test.Integration(t)
-
-	b, err := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
-	require.NoError(t, err)
-
-	kt := keytab.New()
-	require.NoError(t, kt.Unmarshal(b))
-
-	c, _ := config.NewFromString(testdata.KRB5_CONF)
-
-	addr := os.Getenv("TEST_KDC_ADDR")
-	if addr == "" {
-		addr = testdata.KDC_IP_TEST_GOKRB5
-	}
-
-	c.Realms[0].KDC = []string{addr + ":" + testdata.KDC_PORT_TEST_GOKRB5}
-	cl := NewWithKeytab("testuser1", "TEST.GOKRB5", kt, c)
-
-	require.NotNil(t, cl.Login())
-
-	s, ok := cl.sessions.get("TEST.GOKRB5")
-	require.True(t, ok)
-
-	go func() {
-		for {
-			assert.NoError(t, cl.renewTGT(s))
-
-			time.Sleep(time.Millisecond * 100)
-		}
-	}()
-
-	var wg sync.WaitGroup
-	wg.Add(10)
-
-	for range 10 {
-		go func() {
-			defer wg.Done()
-
-			tgt, _, err := cl.sessionTGT("TEST.GOKRB5")
-			if err != nil || tgt.Realm != "TEST.GOKRB5" {
-				t.Logf("error getting session: %v", err)
-			}
-
-			_, _, r, _ := cl.sessionTimes("TEST.GOKRB5")
-			fmt.Fprintf(io.Discard, "%v", r)
-		}()
-
-		time.Sleep(time.Second)
-	}
-
-	wg.Wait()
-}
-
-func TestClientAutoRenewGoroutine(t *testing.T) {
-	test.Integration(t)
-
-	addr := os.Getenv("TEST_KDC_ADDR")
-	if addr == "" {
-		addr = testdata.KDC_IP_TEST_GOKRB5
-	}
-
-	b, err := hex.DecodeString(testdata.KEYTAB_TESTUSER2_TEST_GOKRB5)
-	require.NoError(t, err)
-
-	kt := keytab.New()
-	require.NoError(t, kt.Unmarshal(b))
-
-	c, _ := config.NewFromString(testdata.KRB5_CONF)
-	c.Realms[0].KDC = []string{addr + ":" + testdata.KDC_PORT_TEST_GOKRB5_SHORTTICKETS}
-	c.LibDefaults.PreferredPreauthTypes = []int{int(etypeID.DES3_CBC_SHA1_KD)}
-	cl := NewWithKeytab("testuser2", "TEST.GOKRB5", kt, c)
-
-	require.NotNil(t, cl.Login())
-
-	n := runtime.NumGoroutine()
-
-	for range 24 {
-		time.Sleep(time.Second * 5)
-
-		_, endTime, _, err := cl.sessionTimes("TEST.GOKRB5")
-		assert.NoError(t, err)
-
-		require.False(t, time.Now().UTC().After(endTime))
-
-		spn := "HTTP/host.test.gokrb5"
-
-		tkt, key, err := cl.GetServiceTicket(spn)
-		require.NoError(t, err)
-
-		b, err := hex.DecodeString(testdata.HTTP_KEYTAB)
-		require.NoError(t, err)
-
-		skt := keytab.New()
-		require.NoError(t, skt.Unmarshal(b))
-		require.NoError(t, tkt.DecryptEncPart(skt, nil))
-		assert.Equal(t, spn, tkt.SName.PrincipalNameString())
-		assert.Equal(t, int32(18), key.KeyType)
-
-		require.LessOrEqual(t, runtime.NumGoroutine(), n)
-	}
-}
 
 func TestSessionsJSON(t *testing.T) {
 	s := &sessions{
@@ -182,7 +71,7 @@ func TestSessionsJSON(t *testing.T) {
 }
 
 // TestSessionShouldRetainTheTicketFlags asserts the TGT's flags survive into the session. RFC 4120 Section 3.3
-// makes the FORWARDED KDC option honoured "only if the FORWARDABLE flag is set in the TGT", so a client that
+// makes the FORWARDED KDC option honored "only if the FORWARDABLE flag is set in the TGT", so a client that
 // discards them cannot tell whether delegation is possible without asking the KDC and being refused.
 func TestSessionShouldRetainTheTicketFlags(t *testing.T) {
 	t.Parallel()

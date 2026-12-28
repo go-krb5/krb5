@@ -10,19 +10,36 @@
   ],
   "ignorePresets": [
     ":combinePatchMinorReleases",
+    ":ignoreModulesAndTests",
     ":prHourlyLimit2",
     ":semanticPrefixFixDepsChoreOthers"
+  ],
+  "ignorePaths": [
+    "**/testdata/**",
+    "test/fixtures/**"
   ],
   "enabledManagers": [
     "gomod",
     "github-actions",
-    "docker-compose",
     "dockerfile",
-    "npm"
+    "docker-compose",
+    "custom.regex"
+  ],
+  "customManagers": [
+    {
+      "description": "The images of the interoperability tests, which are pinned in Go and shell files.",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^test/interop/.+\\.(go|sh)$/"
+      ],
+      "matchStrings": [
+        "(?<depName>[a-z0-9][a-z0-9./_-]*):(?<currentValue>[A-Za-z0-9._-]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "docker"
+    }
   ],
   "postUpdateOptions": [
-    "gomodTidy",
-    "gomodMassage"
+    "gomodTidy"
   ],
   "branchPrefix": "renovate-",
   "rebaseWhen": "conflicted",
@@ -49,6 +66,23 @@
       "automerge": true,
       "automergeType": "pr",
       "platformAutomerge": true
+    },
+    {
+      "description": "Another version can change the results which the READMEs of test/interop have.",
+      "matchFileNames": [
+        "test/interop/**"
+      ],
+      "matchDatasources": [
+        "docker"
+      ],
+      "automerge": false
+    },
+    {
+      "description": "The other modules use this module from its own directory.",
+      "matchPackageNames": [
+        "github.com/go-krb5/krb5"
+      ],
+      "enabled": false
     }
   ]
 }

@@ -194,7 +194,7 @@ func forEachMITEType(t *testing.T, run func(t *testing.T, e etype.EType, f mitCr
 
 	registerOptional(t)
 
-	b, err := os.ReadFile("../test/testdata/mit/crypto.json")
+	b, err := os.ReadFile("../test/fixtures/mit/crypto.json")
 	require.NoError(t, err)
 
 	var fixture struct {

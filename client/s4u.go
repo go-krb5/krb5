@@ -35,7 +35,7 @@ type Impersonation struct {
 // The KDC decides whether this client may do it, and two separate permissions are involved. The protocol transition
 // ticket is forwardable only for a service trusted to authenticate for delegation (MIT's ok_to_auth_as_delegate,
 // Active Directory's TRUSTED_TO_AUTH_FOR_DELEGATION); without that, ErrEvidenceNotForwardable is returned before
-// anything is asked of the target. The delegation itself is honoured only towards services the KDC lists for this
+// anything is asked of the target. The delegation itself is honored only towards services the KDC lists for this
 // client (MIT's krbAllowedToDelegateTo, Active Directory's msDS-AllowedToDelegateTo); a refusal comes back as the
 // KDC's KRB_ERROR, recoverable with [errors.As].
 //

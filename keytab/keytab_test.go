@@ -22,7 +22,7 @@ import (
 	"github.com/go-krb5/krb5/crypto"
 	"github.com/go-krb5/krb5/iana/etypeID"
 	"github.com/go-krb5/krb5/iana/nametype"
-	"github.com/go-krb5/krb5/test/testdata"
+	"github.com/go-krb5/krb5/internal/fixture"
 	"github.com/go-krb5/krb5/types"
 )
 
@@ -35,7 +35,7 @@ func TestMain(m *testing.M) {
 func TestUnmarshal(t *testing.T) {
 	t.Parallel()
 
-	b, _ := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
+	b, _ := hex.DecodeString(fixture.Read(t, "../test/fixtures/gokrb5/testuser1.keytab.hex"))
 	kt := New()
 
 	require.NoError(t, kt.Unmarshal(b))
@@ -55,7 +55,7 @@ func TestUnmarshal(t *testing.T) {
 func TestMarshal(t *testing.T) {
 	t.Parallel()
 
-	b, _ := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
+	b, _ := hex.DecodeString(fixture.Read(t, "../test/fixtures/gokrb5/testuser1.keytab.hex"))
 	kt := New()
 
 	require.NoError(t, kt.Unmarshal(b))
@@ -71,7 +71,7 @@ func TestMarshal(t *testing.T) {
 func TestLoad(t *testing.T) {
 	t.Parallel()
 
-	f := "test/testdata/testuser1.testtab"
+	f := "test/fixtures/mit/testuser1.testtab"
 	cwd, _ := os.Getwd()
 
 	dir := os.Getenv("TRAVIS_BUILD_DIR")

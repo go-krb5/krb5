@@ -79,7 +79,7 @@ func TestCanonicalizeHostnameFollowsTheClientConfiguration(t *testing.T) {
 
 	cfg.LibDefaults.DNSCanonicalizeHostname = false
 
-	assert.False(t, canonicalizeHostname(cl), "dns_canonicalize_hostname = false must be honoured")
+	assert.False(t, canonicalizeHostname(cl), "dns_canonicalize_hostname = false must be honored")
 
 	assert.True(t, canonicalizeHostname(nil))
 }

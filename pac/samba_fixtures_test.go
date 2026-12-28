@@ -93,7 +93,7 @@ func TestSambaCredentialsInfo(t *testing.T) {
 			ed, err := crypto.GetEncryptedData(c.CredentialData, key, keyusage.KERB_NON_KERB_SALT, 0)
 			require.NoError(t, err)
 
-			b := binary.LittleEndian.AppendUint32(make([]byte, 4), uint32(key.KeyType)) //nolint:gosec
+			b := binary.LittleEndian.AppendUint32(make([]byte, 4), uint32(key.KeyType))
 
 			var info pac.CredentialsInfo
 
@@ -276,7 +276,7 @@ type sambaPAC struct {
 func loadSambaPAC(t *testing.T) (f sambaPAC) {
 	t.Helper()
 
-	b, err := os.ReadFile("../test/testdata/samba/pac.json")
+	b, err := os.ReadFile("../test/fixtures/samba/pac.json")
 	require.NoError(t, err)
 	require.NoError(t, json.Unmarshal(b, &f))
 	require.NotEmpty(t, f.NTLMCredentials)

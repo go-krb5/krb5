@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/go-krb5/krb5/iana/patype"
-	"github.com/go-krb5/krb5/test/testdata"
+	"github.com/go-krb5/krb5/internal/fixture"
 )
 
 func TestUnmarshalTypedData(t *testing.T) {
@@ -21,7 +21,7 @@ func TestUnmarshalTypedData(t *testing.T) {
 
 	var a TypedDataSequence
 
-	b, err := hex.DecodeString(testdata.MarshaledKRB5typed_data)
+	b, err := hex.DecodeString(fixture.ASN1(t, "typed_data"))
 	require.NoError(t, err)
 
 	require.NoError(t, a.Unmarshal(b))
@@ -30,6 +30,6 @@ func TestUnmarshalTypedData(t *testing.T) {
 
 	for _, d := range a {
 		assert.Equal(t, patype.PA_SAM_RESPONSE, d.DataType)
-		assert.Equal(t, []byte(testdata.TEST_PADATA_VALUE), d.DataValue)
+		assert.Equal(t, []byte(testPADataValue), d.DataValue)
 	}
 }

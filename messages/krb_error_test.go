@@ -15,7 +15,7 @@ import (
 	"github.com/go-krb5/krb5/iana"
 	"github.com/go-krb5/krb5/iana/errorcode"
 	"github.com/go-krb5/krb5/iana/msgtype"
-	"github.com/go-krb5/krb5/test/testdata"
+	"github.com/go-krb5/krb5/internal/fixture"
 )
 
 func TestUnmarshalMarshalKRBError(t *testing.T) {
@@ -30,7 +30,7 @@ func TestUnmarshalMarshalKRBError(t *testing.T) {
 	}{
 		{
 			name: "Full",
-			have: testdata.MarshaledKRB5error,
+			have: fixture.ASN1(t, "error"),
 			expected: KRBError{
 				PVNO:      iana.PVNO,
 				MsgType:   msgtype.KRB_ERROR,
@@ -39,9 +39,9 @@ func TestUnmarshalMarshalKRBError(t *testing.T) {
 				STime:     tt,
 				Susec:     123456,
 				ErrorCode: errorcode.KRB_ERR_GENERIC,
-				CRealm:    testdata.TEST_REALM,
+				CRealm:    athenaRealm,
 				CName:     testdataPrincipalName(),
-				Realm:     testdata.TEST_REALM,
+				Realm:     athenaRealm,
 				SName:     testdataPrincipalName(),
 				EText:     "krb5data",
 				EData:     []byte("krb5data"),
@@ -49,7 +49,7 @@ func TestUnmarshalMarshalKRBError(t *testing.T) {
 		},
 		{
 			name: "OptionalsNULL",
-			have: testdata.MarshaledKRB5errorOptionalsNULL,
+			have: fixture.ASN1(t, "error(optionals NULL)"),
 			expected: KRBError{
 				PVNO:      iana.PVNO,
 				MsgType:   msgtype.KRB_ERROR,
@@ -57,7 +57,7 @@ func TestUnmarshalMarshalKRBError(t *testing.T) {
 				STime:     tt,
 				Susec:     123456,
 				ErrorCode: errorcode.KRB_ERR_GENERIC,
-				Realm:     testdata.TEST_REALM,
+				Realm:     athenaRealm,
 				SName:     testdataPrincipalName(),
 			},
 		},

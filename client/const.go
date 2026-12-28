@@ -16,6 +16,8 @@ const (
 	maxUDPReply = 65535
 
 	lengthHeaderLen = 4
+
+	tgsName = "krbtgt"
 )
 
 // Kpasswd server response codes.

@@ -14,9 +14,9 @@ import (
 
 	"github.com/go-krb5/krb5/iana/errorcode"
 	"github.com/go-krb5/krb5/iana/nametype"
+	"github.com/go-krb5/krb5/internal/fixture"
 	"github.com/go-krb5/krb5/keytab"
 	"github.com/go-krb5/krb5/messages"
-	"github.com/go-krb5/krb5/test/testdata"
 	"github.com/go-krb5/krb5/types"
 )
 
@@ -119,7 +119,7 @@ func TestVerifyAPREQSameTimeAuthenticators(t *testing.T) {
 func sameTimeAPReqs(t *testing.T, client string) (wires [2][]byte, kt *keytab.Keytab) {
 	t.Helper()
 
-	b, err := hex.DecodeString(testdata.HTTP_KEYTAB)
+	b, err := hex.DecodeString(fixture.Read(t, "../test/fixtures/gokrb5/http.keytab.hex"))
 	require.NoError(t, err)
 
 	kt = keytab.New()

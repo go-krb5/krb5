@@ -8,8 +8,8 @@
 set -eu
 
 dir=/var/krb5
-export KRB5_KDC_PROFILE=$dir/kdc.conf
-mkdir -p $dir
+export KRB5_KDC_PROFILE=${dir}/kdc.conf
+mkdir -p ${dir}
 
 cat > /etc/krb5.conf <<EOF
 [libdefaults]
@@ -26,14 +26,14 @@ cat > /etc/krb5.conf <<EOF
  .interop.test = INTEROP.TEST
 EOF
 
-cat > $dir/kdc.conf <<EOF
+cat > ${dir}/kdc.conf <<EOF
 [kdcdefaults]
  kdc_ports = 88
  kdc_tcp_ports = 88
 [realms]
  PARTNER.TEST = {
-  database_name = $dir/PARTNER.TEST
-  key_stash_file = $dir/PARTNER.TEST.stash
+  database_name = ${dir}/PARTNER.TEST
+  key_stash_file = ${dir}/PARTNER.TEST.stash
   supported_enctypes = aes256-cts:normal aes128-cts:normal
  }
 EOF
@@ -44,10 +44,10 @@ k() { kadmin.local -q "$*" >/dev/null; }
 
 k 'addprinc +requires_preauth -pw Passw0rd-partner partner'
 k 'addprinc -randkey HTTP/web.partner.test'
-k "ktadd -norandkey -k $dir/service.keytab HTTP/web.partner.test"
+k "ktadd -norandkey -k ${dir}/service.keytab HTTP/web.partner.test"
 k 'addprinc -pw Passw0rd-trust krbtgt/INTEROP.TEST@PARTNER.TEST'
 k 'addprinc -pw Passw0rd-trust krbtgt/PARTNER.TEST@INTEROP.TEST'
-cp $dir/service.keytab /etc/krb5.keytab
+cp ${dir}/service.keytab /etc/krb5.keytab
 
 krb5kdc
 echo ready

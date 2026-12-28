@@ -143,7 +143,7 @@ func (n *NegTokenInit) Unmarshal(b []byte) error {
 func (n *NegTokenInit) Verify() (bool, gssapi.Status) {
 	i := kerberosMechIndex(n.MechTypes)
 	if i < 0 {
-		return false, gssapi.Status{Code: gssapi.StatusBadMech, Message: "no supported mechanism specified in negotiation"}
+		return false, gssapi.Status{Code: gssapi.StatusBadMech, Message: noSupportedMechMsg}
 	}
 
 	// The optimistic mechToken belongs to the first mechanism in the list. When that is not Kerberos the token is
@@ -166,7 +166,7 @@ func (n *NegTokenInit) Verify() (bool, gssapi.Status) {
 
 		mt, ok = n.mechToken.(*KRB5Token)
 		if !ok {
-			return false, gssapi.Status{Code: gssapi.StatusDefectiveToken, Message: "MechToken is not a KRB5 token as expected"}
+			return false, gssapi.Status{Code: gssapi.StatusDefectiveToken, Message: unexpectedMechMsg}
 		}
 	}
 
@@ -311,7 +311,7 @@ func (n *NegTokenResp) Unmarshal(b []byte) error {
 // ASVS v5.0.0-9.1.1, v5.0.0-9.1.2: The token has to be one of Kerberos and is verified before it is accepted.
 func (n *NegTokenResp) Verify() (bool, gssapi.Status) {
 	if len(n.SupportedMech) > 0 && !isKerberosMech(n.SupportedMech) {
-		return false, gssapi.Status{Code: gssapi.StatusBadMech, Message: "no supported mechanism specified in negotiation"}
+		return false, gssapi.Status{Code: gssapi.StatusBadMech, Message: noSupportedMechMsg}
 	}
 
 	if n.mechToken == nil && n.ResponseToken == nil {
@@ -331,7 +331,7 @@ func (n *NegTokenResp) Verify() (bool, gssapi.Status) {
 
 		mt, ok = n.mechToken.(*KRB5Token)
 		if !ok {
-			return false, gssapi.Status{Code: gssapi.StatusDefectiveToken, Message: "MechToken is not a KRB5 token as expected"}
+			return false, gssapi.Status{Code: gssapi.StatusDefectiveToken, Message: unexpectedMechMsg}
 		}
 	}
 

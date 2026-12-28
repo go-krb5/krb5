@@ -14,7 +14,7 @@ import (
 
 	"github.com/go-krb5/krb5/iana/adtype"
 	"github.com/go-krb5/krb5/iana/nametype"
-	"github.com/go-krb5/krb5/test/testdata"
+	"github.com/go-krb5/krb5/internal/fixture"
 )
 
 func TestUnmarshalAuthorizationData(t *testing.T) {
@@ -22,7 +22,7 @@ func TestUnmarshalAuthorizationData(t *testing.T) {
 
 	var a AuthorizationData
 
-	b, err := hex.DecodeString(testdata.MarshaledKRB5authorization_data)
+	b, err := hex.DecodeString(fixture.ASN1(t, "authorization_data"))
 	require.NoError(t, err)
 
 	require.NoError(t, a.Unmarshal(b))
@@ -40,20 +40,20 @@ func TestUnmarshalAuthorizationDataKdcissued(t *testing.T) {
 
 	var a ADKDCIssued
 
-	b, err := hex.DecodeString(testdata.MarshaledKRB5ad_kdcissued)
+	b, err := hex.DecodeString(fixture.ASN1(t, "ad_kdcissued"))
 	require.NoError(t, err)
 
 	require.NoError(t, a.Unmarshal(b))
 
 	assert.Equal(t, int32(1), a.ADChecksum.CksumType)
 	assert.Equal(t, []byte("1234"), a.ADChecksum.Checksum)
-	assert.Equal(t, testdata.TEST_REALM, a.IRealm)
+	assert.Equal(t, athenaRealm, a.IRealm)
 	assert.Equal(t, nametype.KRB_NT_PRINCIPAL, a.Isname.NameType)
-	assert.Equal(t, testdata.TEST_PRINCIPALNAME_NAMESTRING, a.Isname.NameString)
+	assert.Equal(t, testPrincipalName, a.Isname.NameString)
 	assert.Equal(t, 2, len(a.Elements))
 
 	for _, ele := range a.Elements {
 		assert.Equal(t, adtype.ADIfRelevant, ele.ADType)
-		assert.Equal(t, []byte(testdata.TEST_AUTHORIZATION_DATA_VALUE), ele.ADData)
+		assert.Equal(t, []byte(testAuthorizationDataValue), ele.ADData)
 	}
 }

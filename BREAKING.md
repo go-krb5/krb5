@@ -51,7 +51,7 @@ change will be elaborated on in time):
   the module implements, which is no longer the same as the set it will use. Resolve the name with
   `etypeID.ETypesByName` and then check `crypto.GetEType` instead.
 - The following functions are new in `github.com/go-krb5/krb5/crypto` and make up the registry. They are listed here
-  only because they are the replacement for behaviour that used to be fixed at compile time; they break nothing on
+  only because they are the replacement for behavior that used to be fixed at compile time; they break nothing on
   their own:
 
   | Function                                 | Purpose                                                     |
@@ -170,7 +170,7 @@ change will be elaborated on in time):
   - Lines before the first section header are ignored, and so is everything up to the first line that begins with
     `[` in its first column. A closing brace closes one subsection whatever follows it on the line, a section header
     inside a subsection is an error, and `REALM = { kdc = host }` written on one line is a relation, not a realm.
-  - `include` and `includedir` are now honoured where they were silently ignored, and a file or directory they name
+  - `include` and `includedir` are now honored where they were silently ignored, and a file or directory they name
     that does not exist is an error. A directory that `include` names, or that `includedir` finds, is skipped, as it
     is for MIT krb5. A `module` directive is an error, since this library cannot load one.
   - The clock skew is read from `clockskew`, the name MIT krb5 uses, where the fork had renamed it to `clock_skew`,
@@ -274,6 +274,8 @@ change will be elaborated on in time):
   checksum of the GSS-API with `KRB_AP_ERR_INAPP_CKSUM`, as RFC 4121 Section 4.1.1 requires the checksum and its type.
   Apache Kerby, some SMB clients and old versions of Samba don't send it. Use `service.AcceptMissingGSSAPIChecksum` for
   them. `service.VerifyAPREQ` isn't affected.
+- The packages `github.com/go-krb5/krb5/test` and `github.com/go-krb5/krb5/test/testdata` are removed. They only had
+  helpers and data for the tests of this module, which are now files in `test/fixtures`.
 
 ### Renamed
 

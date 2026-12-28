@@ -5,5 +5,5 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # Answers with the user, whether there is a delegated credential, and the body of the request.
-printf 'Content-Type: text/plain\r\n\r\n%s|%s|' "$REMOTE_USER" "${KRB5CCNAME:+delegated}"
+printf 'Content-Type: text/plain\r\n\r\n%s|%s|' "${REMOTE_USER}" "${KRB5CCNAME:+delegated}"
 exec cat

@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/go-krb5/krb5/iana/patype"
-	"github.com/go-krb5/krb5/test/testdata"
+	"github.com/go-krb5/krb5/internal/fixture"
 )
 
 func TestUnmarshalPADataSequence(t *testing.T) {
@@ -27,13 +27,13 @@ func TestUnmarshalPADataSequence(t *testing.T) {
 	}{
 		{
 			name: "TwoEntries",
-			have: testdata.MarshaledKRB5padata_sequence,
+			have: fixture.ASN1(t, "padata_sequence"),
 			expected: PADataSequence{
-				{PADataType: patype.PA_SAM_RESPONSE, PADataValue: []byte(testdata.TEST_PADATA_VALUE)},
-				{PADataType: patype.PA_SAM_RESPONSE, PADataValue: []byte(testdata.TEST_PADATA_VALUE)},
+				{PADataType: patype.PA_SAM_RESPONSE, PADataValue: []byte(testPADataValue)},
+				{PADataType: patype.PA_SAM_RESPONSE, PADataValue: []byte(testPADataValue)},
 			},
 		},
-		{name: "Empty", have: testdata.MarshaledKRB5padataSequenceEmpty, expected: PADataSequence{}},
+		{name: "Empty", have: fixture.ASN1(t, "padata_sequence(empty)"), expected: PADataSequence{}},
 	}
 
 	for _, tc := range testCases {
@@ -60,15 +60,15 @@ func TestUnmarshalPAEncTSEnc(t *testing.T) {
 		have         string
 		expectedUSec int
 	}{
-		{name: "WithMicroseconds", have: testdata.MarshaledKRB5pa_enc_ts, expectedUSec: 123456},
-		{name: "WithoutMicroseconds", have: testdata.MarshaledKRB5pa_enc_tsNoUsec, expectedUSec: 0},
+		{name: "WithMicroseconds", have: fixture.ASN1(t, "pa_enc_ts"), expectedUSec: 123456},
+		{name: "WithoutMicroseconds", have: fixture.ASN1(t, "pa_enc_ts (no usec)"), expectedUSec: 0},
 	}
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			tt, _ := time.Parse(testdata.TEST_TIME_FORMAT, testdata.TEST_TIME)
+			tt, _ := time.Parse(testTimeFormat, testTime)
 
 			var a PAEncTSEnc
 
@@ -93,15 +93,15 @@ func TestUnmarshalETypeInfo(t *testing.T) {
 	}{
 		{
 			name: "ThreeEntries",
-			have: testdata.MarshaledKRB5etype_info,
+			have: fixture.ASN1(t, "etype_info"),
 			expected: ETypeInfo{
 				{EType: 0, Salt: []byte("Morton's #0")},
 				{EType: 1},
 				{EType: 2, Salt: []byte("Morton's #2")},
 			},
 		},
-		{name: "OneEntry", have: testdata.MarshaledKRB5etype_infoOnly1, expected: ETypeInfo{{EType: 0, Salt: []byte("Morton's #0")}}},
-		{name: "Empty", have: testdata.MarshaledKRB5etype_infoNoInfo, expected: ETypeInfo{}},
+		{name: "OneEntry", have: fixture.ASN1(t, "etype_info(only 1)"), expected: ETypeInfo{{EType: 0, Salt: []byte("Morton's #0")}}},
+		{name: "Empty", have: fixture.ASN1(t, "etype_info(no info)"), expected: ETypeInfo{}},
 	}
 
 	for _, tc := range testCases {
@@ -130,7 +130,7 @@ func TestUnmarshalETypeInfo2(t *testing.T) {
 	}{
 		{
 			name: "ThreeEntries",
-			have: testdata.MarshaledKRB5etype_info2,
+			have: fixture.ASN1(t, "etype_info2"),
 			expected: ETypeInfo2{
 				{EType: 0, Salt: "Morton's #0", S2KParams: []byte("s2k: 0")},
 				{EType: 1, S2KParams: []byte("s2k: 1")},
@@ -139,7 +139,7 @@ func TestUnmarshalETypeInfo2(t *testing.T) {
 		},
 		{
 			name:     "OneEntry",
-			have:     testdata.MarshaledKRB5etype_info2Only1,
+			have:     fixture.ASN1(t, "etype_info2(only 1)"),
 			expected: ETypeInfo2{{EType: 0, Salt: "Morton's #0", S2KParams: []byte("s2k: 0")}},
 		},
 	}

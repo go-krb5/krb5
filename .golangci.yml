@@ -8,6 +8,7 @@ linters:
   enable:
     - asciicheck
     - forbidigo
+    - goconst
     - gocritic
     - gocyclo
     - godoclint
@@ -54,14 +55,18 @@ linters:
       - linters:
           - godoclint
         path: _test\.go$
+      # Test fixtures carry example credentials and write raw responses by design.
       - linters:
-          - forbidigo
-        path: internal/commands/
+          - gosec
+        path: _test\.go$
+      # Repeating a string is clearer than a constant in the table of a test, and in an example.
       - linters:
-          - forbidigo
-        path: cmd/
+          - goconst
+        path: (_test\.go$|^examples/)
       - path: (.+)\.go$
-        text: Error return value of .((os\.)?std(out|err)\..*|.*Close|.*Flush|os\.Remove(All)?|.*printf?|os\.(Un)?Setenv). is not checked  # yamllint disable-line rule:line-length
+        text: Error return value of .((os\.)?std(out|err)\..*|.*Close|.*Flush). is not checked
+      - path: (.+)\.go$
+        text: Error return value of .(os\.Remove(All)?|.*printf?|os\.(Un)?Setenv). is not checked
       - path: (.+)\.go$
         text: func name will be used as test\.Test.* by other packages, and that stutters; consider calling this
       - path: (.+)\.go$
@@ -82,7 +87,6 @@ linters:
       - third_party$
       - builtin$
       - examples$
-      - internal/mocks
       - node_modules
 issues:
   max-issues-per-linter: 0
@@ -98,6 +102,7 @@ formatters:
         - standard
         - default
         - prefix(github.com/go-krb5)
+        - prefix(github.com/go-krb5/krb5)
         - localmodule
     goimports:
       local-prefixes:

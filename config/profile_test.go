@@ -253,7 +253,7 @@ func TestProfileRefusesAnIncludeLoop(t *testing.T) {
 	assert.Error(t, err)
 }
 
-func TestProfileOnlyHonoursIncludeAtTheStartOfALine(t *testing.T) {
+func TestProfileOnlyHonorsIncludeAtTheStartOfALine(t *testing.T) {
 	t.Parallel()
 
 	_, err := NewFromString("[libdefaults]\n include /nonexistent/krb5.conf\n")

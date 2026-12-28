@@ -21,8 +21,8 @@ import (
 	"github.com/go-krb5/krb5/iana/etypeID"
 	"github.com/go-krb5/krb5/iana/msgtype"
 	"github.com/go-krb5/krb5/iana/nametype"
+	"github.com/go-krb5/krb5/internal/fixture"
 	"github.com/go-krb5/krb5/keytab"
-	"github.com/go-krb5/krb5/test/testdata"
 	"github.com/go-krb5/krb5/types"
 )
 
@@ -39,13 +39,13 @@ func TestUnmarshalKDCRep(t *testing.T) {
 	}{
 		{
 			name:    "ASRep",
-			have:    testdata.MarshaledKRB5as_rep,
+			have:    fixture.ASN1(t, "as_rep"),
 			message: &ASRep{},
 			expected: &ASRep{KDCRepFields{
 				PVNO:    iana.PVNO,
 				MsgType: msgtype.KRB_AS_REP,
 				PAData:  testdataPAData(),
-				CRealm:  testdata.TEST_REALM,
+				CRealm:  athenaRealm,
 				CName:   testdataPrincipalName(),
 				Ticket:  testdataTicket(),
 				EncPart: testdataEncryptedData(),
@@ -53,12 +53,12 @@ func TestUnmarshalKDCRep(t *testing.T) {
 		},
 		{
 			name:    "ASRepOptionalsNULL",
-			have:    testdata.MarshaledKRB5as_repOptionalsNULL,
+			have:    fixture.ASN1(t, "as_rep(optionals NULL)"),
 			message: &ASRep{},
 			expected: &ASRep{KDCRepFields{
 				PVNO:    iana.PVNO,
 				MsgType: msgtype.KRB_AS_REP,
-				CRealm:  testdata.TEST_REALM,
+				CRealm:  athenaRealm,
 				CName:   testdataPrincipalName(),
 				Ticket:  testdataTicket(),
 				EncPart: testdataEncryptedData(),
@@ -66,13 +66,13 @@ func TestUnmarshalKDCRep(t *testing.T) {
 		},
 		{
 			name:    "TGSRep",
-			have:    testdata.MarshaledKRB5tgs_rep,
+			have:    fixture.ASN1(t, "tgs_rep"),
 			message: &TGSRep{},
 			expected: &TGSRep{KDCRepFields{
 				PVNO:    iana.PVNO,
 				MsgType: msgtype.KRB_TGS_REP,
 				PAData:  testdataPAData(),
-				CRealm:  testdata.TEST_REALM,
+				CRealm:  athenaRealm,
 				CName:   testdataPrincipalName(),
 				Ticket:  testdataTicket(),
 				EncPart: testdataEncryptedData(),
@@ -80,12 +80,12 @@ func TestUnmarshalKDCRep(t *testing.T) {
 		},
 		{
 			name:    "TGSRepOptionalsNULL",
-			have:    testdata.MarshaledKRB5tgs_repOptionalsNULL,
+			have:    fixture.ASN1(t, "tgs_rep(optionals NULL)"),
 			message: &TGSRep{},
 			expected: &TGSRep{KDCRepFields{
 				PVNO:    iana.PVNO,
 				MsgType: msgtype.KRB_TGS_REP,
-				CRealm:  testdata.TEST_REALM,
+				CRealm:  athenaRealm,
 				CName:   testdataPrincipalName(),
 				Ticket:  testdataTicket(),
 				EncPart: testdataEncryptedData(),
@@ -93,35 +93,35 @@ func TestUnmarshalKDCRep(t *testing.T) {
 		},
 		{
 			name:    "EncKDCRepPart",
-			have:    testdata.MarshaledKRB5enc_kdc_rep_part,
+			have:    fixture.ASN1(t, "enc_kdc_rep_part"),
 			message: &EncKDCRepPart{},
 			expected: &EncKDCRepPart{
 				Key:           types.EncryptionKey{KeyType: 1, KeyValue: []byte("12345678")},
 				LastReqs:      []LastReq{{LRType: -5, LRValue: tt}, {LRType: -5, LRValue: tt}},
-				Nonce:         testdata.TEST_NONCE,
+				Nonce:         testNonce,
 				KeyExpiration: tt,
 				Flags:         asn1.BitString{Bytes: []byte{0xfe, 0xdc, 0xba, 0x98}, BitLength: 32},
 				AuthTime:      tt,
 				StartTime:     tt,
 				EndTime:       tt,
 				RenewTill:     tt,
-				SRealm:        testdata.TEST_REALM,
+				SRealm:        athenaRealm,
 				SName:         testdataPrincipalName(),
 				CAddr:         types.HostAddresses{testdataHostAddress(), testdataHostAddress()},
 			},
 		},
 		{
 			name:    "EncKDCRepPartOptionalsNULL",
-			have:    testdata.MarshaledKRB5enc_kdc_rep_partOptionalsNULL,
+			have:    fixture.ASN1(t, "enc_kdc_rep_part(optionals NULL)"),
 			message: &EncKDCRepPart{},
 			expected: &EncKDCRepPart{
 				Key:      types.EncryptionKey{KeyType: 1, KeyValue: []byte("12345678")},
 				LastReqs: []LastReq{{LRType: -5, LRValue: tt}, {LRType: -5, LRValue: tt}},
-				Nonce:    testdata.TEST_NONCE,
+				Nonce:    testNonce,
 				Flags:    asn1.BitString{Bytes: []byte{0xfe, 0x5c, 0xba, 0x98}, BitLength: 32},
 				AuthTime: tt,
 				EndTime:  tt,
-				SRealm:   testdata.TEST_REALM,
+				SRealm:   athenaRealm,
 				SName:    testdataPrincipalName(),
 			},
 		},
@@ -148,8 +148,8 @@ func TestMarshalKDCRep(t *testing.T) {
 		have    string
 		message marshaler
 	}{
-		{name: "ASRep", have: testdata.MarshaledKRB5as_rep, message: &ASRep{}},
-		{name: "TGSRep", have: testdata.MarshaledKRB5tgs_rep, message: &TGSRep{}},
+		{name: "ASRep", have: fixture.ASN1(t, "as_rep"), message: &ASRep{}},
+		{name: "TGSRep", have: fixture.ASN1(t, "tgs_rep"), message: &TGSRep{}},
 	}
 
 	for _, tc := range testCases {

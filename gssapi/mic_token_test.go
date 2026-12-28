@@ -145,7 +145,7 @@ func TestMICTokenMarshal(t *testing.T) {
 	}
 }
 
-func TestNewInitiatorMICTokenSignatureAndMarshalling(t *testing.T) {
+func TestNewInitiatorMICTokenSignatureAndMarshaling(t *testing.T) {
 	t.Parallel()
 
 	bytes, _ := hex.DecodeString(testMICPayload)

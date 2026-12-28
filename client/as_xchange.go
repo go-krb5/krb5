@@ -151,10 +151,10 @@ func referralASReq(req messages.ASReq, realm string) messages.ASReq {
 	req.ReqBody.Realm = realm
 	req.PAData = types.PADataSequence{}
 
-	if len(req.ReqBody.SName.NameString) > 0 && req.ReqBody.SName.NameString[0] == "krbtgt" {
+	if len(req.ReqBody.SName.NameString) > 0 && req.ReqBody.SName.NameString[0] == tgsName {
 		req.ReqBody.SName = types.PrincipalName{
 			NameType:   nametype.KRB_NT_SRV_INST,
-			NameString: []string{"krbtgt", realm},
+			NameString: []string{tgsName, realm},
 		}
 	}
 

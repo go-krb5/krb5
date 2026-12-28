@@ -21,7 +21,7 @@ import (
 	"github.com/go-krb5/krb5/iana/keyusage"
 	"github.com/go-krb5/krb5/iana/msgtype"
 	"github.com/go-krb5/krb5/iana/nametype"
-	"github.com/go-krb5/krb5/test/testdata"
+	"github.com/go-krb5/krb5/internal/fixture"
 	"github.com/go-krb5/krb5/types"
 )
 
@@ -32,14 +32,14 @@ func TestUnmarshalKRBCred(t *testing.T) {
 
 	info := KrbCredInfo{
 		Key:       types.EncryptionKey{KeyType: 1, KeyValue: []byte("12345678")},
-		PRealm:    testdata.TEST_REALM,
+		PRealm:    athenaRealm,
 		PName:     testdataPrincipalName(),
 		Flags:     asn1.BitString{Bytes: []byte{0xfe, 0xdc, 0xba, 0x98}, BitLength: 32},
 		AuthTime:  tt,
 		StartTime: tt,
 		EndTime:   tt,
 		RenewTill: tt,
-		SRealm:    testdata.TEST_REALM,
+		SRealm:    athenaRealm,
 		SName:     testdataPrincipalName(),
 		CAddr:     types.HostAddresses{testdataHostAddress(), testdataHostAddress()},
 	}
@@ -52,7 +52,7 @@ func TestUnmarshalKRBCred(t *testing.T) {
 	}{
 		{
 			name:    "KRBCred",
-			have:    testdata.MarshaledKRB5cred,
+			have:    fixture.ASN1(t, "cred"),
 			message: &KRBCred{},
 			expected: &KRBCred{
 				PVNO:    iana.PVNO,
@@ -63,11 +63,11 @@ func TestUnmarshalKRBCred(t *testing.T) {
 		},
 		{
 			name:    "EncKrbCredPart",
-			have:    testdata.MarshaledKRB5enc_cred_part,
+			have:    fixture.ASN1(t, "enc_cred_part"),
 			message: &EncKrbCredPart{},
 			expected: &EncKrbCredPart{
 				TicketInfo: []KrbCredInfo{info, info},
-				Nonce:      testdata.TEST_NONCE,
+				Nonce:      testNonce,
 				Timestamp:  tt,
 				Usec:       123456,
 				SAddress:   testdataHostAddress(),
@@ -76,7 +76,7 @@ func TestUnmarshalKRBCred(t *testing.T) {
 		},
 		{
 			name:    "EncKrbCredPartOptionalsNULL",
-			have:    testdata.MarshaledKRB5enc_cred_partOptionalsNULL,
+			have:    fixture.ASN1(t, "enc_cred_part(optionals NULL)"),
 			message: &EncKrbCredPart{},
 			expected: &EncKrbCredPart{
 				TicketInfo: []KrbCredInfo{{Key: info.Key}, info},
@@ -124,8 +124,8 @@ func TestEncKrbCredPartAcceptsAnIA5SRealm(t *testing.T) {
 	b, err := (&EncKrbCredPart{TicketInfo: []KrbCredInfo{info}}).Marshal()
 	require.NoError(t, err)
 
-	general := append([]byte{0xa8, byte(len(info.SRealm) + 2), 0x1b, byte(len(info.SRealm))}, info.SRealm...) //nolint:gosec
-	ia5 := append([]byte{0xa8, byte(len(info.SRealm) + 2), 0x16, byte(len(info.SRealm))}, info.SRealm...)     //nolint:gosec
+	general := append([]byte{0xa8, byte(len(info.SRealm) + 2), 0x1b, byte(len(info.SRealm))}, info.SRealm...)
+	ia5 := append([]byte{0xa8, byte(len(info.SRealm) + 2), 0x16, byte(len(info.SRealm))}, info.SRealm...)
 
 	legacy := bytes.Replace(b, general, ia5, 1)
 	require.NotEqual(t, b, legacy, "the encoding has no GeneralString srealm to replace")
@@ -297,7 +297,7 @@ func TestKRBCredCCacheShouldPairTicketsWithTheirInfo(t *testing.T) {
 	assert.Equal(t, info.SName, actual.Server.PrincipalName)
 	assert.Equal(t, info.SRealm, actual.Server.Realm)
 	assert.True(t, info.EndTime.Equal(actual.EndTime))
-	assert.NotEmpty(t, actual.Ticket, "the marshalled ticket must be carried so the cache is usable")
+	assert.NotEmpty(t, actual.Ticket, "the marshaled ticket must be carried so the cache is usable")
 }
 
 // TestKRBCredCCacheShouldRejectUnpairedTickets asserts the pairing RFC 4120 Section 5.8.1 requires is checked

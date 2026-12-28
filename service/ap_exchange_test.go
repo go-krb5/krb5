@@ -30,9 +30,9 @@ import (
 	"github.com/go-krb5/krb5/iana/flags"
 	"github.com/go-krb5/krb5/iana/keyusage"
 	"github.com/go-krb5/krb5/iana/nametype"
+	"github.com/go-krb5/krb5/internal/fixture"
 	"github.com/go-krb5/krb5/keytab"
 	"github.com/go-krb5/krb5/messages"
-	"github.com/go-krb5/krb5/test/testdata"
 	"github.com/go-krb5/krb5/types"
 )
 
@@ -44,7 +44,7 @@ func TestVerifyAPREQ(t *testing.T) {
 		NameType:   nametype.KRB_NT_PRINCIPAL,
 		NameString: []string{"HTTP", "host.test.gokrb5"},
 	}
-	b, _ := hex.DecodeString(testdata.HTTP_KEYTAB)
+	b, _ := hex.DecodeString(fixture.Read(t, "../test/fixtures/gokrb5/http.keytab.hex"))
 	kt := keytab.New()
 	require.NoError(t, kt.Unmarshal(b))
 
@@ -173,7 +173,7 @@ func TestVerifyAPREQShouldRefuse(t *testing.T) {
 				NameString: []string{"HTTP", "host.test.gokrb5"},
 			}
 
-			b, err := hex.DecodeString(testdata.HTTP_KEYTAB)
+			b, err := hex.DecodeString(fixture.Read(t, "../test/fixtures/gokrb5/http.keytab.hex"))
 			require.NoError(t, err)
 
 			kt := keytab.New()
@@ -228,7 +228,7 @@ func TestVerifyAPREQReplay(t *testing.T) {
 		NameType:   nametype.KRB_NT_PRINCIPAL,
 		NameString: []string{"HTTP", "host.test.gokrb5"},
 	}
-	b, _ := hex.DecodeString(testdata.HTTP_KEYTAB)
+	b, _ := hex.DecodeString(fixture.Read(t, "../test/fixtures/gokrb5/http.keytab.hex"))
 	kt := keytab.New()
 	require.NoError(t, kt.Unmarshal(b))
 
@@ -277,7 +277,7 @@ func TestVerifyAPREQWithChannelBindingConfigured(t *testing.T) {
 		NameType:   nametype.KRB_NT_PRINCIPAL,
 		NameString: []string{"HTTP", "host.test.gokrb5"},
 	}
-	b, _ := hex.DecodeString(testdata.HTTP_KEYTAB)
+	b, _ := hex.DecodeString(fixture.Read(t, "../test/fixtures/gokrb5/http.keytab.hex"))
 	kt := keytab.New()
 	require.NoError(t, kt.Unmarshal(b))
 
@@ -561,7 +561,7 @@ func TestExtractDelegatedCredentialShouldRejectABrokenDelegation(t *testing.T) {
 // initiator's checksum construction and the acceptor's extraction were written against RFC 4121 Section 4.1.1
 // independently; this asserts they meet.
 //
-// The forwarded TGT is synthesised rather than fetched: what is under test is the KRB_CRED encoding, the checksum
+// The forwarded TGT is synthesized rather than fetched: what is under test is the KRB_CRED encoding, the checksum
 // layout and the key agreement, none of which involve the KDC. cl.ForwardedTGT has its own coverage in
 // client/forwarding_test.go.
 func TestDelegationShouldRoundTripFromInitiatorToAcceptor(t *testing.T) {
@@ -665,7 +665,7 @@ func TestVerifyAPREQWithUnparseableAuthorizationDataAndNoLogger(t *testing.T) {
 		NameString: []string{"HTTP", "host.test.gokrb5"},
 	}
 
-	b, _ := hex.DecodeString(testdata.HTTP_KEYTAB)
+	b, _ := hex.DecodeString(fixture.Read(t, "../test/fixtures/gokrb5/http.keytab.hex"))
 	kt := keytab.New()
 	require.NoError(t, kt.Unmarshal(b))
 
@@ -709,7 +709,7 @@ func TestVerifyAPREQWithUnparseableAuthorizationDataAndNoLogger(t *testing.T) {
 // TestVerifyAPREQReplayWithRewrittenTicketSName covers the replay cache being keyed on the ticket's plaintext
 // service name. That field sits outside the KDC-sealed EncTicketPart and is covered by no checksum, and when
 // KeytabPrincipal overrides the keytab lookup it is used for nothing else, so rewriting it must not change whether
-// an authenticator is recognised as one that has already been presented.
+// an authenticator is recognized as one that has already been presented.
 //
 // RFC 4120 Section 3.2.3 requires as much: "If a server loses track of authenticators presented within the allowable
 // clock skew, it MUST reject all requests until the clock skew interval has passed".
@@ -719,7 +719,7 @@ func TestVerifyAPREQReplayWithRewrittenTicketSName(t *testing.T) {
 		NameString: []string{"HTTP", "host.test.gokrb5"},
 	}
 
-	b, err := hex.DecodeString(testdata.HTTP_KEYTAB)
+	b, err := hex.DecodeString(fixture.Read(t, "../test/fixtures/gokrb5/http.keytab.hex"))
 	require.NoError(t, err)
 
 	kt := keytab.New()
@@ -860,13 +860,13 @@ func newTestAuthenticator(t *testing.T, creds credentials.Credentials) types.Aut
 }
 
 func getClient(t *testing.T) *client.Client {
-	b, err := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
+	b, err := hex.DecodeString(fixture.Read(t, "../test/fixtures/gokrb5/testuser1.keytab.hex"))
 	require.NoError(t, err)
 
 	kt := keytab.New()
 	require.NoError(t, kt.Unmarshal(b))
 
-	c, err := config.NewFromString(testdata.KRB5_CONF)
+	c, err := config.NewFromString(fixture.Read(t, "../test/fixtures/gokrb5/krb5.conf"))
 	require.NoError(t, err)
 
 	cl := client.NewWithKeytab("testuser1", "TEST.GOKRB5", kt, c)

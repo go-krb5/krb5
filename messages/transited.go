@@ -113,7 +113,7 @@ func expandTransited(contents, crealm, srealm string) (realms []string, err erro
 	}
 
 	// A name can be relative to the one before it, of which there is none for the first. A null subfield stands for all
-	// realms between its neighbours, where the client's realm comes before the first and the server's after the last.
+	// realms between its neighbors, where the client's realm comes before the first and the server's after the last.
 	var prev string
 
 	from, null := crealm, false

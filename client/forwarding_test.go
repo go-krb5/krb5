@@ -18,17 +18,15 @@ import (
 	"github.com/go-krb5/krb5/iana/etypeID"
 	"github.com/go-krb5/krb5/iana/flags"
 	"github.com/go-krb5/krb5/iana/nametype"
-	"github.com/go-krb5/krb5/keytab"
+	"github.com/go-krb5/krb5/internal/fixture"
 	"github.com/go-krb5/krb5/messages"
-	"github.com/go-krb5/krb5/test"
-	"github.com/go-krb5/krb5/test/testdata"
 	"github.com/go-krb5/krb5/types"
 )
 
 func TestForwardedTGTShouldRefuseANonForwardableSession(t *testing.T) {
 	t.Parallel()
 
-	c, err := config.NewFromString(testdata.KRB5_CONF)
+	c, err := config.NewFromString(fixture.Read(t, "../test/fixtures/gokrb5/krb5.conf"))
 	require.NoError(t, err)
 
 	cl := NewWithPassword("testuser1", "TEST.GOKRB5", "passwordvalue", c)
@@ -77,7 +75,7 @@ func TestNewFromCCacheShouldCarryTheTicketFlagsIntoTheSession(t *testing.T) {
 	require.True(t, ok, "NewFromCCache must establish a session for the ccache's realm")
 
 	assert.True(t, s.forwardable(),
-		"a forwardable TGT loaded from a ccache must be recognised as forwardable")
+		"a forwardable TGT loaded from a ccache must be recognized as forwardable")
 	assert.False(t, s.addressed(),
 		"the ccache test vector's TGT is addressless, so the session must be too")
 }
@@ -102,42 +100,10 @@ func TestForwardedTGTShouldNotPanicForACCacheClient(t *testing.T) {
 		"the request must fail at the KDC exchange, which is past every local check")
 }
 
-func TestForwardedTGTIntegration(t *testing.T) {
-	test.Integration(t)
-
-	b, err := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
-	require.NoError(t, err)
-
-	kt := keytab.New()
-	require.NoError(t, kt.Unmarshal(b))
-
-	c, err := config.NewFromString(testdata.KRB5_CONF)
-	require.NoError(t, err)
-
-	c.LibDefaults.Forwardable = true
-
-	cl := NewWithKeytab("testuser1", "TEST.GOKRB5", kt, c)
-	require.NoError(t, cl.Login())
-
-	svcKey := types.EncryptionKey{KeyType: etypeID.AES256_CTS_HMAC_SHA1_96, KeyValue: bytes.Repeat([]byte{0x0B}, 32)}
-	spn := types.PrincipalName{NameType: nametype.KRB_NT_PRINCIPAL, NameString: []string{"HTTP", "host.test.gokrb5"}}
-
-	tkt, dep, err := cl.ForwardedTGT(spn, svcKey)
-	require.NoError(t, err)
-
-	assert.Equal(t, []string{"krbtgt", "TEST.GOKRB5"}, tkt.SName.NameString)
-	assert.True(t, types.IsFlagSet(&dep.Flags, flags.Forwarded),
-		"the KDC must mark the issued ticket FORWARDED")
-	assert.NotEmpty(t, dep.Key.KeyValue)
-
-	_, _, cached := cl.GetCachedTicket("krbtgt/TEST.GOKRB5")
-	assert.False(t, cached, "a forwarded TGT must not enter the ticket cache")
-}
-
 func ccacheWithCurrentTGT(t *testing.T) *credentials.CCache {
 	t.Helper()
 
-	b, err := hex.DecodeString(testdata.CCACHE_TEST)
+	b, err := hex.DecodeString(fixture.Read(t, "../test/fixtures/gokrb5/ccache.hex"))
 	require.NoError(t, err)
 
 	cc := new(credentials.CCache)
@@ -165,7 +131,7 @@ func ccacheWithCurrentTGT(t *testing.T) *credentials.CCache {
 func configWithoutKDCs(t *testing.T) *config.Config {
 	t.Helper()
 
-	c, err := config.NewFromString(testdata.KRB5_CONF)
+	c, err := config.NewFromString(fixture.Read(t, "../test/fixtures/gokrb5/krb5.conf"))
 	require.NoError(t, err)
 
 	var cleared bool

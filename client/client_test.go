@@ -107,7 +107,7 @@ func TestKeyShouldNotSaltWithThePrincipalOfTheKRBError(t *testing.T) {
 		// from the identity the client is authenticating as.
 		{name: "DefaultSalt", have: types.PADataSequence{}, expectedSalt: "TEST.GOKRB5testuser"},
 		// RFC 4120 Section 5.2.7.5: the salt in PA-ETYPE-INFO2 is what the KDC actually stretched the password with,
-		// so it is honoured even though it too arrives unauthenticated. Only the default is taken from the client.
+		// so it is honored even though it too arrives unauthenticated. Only the default is taken from the client.
 		{
 			name:         "ExplicitSalt",
 			have:         etypeInfo2PAData(t, types.ETypeInfo2{{EType: etypeID.AES256_CTS_HMAC_SHA1_96, Salt: "TEST.GOKRB5explicitsalt"}}),
