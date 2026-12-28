@@ -3,7 +3,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// Package common provides encryption methods common across encryption types.
 package common
 
 import (

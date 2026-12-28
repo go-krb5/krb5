@@ -3,8 +3,5 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// Package iana provides Kerberos 5 assigned numbers.
-package iana
-
-// PVNO is the Protocol Version Number.
-const PVNO = 5
+// Package messages implements Kerberos 5 message types and methods.
+package messages

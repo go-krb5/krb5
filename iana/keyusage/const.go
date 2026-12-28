@@ -3,7 +3,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// Package keyusage provides Kerberos 5 key usage assigned numbers.
 package keyusage
 
 // Key usage numbers.

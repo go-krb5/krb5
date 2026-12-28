@@ -3,7 +3,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// Package flags provides Kerberos 5 flag assigned numbers.
 package flags
 
 // Flag values for KRB5 messages and tickets.

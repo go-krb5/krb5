@@ -3,7 +3,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// Package client provides a client library and methods for Kerberos 5 authentication.
 package client
 
 import (

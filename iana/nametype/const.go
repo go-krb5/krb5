@@ -3,7 +3,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// Package nametype provides Kerberos 5 principal name type numbers.
 package nametype
 
 // Kerberos name type IDs.

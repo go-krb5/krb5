@@ -3,7 +3,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// Package asn1tools provides tools for managing ASN1 marshaled data.
 package asn1tools
 
 import (

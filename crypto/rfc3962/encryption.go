@@ -3,7 +3,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// Package rfc3962 provides encryption and checksum methods as specified in RFC 3962.
 package rfc3962
 
 import (

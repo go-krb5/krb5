@@ -3,7 +3,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// Package asn1apptag provides ASN1 application tag numbers.
 package asn1apptag
 
 // ASN1 application tag numbers.

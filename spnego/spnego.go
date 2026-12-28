@@ -3,7 +3,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// Package spnego implements the Simple and Protected GSSAPI Negotiation Mechanism for Kerberos authentication.
 package spnego
 
 import (

@@ -3,7 +3,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// Package adtype provides Authenticator type assigned numbers.
 package adtype
 
 // Authenticator type IDs.

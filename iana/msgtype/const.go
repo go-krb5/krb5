@@ -3,7 +3,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// Package msgtype provides Kerberos 5 message type assigned numbers.
 package msgtype
 
 // KRB message type IDs.

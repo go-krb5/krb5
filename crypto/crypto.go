@@ -3,7 +3,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// Package crypto implements cryptographic functions for Kerberos 5 implementation.
 package crypto
 
 import (

@@ -3,7 +3,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// Package errorcode provides Kerberos 5 assigned error codes.
 package errorcode
 
 import "fmt"

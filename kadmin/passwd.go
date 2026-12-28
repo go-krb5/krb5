@@ -3,7 +3,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// Package kadmin provides Kerberos administration capabilities.
 package kadmin
 
 import (

@@ -3,7 +3,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// Package krberror provides error type and functions for krb5.
 package krberror
 
 import (

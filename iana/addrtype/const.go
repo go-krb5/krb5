@@ -3,7 +3,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// Package addrtype provides Address type assigned numbers.
 package addrtype
 
 // Address type IDs.

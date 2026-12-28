@@ -3,7 +3,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// Package testdata provides Kerberos 5 test reference data.
 package testdata
 
 var TEST_PRINCIPALNAME_NAMESTRING = []string{"hftsai", "extra"}

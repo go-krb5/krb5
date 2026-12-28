@@ -3,7 +3,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// Package service provides server side integrations for Kerberos authentication.
 package service
 
 import (
