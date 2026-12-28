@@ -73,7 +73,7 @@ func TestMarshalWithDelegatedCredentials(t *testing.T) {
 	assert.False(t, ok)
 
 	_, ok = c.DelegatedCredentials()
-	assert.True(t, ok, "marshalling must not remove the delegated credentials from the original")
+	assert.True(t, ok, "marshaling must not remove the delegated credentials from the original")
 }
 
 func TestMarshalLeavesOutTheDelegatedSessionKey(t *testing.T) {

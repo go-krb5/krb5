@@ -67,7 +67,7 @@ func (e Aes256CtsHmacSha384192) GetMessageBlockByteSize() int {
 func (e Aes256CtsHmacSha384192) GetDefaultStringToKeyParams() string {
 	// UNAVOIDABLE MISS ASVS v5.0.0-11.4.4: 32768 iterations of PBKDF2-HMAC-SHA384, where ASVS asks for 210,000 with
 	// SHA-512 and 600,000 with SHA-256. This is the default of RFC 8009 Section 4, which the KDC can raise.
-	return "00008000"
+	return defaultS2Kparams32768
 }
 
 // GetConfounderByteSize returns the byte count for confounder to be used during cryptographic operations.

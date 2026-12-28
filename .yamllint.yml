@@ -12,6 +12,10 @@ yaml-files:
   - '*.yml'
   - '.yamllint'
 
+ignore: |
+  .claude/
+  graphify-out/
+  specs/
 rules:
   comments:
     # prettier formats YAML with a single space before an inline comment.

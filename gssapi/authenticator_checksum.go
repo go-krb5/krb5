@@ -44,7 +44,7 @@ type AuthenticatorChecksum struct {
 	// Flags are the context establishment flags. GSS_C_DELEG_FLAG is derived from Deleg by Marshal.
 	Flags uint32
 
-	// Deleg is a marshalled KRB_CRED, or nil when no credential is delegated.
+	// Deleg is a marshaled KRB_CRED, or nil when no credential is delegated.
 	Deleg []byte
 
 	// Exts is carried verbatim and never interpreted. RFC 4121 Section 4.1.1 requires that acceptors which do not

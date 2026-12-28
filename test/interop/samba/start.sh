@@ -11,18 +11,18 @@ set -eu
 ip=$(hostname -i)
 realm=${REALM:-INTEROP.TEST}
 name=${realm%%.*}
-domain=$(echo "$realm" | tr '[:upper:]' '[:lower:]')
+domain=$(echo "${realm}" | tr '[:upper:]' '[:lower:]')
 base=DC=${domain%%.*},DC=${domain#*.}
 mkdir -p /var/krb5
 rm -f /etc/samba/smb.conf
 
 # The extended attributes are kept in a file, since containers can't set those of the security namespace.
-samba-tool domain provision --realm="$realm" --domain="$name" --server-role=dc --dns-backend=NONE \
-  --adminpass=Passw0rd-admin --host-name=dc --host-ip="$ip" --option="posix:eadb=/var/lib/samba/private/eadb.tdb" >/dev/null 2>&1
+samba-tool domain provision --realm="${realm}" --domain="${name}" --server-role=dc --dns-backend=NONE \
+  --adminpass=Passw0rd-admin --host-name=dc --host-ip="${ip}" --option="posix:eadb=/var/lib/samba/private/eadb.tdb" >/dev/null 2>&1
 
 cat > /etc/krb5.conf <<EOF
 [libdefaults]
- default_realm = $realm
+ default_realm = ${realm}
  dns_lookup_kdc = false
  dns_lookup_realm = false
  dns_canonicalize_hostname = false
@@ -30,48 +30,48 @@ cat > /etc/krb5.conf <<EOF
  forwardable = true
  allow_rc4 = true
 [realms]
- $realm = {
-  kdc = $ip:88
-  admin_server = $ip
-  kpasswd_server = $ip:464
+ ${realm} = {
+  kdc = ${ip}:88
+  admin_server = ${ip}
+  kpasswd_server = ${ip}:464
  }
 [domain_realm]
- .$domain = $realm
+ .${domain} = ${realm}
 EOF
 
 t() { samba-tool "$@" >/dev/null; }
 
 t domain passwordsettings set --min-pwd-age=0 --history-length=0
 for p in user plain chuser expired web; do
-  t user create $p Passw0rd-$p
+  t user create ${p} Passw0rd-${p}
 done
 t user setexpiry --noexpiry web
 t user setpassword expired --newpassword=Passw0rd-expired --must-change-at-next-login
 
-t spn add HTTP/"web.$domain" web
-t spn add cifs/"file.$domain" user
+t spn add HTTP/"web.${domain}" web
+t spn add cifs/"file.${domain}" user
 t delegation for-any-protocol web on
-t delegation add-service web cifs/"file.$domain"
+t delegation add-service web cifs/"file.${domain}"
 
 # All encryption types that the domain controller has, where the default for services leaves out AES.
 cat > /tmp/mod.ldif <<EOF
-dn: CN=plain,CN=Users,$base
+dn: CN=plain,CN=Users,${base}
 changetype: modify
 replace: userAccountControl
 userAccountControl: 4194816
 
-dn: CN=web,CN=Users,$base
+dn: CN=web,CN=Users,${base}
 changetype: modify
 replace: msDS-SupportedEncryptionTypes
 msDS-SupportedEncryptionTypes: 28
 
-dn: CN=web,CN=Users,$base
+dn: CN=web,CN=Users,${base}
 changetype: modify
 replace: userAccountControl
 userAccountControl: 17367552
 EOF
 ldbmodify -H /var/lib/samba/private/sam.ldb /tmp/mod.ldif >/dev/null
-t domain exportkeytab /var/krb5/service.keytab --principal=HTTP/"web.$domain"
+t domain exportkeytab /var/krb5/service.keytab --principal=HTTP/"web.${domain}"
 t domain exportkeytab /var/krb5/user.keytab --principal=user
 cp /var/krb5/service.keytab /etc/krb5.keytab
 
@@ -80,7 +80,7 @@ cp /etc/krb5.conf /var/krb5/krb5.conf
 KRB5_CONFIG=/var/krb5/krb5.conf samba --foreground --no-process-group --debug-stdout >/var/log/samba.log 2>&1 &
 i=0
 until echo Passw0rd-user | KRB5CCNAME=/tmp/ready kinit user >/dev/null 2>&1; do
-  i=$((i+1)); [ $i -lt 60 ] || { tail -50 /var/log/samba.log >&2; exit 1; }
+  i=$((i+1)); [ ${i} -lt 60 ] || { tail -50 /var/log/samba.log >&2; exit 1; }
   sleep 1
 done
 samba --version

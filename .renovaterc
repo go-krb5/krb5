@@ -16,13 +16,11 @@
   "enabledManagers": [
     "gomod",
     "github-actions",
-    "docker-compose",
     "dockerfile",
-    "npm"
+    "docker-compose"
   ],
   "postUpdateOptions": [
-    "gomodTidy",
-    "gomodMassage"
+    "gomodTidy"
   ],
   "branchPrefix": "renovate-",
   "rebaseWhen": "conflicted",

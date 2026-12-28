@@ -383,8 +383,8 @@ func (k *ASRep) verifyServer(asReq ASReq) error {
 	sname, srealm := asReq.ReqBody.SName, asReq.ReqBody.Realm
 
 	if types.IsFlagSet(&asReq.ReqBody.KDCOptions, flags.Canonicalize) && k.CRealm != srealm {
-		if sname.Equal(types.PrincipalName{NameString: []string{"krbtgt", srealm}}) && !k.DecryptedEncPart.SName.Equal(sname) {
-			sname = types.PrincipalName{NameType: sname.NameType, NameString: []string{"krbtgt", k.CRealm}}
+		if sname.Equal(types.PrincipalName{NameString: []string{tgsName, srealm}}) && !k.DecryptedEncPart.SName.Equal(sname) {
+			sname = types.PrincipalName{NameType: sname.NameType, NameString: []string{tgsName, k.CRealm}}
 		}
 
 		srealm = k.CRealm
@@ -434,7 +434,7 @@ func (k *ASRep) verifyRequestChecksum(asReq ASReq, key types.EncryptionKey) erro
 }
 
 func isReferralSName(sname types.PrincipalName) bool {
-	return len(sname.NameString) > 0 && sname.NameString[0] == "krbtgt"
+	return len(sname.NameString) > 0 && sname.NameString[0] == tgsName
 }
 
 // DecryptEncPart decrypts the encrypted part of an TGS_REP.

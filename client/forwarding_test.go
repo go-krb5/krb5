@@ -77,7 +77,7 @@ func TestNewFromCCacheShouldCarryTheTicketFlagsIntoTheSession(t *testing.T) {
 	require.True(t, ok, "NewFromCCache must establish a session for the ccache's realm")
 
 	assert.True(t, s.forwardable(),
-		"a forwardable TGT loaded from a ccache must be recognised as forwardable")
+		"a forwardable TGT loaded from a ccache must be recognized as forwardable")
 	assert.False(t, s.addressed(),
 		"the ccache test vector's TGT is addressless, so the session must be too")
 }

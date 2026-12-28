@@ -108,7 +108,7 @@ func TestPostgresClient(t *testing.T) {
 
 					var out bytes.Buffer
 
-					cmd := exec.CommandContext(t.Context(), "docker", "exec", "-i", p.id, "psql", "-XAt", "host="+host+" port="+port+" user=user sslmode=disable gssdelegation=1 gssencmode="+mode) //nolint:gosec // The arguments are those of the tests.
+					cmd := exec.CommandContext(t.Context(), "docker", "exec", "-i", p.id, "psql", "-XAt", "host="+host+" port="+port+" user=user sslmode=disable gssdelegation=1 gssencmode="+mode)
 					cmd.Stdin = strings.NewReader("select '" + webBody + "';\n")
 					cmd.Stdout, cmd.Stderr = &out, &out
 					require.NoError(t, cmd.Start())
@@ -163,7 +163,7 @@ func TestPostgresClient(t *testing.T) {
 					value := []byte(webBody + a.creds.UserName())
 
 					c.send(t, 'T', []byte{0, 1}, []byte("value\x00"), make([]byte, 6), []byte{0, 0, 0, 25, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0, 0})
-					c.send(t, 'D', []byte{0, 1}, binary.BigEndian.AppendUint32(nil, uint32(len(value))), value) //nolint:gosec // It is far shorter than 4 GiB.
+					c.send(t, 'D', []byte{0, 1}, binary.BigEndian.AppendUint32(nil, uint32(len(value))), value)
 					c.send(t, 'C', []byte("SELECT 1\x00"))
 					c.send(t, 'Z', []byte("I"))
 
@@ -187,7 +187,7 @@ func (c *postgresConn) start(t *testing.T, code uint32, parameters ...string) {
 		b = append(b, 0)
 	}
 
-	_, err := c.Write(append(binary.BigEndian.AppendUint32(nil, uint32(len(b)+4)), b...)) //nolint:gosec // It is far shorter than 4 GiB.
+	_, err := c.Write(append(binary.BigEndian.AppendUint32(nil, uint32(len(b)+4)), b...))
 	require.NoError(t, err)
 }
 
@@ -215,7 +215,7 @@ func (c *postgresConn) send(t *testing.T, kind byte, parts ...[]byte) {
 	t.Helper()
 
 	b := bytes.Join(parts, nil)
-	_, err := c.Write(append(binary.BigEndian.AppendUint32([]byte{kind}, uint32(len(b)+4)), b...)) //nolint:gosec // It is far shorter than 4 GiB.
+	_, err := c.Write(append(binary.BigEndian.AppendUint32([]byte{kind}, uint32(len(b)+4)), b...))
 	require.NoError(t, err)
 }
 

@@ -97,7 +97,7 @@ type KDCReqBody struct {
 func NewASReqForTGT(realm string, c *config.Config, cname types.PrincipalName) (ASReq, error) {
 	sname := types.PrincipalName{
 		NameType:   nametype.KRB_NT_SRV_INST,
-		NameString: []string{"krbtgt", realm},
+		NameString: []string{tgsName, realm},
 	}
 
 	return NewASReq(realm, c, cname, sname)
@@ -206,7 +206,7 @@ func NewTGSReq(cname types.PrincipalName, paRealm, kdcRealm string, c *config.Co
 // ticket. FORWARDED asks for the forwarding, and RFC 4121 Section 4.1.1 says the resulting ticket "SHOULD have its
 // forwardable flag set", so FORWARDABLE is requested too.
 //
-// RFC 4120 Section 3.3 makes this honoured "only if the FORWARDABLE flag is set in the TGT" supplied; a KDC will
+// RFC 4120 Section 3.3 makes this honored "only if the FORWARDABLE flag is set in the TGT" supplied; a KDC will
 // otherwise answer KDC_ERR_BADOPTION.
 //
 // addrs are the addresses of the host the resulting ticket is to be valid from. Pass nil for an addressless
@@ -223,7 +223,7 @@ func NewTGSReq(cname types.PrincipalName, paRealm, kdcRealm string, c *config.Co
 func NewForwardedTGSReq(cname types.PrincipalName, crealm, kdcRealm string, c *config.Config, tgt Ticket, sessionKey types.EncryptionKey, addrs types.HostAddresses, etypes []int32, supported types.SupportedETypes) (TGSReq, error) {
 	sname := types.PrincipalName{
 		NameType:   nametype.KRB_NT_SRV_INST,
-		NameString: []string{"krbtgt", crealm},
+		NameString: []string{tgsName, crealm},
 	}
 
 	a, err := tgsReq(cname, sname, kdcRealm, false, c)

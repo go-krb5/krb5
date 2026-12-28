@@ -160,7 +160,7 @@ func docker(t *testing.T, args ...string) string {
 
 	var stderr bytes.Buffer
 
-	cmd := exec.Command("docker", args...) //nolint:gosec // The arguments are those of the tests.
+	cmd := exec.Command("docker", args...)
 	cmd.Stderr = &stderr
 
 	out, err := cmd.Output()
@@ -172,7 +172,7 @@ func docker(t *testing.T, args ...string) string {
 func (p *peer) exec(t *testing.T, input string, args ...string) {
 	t.Helper()
 
-	cmd := exec.Command("docker", append([]string{"exec", "-i", p.id}, args...)...) //nolint:gosec // The arguments are those of the tests.
+	cmd := exec.Command("docker", append([]string{"exec", "-i", p.id}, args...)...)
 	cmd.Stdin = strings.NewReader(input)
 
 	out, err := cmd.CombinedOutput()
@@ -224,7 +224,7 @@ func (p *peer) converse(t *testing.T, args ...string) *conversation {
 	t.Helper()
 
 	c := &conversation{stderr: new(bytes.Buffer)}
-	c.cmd = exec.CommandContext(t.Context(), "docker", append([]string{"exec", "-i", p.id, "gsspeer"}, args...)...) //nolint:gosec // The arguments are those of the tests.
+	c.cmd = exec.CommandContext(t.Context(), "docker", append([]string{"exec", "-i", p.id, "gsspeer"}, args...)...)
 	c.cmd.Stderr = c.stderr
 
 	var err error
@@ -244,7 +244,7 @@ func (p *peer) converse(t *testing.T, args ...string) *conversation {
 func (c *conversation) put(t *testing.T, token []byte) {
 	t.Helper()
 
-	_, err := c.in.Write(append(binary.BigEndian.AppendUint32(nil, uint32(len(token))), token...)) //nolint:gosec // A token is far shorter than 4 GiB.
+	_, err := c.in.Write(append(binary.BigEndian.AppendUint32(nil, uint32(len(token))), token...))
 	require.NoError(t, err)
 }
 
@@ -441,8 +441,8 @@ func contextState(t *testing.T, kt *keytab.Keytab, request, reply []byte) (key t
 	var enc messages.EncAPRepPart
 	require.NoError(t, enc.Unmarshal(plain))
 
-	send = uint64(uint32(enc.SequenceNumber))                   //nolint:gosec // RFC 4120 Section 5.5.1 has 32 bits.
-	receive = uint64(uint32(req.APReq.Authenticator.SeqNumber)) //nolint:gosec // RFC 4120 Section 5.5.1 has 32 bits.
+	send = uint64(uint32(enc.SequenceNumber))
+	receive = uint64(uint32(req.APReq.Authenticator.SeqNumber))
 
 	return contextKey(req.APReq, enc), send, receive, len(enc.Subkey.KeyValue) > 0
 }

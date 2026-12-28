@@ -100,7 +100,7 @@ func NewFromCCache(c *credentials.CCache, krb5conf *config.Config, settings ...f
 	}
 	spn := types.PrincipalName{
 		NameType:   nametype.KRB_NT_SRV_INST,
-		NameString: []string{"krbtgt", c.DefaultPrincipal.Realm},
+		NameString: []string{tgsName, c.DefaultPrincipal.Realm},
 	}
 
 	cred, ok := c.GetEntry(spn)
@@ -157,7 +157,7 @@ func NewFromCCache(c *credentials.CCache, krb5conf *config.Config, settings ...f
 
 // Key returns the client's encryption key for the specified encryption type and its kvno (kvno of zero will find latest).
 // The key can be retrieved either from the keytab or generated from the client's password.
-// If the client has both a keytab and a password defined the keytab is favoured as the source for the key
+// If the client has both a keytab and a password defined the keytab is favored as the source for the key
 // A KRBError can be passed in the event the KDC returns one of type KDC_ERR_PREAUTH_REQUIRED or KDC_ERR_PREAUTH_FAILED
 // and is required to derive the key for pre-authentication from the client's password. If a KRBError is not
 // available, pass nil to this argument. The error's salt and string-to-key parameters are used for that call only.
@@ -364,7 +364,7 @@ func (cl *Client) realmLogin(realm string) (err error) {
 
 	spn := types.PrincipalName{
 		NameType:   nametype.KRB_NT_SRV_INST,
-		NameString: []string{"krbtgt", realm},
+		NameString: []string{tgsName, realm},
 	}
 
 	_, tgsRep, err := cl.TGSREQGenerateAndExchange(spn, home, tgt, skey, false)

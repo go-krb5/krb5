@@ -62,7 +62,7 @@ func TestWebClient(t *testing.T) {
 
 				var stdout, stderr bytes.Buffer
 
-				cmd := exec.CommandContext(t.Context(), "docker", append([]string{"exec", "-i", p.id, "httppeer", url}, tc.args...)...) //nolint:gosec // The arguments are those of the tests.
+				cmd := exec.CommandContext(t.Context(), "docker", append([]string{"exec", "-i", p.id, "httppeer", url}, tc.args...)...)
 				cmd.Stdin, cmd.Stdout, cmd.Stderr = strings.NewReader(tc.have), &stdout, &stderr
 
 				require.NoError(t, cmd.Run(), stderr.String())
@@ -145,7 +145,7 @@ func (p *peer) web() *http.Client {
 
 			return new(net.Dialer).DialContext(ctx, network, net.JoinHostPort(p.ip, port))
 		},
-		TLSClientConfig: &tls.Config{InsecureSkipVerify: true}, //nolint:gosec // The peer has a certificate that it made itself.
+		TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
 	}}
 }
 
@@ -191,6 +191,6 @@ func echo(w http.ResponseWriter, r *http.Request) {
 
 	body, _ := io.ReadAll(r.Body)
 
-	_, _ = fmt.Fprintf(w, "%s@%s|%s|", creds.UserName(), creds.Realm(), delegated) //nolint:gosec // The peer isn't a browser.
+	_, _ = fmt.Fprintf(w, "%s@%s|%s|", creds.UserName(), creds.Realm(), delegated)
 	_, _ = w.Write(body)
 }

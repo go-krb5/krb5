@@ -32,7 +32,7 @@ func TestSecurityLayerSessionRotateTrailerSealed(t *testing.T) {
 			require.NoError(t, err)
 
 			assert.Equal(t, uint16(0), binary.BigEndian.Uint16(token[4:6]))
-			assert.Equal(t, uint16(rrc), binary.BigEndian.Uint16(token[6:8])) //nolint:gosec // G115: a few octets.
+			assert.Equal(t, uint16(rrc), binary.BigEndian.Uint16(token[6:8]))
 			assert.Len(t, token, HdrLen+16+len(message)+HdrLen+l.checksum)
 
 			plaintext := decryptRotatedToken(t, l.id, token, rrc, keyusage.GSSAPI_INITIATOR_SEAL)
@@ -62,8 +62,8 @@ func TestSecurityLayerSessionRotateTrailerSigned(t *testing.T) {
 			token, err := initiator.Wrap(message)
 			require.NoError(t, err)
 
-			assert.Equal(t, uint16(l.checksum), binary.BigEndian.Uint16(token[4:6])) //nolint:gosec // G115: a few octets.
-			assert.Equal(t, uint16(l.checksum), binary.BigEndian.Uint16(token[6:8])) //nolint:gosec // G115: a few octets.
+			assert.Equal(t, uint16(l.checksum), binary.BigEndian.Uint16(token[4:6]))
+			assert.Equal(t, uint16(l.checksum), binary.BigEndian.Uint16(token[6:8]))
 			assert.Len(t, token, HdrLen+l.checksum+len(message))
 			assert.Equal(t, message, token[HdrLen+l.checksum:])
 
@@ -95,7 +95,7 @@ func TestSecurityLayerSessionDCEStyle(t *testing.T) {
 			require.NoError(t, err)
 
 			assert.Equal(t, uint16(16), binary.BigEndian.Uint16(token[4:6]))
-			assert.Equal(t, uint16(rrc), binary.BigEndian.Uint16(token[6:8])) //nolint:gosec // G115: a few octets.
+			assert.Equal(t, uint16(rrc), binary.BigEndian.Uint16(token[6:8]))
 			assert.Len(t, token, HdrLen+16+len(message)+16+HdrLen+l.checksum)
 
 			plaintext := decryptRotatedToken(t, l.id, token, 16+rrc, keyusage.GSSAPI_INITIATOR_SEAL)

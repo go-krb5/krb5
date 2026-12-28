@@ -12,19 +12,19 @@ cd "$(dirname "$0")"
 [ $# -gt 0 ] || set -- mit mit-ldap heimdal samba kerby kerberosnet java httpd openldap postgresql sspi-rs impacket
 
 for name in "$@"; do
-  case $name in
+  case ${name} in
     mit|mit-ldap|heimdal|samba|kerby|kerberosnet|java|httpd|openldap|postgresql|sspi-rs|impacket) ;;
-    *) echo "unknown implementation: $name (mit, mit-ldap, heimdal, samba, kerby, kerberosnet, java, httpd, openldap, postgresql, sspi-rs or impacket)" >&2; exit 2 ;;
+    *) echo "unknown implementation: ${name} (mit, mit-ldap, heimdal, samba, kerby, kerberosnet, java, httpd, openldap, postgresql, sspi-rs or impacket)" >&2; exit 2 ;;
   esac
 done
 
 failed=
 
 for name in "$@"; do
-  echo "=== $name"
-  if ! ./build.sh "$name" || ! INTEROP=1 go test -count=1 -run "/^$name\$" .; then
-    failed="$failed $name"
+  echo "=== ${name}"
+  if ! ./build.sh "${name}" || ! INTEROP=1 go test -count=1 -run "/^${name}\$" .; then
+    failed="${failed} ${name}"
   fi
 done
 
-[ -z "$failed" ] || { echo "failed:$failed" >&2; exit 1; }
+[ -z "${failed}" ] || { echo "failed:${failed}" >&2; exit 1; }

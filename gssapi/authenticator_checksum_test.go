@@ -33,7 +33,7 @@ func TestAuthenticatorChecksumMarshalShouldProduce24OctetsWithoutDelegation(t *t
 func TestAuthenticatorChecksumMarshalShouldAppendDelegation(t *testing.T) {
 	t.Parallel()
 
-	deleg := []byte("a marshalled KRB_CRED")
+	deleg := []byte("a marshaled KRB_CRED")
 
 	c := &AuthenticatorChecksum{Flags: ContextFlagInteg, Deleg: deleg}
 
@@ -44,7 +44,7 @@ func TestAuthenticatorChecksumMarshalShouldAppendDelegation(t *testing.T) {
 	assert.Equal(t, uint32(ContextFlagInteg|ContextFlagDeleg), binary.LittleEndian.Uint32(b[20:24]),
 		"a non-empty Deleg must set GSS_C_DELEG_FLAG so the field and the flag cannot disagree")
 	assert.Equal(t, uint16(1), binary.LittleEndian.Uint16(b[24:26]), "DlgOpt is the delegation option identifier 1")
-	assert.Equal(t, uint16(len(deleg)), binary.LittleEndian.Uint16(b[26:28])) //nolint:gosec // G115: a few octets.
+	assert.Equal(t, uint16(len(deleg)), binary.LittleEndian.Uint16(b[26:28]))
 	assert.Equal(t, deleg, b[28:])
 }
 

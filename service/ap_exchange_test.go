@@ -561,7 +561,7 @@ func TestExtractDelegatedCredentialShouldRejectABrokenDelegation(t *testing.T) {
 // initiator's checksum construction and the acceptor's extraction were written against RFC 4121 Section 4.1.1
 // independently; this asserts they meet.
 //
-// The forwarded TGT is synthesised rather than fetched: what is under test is the KRB_CRED encoding, the checksum
+// The forwarded TGT is synthesized rather than fetched: what is under test is the KRB_CRED encoding, the checksum
 // layout and the key agreement, none of which involve the KDC. cl.ForwardedTGT has its own coverage in
 // client/forwarding_test.go.
 func TestDelegationShouldRoundTripFromInitiatorToAcceptor(t *testing.T) {
@@ -709,7 +709,7 @@ func TestVerifyAPREQWithUnparseableAuthorizationDataAndNoLogger(t *testing.T) {
 // TestVerifyAPREQReplayWithRewrittenTicketSName covers the replay cache being keyed on the ticket's plaintext
 // service name. That field sits outside the KDC-sealed EncTicketPart and is covered by no checksum, and when
 // KeytabPrincipal overrides the keytab lookup it is used for nothing else, so rewriting it must not change whether
-// an authenticator is recognised as one that has already been presented.
+// an authenticator is recognized as one that has already been presented.
 //
 // RFC 4120 Section 3.2.3 requires as much: "If a server loses track of authenticators presented within the allowable
 // clock skew, it MUST reject all requests until the clock skew interval has passed".

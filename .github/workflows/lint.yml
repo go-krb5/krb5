@@ -39,15 +39,15 @@ jobs:
         with:
           version: 'v2.16.0'
           install-only: true
-      - name: 'Lint (go)'
+      - name: 'Setup (reviewdog)'
+        uses: reviewdog/action-setup@d8a7baabd7f3e8544ee4dbde3ee41d0011c3a93f # v1.5.0
+      - name: 'Setup (reuse)'
         run: |
-          golangci-lint run
-      - name: 'Lint (yaml)'
-        run: |
-          pipx run yamllint --strict .
-      - name: 'Lint (reuse)'
-        run: |
-          pipx run reuse lint
+          pipx install reuse
+      - name: 'Lint'
+        run: >-
+          scripts/lint.sh -reporter=github-annotations -runners=golangci,reuse,shellcheck,yamllint -filter-mode=nofilter
+          -fail-level=error
   typos:
     name: 'Typos'
     runs-on: 'ubuntu-latest'

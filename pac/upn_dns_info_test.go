@@ -116,7 +116,7 @@ func upnDNSInfo(upn, domain string) []byte {
 	b := make([]byte, 12, 12+2*(len(u)+len(d)))
 
 	for i, v := range []int{2 * len(u), 12, 2 * len(d), 12 + 2*len(u)} {
-		binary.LittleEndian.PutUint16(b[i*2:], uint16(v)) //nolint:gosec
+		binary.LittleEndian.PutUint16(b[i*2:], uint16(v))
 	}
 
 	for _, c := range append(u, d...) {

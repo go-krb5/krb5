@@ -3,37 +3,29 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+# Binaries, test binaries and coverage output
+*.exe
+*.test
+*.out
+coverage.txt
+
+# Go workspace file
+go.work
+
+.idea
+*.iml
+.bin
+
+.graphifyignore
+graphify-out/
+
+# Added by ggshield
+.cache_ggshield
+
+# Local copies of the specifications, for reference only.
+/specs/
+
+# Keytabs and captures of the network
 *.keytab
 *.cap
 *.raw
-
-specs/
-
-# Compiled Object files, Static and Dynamic libs (Shared Objects)
-*.o
-*.a
-*.so
-
-# Folders
-_obj
-_test
-
-# Architecture specific extensions/prefixes
-*.[568vq]
-[568vq].out
-
-*.cgo1.go
-*.cgo2.c
-_cgo_defun.c
-_cgo_gotypes.go
-_cgo_export.*
-
-_testmain.go
-
-*.exe
-*.test
-*.prof
-coverage.txt
-.idea/
-
-graphify-out

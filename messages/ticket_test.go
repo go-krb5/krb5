@@ -330,7 +330,7 @@ func TestTicketMarshalShouldNotEmitTheDecryptedEncPart(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.NotContains(t, string(decrypted), string(sessionKey),
-		"marshalling a decrypted ticket put its session key on the wire")
+		"marshaling a decrypted ticket put its session key on the wire")
 	assert.Equal(t, clean, decrypted,
 		"decrypting a ticket must not change the bytes it marshals to")
 }
@@ -340,7 +340,6 @@ func appendToSequence(t *testing.T, b, extra []byte) []byte {
 
 	lenBytes := func(n int) []byte {
 		if n < 128 {
-			//nolint:gosec // G115: guarded by the branch, n is below 128.
 			return []byte{byte(n)}
 		}
 
@@ -349,7 +348,6 @@ func appendToSequence(t *testing.T, b, extra []byte) []byte {
 			l = append([]byte{byte(m & 0xff)}, l...)
 		}
 
-		//nolint:gosec // G115: l holds one octet per byte of an int, so its length cannot exceed 8.
 		return append([]byte{byte(0x80 | len(l))}, l...)
 	}
 

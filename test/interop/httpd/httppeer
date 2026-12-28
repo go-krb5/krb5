@@ -11,4 +11,4 @@ url=$1
 cat > /tmp/body
 set -- -sSk --negotiate -u : -w '\n%{http_code}' ${2:+--delegation always}
 [ ! -s /tmp/body ] || set -- "$@" --data-binary @/tmp/body
-exec curl "$@" "$url"
+exec curl "$@" "${url}"

@@ -6,7 +6,7 @@ package cmac
 
 import (
 	"crypto/aes"
-	"crypto/des" //nolint:gosec // G502: a cipher with another block size.
+	"crypto/des"
 	"encoding/hex"
 	"testing"
 
@@ -53,7 +53,7 @@ func TestMAC(t *testing.T) {
 func TestNewShouldPanicWithAnotherBlockSize(t *testing.T) {
 	t.Parallel()
 
-	b, err := des.NewCipher(make([]byte, 8)) //nolint:gosec // G405: a cipher with another block size.
+	b, err := des.NewCipher(make([]byte, 8))
 	require.NoError(t, err)
 
 	assert.Panics(t, func() { New(b) })

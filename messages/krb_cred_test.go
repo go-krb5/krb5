@@ -124,8 +124,8 @@ func TestEncKrbCredPartAcceptsAnIA5SRealm(t *testing.T) {
 	b, err := (&EncKrbCredPart{TicketInfo: []KrbCredInfo{info}}).Marshal()
 	require.NoError(t, err)
 
-	general := append([]byte{0xa8, byte(len(info.SRealm) + 2), 0x1b, byte(len(info.SRealm))}, info.SRealm...) //nolint:gosec
-	ia5 := append([]byte{0xa8, byte(len(info.SRealm) + 2), 0x16, byte(len(info.SRealm))}, info.SRealm...)     //nolint:gosec
+	general := append([]byte{0xa8, byte(len(info.SRealm) + 2), 0x1b, byte(len(info.SRealm))}, info.SRealm...)
+	ia5 := append([]byte{0xa8, byte(len(info.SRealm) + 2), 0x16, byte(len(info.SRealm))}, info.SRealm...)
 
 	legacy := bytes.Replace(b, general, ia5, 1)
 	require.NotEqual(t, b, legacy, "the encoding has no GeneralString srealm to replace")
@@ -297,7 +297,7 @@ func TestKRBCredCCacheShouldPairTicketsWithTheirInfo(t *testing.T) {
 	assert.Equal(t, info.SName, actual.Server.PrincipalName)
 	assert.Equal(t, info.SRealm, actual.Server.Realm)
 	assert.True(t, info.EndTime.Equal(actual.EndTime))
-	assert.NotEmpty(t, actual.Ticket, "the marshalled ticket must be carried so the cache is usable")
+	assert.NotEmpty(t, actual.Ticket, "the marshaled ticket must be carried so the cache is usable")
 }
 
 // TestKRBCredCCacheShouldRejectUnpairedTickets asserts the pairing RFC 4120 Section 5.8.1 requires is checked

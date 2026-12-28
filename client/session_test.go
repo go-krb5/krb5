@@ -182,7 +182,7 @@ func TestSessionsJSON(t *testing.T) {
 }
 
 // TestSessionShouldRetainTheTicketFlags asserts the TGT's flags survive into the session. RFC 4120 Section 3.3
-// makes the FORWARDED KDC option honoured "only if the FORWARDABLE flag is set in the TGT", so a client that
+// makes the FORWARDED KDC option honored "only if the FORWARDABLE flag is set in the TGT", so a client that
 // discards them cannot tell whether delegation is possible without asking the KDC and being refused.
 func TestSessionShouldRetainTheTicketFlags(t *testing.T) {
 	t.Parallel()

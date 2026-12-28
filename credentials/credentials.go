@@ -182,8 +182,8 @@ func (c *Credentials) GetADCredentials() ADCredentials {
 // delegated KRB_CRED, all of which the initiator chose, whereas this credential's CName and CRealm come from the
 // KDC-sealed encrypted part of the AP_REQ ticket. Nothing compares the two, matching MIT's rd_cred.c, and a forged
 // ticket is useless without the session key that goes with it. It is still the caller's business if the two differ:
-// authorising on UserName and then acting through DelegatedCredentials may act as a principal other than the one
-// that was authorised.
+// authorizing on UserName and then acting through DelegatedCredentials may act as a principal other than the one
+// that was authorized.
 //
 // MISS ASVS v5.0.0-2.2.3, v5.0.0-8.3.3: Related data should be consistent, and access based on the user that was
 // authenticated. The name in the delegated credentials is chosen by the client and not compared with that of its

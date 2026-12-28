@@ -98,7 +98,7 @@ type jsonSession struct {
 }
 
 func (cl *Client) addSession(tgt messages.Ticket, dep messages.EncKDCRepPart) {
-	if len(tgt.SName.NameString) == 0 || strings.ToLower(tgt.SName.NameString[0]) != "krbtgt" {
+	if len(tgt.SName.NameString) == 0 || strings.ToLower(tgt.SName.NameString[0]) != tgsName {
 		// Not a TGT.
 		return
 	}

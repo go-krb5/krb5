@@ -241,7 +241,7 @@ func serveBasicKDC(t *testing.T, c net.Conn, password string, tgtKey types.Encry
 		out = basicTGSRep(t, tgsReq, tgtKey, tkt)
 	}
 
-	rb := binary.BigEndian.AppendUint32(nil, uint32(len(out))) //nolint:gosec
+	rb := binary.BigEndian.AppendUint32(nil, uint32(len(out)))
 	_, _ = c.Write(append(rb, out...))
 }
 

@@ -493,7 +493,7 @@ func TestSecurityLayerSessionUnwrapRejections(t *testing.T) {
 		token, err := initiator.Wrap(message)
 		require.NoError(t, err)
 
-		binary.BigEndian.PutUint16(token[4:6], uint16(len(token))) //nolint:gosec // G115: a few octets.
+		binary.BigEndian.PutUint16(token[4:6], uint16(len(token)))
 
 		_, err = acceptor.Unwrap(token)
 		require.Error(t, err)
@@ -628,7 +628,7 @@ func TestSecurityLayerSessionMaxReceiveBufferSize(t *testing.T) {
 			require.NoError(t, err)
 
 			_, unframed := acceptor.Unwrap(token)
-			frame := append(binary.BigEndian.AppendUint32(nil, uint32(len(token))), token...) //nolint:gosec // G115: the token is short.
+			frame := append(binary.BigEndian.AppendUint32(nil, uint32(len(token))), token...)
 			_, framed := acceptor.UnwrapFromSASLFraming(bytes.NewReader(frame))
 
 			if tc.err != "" {
@@ -659,7 +659,7 @@ func TestSecurityLayerSessionSASLFraming(t *testing.T) {
 
 	// RFC 4422 section 3.7: a four octet length in network byte order that excludes itself.
 	require.Greater(t, len(frame), SASLFrameHeaderLen)
-	assert.Equal(t, uint32(len(frame)-SASLFrameHeaderLen), binary.BigEndian.Uint32(frame[:SASLFrameHeaderLen])) //nolint:gosec // G115: a few octets.
+	assert.Equal(t, uint32(len(frame)-SASLFrameHeaderLen), binary.BigEndian.Uint32(frame[:SASLFrameHeaderLen]))
 
 	r := bytes.NewReader(frame)
 
@@ -724,7 +724,7 @@ func TestSecureConn(t *testing.T) {
 			require.NoError(t, client.SetReadDeadline(zeroDeadline()))
 			require.NoError(t, client.SetWriteDeadline(zeroDeadline()))
 
-			message := []byte("a request travelling over a protected connection")
+			message := []byte("a request traveling over a protected connection")
 
 			errs := make(chan error, 1)
 

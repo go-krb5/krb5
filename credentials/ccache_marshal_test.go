@@ -31,10 +31,10 @@ func TestMarshalRoundTrip(t *testing.T) {
 	c := new(CCache)
 	require.NoError(t, c.Unmarshal(b), "unmarshal test ccache")
 
-	marshalled, err := c.Marshal()
+	marshaled, err := c.Marshal()
 	require.NoError(t, err, "marshal ccache")
 
-	assert.Equal(t, b, marshalled, "marshalled bytes must equal the original")
+	assert.Equal(t, b, marshaled, "marshaled bytes must equal the original")
 }
 
 func TestMarshalRoundTripOfACredential(t *testing.T) {

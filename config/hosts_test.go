@@ -115,7 +115,7 @@ func TestConfigGetKDCsShouldNotReorderTheConfiguredKDCs(t *testing.T) {
 		require.NoError(t, err)
 	}
 
-	assert.Equal(t, before, c.Realms[0].KDC, "the returned order is randomised per call, the configuration is not")
+	assert.Equal(t, before, c.Realms[0].KDC, "the returned order is randomized per call, the configuration is not")
 }
 
 func TestConfigGetKpasswdServersShouldNotReorderTheConfiguredServers(t *testing.T) {

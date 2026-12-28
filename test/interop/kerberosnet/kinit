@@ -16,4 +16,4 @@ while [ $# -gt 1 ]; do
   shift
 done
 
-exec dotnet /opt/peer/peer.dll kinit "$cc" "$1"
+exec dotnet /opt/peer/peer.dll kinit "${cc}" "$1"

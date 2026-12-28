@@ -361,7 +361,7 @@ func OnBehalfOf(imp client.Impersonation) KRB5TokenOption {
 // InitiatorSubkey sends a new random key in the authenticator, which protects the messages of this context instead of the
 // session key of the ticket unless the acceptor sends one of its own. None is sent unless this is given.
 //
-// Both behaviours meet the specification. RFC 4121 Section 2 says "if the initiator asserts a subkey in the AP-REQ message,
+// Both behaviors meet the specification. RFC 4121 Section 2 says "if the initiator asserts a subkey in the AP-REQ message,
 // the base key is this subkey; if the initiator does not assert a subkey, the base key is the session key in the service
 // ticket", https://www.rfc-editor.org/rfc/rfc4121#section-2
 //
@@ -562,11 +562,11 @@ func krb5TokenAuthenticator(cl *client.Client, crealm string, cname types.Princi
 func delegationRequested(cl *client.Client, tkt messages.Ticket, flags []int) bool {
 	deleg, policy := delegationFlags(flags)
 
-	// ContextFlagDelegPolicy asks that the KDC's opinion be honoured, so wherever it appears the ticket decides.
+	// ContextFlagDelegPolicy asks that the KDC's opinion be honored, so wherever it appears the ticket decides.
 	// MIT differs here: because its flag mask sets GSS_C_DELEG_FLAG unconditionally, a caller passing both flags
 	// delegates whether or not the ticket permits it, and only its enforce_ok_as_delegate configuration, which
 	// replaces one flag with the other, produces the gate. A caller that names the policy flag at all has asked
-	// for the gate, so honouring it is the reading that cannot surprise anyone into over-delegating.
+	// for the gate, so honoring it is the reading that cannot surprise anyone into over-delegating.
 	if policy {
 		// ASVS v5.0.0-13.2.2: With this flag the identity is only delegated to services that the KDC trusts with it.
 		return cl.OKAsDelegate(tkt.SName)

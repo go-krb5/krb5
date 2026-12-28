@@ -16,8 +16,8 @@ cd "$(dirname "$0")"
 
 for name in "$@"; do
   # Samba is also tested with a realm of MIT krb5 that it trusts.
-  case $name in
-    mit|mit-ldap|samba|java|httpd|openldap|postgresql|sspi-rs|impacket) docker build -t "$images-mit-base" ../mit; docker build --build-arg "IMAGES=$images" -t "$images-mit" -f mit/Dockerfile . ;;
+  case ${name} in
+    mit|mit-ldap|samba|java|httpd|openldap|postgresql|sspi-rs|impacket) docker build -t "${images}-mit-base" ../mit; docker build --build-arg "IMAGES=${images}" -t "${images}-mit" -f mit/Dockerfile . ;;
   esac
-  [ "$name" = mit ] || docker build --build-arg "IMAGES=$images" -t "$images-$name" -f "$name/Dockerfile" .
+  [ "${name}" = mit ] || docker build --build-arg "IMAGES=${images}" -t "${images}-${name}" -f "${name}/Dockerfile" .
 done

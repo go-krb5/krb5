@@ -278,7 +278,7 @@ func TestNewForwardedTGSReqShouldAdvertiseSupportedEncryptionTypes(t *testing.T)
 	assert.True(t, none.PAData.Contains(patype.PA_TGS_REQ))
 }
 
-func TestNewASReqHonoursTheConfiguredRenewLifetime(t *testing.T) {
+func TestNewASReqHonorsTheConfiguredRenewLifetime(t *testing.T) {
 	t.Parallel()
 
 	c := config.New()

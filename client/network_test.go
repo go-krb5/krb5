@@ -183,7 +183,7 @@ func tcpKDC(t *testing.T, reply func(req []byte) []byte) map[int]string {
 }
 
 func framed(b []byte) []byte {
-	hb := binary.BigEndian.AppendUint32(make([]byte, 0, 4+len(b)), uint32(len(b))) //nolint:gosec // G115: a few octets.
+	hb := binary.BigEndian.AppendUint32(make([]byte, 0, 4+len(b)), uint32(len(b)))
 
 	return append(hb, b...)
 }

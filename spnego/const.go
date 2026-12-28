@@ -26,6 +26,9 @@ const (
 
 	spnegoNegTokenRespIncompleteKRB5 = "Negotiate oRQwEqADCgEBoQsGCSqGSIb3EgECAg=="
 
+	noSupportedMechMsg = "no supported mechanism specified in negotiation"
+	unexpectedMechMsg  = "MechToken is not a KRB5 token as expected"
+
 	// HTTPHeaderAuthRequest is the header that will hold authn/z information.
 	HTTPHeaderAuthRequest = "Authorization"
 

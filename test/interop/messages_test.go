@@ -216,7 +216,7 @@ func (a *accepted) mic(t *testing.T, message []byte, n uint64) []byte {
 	t.Helper()
 
 	if gssapi.UsesRFC1964Tokens(a.key.KeyType) {
-		b, err := gssapi.NewRFC1964MIC(message, a.key, true, uint32(a.send+n)) //nolint:gosec // RFC 1964 Section 1.2.1.2 has 32 bits.
+		b, err := gssapi.NewRFC1964MIC(message, a.key, true, uint32(a.send+n))
 		require.NoError(t, err)
 
 		return b
@@ -241,7 +241,7 @@ func (a *accepted) verify(t *testing.T, mic, message []byte, n uint64) {
 	if gssapi.UsesRFC1964Tokens(a.key.KeyType) {
 		seq, err := gssapi.VerifyRFC1964MIC(mic, message, a.key, false)
 		require.NoError(t, err)
-		assert.Equal(t, uint32(a.receive+n), seq) //nolint:gosec // RFC 1964 Section 1.2.1.2 has 32 bits.
+		assert.Equal(t, uint32(a.receive+n), seq)
 
 		return
 	}
@@ -256,7 +256,7 @@ func (a *accepted) verify(t *testing.T, mic, message []byte, n uint64) {
 	assert.True(t, ok)
 
 	if a.receive == math.MaxUint32 {
-		assert.Equal(t, uint64(uint32(a.receive+n)), token.SndSeqNum) //nolint:gosec // The peer counts 32 bits.
+		assert.Equal(t, uint64(uint32(a.receive+n)), token.SndSeqNum)
 
 		return
 	}

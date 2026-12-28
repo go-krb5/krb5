@@ -114,9 +114,9 @@ if cc, ok := creds.DelegatedCredentials(); ok {
 The principal named inside that credential cache is asserted by the peer, not vouched for by the KDC: it comes from
 the `pname` and `prealm` of the delegated `KRB_CRED`, whereas the identity in `creds` comes from the KDC-sealed
 encrypted part of the ticket. Nothing compares the two, matching MIT's `rd_cred.c`. A forged ticket is useless
-without the matching session key, so this is not a way to impersonate anyone, but a service that authorises on
+without the matching session key, so this is not a way to impersonate anyone, but a service that authorizes on
 `creds.UserName()` and then acts through the delegated cache may be acting as a different principal than the one it
-authorised. Compare them yourself if that matters to your authorisation model.
+authorized. Compare them yourself if that matters to your authorization model.
 
 ## Documentation
 

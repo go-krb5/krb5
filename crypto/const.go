@@ -13,6 +13,8 @@ import (
 	"github.com/go-krb5/krb5/iana/etypeID"
 )
 
+const defaultS2Kparams32768 = "00008000"
+
 const (
 	etypeIDReserved      int32 = 0
 	chksumtypeIDReserved int32 = 0

@@ -21,7 +21,7 @@ cat > /etc/krb5.conf <<EOF
  allow_weak_crypto = true
 [realms]
  INTEROP.TEST = {
-  kdc = $ip:88
+  kdc = ${ip}:88
  }
 [domain_realm]
  .interop.test = INTEROP.TEST
@@ -31,4 +31,4 @@ cat > /etc/krb5.conf <<EOF
  }
 EOF
 
-exec java -cp '/src:/opt/kerby/*' Kdc "$ip"
+exec java -cp '/src:/opt/kerby/*' Kdc "${ip}"

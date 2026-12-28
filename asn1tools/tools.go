@@ -91,7 +91,7 @@ func GetNumberBytesInLengthHeader(b []byte) int {
 	return n
 }
 
-// Marshal returns the DER encoding of v with the options every Kerberos message in this module is marshalled with.
+// Marshal returns the DER encoding of v with the options every Kerberos message in this module is marshaled with.
 //
 // Slices keep their element types and may hold strings, and a GeneralString is written as its octets unchanged. The
 // last means a KerberosString carrying UTF-8, as MIT krb5 and Active Directory send and as unmarshalling already

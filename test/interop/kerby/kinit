@@ -16,4 +16,4 @@ while [ $# -gt 1 ]; do
   shift
 done
 
-exec java -cp '/src:/opt/kerby/*' Kinit "$(hostname -i)" "$cc" "$1"
+exec java -cp '/src:/opt/kerby/*' Kinit "$(hostname -i)" "${cc}" "$1"

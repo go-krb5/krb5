@@ -327,7 +327,7 @@ func (s *Settings) AcceptDistinctAuthenticatorsWithSameTime() bool {
 // AssertAcceptorSubkey configures the service to assert a subkey of its own in the AP-REP it returns when the AP-REQ
 // asks for mutual authentication. It is false unless set, and the AP-REP then carries no subkey.
 //
-// Both behaviours meet the specification. RFC 4121 Section 2 says "the acceptor MAY assert a subkey in the AP-REP
+// Both behaviors meet the specification. RFC 4121 Section 2 says "the acceptor MAY assert a subkey in the AP-REP
 // message. If the acceptor asserts a subkey, the base key is the acceptor-asserted subkey and subsequent per-message
 // tokens MUST be flagged with "AcceptorSubkey"", https://www.rfc-editor.org/rfc/rfc4121#section-2, and RFC 4120
 // Section 3.2.4 says "A subkey MAY be included if the server desires to negotiate a different subkey",

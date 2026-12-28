@@ -130,7 +130,7 @@ func TestLDAPClient(t *testing.T) {
 
 					var out bytes.Buffer
 
-					cmd := exec.CommandContext(t.Context(), "docker", "exec", p.id, "ldapwhoami", "-N", "-Q", "-Y", "GSSAPI", "-O", tc.have, "-H", "ldap://"+address) //nolint:gosec // The arguments are those of the tests.
+					cmd := exec.CommandContext(t.Context(), "docker", "exec", p.id, "ldapwhoami", "-N", "-Q", "-Y", "GSSAPI", "-O", tc.have, "-H", "ldap://"+address)
 					cmd.Stdout, cmd.Stderr = &out, &out
 					require.NoError(t, cmd.Start())
 
@@ -201,7 +201,7 @@ func TestLDAPSearch(t *testing.T) {
 
 					var out bytes.Buffer
 
-					cmd := exec.CommandContext(t.Context(), "docker", "exec", p.id, "gsspeer", "search", port, tc.have) //nolint:gosec // The arguments are those of the tests.
+					cmd := exec.CommandContext(t.Context(), "docker", "exec", p.id, "gsspeer", "search", port, tc.have)
 					cmd.Stdout, cmd.Stderr = &out, &out
 					require.NoError(t, cmd.Start())
 
@@ -345,7 +345,7 @@ func (c *ldapConn) receive(t *testing.T) []element {
 func ber(tag byte, parts ...[]byte) []byte {
 	value := bytes.Join(parts, nil)
 
-	return append(binary.BigEndian.AppendUint32([]byte{tag, 0x84}, uint32(len(value))), value...) //nolint:gosec // The messages are far shorter than 4 GiB.
+	return append(binary.BigEndian.AppendUint32([]byte{tag, 0x84}, uint32(len(value))), value...)
 }
 
 func elements(t *testing.T, b []byte) (es []element) {

@@ -118,7 +118,7 @@ func GetReplayCache(d time.Duration) *Cache {
 		go func() {
 			for {
 				// The interval is read each pass rather than captured, so a caller arriving later with a wider
-				// clock skew is honoured by the janitor already running.
+				// clock skew is honored by the janitor already running.
 				d := time.Duration(janitorInterval.Load())
 
 				time.Sleep(d)

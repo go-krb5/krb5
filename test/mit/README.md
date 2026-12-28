@@ -9,7 +9,7 @@ SPDX-License-Identifier: Apache-2.0
 This directory generates test fixtures with MIT krb5, so that what this library reads and produces is checked against
 a real peer rather than only against itself. The container builds MIT krb5 from a release tarball, pinned by version
 and SHA-256 in the `Dockerfile`, rather than using a distribution package, so that the fixtures follow current MIT
-behaviour.
+behavior.
 
 Run `./generate.sh` to rebuild the container and regenerate the fixtures in `test/testdata/mit`, or name
 those to regenerate, as `./generate.sh crypto kdc`:

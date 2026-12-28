@@ -177,7 +177,7 @@ func TestNewChannelBindingTLSExporterShouldUseZeroLengthContextPerRFC9266(t *tes
 
 	require.NotEqual(t, nilContext, expectedZeroLength,
 		"TLS 1.2 exporter output is expected to differ between a nil and a zero-length context; if this fails, "+
-			"Go's ExportKeyingMaterial behaviour changed and the regression guard below no longer proves anything")
+			"Go's ExportKeyingMaterial behavior changed and the regression guard below no longer proves anything")
 
 	assert.Equal(t, append([]byte("tls-exporter:"), expectedZeroLength...), c.ApplicationData)
 	assert.NotEqual(t, append([]byte("tls-exporter:"), nilContext...), c.ApplicationData)
@@ -268,7 +268,7 @@ func testChannelBindingTLSStates(t *testing.T, version uint16) (client, server t
 	})
 
 	clientConn := tls.Client(cp, &tls.Config{
-		InsecureSkipVerify: true, //nolint:gosec // Self signed fixture certificate in a test.
+		InsecureSkipVerify: true,
 		MinVersion:         version,
 		MaxVersion:         version,
 	})

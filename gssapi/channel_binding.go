@@ -25,7 +25,7 @@ type ChannelBinding struct {
 	ApplicationData   []byte
 }
 
-// Bytes returns the channel bindings marshalled as described by RFC 1964 Section 1.1.1, with every integer in
+// Bytes returns the channel bindings marshaled as described by RFC 1964 Section 1.1.1, with every integer in
 // little-endian order. The length prefix of a field is written even when that field is empty.
 //
 // Each field must be no longer than 4294967295 octets, the limit RFC 4121 Section 4.1.1.2 places on interoperable
@@ -50,7 +50,7 @@ func (c *ChannelBinding) Bytes() []byte {
 	return b
 }
 
-// Bnd returns the MD5 hash of the marshalled channel bindings. This is the Bnd field of the GSS-API authenticator
+// Bnd returns the MD5 hash of the marshaled channel bindings. This is the Bnd field of the GSS-API authenticator
 // checksum described by RFC 4121 Section 4.1.1, which occupies bytes 4 to 19 of that checksum.
 //
 // It returns the zero value if the receiver is nil, which is how RFC 4121 encodes the absence of channel bindings.

@@ -2,6 +2,21 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+[default]
+locale = "en-us"
+extend-ignore-re = [
+    # reuse annotate flag
+    "--skip-unrecognised",
+    # shell shebang pattern
+    "\\(ba\\|da\\|a\\|k\\|z\\)\\?sh",
+    # In the text of errors and in the name of a function, which users may depend on
+    "error marshalling",
+    "cannot be marshalled",
+    "will not honour",
+    "Unauthorised",
+    "GetPAEncTSEncAsnMarshalled",
+]
+
 [default.extend-words]
 # Hexadecimal in tests
 ba = "ba"
@@ -36,5 +51,8 @@ LoadParm = "LoadParm"
 ignore-hidden = false
 extend-exclude = [
     ".git/",
+    ".claude/",
+    "graphify-out/",
+    "specs/",
     "go.sum",
 ]

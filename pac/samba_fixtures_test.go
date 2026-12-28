@@ -93,7 +93,7 @@ func TestSambaCredentialsInfo(t *testing.T) {
 			ed, err := crypto.GetEncryptedData(c.CredentialData, key, keyusage.KERB_NON_KERB_SALT, 0)
 			require.NoError(t, err)
 
-			b := binary.LittleEndian.AppendUint32(make([]byte, 4), uint32(key.KeyType)) //nolint:gosec
+			b := binary.LittleEndian.AppendUint32(make([]byte, 4), uint32(key.KeyType))
 
 			var info pac.CredentialsInfo
 

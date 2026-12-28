@@ -81,7 +81,7 @@ func (cl *Client) ForwardedTGT(spn types.PrincipalName, svcKey types.EncryptionK
 
 	// MIT's krb5_fwd_tgt_creds retries with an unrestricted encryption type when the KDC rejects the pinned one,
 	// rather than failing the delegation. The pinned type is a MS-KILE SHOULD chosen to suit the application
-	// server; a KDC that cannot honour it has not said the delegation itself is impossible.
+	// server; a KDC that cannot honor it has not said the delegation itself is impossible.
 	cl.Log("KDC refused a forwarded TGT with encryption type %d, retrying with the configured defaults", svcKey.KeyType)
 
 	return cl.forwardedTGSExchange(realm, tgt, sessionKey, addrs, nil, supported)

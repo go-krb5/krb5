@@ -514,7 +514,7 @@ func httpServer(t *testing.T) *httptest.Server {
 func testAppHandler(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodPost {
 		maxUploadSize := int64(11240)
-		if err := r.ParseMultipartForm(maxUploadSize); err != nil { //nolint:gosec // G120: the size of the upload is what the test limits.
+		if err := r.ParseMultipartForm(maxUploadSize); err != nil {
 			http.Error(w, fmt.Sprintf("cannot parse multipart form: %v", err), http.StatusBadRequest)
 			return
 		}
@@ -538,7 +538,7 @@ func testAppHandler(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 
 	id := identity.FromHTTPRequestContext(r)
-	fmt.Fprintf(w, "<html>\nTEST.GOKRB5 Handler\nAuthenticed user: %s\nUser's realm: %s\n</html>", //nolint:gosec // G705: a test server, whose users are the fixtures.
+	fmt.Fprintf(w, "<html>\nTEST.GOKRB5 Handler\nAuthenticed user: %s\nUser's realm: %s\n</html>",
 		id.UserName(),
 		id.Domain())
 }

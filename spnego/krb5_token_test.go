@@ -239,7 +239,7 @@ func TestNewAuthenticatorChksumShouldCarryTheBnd(t *testing.T) {
 func TestNewAuthenticatorChksumShouldCarryTheDelegatedCredential(t *testing.T) {
 	t.Parallel()
 
-	deleg := []byte("a marshalled KRB_CRED")
+	deleg := []byte("a marshaled KRB_CRED")
 
 	c, err := newAuthenticatorChksum([]int{gssapi.ContextFlagInteg}, nil, deleg)
 	require.NoError(t, err)
@@ -294,7 +294,7 @@ func TestNewKRB5TokenAPREQShouldSurfaceADelegationFailure(t *testing.T) {
 
 	require.Error(t, err)
 	assert.ErrorContains(t, err, "obtaining a forwarded TGT to delegate",
-		"the error must name the propagation hop it travelled, not just any failure")
+		"the error must name the propagation hop it traveled, not just any failure")
 	assert.ErrorContains(t, err, "does not have any defined KDCs",
 		"the error must name the underlying cause")
 	assert.NotErrorIs(t, err, client.ErrNotForwardable,
@@ -304,7 +304,7 @@ func TestNewKRB5TokenAPREQShouldSurfaceADelegationFailure(t *testing.T) {
 		"a client with no KDCs configured must be rejected locally, without attempting a KDC round trip")
 }
 
-func TestNewKRB5TokenAPREQShouldHonourTheDelegationOption(t *testing.T) {
+func TestNewKRB5TokenAPREQShouldHonorTheDelegationOption(t *testing.T) {
 	t.Parallel()
 
 	cl := ccacheClient(t, true)

@@ -7,7 +7,7 @@ package types
 import (
 	"bytes"
 	"crypto/hmac"
-	"crypto/md5" //nolint:gosec // G501: KERB_CHECKSUM_HMAC_MD5 is what MS-SFU pins PA-FOR-USER to.
+	"crypto/md5"
 	"encoding/binary"
 	"testing"
 
@@ -38,7 +38,7 @@ func TestPAForUserChecksumIsTheOneMSSFUDescribes(t *testing.T) {
 	sign.Write([]byte("signaturekey\x00"))
 	ksign := sign.Sum(nil)
 
-	inner := md5.New() //nolint:gosec // G401: see the import.
+	inner := md5.New()
 	inner.Write(binary.LittleEndian.AppendUint32(nil, 17))
 	inner.Write(data)
 
@@ -115,7 +115,7 @@ func TestPAForUserStringsAreGeneralStrings(t *testing.T) {
 	const generalString = 0x1b
 
 	for _, s := range []string{"alice", "EXAMPLE.COM", "Kerberos"} {
-		expected := append([]byte{generalString, byte(len(s))}, s...) //nolint:gosec // G115: the strings are a few bytes long.
+		expected := append([]byte{generalString, byte(len(s))}, s...)
 		assert.True(t, bytes.Contains(b, expected), "%q is not encoded as a GeneralString in % x", s, b)
 	}
 }
