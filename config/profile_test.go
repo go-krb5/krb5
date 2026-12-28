@@ -742,12 +742,3 @@ func TestConfigNamesPreferTheEnvironment(t *testing.T) {
 	assert.Equal(t, "FILE:/env/kt", c.KeytabName())
 	assert.Equal(t, "FILE:/env/ckt", c.ClientKeytabName())
 }
-
-const (
-	confFallback     = "fallback"
-	secondRealmKDC   = "kdc2.test.gokrb5:88"
-	realmTestAthena  = "TEST.ATHENA.MIT.EDU"
-	realmAthena      = "ATHENA.MIT.EDU"
-	pathNoParameters = "no parameters"
-	pathWithPercent  = "FILE:/etc/krb5.keytab?a=b%c"
-)

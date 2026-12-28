@@ -19,15 +19,6 @@ import (
 	"github.com/go-krb5/krb5/crypto/etype"
 )
 
-const (
-	defaultIterations       = 32768
-	s2kParamsZeroIterations = 1 << 32
-	s2kParamsHexLen         = 8
-	kerberosLabel           = "kerberos"
-	labelSuffixKe           = 0xAA
-	prfLabel                = "prf"
-)
-
 // DeriveRandom for key derivation as defined in RFC 8009.
 func DeriveRandom(protocolKey, usage []byte, e etype.EType) ([]byte, error) {
 	h := e.GetHashFunc()()

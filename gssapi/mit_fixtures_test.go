@@ -186,12 +186,6 @@ func TestMITRFC1964TokensAreRefused(t *testing.T) {
 	}
 }
 
-const (
-	mitKindMIC         = "mic"
-	mitKindWrapIOV     = "wrap_iov"
-	mitSenderInitiator = "initiator"
-)
-
 type mitFixtureFile struct {
 	MITKrb5  string       `json:"mit_krb5"`
 	Fixtures []mitFixture `json:"fixtures"`

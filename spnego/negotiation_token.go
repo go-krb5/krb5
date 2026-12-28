@@ -22,6 +22,9 @@ import (
 
 // https://msdn.microsoft.com/en-us/library/ms995330.aspx
 
+// NegState is a type to indicate the SPNEGO negotiation state.
+type NegState int
+
 // Negotiation state values.
 const (
 	NegStateAcceptCompleted  NegState = 0
@@ -29,9 +32,6 @@ const (
 	NegStateReject           NegState = 2
 	NegStateRequestMIC       NegState = 3
 )
-
-// NegState is a type to indicate the SPNEGO negotiation state.
-type NegState int
 
 // NegTokenInit implements Negotiation Token of type Init.
 type NegTokenInit struct {

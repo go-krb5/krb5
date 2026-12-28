@@ -14,20 +14,6 @@ import (
 	"hash"
 )
 
-// Channel binding type names as registered by RFC 5929 and RFC 9266. Each appears in the application data followed
-// by a colon and the binding data itself.
-const (
-	ChannelBindingTypeTLSServerEndPoint = "tls-server-end-point"
-	ChannelBindingTypeTLSUnique         = "tls-unique"
-	ChannelBindingTypeTLSExporter       = "tls-exporter"
-)
-
-// ErrChannelBindingUndefined is returned when a channel binding cannot be derived from the connection. The binding
-// is not merely unavailable: deriving one anyway would produce a value the peer computes differently, so
-// authentication would fail with nothing to point at. Callers should either fall back to no channel binding or
-// treat the connection as unusable, rather than substituting another value.
-var ErrChannelBindingUndefined = errors.New("channel binding is undefined for this connection")
-
 // NewChannelBindingTLSServerEndPoint returns the tls-server-end-point channel binding of RFC 5929 Section 4 for the
 // server certificate provided. This is the binding type Microsoft's Extended Protection for Authentication uses and
 // it applies to both TLS 1.2 and TLS 1.3.
@@ -109,19 +95,6 @@ func newChannelBindingApplicationData(cbType string, data []byte) *ChannelBindin
 		ApplicationData:   d,
 	}
 }
-
-// RFC 9266 Section 3 defines the tls-exporter binding as a TLS exporter run with this label and output length.
-const (
-	channelBindingExporterLabel  = "EXPORTER-Channel-Binding"
-	channelBindingExporterLength = 32
-)
-
-// channelBindingExporterContext is the context RFC 9266 Section 3 specifies for the tls-exporter binding: "Context
-// value: Zero-length string." That is a context that is present but empty, not an absent one. Go's
-// ExportKeyingMaterial treats a nil context as omitted from the exporter seed entirely, which RFC 5705 (TLS 1.2)
-// distinguishes from an explicit zero-length context; the two happen to coincide on TLS 1.3, whose exporter always
-// hashes the context, but diverge on TLS 1.2. Keep this a non-nil, zero-length slice; do not simplify it to nil.
-var channelBindingExporterContext = []byte{}
 
 // NewChannelBindingTLSExporter returns the tls-exporter channel binding of RFC 9266 for the TLS connection state
 // provided.

@@ -12,10 +12,6 @@ import (
 	"github.com/go-krb5/krb5/crypto/etype"
 )
 
-const (
-	prfconstant = "prf"
-)
-
 // DeriveRandom implements the RFC 3961 defined function: DR(Key, Constant) = k-truncate(E(Key, Constant, initial-cipher-state)).
 //
 // key: base key or protocol key. Likely to be a key from a keytab file.

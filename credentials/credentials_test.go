@@ -90,11 +90,6 @@ func TestMarshalLeavesOutTheDelegatedSessionKey(t *testing.T) {
 	assert.False(t, bytes.Contains(b, delegatedKey()))
 }
 
-const (
-	delegatingUser  = "delegating-user"
-	delegatingRealm = "TEST.GOKRB5"
-)
-
 func delegatedKey() []byte {
 	return bytes.Repeat([]byte{0xd5}, 32)
 }

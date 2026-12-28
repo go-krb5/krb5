@@ -109,8 +109,6 @@ func TestUPN_DNSInfo_UnmarshalKeepsAnUnpairedSurrogateReplaced(t *testing.T) {
 	assert.Equal(t, "a\uFFFD", k.UPN)
 }
 
-const upnTestDomain = "EXAMPLE.COM"
-
 func upnDNSInfo(upn, domain string) []byte {
 	u := utf16.Encode([]rune(upn))
 	d := utf16.Encode([]rune(domain))

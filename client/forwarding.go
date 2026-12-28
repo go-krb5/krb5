@@ -14,11 +14,6 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-// ErrNotForwardable is returned when the client's TGT cannot be forwarded because the KDC did not mark it
-// FORWARDABLE. RFC 4120 Section 3.3 honours the FORWARDED option "only if the FORWARDABLE flag is set in the TGT".
-// Callers match against it with errors.Is.
-var ErrNotForwardable = errors.New("the client's ticket granting ticket is not forwardable")
-
 // errNotForwardable wraps ErrNotForwardable with the operator-actionable causes, so callers matching with
 // errors.Is still see them in err.Error().
 //

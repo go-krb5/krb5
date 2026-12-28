@@ -51,17 +51,6 @@ func (l SecurityLayer) String() string {
 	return fmt.Sprintf("unknown security layer (%d)", byte(l))
 }
 
-const (
-	// SASLFrameHeaderLen is the length of the length prefix that precedes each buffer of protected data as
-	// described in RFC 4422 section 3.7.
-	SASLFrameHeaderLen = 4
-	// MaxSASLBufferSize is the largest buffer of protected data that will be read from the network by a session
-	// that has no maximum buffer size of its own.
-	//
-	// ASVS v5.0.0-15.2.2: The size of a message from the network is always limited.
-	MaxSASLBufferSize = 1 << 24
-)
-
 // SecurityLayerSession applies a negotiated SASL security layer to the messages of an established GSS-API context.
 //
 // Messages are protected as RFC 4121 Wrap tokens using the context's session key, and the sequence numbers of the
@@ -819,8 +808,6 @@ type SecureConn struct {
 	wmu sync.Mutex
 }
 
-var _ net.Conn = (*SecureConn)(nil)
-
 // NewSecureConn returns a connection that protects the traffic of the connection provided with the security layer
 // of the session provided. The session must have been created for the end of the GSS-API context this side of the
 // connection holds.
@@ -936,3 +923,7 @@ func (c *SecureConn) SetReadDeadline(t time.Time) error {
 func (c *SecureConn) SetWriteDeadline(t time.Time) error {
 	return c.conn.SetWriteDeadline(t)
 }
+
+var (
+	_ net.Conn = (*SecureConn)(nil)
+)

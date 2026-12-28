@@ -294,8 +294,6 @@ func TestTicketWithUTF8NamesRoundTrips(t *testing.T) {
 	assert.Equal(t, tkt.EncPart, back.EncPart)
 }
 
-const utf8Realm = "PŘÍKLAD.CZ"
-
 func appendToSequence(t *testing.T, b, extra []byte) []byte {
 	t.Helper()
 

@@ -157,8 +157,3 @@ func hostRoutingClient(hosts map[string]string) *http.Client {
 		},
 	}
 }
-
-const (
-	hostOrigin    = "origin.test"
-	hostElsewhere = "elsewhere.test"
-)

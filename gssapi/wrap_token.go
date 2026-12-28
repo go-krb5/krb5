@@ -20,23 +20,6 @@ import (
 
 // RFC 4121, section 4.2.6.2.
 
-const (
-	// HdrLen is the length of the Wrap Token's header.
-	HdrLen = 16
-	// FillerByte is a filler in the WrapToken structure.
-	FillerByte byte = 0xFF
-)
-
-// Wrap token attribute flags as defined in RFC 4121 section 4.2.2.
-const (
-	// FlagSentByAcceptor is set when the token was emitted by the context acceptor.
-	FlagSentByAcceptor byte = 0x01
-	// FlagSealed is set when the token's payload is encrypted rather than only integrity protected.
-	FlagSealed byte = 0x02
-	// FlagAcceptorSubkey is set when the acceptor asserted a subkey which is the key protecting the token.
-	FlagAcceptorSubkey byte = 0x04
-)
-
 // WrapToken represents a GSS API Wrap token, as defined in RFC 4121.
 // It contains the header fields, the payload and the checksum, and provides
 // the logic for converting to/from bytes plus computing and verifying checksums.

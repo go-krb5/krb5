@@ -19,10 +19,6 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-// etypeIDCustom is an ID from the unassigned range, used to prove an application can register an implementation of an
-// encryption type this library does not know about.
-const etypeIDCustom int32 = 4096
-
 func TestGetETypeShouldResolveDefaults(t *testing.T) {
 	restoreRegistries(t)
 

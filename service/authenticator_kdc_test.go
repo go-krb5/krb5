@@ -154,12 +154,6 @@ func renewalGoroutines() int {
 	return strings.Count(string(b[:runtime.Stack(b, true)]), "(*Client).enableAutoSessionRenewal.func")
 }
 
-const (
-	basicRealm   = "TEST.GOKRB5"
-	basicService = "HTTP/host.test.gokrb5"
-	basicUser    = "alice"
-)
-
 type basicTicket struct {
 	cname     string
 	start     time.Time

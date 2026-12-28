@@ -42,14 +42,6 @@ func TestMITParseDuration(t *testing.T) {
 	}
 }
 
-// mitDurationDivergences are the durations MIT krb5 accepts and this library deliberately rejects, with the reason.
-var mitDurationDivergences = map[string]string{
-	// MIT returns one second for this, reading the leading digits and discarding the fraction and unit that follow
-	// rather than rejecting the input; a fraction has no meaning in its grammar, and the time it yields is not the
-	// one written.
-	"1.5h": "MIT reads only the leading digits and discards the rest",
-}
-
 type mitConfig struct {
 	Durations []mitDuration `json:"durations"`
 }

@@ -327,12 +327,6 @@ func etypeInfo2PAData(t *testing.T, info types.ETypeInfo2) types.PADataSequence 
 	return types.PADataSequence{{PADataType: patype.PA_ETYPE_INFO2, PADataValue: v}}
 }
 
-const (
-	attackerRealm = "EVIL.GOKRB5"
-	aes256Salt    = "TEST.GOKRB5aes256salt"
-	keptSalt      = "TEST.GOKRB5keptsalt"
-)
-
 func TestNewClientShouldUseTheDefaultRealmWhenTheRealmIsEmpty(t *testing.T) {
 	cfg, err := config.NewFromString("[libdefaults]\n default_realm = TEST.GOKRB5\n[realms]\n TEST.GOKRB5 = {\n  kdc = 127.0.0.1:88\n }\n OTHER.GOKRB5 = {\n  kdc = 127.0.0.1:88\n }\n")
 	require.NoError(t, err)

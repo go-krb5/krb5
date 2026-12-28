@@ -176,8 +176,6 @@ func TestAnS4URequestIsNotBuiltWithAKeyThatCannotSignIt(t *testing.T) {
 	assert.Error(t, err)
 }
 
-const s4uRealm = "EXAMPLE.COM"
-
 func s4uFixture(t *testing.T) (*config.Config, types.PrincipalName, Ticket, types.EncryptionKey) {
 	t.Helper()
 

@@ -44,8 +44,6 @@ func TestTGSExchangeReportsTooManyReferralsCleanly(t *testing.T) {
 	assert.NotContains(t, err.Error(), "%!")
 }
 
-const loopingRealm = "LOOP.EXAMPLE"
-
 func referredSessionKey(t *testing.T, req messages.TGSReq) types.EncryptionKey {
 	t.Helper()
 

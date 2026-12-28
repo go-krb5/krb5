@@ -275,8 +275,6 @@ func TestSessionTGTFailsWhenRefreshingAnExpiredTGTFails(t *testing.T) {
 	assert.Error(t, err)
 }
 
-const sessionTestRealm = "TEST.GOKRB5"
-
 type countingKDC struct {
 	addr string
 	n    atomic.Int32

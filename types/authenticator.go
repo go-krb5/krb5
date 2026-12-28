@@ -35,10 +35,6 @@ type Authenticator struct {
 	AuthorizationData AuthorizationData `asn1:"explicit,optional,tag:8"`
 }
 
-// maxAuthenticatorTimeLead is how far the last time issued may be ahead of the clock and still be counted on from. The
-// clock being further behind than this means it was set back, and it is followed.
-const maxAuthenticatorTimeLead = time.Second
-
 // authenticatorClock issues the times of authenticators, none of them twice unless the clock is set back.
 type authenticatorClock struct {
 	now func() time.Time
@@ -46,10 +42,6 @@ type authenticatorClock struct {
 	mux  sync.Mutex
 	last int64
 }
-
-// authenticatorTimes is shared by the whole process, as a server tells the authenticators of a client apart by time
-// whichever goroutine or client.Client they came from.
-var authenticatorTimes = authenticatorClock{now: time.Now}
 
 // next returns the current time to the microsecond, or the microsecond after the last time issued when the current time
 // is not later than that.

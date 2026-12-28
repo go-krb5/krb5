@@ -10,13 +10,6 @@ import (
 	"testing"
 )
 
-// Test enabling environment variable key values.
-const (
-	IntegrationEnvVar     = "INTEGRATION"
-	ADIntegrationEnvVar   = "TESTAD"
-	PrivIntegrationEnvVar = "TESTPRIVILEGED"
-)
-
 // Integration skips the test unless the integration test environment variable is set.
 func Integration(t *testing.T) {
 	if os.Getenv(IntegrationEnvVar) != "1" {

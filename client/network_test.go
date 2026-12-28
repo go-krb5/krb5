@@ -50,13 +50,6 @@ func tcpKDC(t *testing.T, reply func(req []byte) []byte) map[int]string {
 	return map[int]string{1: ln.Addr().String()}
 }
 
-// allocationCeiling bounds what the tests below accept as "did not allocate the declared length".
-//
-// runtime.MemStats.TotalAlloc counts the whole process, so a parallel test allocating at the same moment is
-// included and a tight bound is flaky. The values being defended against are 512MiB and 2GiB, while the noise from
-// neighbouring tests is single digit megabytes, so a ceiling between the two discriminates reliably.
-const allocationCeiling = 64 << 20
-
 // framed prefixes b with its length, as RFC 4120 Section 7.2.2 requires.
 func framed(b []byte) []byte {
 	hb := make([]byte, 4)

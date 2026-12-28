@@ -9,35 +9,6 @@ import (
 	"encoding/binary"
 )
 
-// Channel binding address types for the InitiatorAddrType and AcceptorAddrType fields. RFC 2744 Section 3.11 names
-// the address families those fields may carry; the numeric values are assigned by the gssapi.h header RFC 2744
-// publishes in Appendix A, which is also where the GSS_C_AF_ prefixed names these mirror come from. The set below is
-// the RFC 2744 families this library declares for callers building their own, non-TLS channel bindings, plus the
-// MIT/Heimdal IPv6 value described below; this library itself only ever references AddressTypeUnspecified and
-// AddressTypeIPv4.
-//
-// AddressTypeIPv6 is the exception: RFC 2744 predates IPv6 and assigns no value for it anywhere. 24 is the value MIT
-// Kerberos and Heimdal both give GSS_C_AF_INET6, and is declared for interoperability with them rather than on the
-// authority of the RFC.
-//
-// The TLS binding types of RFC 5929 and RFC 9266 use only AddressTypeUnspecified: they leave both address fields
-// unset and carry everything in ApplicationData.
-const (
-	AddressTypeUnspecified uint32 = 0
-	AddressTypeLocal       uint32 = 1
-	AddressTypeIPv4        uint32 = 2
-	AddressTypeDECnet      uint32 = 12
-	AddressTypeIPv6        uint32 = 24
-	AddressTypeNullAddr    uint32 = 255
-)
-
-// channelBindingFieldLen is the width of each address type and length field in the marshalled structure.
-const channelBindingFieldLen = 4
-
-// channelBindingFields is the number of fixed width fields in the marshalled structure: two address types and three
-// lengths.
-const channelBindingFields = 5
-
 // ChannelBinding is the GSS-API channel bindings structure of RFC 2744 Section 3.11. It binds a security context to
 // the transport channel underneath it so that a credential captured on one channel cannot be replayed on another.
 //

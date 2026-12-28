@@ -13,21 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/go-krb5/krb5/iana/keyusage"
 	"github.com/go-krb5/krb5/types"
-)
-
-const (
-	// What a kerberized server might send.
-	testChallengeFromAcceptor = "050401ff000c000000000000575e85d601010000853b728d5268525a1386c19f"
-	// What an initiator client could reply.
-	testChallengeReplyFromInitiator = "050400ff000c000000000000000000000101000079a033510b6f127212242b97"
-	// session key used to sign the tokens above.
-	sessionKey     = "14f9bde6b50ec508201a97f74c4e5bd3"
-	sessionKeyType = 17
-
-	acceptorSeal  = keyusage.GSSAPI_ACCEPTOR_SEAL
-	initiatorSeal = keyusage.GSSAPI_INITIATOR_SEAL
 )
 
 func getSessionKey() types.EncryptionKey {

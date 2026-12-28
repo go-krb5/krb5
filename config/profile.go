@@ -14,9 +14,6 @@ import (
 	"unicode"
 )
 
-// ASVS v5.0.0-15.2.2: Files that include themselves cannot exhaust the stack.
-const maxIncludeDepth = 32
-
 type profileNode struct {
 	name     string
 	value    string
@@ -60,12 +57,6 @@ func (n *profileNode) subsection(name string) *profileNode {
 
 	return nil
 }
-
-const (
-	parseStateInitComment = iota
-	parseStateStdLine
-	parseStateGetOBrace
-)
 
 type profileParser struct {
 	state      int

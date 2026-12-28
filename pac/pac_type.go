@@ -9,7 +9,6 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"io"
 	"log"
 
 	"github.com/go-krb5/x/rpc/mstypes"
@@ -17,27 +16,6 @@ import (
 	"github.com/go-krb5/krb5/crypto"
 	"github.com/go-krb5/krb5/iana/keyusage"
 	"github.com/go-krb5/krb5/types"
-)
-
-const (
-	infoTypeKerbValidationInfo     uint32 = 1
-	infoTypeCredentials            uint32 = 2
-	infoTypePACServerSignatureData uint32 = 6
-	infoTypePACKDCSignatureData    uint32 = 7
-	infoTypePACClientInfo          uint32 = 10
-	infoTypeS4UDelegationInfo      uint32 = 11
-	infoTypeUPNDNSInfo             uint32 = 12
-	infoTypePACClientClaimsInfo    uint32 = 13
-	infoTypePACDeviceInfo          uint32 = 14
-	infoTypePACDeviceClaimsInfo    uint32 = 15
-)
-
-const (
-	// pacHeaderLen is the width of the cBuffers and Version fields that precede the info buffer descriptors.
-	pacHeaderLen = 8
-
-	// infoBufferLen is the width of one info buffer descriptor on the wire: ULType, CBBufferSize and Offset.
-	infoBufferLen = 16
 )
 
 // PACType implements: https://msdn.microsoft.com/en-us/library/cc237950.aspx
@@ -137,13 +115,6 @@ func (pac *PACType) Unmarshal(b []byte) (err error) {
 
 	return nil
 }
-
-// discardLogger stands in for a nil *log.Logger. Writing to a nil one dereferences its mutex and panics rather
-// than discarding, and callers reach here holding whatever service.Settings.Logger returned, which is nil unless
-// a logger was configured.
-//
-// DEFAULT MISS ASVS v5.0.0-16.3.4: Failures should be logged. Without a logger these messages are discarded.
-var discardLogger = log.New(io.Discard, "", 0)
 
 // ProcessOption configures ProcessPACInfoBuffers.
 type ProcessOption func(*processOptions)

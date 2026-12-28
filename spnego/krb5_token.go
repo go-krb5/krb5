@@ -31,13 +31,6 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-// GSSAPI KRB5 MechToken IDs.
-const (
-	TOK_ID_KRB_AP_REQ = "0100"
-	TOK_ID_KRB_AP_REP = "0200"
-	TOK_ID_KRB_ERROR  = "0300"
-)
-
 // KRB5Token context token implementation for GSSAPI.
 type KRB5Token struct {
 	OID      asn1.ObjectIdentifier

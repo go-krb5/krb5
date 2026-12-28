@@ -117,5 +117,3 @@ func stubProbe(t *testing.T, result error) *[]string {
 
 	return &probed
 }
-
-const fallbackAliasSPN = "HTTP/alias.test.gokrb5"

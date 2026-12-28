@@ -241,8 +241,6 @@ func TestIsReplayShouldTellEveryAuthenticatorWithTheSameTimeApart(t *testing.T) 
 	}
 }
 
-const testSRealm = "TEST.GOKRB5"
-
 func newTestCache() *Cache {
 	return &Cache{entries: make(map[string]clientEntries)}
 }

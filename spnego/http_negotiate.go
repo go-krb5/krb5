@@ -20,13 +20,6 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-// MaxNegotiationLegs bounds the number of SPNEGO tokens the client will send in answer to one request. RFC 4178
-// negotiations with the Kerberos mechanism take one leg, or two when the target asks to continue, so the bound is
-// slack; it is there because a target that keeps challenging would otherwise keep the client answering forever.
-//
-// ASVS v5.0.0-15.2.2: A server cannot keep the client answering challenges forever.
-const MaxNegotiationLegs = 4
-
 // negotiationAction is what a Negotiate challenge asks the client to do next.
 type negotiationAction int
 

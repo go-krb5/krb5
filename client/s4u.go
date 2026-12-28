@@ -16,10 +16,6 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-// ErrEvidenceNotForwardable is returned when the KDC issued the protocol transition ticket without the FORWARDABLE
-// flag, so it cannot be the evidence of a constrained delegation request. Callers match against it with errors.Is.
-var ErrEvidenceNotForwardable = errors.New("the protocol transition ticket is not forwardable")
-
 // Impersonation is a service ticket this client obtained in another principal's name by S4U2Self and S4U2Proxy.
 //
 // It is what an initiator needs to authenticate to the service as that principal: the ticket, its session key and

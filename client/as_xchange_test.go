@@ -207,14 +207,6 @@ func TestConcurrentLoginsShareTheSettingsSafely(t *testing.T) {
 	wg.Wait()
 }
 
-const (
-	kdcSalt   = "TEST.GOKRB5hostweb.test.gokrb5"
-	bogusSalt = "EVIL.GOKRB5chosen"
-	asRealm   = "TEST.GOKRB5"
-	asUser    = "testuser"
-	asPass    = "passwordvalue"
-)
-
 func saltedPreAuthError(t *testing.T, code int32) messages.KRBError {
 	t.Helper()
 

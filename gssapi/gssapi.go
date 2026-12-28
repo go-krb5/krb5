@@ -12,49 +12,6 @@ import (
 	"github.com/go-krb5/x/encoding/asn1"
 )
 
-// GSS-API OID names.
-const (
-	// GSS-API OID names.
-
-	OIDKRB5 OIDName = "KRB5"
-
-	OIDMSLegacyKRB5 OIDName = "MSLegacyKRB5"
-
-	OIDSPNEGO OIDName = "SPNEGO"
-
-	// Indicates the client cannot get a service ticket and asks the server to serve as an intermediate to the target KDC. http://k5wiki.kerberos.org/wiki/Projects/IAKERB#IAKERB_mech
-	OIDGSSIAKerb OIDName = "GSSIAKerb"
-)
-
-// GSS-API status values.
-const (
-	StatusBadBindings = 1 << iota
-	StatusBadMech
-	StatusBadName
-	StatusBadNameType
-	StatusBadStatus
-	StatusBadSig
-	StatusBadMIC
-	StatusContextExpired
-	StatusCredentialsExpired
-	StatusDefectiveCredential
-	StatusDefectiveToken
-	StatusFailure
-	StatusNoContext
-	StatusNoCred
-	StatusBadQOP
-	StatusUnauthorized
-	StatusUnavailable
-	StatusDuplicateElement
-	StatusNameNotMN
-	StatusComplete
-	StatusContinueNeeded
-	StatusDuplicateToken
-	StatusOldToken
-	StatusUnseqToken
-	StatusGapToken
-)
-
 // ContextToken is an interface for a GSS-API context token.
 type ContextToken interface {
 	Marshal() ([]byte, error)
@@ -138,6 +95,20 @@ type Mechanism interface {
 
 // OIDName is the type for defined GSS-API OIDs.
 type OIDName string
+
+// GSS-API OID names.
+const (
+	// GSS-API OID names.
+
+	OIDKRB5 OIDName = "KRB5"
+
+	OIDMSLegacyKRB5 OIDName = "MSLegacyKRB5"
+
+	OIDSPNEGO OIDName = "SPNEGO"
+
+	// Indicates the client cannot get a service ticket and asks the server to serve as an intermediate to the target KDC. http://k5wiki.kerberos.org/wiki/Projects/IAKERB#IAKERB_mech
+	OIDGSSIAKerb OIDName = "GSSIAKerb"
+)
 
 // OID returns the OID for the provided OID name.
 func (o OIDName) OID() asn1.ObjectIdentifier {

@@ -192,11 +192,6 @@ func inferNameType(components []string) int32 {
 	}
 }
 
-const (
-	principalNameTGS       = "krbtgt"
-	principalNameWellKnown = "WELLKNOWN"
-)
-
 // splitPrincipalName splits s into its unquoted components and, when withRealm is true, its unquoted realm.
 func splitPrincipalName(s string, withRealm bool) (components []string, realm string, err error) {
 	var (

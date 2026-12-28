@@ -13,19 +13,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/go-krb5/krb5/iana/keyusage"
 	"github.com/go-krb5/krb5/types"
-)
-
-const (
-	testMICPayload = "deadbeef"
-	// What a kerberized server might send.
-	testMICChallengeFromAcceptor = "040401ffffffffff00000000575e85d6c34d12ba3e5b1b1310cd9cb3"
-	// What an initiator client could reply.
-	testMICChallengeReplyFromInitiator = "040400ffffffffff00000000000000009649ca09d2f1bc51ff6e5ca3"
-
-	acceptorSign  = keyusage.GSSAPI_ACCEPTOR_SIGN
-	initiatorSign = keyusage.GSSAPI_INITIATOR_SIGN
 )
 
 func getMICChallengeReference() *MICToken {

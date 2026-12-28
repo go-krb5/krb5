@@ -623,12 +623,6 @@ func TestClient_GetServiceTicket_Trusted_Resource_SubDomain(t *testing.T) {
 	assert.Equal(t, etypeID.ETypesByName["aes256-cts-hmac-sha1-96"], key.KeyType)
 }
 
-const (
-	kinitCmd = "kinit"
-	kvnoCmd  = "kvno"
-	spn      = "HTTP/host.test.gokrb5"
-)
-
 func login() error {
 	file, err := os.Create("/etc/krb5.conf")
 	if err != nil {

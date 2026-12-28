@@ -30,13 +30,6 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-const (
-	mitPACInfoTypeLogonInfo  uint32 = 1
-	mitPACInfoTypeServerSig  uint32 = 6
-	mitPACInfoTypeKDCSig     uint32 = 7
-	mitPACInfoTypeClientInfo uint32 = 10
-)
-
 func TestMITPACShouldBeProcessedWithTheServiceKey(t *testing.T) {
 	t.Parallel()
 

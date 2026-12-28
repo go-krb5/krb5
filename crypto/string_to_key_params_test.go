@@ -100,13 +100,6 @@ func TestGetKeyFromPasswordShouldDeriveWithTheRequestedETypesParamsWithoutPAData
 	assert.Equal(t, expected, key.KeyValue)
 }
 
-const (
-	s2kPassword = "passwordvalue"
-	s2kSalt     = "TEST.GOKRB5testuser"
-	s2kRealm    = "TEST.GOKRB5"
-	s2kUser     = "testuser"
-)
-
 func TestGetKeyFromPasswordSaltsWithAUTF8Principal(t *testing.T) {
 	t.Parallel()
 

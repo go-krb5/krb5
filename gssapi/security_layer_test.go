@@ -36,17 +36,6 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
-// securityLayerEtypes are the encryption types a security layer session is exercised against. They cover the
-// ciphertext stealing types, the stream cipher and the one type whose message block size makes filler necessary.
-var securityLayerEtypes = []int32{
-	etypeID.AES128_CTS_HMAC_SHA1_96,
-	etypeID.AES256_CTS_HMAC_SHA1_96,
-	etypeID.AES128_CTS_HMAC_SHA256_128,
-	etypeID.AES256_CTS_HMAC_SHA384_192,
-	etypeID.DES3_CBC_SHA1_KD,
-	etypeID.RC4_HMAC,
-}
-
 func testSecurityLayerKey(t *testing.T, id int32) types.EncryptionKey {
 	t.Helper()
 

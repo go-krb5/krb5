@@ -22,10 +22,6 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-const (
-	headerFieldTagKDCOffset = 1
-)
-
 // CCache is the file credentials cache as define here: https://web.mit.edu/kerberos/krb5-latest/doc/formats/ccache_file_format.html
 type CCache struct {
 	Version          uint8

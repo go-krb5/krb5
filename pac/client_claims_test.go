@@ -17,14 +17,6 @@ import (
 	"github.com/go-krb5/krb5/test/testdata"
 )
 
-const (
-	ClaimsEntryIDStr            = "ad://ext/sAMAccountName:88d5d9085ea5c0c0"
-	ClaimsEntryValueStr         = "testuser1"
-	ClaimsEntryIDInt64          = "ad://ext/msDS-SupportedE:88d5dea8f1af5f19"
-	ClaimsEntryValueInt64 int64 = 28
-	ClaimsEntryIDUInt64         = "ad://ext/objectClass:88d5de791e7b27e6"
-)
-
 func TestPAC_ClientClaimsInfoStr_Unmarshal(t *testing.T) {
 	t.Parallel()
 

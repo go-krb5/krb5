@@ -5,18 +5,7 @@
 package config
 
 import (
-	"errors"
-	"math"
 	"time"
-)
-
-var errInvalidDuration = errors.New("invalid time duration")
-
-const (
-	deltatMaxTime = math.MaxInt32
-	deltatMinTime = math.MinInt32
-	deltatDay     = 24 * 3600
-	deltatHour    = 3600
 )
 
 func parseDuration(s string) (time.Duration, error) {

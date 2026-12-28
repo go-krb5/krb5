@@ -21,10 +21,6 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-const (
-	keytabFirstByte byte = 05
-)
-
 // Keytab struct.
 //
 // UNAVOIDABLE MISS ASVS v5.0.0-13.3.1: Secrets should be in a vault. The format has the long-term keys unencrypted.

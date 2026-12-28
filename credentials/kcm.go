@@ -15,26 +15,6 @@ import (
 	"time"
 )
 
-// Operations of the KCM protocol, as numbered in kcm.h of MIT krb5.
-const (
-	kcmOpGetPrincipal    uint16 = 8
-	kcmOpGetCredUUIDList uint16 = 9
-	kcmOpGetCredByUUID   uint16 = 10
-	kcmOpGetDefaultCache uint16 = 20
-)
-
-const (
-	kcmUUIDLen = 16
-	// ASVS v5.0.0-1.4.2, v5.0.0-15.2.2: The size of a reply is limited before memory is allocated for it.
-	kcmMaxReply = 10 << 20 // As MIT krb5 bounds replies.
-	// ASVS v5.0.0-13.2.6: Connections have a timeout.
-	kcmTimeout = 10 * time.Second
-	// KRB5_FCC_NOFILE, the status of an operation on a missing cache.
-	kcmErrNoCache uint32 = 0x96c73ac3
-)
-
-var errKCMNoCache = errors.New("no credentials cache found")
-
 // kcmConn is a connection to a KCM daemon, such as sssd-kcm.
 type kcmConn struct {
 	net.Conn

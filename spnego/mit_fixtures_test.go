@@ -29,9 +29,6 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-const mitChecksumFlags = gssapi.ContextFlagDeleg | gssapi.ContextFlagMutual | gssapi.ContextFlagReplay |
-	gssapi.ContextFlagSequence | gssapi.ContextFlagConf | gssapi.ContextFlagInteg
-
 func TestMITInitiatorContextsShouldBeAccepted(t *testing.T) {
 	t.Parallel()
 

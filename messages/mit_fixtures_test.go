@@ -363,13 +363,6 @@ func TestKRBCredBuiltWithMITKeyMatchesMITLayout(t *testing.T) {
 	}
 }
 
-const (
-	mitKindPriv = "priv"
-	mitKindSafe = "safe"
-	mitModeTime = "time"
-	mitModeSeq  = "sequence"
-)
-
 type mitMessagesFile struct {
 	Generator string          `json:"generator"`
 	MIT       string          `json:"mit_krb5"`

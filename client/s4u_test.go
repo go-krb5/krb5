@@ -358,15 +358,6 @@ func TestS4U2SelfDoesNotFallBackFromAConfirmationForAnotherUser(t *testing.T) {
 	assert.Contains(t, err.Error(), "bob")
 }
 
-const (
-	s4uRealm      = "TEST.GOKRB5"
-	s4uService    = "HTTP/front.test.gokrb5"
-	s4uTarget     = "HTTP/back.test.gokrb5"
-	s4uUser       = "alice"
-	s4uKrbtgt     = "krbtgt"
-	s4uServiceKey = "service key"
-)
-
 func newS4UKDC(t *testing.T, answer func(n int, req messages.TGSReq) []byte) *s4uKDC {
 	t.Helper()
 

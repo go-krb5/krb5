@@ -20,20 +20,6 @@ import (
 
 // RFC 4121, section 4.2.6.1.
 
-const (
-	// MICTokenFlagSentByAcceptor - this flag indicates the sender is the context acceptor.  When not set, it indicates the sender is the context initiator.
-	MICTokenFlagSentByAcceptor = 1 << iota
-	// MICTokenFlagSealed - this flag indicates confidentiality is provided for.  It SHALL NOT be set in MIC tokens.
-	MICTokenFlagSealed
-	// MICTokenFlagAcceptorSubkey - a subkey asserted by the context acceptor is used to protect the message.
-	MICTokenFlagAcceptorSubkey
-)
-
-const (
-	// Length of the MIC Token's header.
-	micHdrLen = 16
-)
-
 // MICToken represents a GSS API MIC token, as defined in RFC 4121.
 // It contains the header fields, the payload (this is not transmitted) and
 // the checksum, and provides the logic for converting to/from bytes plus

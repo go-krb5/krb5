@@ -14,21 +14,6 @@ import (
 	"github.com/go-krb5/krb5/iana/adtype"
 )
 
-// KILE AP option bit flags, carried in the AD-AUTH-DATA-AP-OPTIONS authorization data of MS-KILE Section 2.2.5.
-const (
-	// ADAPOptionsCBT indicates that the client expects the applications running on it to include channel binding
-	// information in AP requests whenever Kerberos authentication takes place over an outer channel such as TLS.
-	// It says nothing about whether this particular request carries a binding.
-	ADAPOptionsCBT uint32 = 0x4000
-
-	// ADAPOptionsUnverifiedTargetName indicates the client could not verify the service principal name it is
-	// authenticating to. This library never sets it and is declared for completeness of MS-KILE Section 2.2.5.
-	ADAPOptionsUnverifiedTargetName uint32 = 0x8000
-)
-
-// adAPOptionsLen is the width MS-KILE Section 3.2.5.2 fixes for the value: four octets, little-endian.
-const adAPOptionsLen = 4
-
 // ADAPOptions is the value of the AD-AUTH-DATA-AP-OPTIONS authorization data described by MS-KILE Section 2.2.5.
 //
 // The zero value means the peer sent no such element, which for ADAPOptionsCBT is the state a Kerberos

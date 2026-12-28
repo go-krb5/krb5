@@ -104,17 +104,6 @@ type quotingTestCase struct {
 	canonical  bool
 }
 
-const (
-	quotingRealm    = "KRBTEST.COM"
-	quotingUser     = "user"
-	quotingA        = "a"
-	quotingUnpaired = `a\`
-	quotingQuotedX  = `a\x`
-	quotingHost     = "host.example.com"
-	quotingTGS      = "krbtgt"
-	quotingWellKnow = "WELLKNOWN"
-)
-
 func quotingTestCases() []quotingTestCase {
 	const (
 		p  = nametype.KRB_NT_PRINCIPAL

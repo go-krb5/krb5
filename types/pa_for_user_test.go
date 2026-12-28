@@ -122,8 +122,6 @@ func TestAUTF8UserNameIsCarriedAsItsOctets(t *testing.T) {
 	assert.NoError(t, back.Verify(testSessionKey(4)))
 }
 
-const testPAForUserName = "alice"
-
 func testSessionKey(fill byte) EncryptionKey {
 	k := EncryptionKey{KeyType: etypeID.AES256_CTS_HMAC_SHA1_96, KeyValue: make([]byte, 32)}
 	for i := range k.KeyValue {

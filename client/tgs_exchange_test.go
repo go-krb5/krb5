@@ -85,8 +85,6 @@ func TestUser2UserRequestFollowsAReferralAsUser2User(t *testing.T) {
 	assert.Equal(t, s4uRealm, auth.CRealm)
 }
 
-const u2uReferralRealm = "OTHER.EXAMPLE"
-
 func u2uTicket(service, realm string) messages.Ticket {
 	return messages.Ticket{
 		TktVNO:  iana.PVNO,

@@ -9,7 +9,6 @@ import (
 	"crypto/sha256"
 	"fmt"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	"github.com/go-krb5/krb5/types"
@@ -112,21 +111,6 @@ func (c *Cache) getClientEntries(cname types.PrincipalName, crealm string) (clie
 
 	return ce, ok
 }
-
-var (
-	// MISS ASVS v5.0.0-6.8.3: An assertion should only be used once. The cache is in the memory of one process, so a
-	// replay to another instance, or after a restart, isn't detected within the clock skew.
-	//
-	// MISS ASVS v5.0.0-15.2.2: The cache has no limit. A client with a valid ticket can make it grow by authenticating
-	// often, until entries expire.
-	replayCache     Cache
-	once            sync.Once
-	janitorInterval atomic.Int64
-)
-
-// defaultJanitorInterval is the interval used when a caller asks for a non-positive one. It matches the floor
-// Settings.MaxClockSkew applies, because an entry has to outlive the skew it is protecting against.
-const defaultJanitorInterval = 5 * time.Minute
 
 // setJanitorInterval raises the janitor's interval to d and returns the interval now in force.
 //

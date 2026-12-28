@@ -25,13 +25,6 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-const (
-	kinitCmd = "kinit"
-	kvnoCmd  = "kvno"
-	klistCmd = "klist"
-	spn      = "HTTP/host.test.gokrb5"
-)
-
 type output struct {
 	buf   *bytes.Buffer
 	lines []string

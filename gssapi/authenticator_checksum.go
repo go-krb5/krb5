@@ -7,68 +7,8 @@ package gssapi
 import (
 	"bytes"
 	"encoding/binary"
-	"errors"
 	"fmt"
 )
-
-// Field widths and offsets of the GSS-API authenticator checksum described by RFC 4121 Section 4.1.1.
-const (
-	// ChecksumBndLgth is the value RFC 4121 Section 4.1.1 fixes in the four octet Lgth field at the start of the
-	// checksum: the width of the Bnd field that follows it.
-	ChecksumBndLgth = 16
-
-	// ChecksumMinLen is the smallest checksum RFC 4121 Section 4.1.1 describes, holding Lgth, Bnd and Flags.
-	ChecksumMinLen = 24
-
-	// ChecksumDelegMinLen is the smallest checksum carrying delegation, adding the two octet DlgOpt and Dlgth
-	// fields. RFC 4121 Section 4.1.1 requires "at least 28 octets plus Dlgth octets when GSS_C_DELEG_FLAG is set".
-	ChecksumDelegMinLen = 28
-
-	// ChecksumDlgOpt is the delegation option identifier RFC 4121 Section 4.1.1 fixes in DlgOpt.
-	ChecksumDlgOpt = 1
-
-	// ChecksumMaxDelegLen is the largest Deleg field this library will emit. The two octet Dlgth could express
-	// 65535, but MIT Kerberos rejects credmsg.length+28 > KRB5_INT16_MAX in
-	// lib/gssapi/krb5/init_sec_context.c, so a larger KRB_CRED is one no MIT acceptor is prepared to read. This is
-	// an interoperability bound rather than a protocol one.
-	//
-	// ASVS v5.0.0-1.4.2: The length is limited to what fits its field.
-	ChecksumMaxDelegLen = 32767 - ChecksumDelegMinLen
-)
-
-// checksumFlagMask selects the flag values RFC 4121 Section 4.1.1.1 permits in the Flags field. Everything else is
-// cleared on marshalling, because that section requires it: "Undefined flag values MUST be cleared by the sender,
-// and unknown flags MUST be ignored by the receiver."
-//
-// Two ranges survive. The low bits are the six context establishment flags Section 4.1.1.1 names. Bits 12 to 19 are
-// the range it reserves "for use with legacy vendor-specific extensions to this mechanism", which is where the
-// Windows flags of RFC 4757 Section 7.1 live; GSS_C_DCE_STYLE (0x1000), GSS_C_IDENTIFY_FLAG (0x2000) and
-// GSS_C_EXTENDED_ERROR_FLAG (0x4000), all three of which MS-KILE Section 3.2.5.2 has a client set in this very
-// field, along with GSS_C_DELEG_POLICY_FLAG (0x8000) which MIT sets. Masking those away would break interoperation
-// with both, so the whole reserved range passes through even though this library defines none of it.
-//
-// Clearing a flag here removes nothing a peer would have acted on, since the same sentence obliges receivers to
-// ignore what they do not recognise. That is what separates this from a silent downgrade: the flag had no effect
-// to lose. A caller is therefore not told, and Marshal does not fail.
-//
-// MIT masks in the same place and for the same reason, at lib/gssapi/krb5/init_sec_context.c, though its mask is
-// narrower; it enumerates the three RFC 4757 flags rather than the whole reserved range; and it then ORs in
-// GSS_C_TRANS_FLAG (0x100), which this mask clears because Section 4.1.1.1 defines no such value for this field.
-const checksumFlagMask = ContextFlagDeleg | ContextFlagMutual | ContextFlagReplay |
-	ContextFlagSequence | ContextFlagConf | ContextFlagInteg |
-	0x000FF000
-
-// ErrDelegationMissing is returned by Marshal when GSS_C_DELEG_FLAG is set in Flags but Deleg is empty. RFC 4121
-// Section 4.1.1 makes DlgOpt, Dlgth and Deleg present if and only if the flag is set, so the two cannot disagree.
-// Emitting the flag with those fields zeroed is what MIT rejects with GSS_S_FAILURE on reading DlgOpt as 0.
-var ErrDelegationMissing = errors.New("delegation flag set without a delegated credential")
-
-// ErrDelegationTooLarge is returned by Marshal when Deleg exceeds ChecksumMaxDelegLen.
-var ErrDelegationTooLarge = errors.New("delegated credential too large")
-
-// ErrDelegationMalformed is returned by Unmarshal when a checksum claims delegation but the fields carrying it
-// cannot be read. Callers match against it with errors.Is.
-var ErrDelegationMalformed = errors.New("malformed delegation in authenticator checksum")
 
 // ChecksumLgthError reports a checksum whose Lgth field declares a Bnd width other than the 16 RFC 4121 Section
 // 4.1.1 fixes. Lgth is the width of Bnd, so any other value moves Flags and every field after it: the layout

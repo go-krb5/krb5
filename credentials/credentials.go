@@ -18,13 +18,6 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-const (
-	// AttributeKeyADCredentials assigned number for AD credentials.
-	AttributeKeyADCredentials = "krb5AttributeKeyADCredentials"
-	// AttributeKeyDelegatedCredentials assigned number for a credential delegated by the client.
-	AttributeKeyDelegatedCredentials = "krb5AttributeKeyDelegatedCredentials"
-)
-
 // Credentials struct for a user.
 // Contains either a keytab, password or both.
 // Keytabs are used over passwords if both are defined.

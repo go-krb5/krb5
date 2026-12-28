@@ -643,10 +643,6 @@ func TestVerifyChannelBindingShouldRejectAnUnboundRequest(t *testing.T) {
 	assert.Contains(t, err.Error(), "channel binding mismatch")
 }
 
-// wantMsgNoGSSAPIChecksum is the message verifyChannelBinding reports when the authenticator's checksum is not a
-// usable RFC 4121 Section 4.1.1 GSS-API checksum: wrong checksum type, or too short to carry one.
-const wantMsgNoGSSAPIChecksum = "does not contain a GSSAPI checksum"
-
 func TestVerifyChannelBindingShouldRejectAMalformedChecksum(t *testing.T) {
 	t.Parallel()
 

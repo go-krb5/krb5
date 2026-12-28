@@ -272,13 +272,3 @@ func decryptRotatedToken(t *testing.T, id int32, token []byte, rotation int, usa
 
 	return plaintext
 }
-
-var rotationLayouts = []struct {
-	id       int32
-	checksum int
-}{
-	{etypeID.AES128_CTS_HMAC_SHA1_96, 12},
-	{etypeID.AES256_CTS_HMAC_SHA1_96, 12},
-	{etypeID.AES128_CTS_HMAC_SHA256_128, 16},
-	{etypeID.AES256_CTS_HMAC_SHA384_192, 24},
-}

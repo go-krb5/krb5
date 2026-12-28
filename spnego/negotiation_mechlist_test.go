@@ -6,7 +6,6 @@ package spnego
 
 import (
 	"fmt"
-	"sync/atomic"
 	"testing"
 	"time"
 
@@ -308,8 +307,6 @@ func krb5MechToken(t *testing.T) ([]byte, types.EncryptionKey, *keytab.Keytab) {
 	return b, sessionKey, kt
 }
 
-var fixtureClients atomic.Uint64
-
 func fixtureClient() types.PrincipalName {
 	return types.NewPrincipalName(nametype.KRB_NT_PRINCIPAL, fmt.Sprintf("testuser%d", fixtureClients.Add(1)))
 }
@@ -352,5 +349,3 @@ func negTokenInitWithMIC(t *testing.T) (NegTokenInit, *keytab.Keytab, types.Encr
 
 	return NegTokenInit{MechTypes: mechs, MechTokenBytes: mtb, MechListMIC: mic}, kt, key
 }
-
-var oidNTLMSSP = asn1.ObjectIdentifier{1, 3, 6, 1, 4, 1, 311, 2, 2, 10}

@@ -24,10 +24,6 @@ type UPNDNSInfo struct {
 	DNSDomain           string
 }
 
-const (
-	upnNoUPNAttr = 31 // The user account object does not have the userPrincipalName attribute ([MS-ADA3] section 2.349) set. A UPN constructed by concatenating the user name with the DNS domain name of the account domain is provided.
-)
-
 // Unmarshal bytes into the UPN_DNSInfo struct.
 //
 // ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.

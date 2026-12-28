@@ -14,18 +14,6 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-// Kpasswd server response codes.
-const (
-	KRB5_KPASSWD_SUCCESS             = 0
-	KRB5_KPASSWD_MALFORMED           = 1
-	KRB5_KPASSWD_HARDERROR           = 2
-	KRB5_KPASSWD_AUTHERROR           = 3
-	KRB5_KPASSWD_SOFTERROR           = 4
-	KRB5_KPASSWD_ACCESSDENIED        = 5
-	KRB5_KPASSWD_BAD_VERSION         = 6
-	KRB5_KPASSWD_INITIAL_FLAG_NEEDED = 7
-)
-
 // ChangePasswd changes the password of the client to the value provided.
 //
 // This uses the original Kerberos change password protocol, which asks the KDC to change the password of the principal

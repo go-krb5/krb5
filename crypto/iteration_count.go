@@ -6,7 +6,6 @@ package crypto
 
 import (
 	"fmt"
-	"sync/atomic"
 
 	"github.com/go-krb5/krb5/crypto/etype"
 	"github.com/go-krb5/krb5/crypto/rfc3962"
@@ -38,8 +37,6 @@ import (
 func AllowIterationCountsBelowDefault(b bool) {
 	allowIterationCountsBelowDefault.Store(b)
 }
-
-var allowIterationCountsBelowDefault atomic.Bool
 
 // checkIterationCount refuses string-to-key parameters s2kparams of e that ask for fewer iterations than its default,
 // unless AllowIterationCountsBelowDefault is set.

@@ -128,13 +128,6 @@ func TestNewAPReqShouldOmitTheKeyVersionOfTheAuthenticator(t *testing.T) {
 	assert.Equal(t, 7, apReq.Ticket.EncPart.KVNO)
 }
 
-// testKrbtgt and testHTTPService name the two ticket kinds an AP_REQ can carry, a TGT and a service ticket.
-const (
-	testKrbtgt      = "krbtgt"
-	testHTTPService = "HTTP"
-	testHTTPHost    = "host.test.gokrb5"
-)
-
 func apReqTestKey() types.EncryptionKey {
 	return types.EncryptionKey{KeyType: etypeID.AES256_CTS_HMAC_SHA1_96, KeyValue: bytes.Repeat([]byte{0x0E}, 32)}
 }
