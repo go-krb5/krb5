@@ -18,6 +18,7 @@ import (
 
 	"github.com/go-krb5/x/encoding/asn1"
 
+	"github.com/go-krb5/krb5/credentials"
 	"github.com/go-krb5/krb5/gssapi"
 	"github.com/go-krb5/krb5/keytab"
 	"github.com/go-krb5/krb5/messages"
@@ -87,6 +88,41 @@ func TestMITAPREQShouldBeAcceptedWithItsPAC(t *testing.T) {
 
 			_, delegated := creds.DelegatedCredentials()
 			assert.Equal(t, c.Delegated, delegated)
+		})
+	}
+}
+
+// MS-PAC Section 2.4.
+func TestPACCredentialsShouldFollowTheSettings(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name     string
+		have     []func(*Settings)
+		expected string
+	}{
+		{name: "Default", expected: "does not contain a KerbValidationInfo"},
+		{name: "WithoutLogonInfo", have: []func(*Settings){AcceptPACWithoutLogonInfo(true)}},
+		{name: "NotDecoded", have: []func(*Settings){DecodePAC(false)}},
+	}
+
+	f := loadMITServiceFixture(t)
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			kt := f.keytab(t)
+			tkt := f.decryptedAPReq(t, kt, f.Contexts[0]).Ticket
+
+			err := setPACCredentials(&tkt, credentials.New("user", "TEST.GOKRB5"), NewSettings(kt, tc.have...))
+			if tc.expected != "" {
+				assert.ErrorContains(t, err, tc.expected)
+
+				return
+			}
+
+			assert.NoError(t, err)
 		})
 	}
 }

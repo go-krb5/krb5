@@ -42,7 +42,7 @@ func transitedOptions(s *Settings) (opts []messages.VerifyOption) {
 // ASVS v5.0.0-7.2.1, v5.0.0-8.3.1: The client is authenticated by the service with its own key.
 //
 // ASVS v5.0.0-16.5.3: No credentials are returned with an error.
-func VerifyAPREQ(apReq *messages.APReq, s *Settings) (bool, *credentials.Credentials, error) { //nolint:gocyclo // One check after the other, which are easier to audit together.
+func VerifyAPREQ(apReq *messages.APReq, s *Settings) (bool, *credentials.Credentials, error) {
 	var opts []messages.VerifyOption
 
 	if s.IgnoreTicketAddressesWithoutClientAddress() {
@@ -100,32 +100,40 @@ func VerifyAPREQ(apReq *messages.APReq, s *Settings) (bool, *credentials.Credent
 		return false, nil, err
 	}
 
-	// PAC decoding.
-	if !s.disablePACDecoding {
-		var popts []pac.ProcessOption
-
-		if s.AcceptPACWithoutLogonInfo() {
-			// Interoperability with MIT krb5 1.20 and later, not MS-PAC Section 2.4, which requires the logon
-			// information buffer: https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-pac/3341cfa2-6ef5-42e0-b7bc-4544884bf399
-			popts = append(popts, pac.AllowMissingLogonInfo())
-		}
-
-		// ASVS v5.0.0-6.8.2: The signature of the PAC is validated before its claims are used.
-		isPAC, p, err := apReq.Ticket.GetPACType(s.Keytab, s.KeytabPrincipal(), s.Logger(), popts...)
-		if isPAC && err != nil {
-			return false, nil, err
-		}
-
-		if isPAC {
-			// There is a valid PAC. Adding attributes to creds.
-			creds.SetADCredentials(adCredentials(p))
-		}
+	if err = setPACCredentials(&apReq.Ticket, creds, s); err != nil {
+		return false, nil, err
 	}
 
 	// ASVS v5.0.0-2.3.1, v5.0.0-16.5.3: The client is only authenticated after every check has succeeded.
 	creds.SetAuthenticated(true)
 
 	return true, creds, nil
+}
+
+func setPACCredentials(tkt *messages.Ticket, creds *credentials.Credentials, s *Settings) error {
+	if s.disablePACDecoding {
+		return nil
+	}
+
+	var opts []pac.ProcessOption
+
+	if s.AcceptPACWithoutLogonInfo() {
+		// Interoperability with MIT krb5 1.20 and later, not MS-PAC Section 2.4, which requires the logon
+		// information buffer: https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-pac/3341cfa2-6ef5-42e0-b7bc-4544884bf399
+		opts = append(opts, pac.AllowMissingLogonInfo())
+	}
+
+	// ASVS v5.0.0-6.8.2: The signature of the PAC is validated before its claims are used.
+	isPAC, p, err := tkt.GetPACType(s.Keytab, s.KeytabPrincipal(), s.Logger(), opts...)
+	if isPAC && err != nil {
+		return err
+	}
+
+	if isPAC {
+		creds.SetADCredentials(adCredentials(p))
+	}
+
+	return nil
 }
 
 // ASVS v5.0.0-6.8.3: The name is one that a client cannot change, so a changed ticket isn't taken for a new one.
