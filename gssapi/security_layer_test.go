@@ -10,6 +10,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"io"
+	"math"
 	"net"
 	"os"
 	"strconv"
@@ -308,6 +309,39 @@ func TestSecurityLayerSessionSequenceNumbers(t *testing.T) {
 		_, err = acceptor.Unwrap(token)
 		assert.EqualError(t, err, "wrap token sequence number 0 is out of sequence, expected 7")
 	})
+}
+
+// RFC 4121 Section 4.2.1.
+func TestSecurityLayerSessionSequenceNumberAfter32Bits(t *testing.T) {
+	testCases := []struct {
+		name     string
+		have     []SecurityLayerOption
+		expected uint64
+	}{
+		{name: "Default", expected: 1 << 32},
+		{name: "SequenceNumbersOf32Bits", have: []SecurityLayerOption{SequenceNumbersOf32Bits()}},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			key := testSecurityLayerKey(t, etypeID.AES256_CTS_HMAC_SHA1_96)
+
+			initiator, err := NewSecurityLayerSession(key, SecurityLayerConfidentiality, true, 0, append(tc.have, InitialSendSequenceNumber(math.MaxUint32))...)
+			require.NoError(t, err)
+
+			acceptor, err := NewSecurityLayerSession(key, SecurityLayerConfidentiality, false, 0, append(tc.have, InitialReceiveSequenceNumber(math.MaxUint32))...)
+			require.NoError(t, err)
+
+			for _, expected := range []uint64{math.MaxUint32, tc.expected, tc.expected + 1} {
+				token, err := initiator.Wrap([]byte("message"))
+				require.NoError(t, err)
+				assert.Equal(t, expected, binary.BigEndian.Uint64(token[8:16]))
+
+				_, err = acceptor.Unwrap(token)
+				require.NoError(t, err)
+			}
+		})
+	}
 }
 
 func TestSecurityLayerSessionUnwrapRejections(t *testing.T) {
