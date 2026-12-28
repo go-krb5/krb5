@@ -67,7 +67,7 @@ func TestUnmarshalKRBCred(t *testing.T) {
 			message: &EncKrbCredPart{},
 			expected: &EncKrbCredPart{
 				TicketInfo: []KrbCredInfo{info, info},
-				Nouce:      testdata.TEST_NONCE,
+				Nonce:      testdata.TEST_NONCE,
 				Timestamp:  tt,
 				Usec:       123456,
 				SAddress:   testdataHostAddress(),
@@ -203,7 +203,7 @@ func TestEncKrbCredPartShouldOmitTheOptionalFields(t *testing.T) {
 	var out EncKrbCredPart
 
 	require.NoError(t, out.Unmarshal(b))
-	assert.Zero(t, out.Nouce)
+	assert.Zero(t, out.Nonce)
 	assert.True(t, out.Timestamp.IsZero())
 	assert.Zero(t, out.Usec)
 	assert.Empty(t, out.SAddress.Address)

@@ -42,7 +42,7 @@ type WrapToken struct {
 	Payload []byte
 
 	// authenticated checksum of { payload | header }.
-	CheckSum []byte
+	Checksum []byte
 }
 
 func getGssWrapTokenId() *[2]byte {
@@ -52,7 +52,7 @@ func getGssWrapTokenId() *[2]byte {
 // Marshal the WrapToken into a byte slice.
 // The payload should have been set and the checksum computed, otherwise an error is returned.
 func (wt *WrapToken) Marshal() ([]byte, error) {
-	if wt.CheckSum == nil {
+	if wt.Checksum == nil {
 		return nil, errors.New("checksum has not been set")
 	}
 
@@ -71,7 +71,7 @@ func (wt *WrapToken) Marshal() ([]byte, error) {
 	binary.BigEndian.PutUint16(bytes[6:8], wt.RRC)
 	binary.BigEndian.PutUint64(bytes[8:16], wt.SndSeqNum)
 	copy(bytes[pldOffset:], wt.Payload)
-	copy(bytes[chkSOffset:], wt.CheckSum)
+	copy(bytes[chkSOffset:], wt.Checksum)
 
 	// RFC 4121 Section 4.2.5 rotates everything after the header right by RRC octets. Recording the count in the
 	// header without performing the rotation would describe a token this did not produce.
@@ -80,29 +80,29 @@ func (wt *WrapToken) Marshal() ([]byte, error) {
 	return bytes, nil
 }
 
-// SetCheckSum uses the passed encryption key and key usage to compute the checksum over the payload and
-// the header, and sets the CheckSum field of this WrapToken.
+// SetChecksum uses the passed encryption key and key usage to compute the checksum over the payload and
+// the header, and sets the Checksum field of this WrapToken.
 // If the payload has not been set or the checksum has already been set, an error is returned.
-func (wt *WrapToken) SetCheckSum(key types.EncryptionKey, keyUsage uint32) error {
+func (wt *WrapToken) SetChecksum(key types.EncryptionKey, keyUsage uint32) error {
 	if wt.Payload == nil {
 		return errors.New("payload has not been set")
 	}
 
-	if wt.CheckSum != nil {
+	if wt.Checksum != nil {
 		return errors.New("checksum has already been computed")
 	}
 
-	chkSum, cErr := wt.computeCheckSum(key, keyUsage)
+	chkSum, cErr := wt.computeChecksum(key, keyUsage)
 	if cErr != nil {
 		return cErr
 	}
 
-	wt.CheckSum = chkSum
+	wt.Checksum = chkSum
 
 	return nil
 }
 
-func (wt *WrapToken) computeCheckSum(key types.EncryptionKey, keyUsage uint32) ([]byte, error) {
+func (wt *WrapToken) computeChecksum(key types.EncryptionKey, keyUsage uint32) ([]byte, error) {
 	if wt.Payload == nil {
 		return nil, errors.New("cannot compute checksum with uninitialized payload")
 	}
@@ -141,18 +141,18 @@ func getChecksumHeader(flags byte, senderSeqNum uint64) []byte {
 //
 // ASVS v5.0.0-4.1.5, v5.0.0-11.3.3: The payload and the header are verified with a keyed checksum.
 func (wt *WrapToken) Verify(key types.EncryptionKey, keyUsage uint32) (bool, error) {
-	computed, cErr := wt.computeCheckSum(key, keyUsage)
+	computed, cErr := wt.computeChecksum(key, keyUsage)
 	if cErr != nil {
 		return false, cErr
 	}
 
 	// ASVS v5.0.0-11.2.4: The comparison is in constant time.
-	if !hmac.Equal(computed, wt.CheckSum) {
+	if !hmac.Equal(computed, wt.Checksum) {
 		return false, fmt.Errorf(
 			// MISS ASVS v5.0.0-16.5.1: Errors should not have sensitive data. This has the correct checksum of what the
 			// peer sent, so an application that returns it lets the peer forge a token.
 			"checksum mismatch. Computed: %s, Contained in token: %s",
-			hex.EncodeToString(computed), hex.EncodeToString(wt.CheckSum))
+			hex.EncodeToString(computed), hex.EncodeToString(wt.Checksum))
 	}
 
 	return true, nil
@@ -219,7 +219,7 @@ func (wt *WrapToken) Unmarshal(b []byte, expectFromAcceptor bool) error {
 	wt.RRC = rrc
 	wt.SndSeqNum = binary.BigEndian.Uint64(b[8:16])
 	wt.Payload = data[:len(data)-int(checksumL)]
-	wt.CheckSum = data[len(data)-int(checksumL):]
+	wt.Checksum = data[len(data)-int(checksumL):]
 
 	return nil
 }
@@ -244,7 +244,7 @@ func NewInitiatorWrapToken(payload []byte, key types.EncryptionKey) (*WrapToken,
 		Payload:   payload,
 	}
 
-	if err := token.SetCheckSum(key, keyusage.GSSAPI_INITIATOR_SEAL); err != nil {
+	if err := token.SetChecksum(key, keyusage.GSSAPI_INITIATOR_SEAL); err != nil {
 		return nil, err
 	}
 

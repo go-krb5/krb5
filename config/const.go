@@ -13,6 +13,9 @@ import (
 	"github.com/go-krb5/krb5/iana/etypeID"
 )
 
+// Names of the relations and sections of krb5.conf.
+//
+// See https://web.mit.edu/kerberos/krb5-latest/doc/admin/conf_files/krb5_conf.html.
 const (
 	ConfigKeyAllowWeakCrypto         = "allow_weak_crypto"
 	ConfigKeyCanonicalize            = "canonicalize"
@@ -31,7 +34,7 @@ const (
 	ConfigKeyExtraAddresses          = "extra_addresses"
 	ConfigKeyForwardable             = "forwardable"
 	ConfigKeyIgnoreAcceptorHostname  = "ignore_acceptor_hostname"
-	ConfigKeyK5LoginAuthorative      = "k5login_authoritative"
+	ConfigKeyK5LoginAuthoritative    = "k5login_authoritative"
 	ConfigKeyK5LoginDirectory        = "k5login_directory"
 	ConfigKeyKCMSocket               = "kcm_socket"
 	ConfigKeyKDCDefaultOptions       = "kdc_default_options"
@@ -200,7 +203,7 @@ var libDefaultSetters = map[string]libDefaultSetter{
 	},
 	ConfigKeyForwardable:            booleanSetter(func(l *LibDefaults, v bool) { l.Forwardable = v }),
 	ConfigKeyIgnoreAcceptorHostname: booleanSetter(func(l *LibDefaults, v bool) { l.IgnoreAcceptorHostname = v }),
-	ConfigKeyK5LoginAuthorative:     booleanSetter(func(l *LibDefaults, v bool) { l.K5LoginAuthoritative = v }),
+	ConfigKeyK5LoginAuthoritative:   booleanSetter(func(l *LibDefaults, v bool) { l.K5LoginAuthoritative = v }),
 	ConfigKeyK5LoginDirectory: func(l *LibDefaults, v string) error {
 		l.K5LoginDirectory = v
 

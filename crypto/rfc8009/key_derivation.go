@@ -52,7 +52,7 @@ func RandomToKey(b []byte) []byte {
 
 // StringToKey returns a key derived from the string provided according to the definition in RFC 8009.
 func StringToKey(secret, salt, s2kparams string, e etype.EType) ([]byte, error) {
-	i, err := S2KparamsToItertions(s2kparams)
+	i, err := S2KparamsToIterations(s2kparams)
 	if err != nil {
 		return nil, err
 	}
@@ -111,10 +111,10 @@ func GetSaltP(salt, ename string) string {
 	return string(b)
 }
 
-// S2KparamsToItertions converts the string representation of iterations to an integer for RFC 8009.
+// S2KparamsToIterations converts the string representation of iterations to an integer for RFC 8009.
 //
 // ASVS v5.0.0-2.2.1: The untrusted parameter is checked for its length, encoding and range.
-func S2KparamsToItertions(s2kparams string) (int, error) {
+func S2KparamsToIterations(s2kparams string) (int, error) {
 	if len(s2kparams) != s2kParamsHexLen {
 		return 0, errors.New("invalid s2kparams length")
 	}

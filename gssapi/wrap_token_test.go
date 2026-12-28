@@ -116,7 +116,7 @@ func TestWrapTokenMarshal(t *testing.T) {
 		{name: "ChallengeFromTheAcceptor", have: getChallengeReference(), expected: testChallengeFromAcceptor},
 		{name: "ReplyFromTheInitiator", have: getResponseReference(), expected: testChallengeReplyFromInitiator},
 		{name: "ShouldRejectAMissingChecksum", have: getResponseReferenceNoChkSum(), expectedErr: "checksum has not been set"},
-		{name: "ShouldRejectAMissingPayload", have: &WrapToken{EC: 12, CheckSum: getResponseReference().CheckSum}, expectedErr: "payload has not been set"},
+		{name: "ShouldRejectAMissingPayload", have: &WrapToken{EC: 12, Checksum: getResponseReference().Checksum}, expectedErr: "payload has not been set"},
 	}
 
 	for _, tc := range testCases {
@@ -164,7 +164,7 @@ func getChallengeReference() *WrapToken {
 		RRC:       0,
 		SndSeqNum: binary.BigEndian.Uint64(challenge[8:16]),
 		Payload:   []byte{0x01, 0x01, 0x00, 0x00},
-		CheckSum:  challenge[20:32],
+		Checksum:  challenge[20:32],
 	}
 }
 
@@ -177,13 +177,13 @@ func getResponseReference() *WrapToken {
 		RRC:       0,
 		SndSeqNum: 0,
 		Payload:   []byte{0x01, 0x01, 0x00, 0x00},
-		CheckSum:  response[20:32],
+		Checksum:  response[20:32],
 	}
 }
 
 func getResponseReferenceNoChkSum() *WrapToken {
 	r := getResponseReference()
-	r.CheckSum = nil
+	r.Checksum = nil
 
 	return r
 }

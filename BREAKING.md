@@ -270,3 +270,17 @@ change will be elaborated on in time):
   signs messages with an `rc4-hmac` key. The checksum of RFC 4757 Section 7.2 doesn't cover the sequence number, so
   these messages could be replayed. Negotiate the confidentiality layer, or use `gssapi.AllowReplayableIntegrity` for
   peers that only offer the integrity layer.
+
+### Renamed
+
+These names were misspelled, or were spelled differently from their counterparts. Only the names change:
+
+| Package          | Before                        | After                           | Reference                                                                                               |
+| ---------------- | ----------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `crypto/rfc3962` | `S2KparamsToItertions`        | `S2KparamsToIterations`         | [RFC 3962 Section 4](https://datatracker.ietf.org/doc/html/rfc3962#section-4)                           |
+| `crypto/rfc8009` | `S2KparamsToItertions`        | `S2KparamsToIterations`         | [RFC 8009 Section 4](https://datatracker.ietf.org/doc/html/rfc8009#section-4)                           |
+| `crypto/rfc8009` | `GetIntegityHash`             | `GetIntegrityHash`              | [RFC 8009 Section 5](https://datatracker.ietf.org/doc/html/rfc8009#section-5)                           |
+| `config`         | `ConfigKeyK5LoginAuthorative` | `ConfigKeyK5LoginAuthoritative` | [`k5login_authoritative`](https://web.mit.edu/kerberos/krb5-latest/doc/admin/conf_files/krb5_conf.html) |
+| `messages`       | `EncKrbCredPart.Nouce`        | `EncKrbCredPart.Nonce`          | [RFC 4120 Section 5.8.1](https://datatracker.ietf.org/doc/html/rfc4120#section-5.8.1)                   |
+| `gssapi`         | `WrapToken.CheckSum`          | `WrapToken.Checksum`            | [RFC 4121 Section 4.2.4](https://datatracker.ietf.org/doc/html/rfc4121#section-4.2.4)                   |
+| `gssapi`         | `WrapToken.SetCheckSum`       | `WrapToken.SetChecksum`         | [RFC 4121 Section 4.2.4](https://datatracker.ietf.org/doc/html/rfc4121#section-4.2.4)                   |

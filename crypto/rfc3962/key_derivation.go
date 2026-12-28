@@ -19,7 +19,7 @@ import (
 
 // StringToKey returns a key derived from the string provided according to the definition in RFC 3961.
 func StringToKey(secret, salt, s2kparams string, e etype.EType) ([]byte, error) {
-	i, err := S2KparamsToItertions(s2kparams)
+	i, err := S2KparamsToIterations(s2kparams)
 	if err != nil {
 		return nil, err
 	}
@@ -41,10 +41,10 @@ func StringToKeyIter(secret, salt string, iterations int64, e etype.EType) ([]by
 	return e.DeriveKey(tkey, []byte("kerberos"))
 }
 
-// S2KparamsToItertions converts the string representation of iterations to an integer.
+// S2KparamsToIterations converts the string representation of iterations to an integer.
 //
 // ASVS v5.0.0-2.2.1: The untrusted parameter is checked for its length, encoding and range.
-func S2KparamsToItertions(s2kparams string) (int64, error) {
+func S2KparamsToIterations(s2kparams string) (int64, error) {
 	if len(s2kparams) != s2kParamsHexLen {
 		return 0, errors.New("invalid s2kparams length")
 	}
