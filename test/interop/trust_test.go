@@ -132,6 +132,7 @@ func TestTrust(t *testing.T) {
 			}
 		})
 
+		// MS-KILE Section 3.3.5.7.2.
 		t.Run("ClientOfPartner", func(t *testing.T) {
 			testCases := []struct {
 				name     string

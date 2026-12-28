@@ -80,6 +80,7 @@ These aren't violations, but are missing: FAST ([RFC 6113](https://datatracker.i
 | [Kerberos.NET](kerberosnet.md#spec-violations) | Forwarded tickets don't have the flag for it | [RFC 4120 Section 2.6](https://datatracker.ietf.org/doc/html/rfc4120#section-2.6) | Nothing |
 | [Kerberos.NET](kerberosnet.md#spec-violations) | A wrong password gives `KRB_ERR_GENERIC` | [RFC 4120 Section 3.1.3](https://datatracker.ietf.org/doc/html/rfc4120#section-3.1.3) | Nothing |
 | [Samba](samba.md#spec-violations) | The KDC refers clients to another realm that didn't set `canonicalize` | [RFC 6806 Section 9](https://datatracker.ietf.org/doc/html/rfc6806#section-9) | Nothing |
+| [Samba](samba.md#spec-violations) | Users of a trusted realm whose tickets have no PAC are refused | [MS-KILE Section 3.3.5.7.2](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-kile/be1b20cd-b320-41f7-851c-4991538f4029) | Nothing helps |
 
 ## The specifications
 
