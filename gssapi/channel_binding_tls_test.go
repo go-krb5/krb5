@@ -125,38 +125,6 @@ func TestNewChannelBindingTLSServerEndPointFromStateShouldRejectMissingInput(t *
 	require.EqualError(t, err, "TLS connection state contains no peer certificates")
 }
 
-func testChannelBindingCertificate(t *testing.T, alg x509.SignatureAlgorithm) *x509.Certificate {
-	t.Helper()
-
-	der, _ := testChannelBindingSelfSignedCertificate(t, alg)
-
-	cert, err := x509.ParseCertificate(der)
-	require.NoError(t, err)
-
-	return cert
-}
-
-func testChannelBindingSelfSignedCertificate(t *testing.T, alg x509.SignatureAlgorithm) ([]byte, *rsa.PrivateKey) {
-	t.Helper()
-
-	key, err := rsa.GenerateKey(rand.Reader, 2048)
-	require.NoError(t, err)
-
-	tmpl := &x509.Certificate{
-		SerialNumber:       big.NewInt(1),
-		Subject:            pkix.Name{CommonName: "channel-binding-test"},
-		DNSNames:           []string{"localhost"},
-		NotBefore:          time.Now().Add(-time.Hour),
-		NotAfter:           time.Now().Add(time.Hour),
-		SignatureAlgorithm: alg,
-	}
-
-	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &key.PublicKey, key)
-	require.NoError(t, err)
-
-	return der, key
-}
-
 func TestNewChannelBindingTLSExporterShouldAgreeAcrossPeers(t *testing.T) {
 	t.Parallel()
 
@@ -233,6 +201,38 @@ func TestChannelBindingTLSConstructorsShouldRejectNilState(t *testing.T) {
 
 	_, err = NewChannelBindingTLSUnique(nil)
 	require.EqualError(t, err, "no TLS connection state provided")
+}
+
+func testChannelBindingCertificate(t *testing.T, alg x509.SignatureAlgorithm) *x509.Certificate {
+	t.Helper()
+
+	der, _ := testChannelBindingSelfSignedCertificate(t, alg)
+
+	cert, err := x509.ParseCertificate(der)
+	require.NoError(t, err)
+
+	return cert
+}
+
+func testChannelBindingSelfSignedCertificate(t *testing.T, alg x509.SignatureAlgorithm) ([]byte, *rsa.PrivateKey) {
+	t.Helper()
+
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	require.NoError(t, err)
+
+	tmpl := &x509.Certificate{
+		SerialNumber:       big.NewInt(1),
+		Subject:            pkix.Name{CommonName: "channel-binding-test"},
+		DNSNames:           []string{"localhost"},
+		NotBefore:          time.Now().Add(-time.Hour),
+		NotAfter:           time.Now().Add(time.Hour),
+		SignatureAlgorithm: alg,
+	}
+
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &key.PublicKey, key)
+	require.NoError(t, err)
+
+	return der, key
 }
 
 func testChannelBindingTLSStates(t *testing.T, version uint16) (client, server tls.ConnectionState) {

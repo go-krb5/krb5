@@ -183,22 +183,6 @@ func TestEncKrbCredPartAcceptsAnIA5SRealm(t *testing.T) {
 	assert.Equal(t, info.SRealm, back.TicketInfo[0].SRealm)
 }
 
-func testCredKey() types.EncryptionKey {
-	return types.EncryptionKey{KeyType: 18, KeyValue: bytes.Repeat([]byte{0x0B}, 32)}
-}
-
-func testKrbCredInfo() KrbCredInfo {
-	return KrbCredInfo{
-		Key:      types.EncryptionKey{KeyType: 18, KeyValue: bytes.Repeat([]byte{0x0C}, 32)},
-		PRealm:   "TEST.GOKRB5",
-		PName:    types.PrincipalName{NameType: nametype.KRB_NT_PRINCIPAL, NameString: []string{"testuser1"}},
-		SRealm:   "TEST.GOKRB5",
-		SName:    types.PrincipalName{NameType: nametype.KRB_NT_SRV_INST, NameString: []string{"krbtgt", "TEST.GOKRB5"}},
-		EndTime:  time.Date(2026, 8, 9, 12, 0, 0, 0, time.UTC),
-		AuthTime: time.Date(2026, 8, 9, 10, 0, 0, 0, time.UTC),
-	}
-}
-
 func TestKRBCredShouldRoundTrip(t *testing.T) {
 	t.Parallel()
 
@@ -387,4 +371,20 @@ func TestKRBCredCCacheShouldRejectAnEmptyCredential(t *testing.T) {
 	require.Error(t, err)
 	assert.Nil(t, cc)
 	assert.Contains(t, err.Error(), "no credentials")
+}
+
+func testCredKey() types.EncryptionKey {
+	return types.EncryptionKey{KeyType: 18, KeyValue: bytes.Repeat([]byte{0x0B}, 32)}
+}
+
+func testKrbCredInfo() KrbCredInfo {
+	return KrbCredInfo{
+		Key:      types.EncryptionKey{KeyType: 18, KeyValue: bytes.Repeat([]byte{0x0C}, 32)},
+		PRealm:   "TEST.GOKRB5",
+		PName:    types.PrincipalName{NameType: nametype.KRB_NT_PRINCIPAL, NameString: []string{"testuser1"}},
+		SRealm:   "TEST.GOKRB5",
+		SName:    types.PrincipalName{NameType: nametype.KRB_NT_SRV_INST, NameString: []string{"krbtgt", "TEST.GOKRB5"}},
+		EndTime:  time.Date(2026, 8, 9, 12, 0, 0, 0, time.UTC),
+		AuthTime: time.Date(2026, 8, 9, 10, 0, 0, 0, time.UTC),
+	}
 }

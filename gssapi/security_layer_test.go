@@ -34,34 +34,6 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
-func testSecurityLayerKey(t *testing.T, id int32) types.EncryptionKey {
-	t.Helper()
-
-	et, err := crypto.GetEType(id)
-	require.NoError(t, err)
-
-	kv := make([]byte, et.GetKeyByteSize())
-	for i := range kv {
-		kv[i] = byte(i + 1)
-	}
-
-	return types.EncryptionKey{KeyType: id, KeyValue: et.RandomToKey(kv)}
-}
-
-func testSecurityLayerPair(t *testing.T, id int32, layer SecurityLayer, maxBufferSize int) (initiator, acceptor *SecurityLayerSession) {
-	t.Helper()
-
-	key := testSecurityLayerKey(t, id)
-
-	initiator, err := NewSecurityLayerSession(key, layer, true, maxBufferSize, AllowSharedKeystream(), AllowReplayableIntegrity())
-	require.NoError(t, err)
-
-	acceptor, err = NewSecurityLayerSession(key, layer, false, maxBufferSize, AllowSharedKeystream(), AllowReplayableIntegrity())
-	require.NoError(t, err)
-
-	return initiator, acceptor
-}
-
 func TestNewSecurityLayerSession(t *testing.T) {
 	key := testSecurityLayerKey(t, etypeID.AES256_CTS_HMAC_SHA1_96)
 
@@ -579,26 +551,6 @@ func TestSecurityLayerSessionRotatedToken(t *testing.T) {
 	}
 }
 
-func rotateSecurityLayerToken(t *testing.T, token []byte, rrc uint16) []byte {
-	t.Helper()
-
-	data := token[HdrLen:]
-
-	rotated := make([]byte, len(token))
-	copy(rotated, token[:HdrLen])
-	binary.BigEndian.PutUint16(rotated[6:8], rrc)
-
-	if len(data) == 0 {
-		return rotated
-	}
-
-	n := int(rrc) % len(data)
-	copy(rotated[HdrLen:], data[len(data)-n:])
-	copy(rotated[HdrLen+n:], data[:len(data)-n])
-
-	return rotated
-}
-
 func TestSecurityLayerSessionUnrotate(t *testing.T) {
 	// The example of RFC 4121 section 4.2.5.
 	data := []byte("aabbccddeeffgghh")
@@ -672,20 +624,6 @@ func TestSecurityLayerSessionKeyUsage(t *testing.T) {
 	assert.Equal(t, uint32(keyusage.GSSAPI_ACCEPTOR_SEAL), initiator.keyUsage(false))
 	assert.Equal(t, uint32(keyusage.GSSAPI_ACCEPTOR_SEAL), acceptor.keyUsage(true))
 	assert.Equal(t, uint32(keyusage.GSSAPI_INITIATOR_SEAL), acceptor.keyUsage(false))
-}
-
-func securityLayerPipe(t *testing.T, layer SecurityLayer, maxBufferSize int) (client, server *SecureConn) {
-	t.Helper()
-
-	initiator, acceptor := testSecurityLayerPair(t, etypeID.AES256_CTS_HMAC_SHA1_96, layer, maxBufferSize)
-
-	c, s := net.Pipe()
-	t.Cleanup(func() {
-		_ = c.Close()
-		_ = s.Close()
-	})
-
-	return NewSecureConn(c, initiator), NewSecureConn(s, acceptor)
 }
 
 func TestSecureConn(t *testing.T) {
@@ -854,28 +792,6 @@ func TestSecurityLayerSessionConcurrentWrap(t *testing.T) {
 	}
 }
 
-func zeroDeadline() time.Time {
-	return time.Time{}
-}
-
-type errConn struct {
-	net.Conn
-	err error
-}
-
-func (c *errConn) Read([]byte) (int, error)  { return 0, c.err }
-func (c *errConn) Write([]byte) (int, error) { return 0, c.err }
-func (c *errConn) Close() error              { return nil }
-
-type readerConn struct {
-	net.Conn
-	r io.Reader
-}
-
-func (c *readerConn) Read(b []byte) (int, error)  { return c.r.Read(b) }
-func (c *readerConn) Write(b []byte) (int, error) { return len(b), nil }
-func (c *readerConn) Close() error                { return nil }
-
 func TestSecurityLayerSessionInteroperability(t *testing.T) {
 	fromAcceptor, err := hex.DecodeString(testChallengeFromAcceptor)
 	require.NoError(t, err)
@@ -912,3 +828,91 @@ func TestSecurityLayerSessionInteroperability(t *testing.T) {
 		assert.Equal(t, payload, got)
 	})
 }
+
+func testSecurityLayerKey(t *testing.T, id int32) types.EncryptionKey {
+	t.Helper()
+
+	et, err := crypto.GetEType(id)
+	require.NoError(t, err)
+
+	kv := make([]byte, et.GetKeyByteSize())
+	for i := range kv {
+		kv[i] = byte(i + 1)
+	}
+
+	return types.EncryptionKey{KeyType: id, KeyValue: et.RandomToKey(kv)}
+}
+
+func testSecurityLayerPair(t *testing.T, id int32, layer SecurityLayer, maxBufferSize int) (initiator, acceptor *SecurityLayerSession) {
+	t.Helper()
+
+	key := testSecurityLayerKey(t, id)
+
+	initiator, err := NewSecurityLayerSession(key, layer, true, maxBufferSize, AllowSharedKeystream(), AllowReplayableIntegrity())
+	require.NoError(t, err)
+
+	acceptor, err = NewSecurityLayerSession(key, layer, false, maxBufferSize, AllowSharedKeystream(), AllowReplayableIntegrity())
+	require.NoError(t, err)
+
+	return initiator, acceptor
+}
+
+func rotateSecurityLayerToken(t *testing.T, token []byte, rrc uint16) []byte {
+	t.Helper()
+
+	data := token[HdrLen:]
+
+	rotated := make([]byte, len(token))
+	copy(rotated, token[:HdrLen])
+	binary.BigEndian.PutUint16(rotated[6:8], rrc)
+
+	if len(data) == 0 {
+		return rotated
+	}
+
+	n := int(rrc) % len(data)
+	copy(rotated[HdrLen:], data[len(data)-n:])
+	copy(rotated[HdrLen+n:], data[:len(data)-n])
+
+	return rotated
+}
+
+func securityLayerPipe(t *testing.T, layer SecurityLayer, maxBufferSize int) (client, server *SecureConn) {
+	t.Helper()
+
+	initiator, acceptor := testSecurityLayerPair(t, etypeID.AES256_CTS_HMAC_SHA1_96, layer, maxBufferSize)
+
+	c, s := net.Pipe()
+	t.Cleanup(func() {
+		_ = c.Close()
+		_ = s.Close()
+	})
+
+	return NewSecureConn(c, initiator), NewSecureConn(s, acceptor)
+}
+
+func zeroDeadline() time.Time {
+	return time.Time{}
+}
+
+type errConn struct {
+	net.Conn
+	err error
+}
+
+func (c *errConn) Read([]byte) (int, error) { return 0, c.err }
+
+func (c *errConn) Write([]byte) (int, error) { return 0, c.err }
+
+func (c *errConn) Close() error { return nil }
+
+type readerConn struct {
+	net.Conn
+	r io.Reader
+}
+
+func (c *readerConn) Read(b []byte) (int, error) { return c.r.Read(b) }
+
+func (c *readerConn) Write(b []byte) (int, error) { return len(b), nil }
+
+func (c *readerConn) Close() error { return nil }

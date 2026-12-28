@@ -170,6 +170,7 @@ func TestIsReplayIsRaceFree(t *testing.T) {
 
 	wg.Wait()
 }
+
 func TestClientKeyDoesNotCollideAcrossNameAndRealm(t *testing.T) {
 	t.Parallel()
 

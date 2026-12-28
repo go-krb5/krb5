@@ -16,48 +16,6 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-func getSessionKey() types.EncryptionKey {
-	key, _ := hex.DecodeString(sessionKey)
-
-	return types.EncryptionKey{
-		KeyType:  sessionKeyType,
-		KeyValue: key,
-	}
-}
-
-func getChallengeReference() *WrapToken {
-	challenge, _ := hex.DecodeString(testChallengeFromAcceptor)
-
-	return &WrapToken{
-		Flags:     0x01,
-		EC:        12,
-		RRC:       0,
-		SndSeqNum: binary.BigEndian.Uint64(challenge[8:16]),
-		Payload:   []byte{0x01, 0x01, 0x00, 0x00},
-		CheckSum:  challenge[20:32],
-	}
-}
-
-func getResponseReference() *WrapToken {
-	response, _ := hex.DecodeString(testChallengeReplyFromInitiator)
-
-	return &WrapToken{
-		Flags:     0x00,
-		EC:        12,
-		RRC:       0,
-		SndSeqNum: 0,
-		Payload:   []byte{0x01, 0x01, 0x00, 0x00},
-		CheckSum:  response[20:32],
-	}
-}
-
-func getResponseReferenceNoChkSum() *WrapToken {
-	r := getResponseReference()
-	r.CheckSum = nil
-
-	return r
-}
-
 func TestUnmarshal_Challenge(t *testing.T) {
 	t.Parallel()
 
@@ -199,4 +157,46 @@ func TestNewInitiatorTokenSignatureAndMarshalling(t *testing.T) {
 	token, tErr := NewInitiatorWrapToken([]byte{0x01, 0x01, 0x00, 0x00}, getSessionKey())
 	assert.Nil(t, tErr)
 	assert.Equal(t, getResponseReference(), token)
+}
+
+func getSessionKey() types.EncryptionKey {
+	key, _ := hex.DecodeString(sessionKey)
+
+	return types.EncryptionKey{
+		KeyType:  sessionKeyType,
+		KeyValue: key,
+	}
+}
+
+func getChallengeReference() *WrapToken {
+	challenge, _ := hex.DecodeString(testChallengeFromAcceptor)
+
+	return &WrapToken{
+		Flags:     0x01,
+		EC:        12,
+		RRC:       0,
+		SndSeqNum: binary.BigEndian.Uint64(challenge[8:16]),
+		Payload:   []byte{0x01, 0x01, 0x00, 0x00},
+		CheckSum:  challenge[20:32],
+	}
+}
+
+func getResponseReference() *WrapToken {
+	response, _ := hex.DecodeString(testChallengeReplyFromInitiator)
+
+	return &WrapToken{
+		Flags:     0x00,
+		EC:        12,
+		RRC:       0,
+		SndSeqNum: 0,
+		Payload:   []byte{0x01, 0x01, 0x00, 0x00},
+		CheckSum:  response[20:32],
+	}
+}
+
+func getResponseReferenceNoChkSum() *WrapToken {
+	r := getResponseReference()
+	r.CheckSum = nil
+
+	return r
 }

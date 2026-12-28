@@ -468,40 +468,6 @@ func TestMultiThreadedClientUse(t *testing.T) {
 	wg2.Wait()
 }
 
-func spnegoGet(cl *client.Client) error {
-	url := os.Getenv("TEST_HTTP_URL")
-	if url == "" {
-		url = testdata.TEST_HTTP_URL
-	}
-
-	r, _ := http.NewRequest(http.MethodGet, url+"/modgssapi/index.html", nil)
-
-	httpResp, err := http.DefaultClient.Do(r)
-	if err != nil {
-		return fmt.Errorf("request error: %w", err)
-	}
-
-	if httpResp.StatusCode != http.StatusUnauthorized {
-		return errors.New("did not get unauthorized code when no SPNEGO header set")
-	}
-
-	err = spnego.SetSPNEGOHeader(cl, r, "HTTP/host.test.gokrb5")
-	if err != nil {
-		return fmt.Errorf("error setting client SPNEGO header: %w", err)
-	}
-
-	httpResp, err = http.DefaultClient.Do(r)
-	if err != nil {
-		return fmt.Errorf("request error: %w", err)
-	}
-
-	if httpResp.StatusCode != http.StatusOK {
-		return errors.New("did not get OK code when SPNEGO header set")
-	}
-
-	return nil
-}
-
 func TestNewFromCCache(t *testing.T) {
 	test.Integration(t)
 
@@ -617,70 +583,6 @@ func TestClient_GetServiceTicket_Trusted_Resource_SubDomain(t *testing.T) {
 
 	assert.Equal(t, spn, tkt.SName.PrincipalNameString())
 	assert.Equal(t, etypeID.ETypesByName["aes256-cts-hmac-sha1-96"], key.KeyType)
-}
-
-func login() error {
-	file, err := os.Create("/etc/krb5.conf")
-	if err != nil {
-		return fmt.Errorf("cannot open krb5.conf: %w", err)
-	}
-	defer file.Close()
-
-	fmt.Fprintf(file, testdata.KRB5_CONF)
-
-	cmd := exec.Command(kinitCmd, "testuser1@TEST.GOKRB5")
-
-	stdinR, stdinW := io.Pipe()
-	stderrR, stderrW := io.Pipe()
-	cmd.Stdin = stdinR
-	cmd.Stderr = stderrW
-
-	err = cmd.Start()
-	if err != nil {
-		return fmt.Errorf("could not start %s command: %w", kinitCmd, err)
-	}
-
-	go func() {
-		_, _ = io.WriteString(stdinW, "passwordvalue")
-		_ = stdinW.Close()
-	}()
-
-	errBuf := new(bytes.Buffer)
-
-	go func() {
-		_, _ = io.Copy(errBuf, stderrR)
-		_ = stderrR.Close()
-	}()
-
-	err = cmd.Wait()
-	if err != nil {
-		return fmt.Errorf("%s did not run successfully: %w stderr: %s", kinitCmd, err, errBuf.String())
-	}
-
-	return nil
-}
-
-func getServiceTkt() error {
-	cmd := exec.Command(kvnoCmd, spn)
-
-	err := cmd.Start()
-	if err != nil {
-		return fmt.Errorf("could not start %s command: %w", kvnoCmd, err)
-	}
-
-	err = cmd.Wait()
-	if err != nil {
-		return fmt.Errorf("%s did not run successfully: %w", kvnoCmd, err)
-	}
-
-	return nil
-}
-
-func loadCCache() (*credentials.CCache, error) {
-	usr, _ := user.Current()
-	cpath := "/tmp/krb5cc_" + usr.Uid
-
-	return credentials.LoadCCache(cpath)
 }
 
 func TestGetServiceTicketFromCCacheTGT(t *testing.T) {
@@ -828,4 +730,102 @@ func TestClient_Destroy(t *testing.T) {
 
 	is, _ := cl.IsConfigured()
 	assert.False(t, is)
+}
+
+func spnegoGet(cl *client.Client) error {
+	url := os.Getenv("TEST_HTTP_URL")
+	if url == "" {
+		url = testdata.TEST_HTTP_URL
+	}
+
+	r, _ := http.NewRequest(http.MethodGet, url+"/modgssapi/index.html", nil)
+
+	httpResp, err := http.DefaultClient.Do(r)
+	if err != nil {
+		return fmt.Errorf("request error: %w", err)
+	}
+
+	if httpResp.StatusCode != http.StatusUnauthorized {
+		return errors.New("did not get unauthorized code when no SPNEGO header set")
+	}
+
+	err = spnego.SetSPNEGOHeader(cl, r, "HTTP/host.test.gokrb5")
+	if err != nil {
+		return fmt.Errorf("error setting client SPNEGO header: %w", err)
+	}
+
+	httpResp, err = http.DefaultClient.Do(r)
+	if err != nil {
+		return fmt.Errorf("request error: %w", err)
+	}
+
+	if httpResp.StatusCode != http.StatusOK {
+		return errors.New("did not get OK code when SPNEGO header set")
+	}
+
+	return nil
+}
+
+func login() error {
+	file, err := os.Create("/etc/krb5.conf")
+	if err != nil {
+		return fmt.Errorf("cannot open krb5.conf: %w", err)
+	}
+	defer file.Close()
+
+	fmt.Fprintf(file, testdata.KRB5_CONF)
+
+	cmd := exec.Command(kinitCmd, "testuser1@TEST.GOKRB5")
+
+	stdinR, stdinW := io.Pipe()
+	stderrR, stderrW := io.Pipe()
+	cmd.Stdin = stdinR
+	cmd.Stderr = stderrW
+
+	err = cmd.Start()
+	if err != nil {
+		return fmt.Errorf("could not start %s command: %w", kinitCmd, err)
+	}
+
+	go func() {
+		_, _ = io.WriteString(stdinW, "passwordvalue")
+		_ = stdinW.Close()
+	}()
+
+	errBuf := new(bytes.Buffer)
+
+	go func() {
+		_, _ = io.Copy(errBuf, stderrR)
+		_ = stderrR.Close()
+	}()
+
+	err = cmd.Wait()
+	if err != nil {
+		return fmt.Errorf("%s did not run successfully: %w stderr: %s", kinitCmd, err, errBuf.String())
+	}
+
+	return nil
+}
+
+func getServiceTkt() error {
+	cmd := exec.Command(kvnoCmd, spn)
+
+	err := cmd.Start()
+	if err != nil {
+		return fmt.Errorf("could not start %s command: %w", kvnoCmd, err)
+	}
+
+	err = cmd.Wait()
+	if err != nil {
+		return fmt.Errorf("%s did not run successfully: %w", kvnoCmd, err)
+	}
+
+	return nil
+}
+
+func loadCCache() (*credentials.CCache, error) {
+	usr, _ := user.Current()
+	cpath := "/tmp/krb5cc_" + usr.Uid
+
+	return credentials.LoadCCache(cpath)
 }

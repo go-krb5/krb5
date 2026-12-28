@@ -303,57 +303,6 @@ func TestNewKRB5TokenAPREQShouldSurfaceADelegationFailure(t *testing.T) {
 		"a client with no KDCs configured must be rejected locally, without attempting a KDC round trip")
 }
 
-func ccacheClient(t *testing.T, forwardable bool) *client.Client {
-	t.Helper()
-
-	b, err := hex.DecodeString(testdata.CCACHE_TEST)
-	require.NoError(t, err)
-
-	cc := new(credentials.CCache)
-	require.NoError(t, cc.Unmarshal(b))
-
-	spn := types.PrincipalName{NameType: nametype.KRB_NT_SRV_INST, NameString: []string{"krbtgt", "TEST.GOKRB5"}}
-
-	tgt, ok := cc.GetEntry(spn)
-	require.True(t, ok, "the ccache test vector must contain a TGT")
-	require.True(t, types.IsFlagSet(&tgt.TicketFlags, flags.Forwardable),
-		"the ccache test vector's TGT must be forwardable for this fixture to control the flag")
-
-	if !forwardable {
-		types.UnsetFlag(&tgt.TicketFlags, flags.Forwardable)
-	}
-
-	offset := time.Now().UTC().Add(-1 * time.Hour).Sub(tgt.AuthTime)
-
-	for _, cred := range cc.Credentials {
-		cred.AuthTime = cred.AuthTime.Add(offset)
-		cred.StartTime = cred.StartTime.Add(offset)
-		cred.EndTime = cred.EndTime.Add(offset)
-		cred.RenewTill = cred.RenewTill.Add(offset)
-	}
-
-	c, err := config.NewFromString(testdata.KRB5_CONF)
-	require.NoError(t, err)
-
-	var cleared bool
-
-	for i := range c.Realms {
-		if c.Realms[i].Realm == "TEST.GOKRB5" {
-			c.Realms[i].KDC = nil
-			cleared = true
-
-			break
-		}
-	}
-
-	require.True(t, cleared, "test fixture must clear the KDC list of the realm it authenticates against")
-
-	cl, err := client.NewFromCCache(cc, c)
-	require.NoError(t, err)
-
-	return cl
-}
-
 func TestNewKRB5TokenAPREQShouldHonourTheDelegationOption(t *testing.T) {
 	t.Parallel()
 
@@ -463,31 +412,6 @@ func TestDelegationFlaggedShouldTestTheBit(t *testing.T) {
 			assert.Equal(t, tc.expected, delegationFlagged(tc.flags))
 		})
 	}
-}
-
-func mutualMarkers(t *testing.T, flagsGSSAPI, optionsAP []int, opts ...KRB5TokenOption) (flagged, required bool) {
-	t.Helper()
-
-	cl := ccacheClient(t, true)
-
-	var tkt messages.Ticket
-
-	b, err := hex.DecodeString(testdata.MarshaledKRB5ticket)
-	require.NoError(t, err)
-	require.NoError(t, tkt.Unmarshal(b))
-
-	key := types.EncryptionKey{KeyType: 18, KeyValue: make([]byte, 32)}
-
-	mt, err := NewKRB5TokenAPREQ(cl, tkt, key, flagsGSSAPI, optionsAP, opts...)
-	require.NoError(t, err)
-
-	require.NoError(t, mt.APReq.DecryptAuthenticator(key))
-
-	var chksum gssapi.AuthenticatorChecksum
-
-	require.NoError(t, chksum.Unmarshal(mt.APReq.Authenticator.Cksum.Checksum))
-
-	return chksum.Flags&gssapi.ContextFlagMutual != 0, types.IsFlagSet(&mt.APReq.APOptions, flags.APOptionMutualRequired)
 }
 
 func TestNewKRB5TokenAPREQShouldRequestMutualAuthenticationInBothPlaces(t *testing.T) {
@@ -724,23 +648,6 @@ func TestKrb5TokenAuthenticatorShouldAdvertiseCBTWhenBound(t *testing.T) {
 	assert.Empty(t, unbound.AuthorizationData)
 }
 
-func krb5TokenWithOID(t *testing.T, oid asn1.ObjectIdentifier) []byte {
-	t.Helper()
-
-	b, err := hex.DecodeString(KRB5TokenHex)
-	require.NoError(t, err)
-
-	var original asn1.ObjectIdentifier
-
-	rest, err := asn1.UnmarshalWithParams(b, &original, "application,explicit,tag:0")
-	require.NoError(t, err)
-
-	ob, err := asn1.Marshal(oid, asn1.WithMarshalSlicePreserveTypes(true), asn1.WithMarshalSliceAllowStrings(true))
-	require.NoError(t, err)
-
-	return asn1tools.AddASNAppTag(append(ob, rest...), 0)
-}
-
 func TestKRB5Token_UnmarshalAcceptsTheMechanismsSPNEGONegotiates(t *testing.T) {
 	t.Parallel()
 
@@ -776,28 +683,6 @@ func TestKRB5Token_UnmarshalRejectsAnUnrelatedMechanism(t *testing.T) {
 	var mt KRB5Token
 
 	assert.Error(t, mt.Unmarshal(krb5TokenWithOID(t, gssapi.OIDGSSIAKerb.OID())))
-}
-
-func krbErrorMechToken(t *testing.T) []byte {
-	t.Helper()
-
-	kerr := messages.NewKRBError(
-		types.PrincipalName{NameType: nametype.KRB_NT_PRINCIPAL, NameString: []string{"HTTP", "host.test.gokrb5"}},
-		"TEST.GOKRB5", errorcode.KDC_ERR_PREAUTH_FAILED, "nothing to see here")
-
-	eb, err := kerr.Marshal()
-	require.NoError(t, err)
-
-	oid, err := asn1.Marshal(gssapi.OIDKRB5.OID(),
-		asn1.WithMarshalSlicePreserveTypes(true), asn1.WithMarshalSliceAllowStrings(true))
-	require.NoError(t, err)
-
-	tokID, err := hex.DecodeString(TOK_ID_KRB_ERROR)
-	require.NoError(t, err)
-
-	b := append(append(append([]byte{}, oid...), tokID...), eb...)
-
-	return asn1tools.AddASNAppTag(b, 0)
 }
 
 // A KRB_ERROR is the peer reporting that it could not authenticate the exchange. It is never an authentication, so
@@ -841,4 +726,119 @@ func TestAcceptSecContextShouldNotAuthenticateAKRBError(t *testing.T) {
 	assert.False(t, authed, "a token carrying only a KRB_ERROR must not report an authenticated context")
 	assert.Nil(t, ctx, "and it establishes no context to carry an identity")
 	assert.NotEqual(t, gssapi.StatusComplete, status.Code)
+}
+
+func ccacheClient(t *testing.T, forwardable bool) *client.Client {
+	t.Helper()
+
+	b, err := hex.DecodeString(testdata.CCACHE_TEST)
+	require.NoError(t, err)
+
+	cc := new(credentials.CCache)
+	require.NoError(t, cc.Unmarshal(b))
+
+	spn := types.PrincipalName{NameType: nametype.KRB_NT_SRV_INST, NameString: []string{"krbtgt", "TEST.GOKRB5"}}
+
+	tgt, ok := cc.GetEntry(spn)
+	require.True(t, ok, "the ccache test vector must contain a TGT")
+	require.True(t, types.IsFlagSet(&tgt.TicketFlags, flags.Forwardable),
+		"the ccache test vector's TGT must be forwardable for this fixture to control the flag")
+
+	if !forwardable {
+		types.UnsetFlag(&tgt.TicketFlags, flags.Forwardable)
+	}
+
+	offset := time.Now().UTC().Add(-1 * time.Hour).Sub(tgt.AuthTime)
+
+	for _, cred := range cc.Credentials {
+		cred.AuthTime = cred.AuthTime.Add(offset)
+		cred.StartTime = cred.StartTime.Add(offset)
+		cred.EndTime = cred.EndTime.Add(offset)
+		cred.RenewTill = cred.RenewTill.Add(offset)
+	}
+
+	c, err := config.NewFromString(testdata.KRB5_CONF)
+	require.NoError(t, err)
+
+	var cleared bool
+
+	for i := range c.Realms {
+		if c.Realms[i].Realm == "TEST.GOKRB5" {
+			c.Realms[i].KDC = nil
+			cleared = true
+
+			break
+		}
+	}
+
+	require.True(t, cleared, "test fixture must clear the KDC list of the realm it authenticates against")
+
+	cl, err := client.NewFromCCache(cc, c)
+	require.NoError(t, err)
+
+	return cl
+}
+
+func mutualMarkers(t *testing.T, flagsGSSAPI, optionsAP []int, opts ...KRB5TokenOption) (flagged, required bool) {
+	t.Helper()
+
+	cl := ccacheClient(t, true)
+
+	var tkt messages.Ticket
+
+	b, err := hex.DecodeString(testdata.MarshaledKRB5ticket)
+	require.NoError(t, err)
+	require.NoError(t, tkt.Unmarshal(b))
+
+	key := types.EncryptionKey{KeyType: 18, KeyValue: make([]byte, 32)}
+
+	mt, err := NewKRB5TokenAPREQ(cl, tkt, key, flagsGSSAPI, optionsAP, opts...)
+	require.NoError(t, err)
+
+	require.NoError(t, mt.APReq.DecryptAuthenticator(key))
+
+	var chksum gssapi.AuthenticatorChecksum
+
+	require.NoError(t, chksum.Unmarshal(mt.APReq.Authenticator.Cksum.Checksum))
+
+	return chksum.Flags&gssapi.ContextFlagMutual != 0, types.IsFlagSet(&mt.APReq.APOptions, flags.APOptionMutualRequired)
+}
+
+func krb5TokenWithOID(t *testing.T, oid asn1.ObjectIdentifier) []byte {
+	t.Helper()
+
+	b, err := hex.DecodeString(KRB5TokenHex)
+	require.NoError(t, err)
+
+	var original asn1.ObjectIdentifier
+
+	rest, err := asn1.UnmarshalWithParams(b, &original, "application,explicit,tag:0")
+	require.NoError(t, err)
+
+	ob, err := asn1.Marshal(oid, asn1.WithMarshalSlicePreserveTypes(true), asn1.WithMarshalSliceAllowStrings(true))
+	require.NoError(t, err)
+
+	return asn1tools.AddASNAppTag(append(ob, rest...), 0)
+}
+
+func krbErrorMechToken(t *testing.T) []byte {
+	t.Helper()
+
+	kerr := messages.NewKRBError(
+		types.PrincipalName{NameType: nametype.KRB_NT_PRINCIPAL, NameString: []string{"HTTP", "host.test.gokrb5"}},
+		"TEST.GOKRB5", errorcode.KDC_ERR_PREAUTH_FAILED, "nothing to see here")
+
+	eb, err := kerr.Marshal()
+	require.NoError(t, err)
+
+	oid, err := asn1.Marshal(gssapi.OIDKRB5.OID(),
+		asn1.WithMarshalSlicePreserveTypes(true), asn1.WithMarshalSliceAllowStrings(true))
+	require.NoError(t, err)
+
+	tokID, err := hex.DecodeString(TOK_ID_KRB_ERROR)
+	require.NoError(t, err)
+
+	b := append(append(append([]byte{}, oid...), tokID...), eb...)
+
+	return asn1tools.AddASNAppTag(b, 0)
 }

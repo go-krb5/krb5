@@ -67,56 +67,6 @@ func TestForwardedTGTShouldRefuseANonForwardableSession(t *testing.T) {
 		"a valid, non-forwardable session must be rejected locally, without a KDC round trip")
 }
 
-func ccacheWithCurrentTGT(t *testing.T) *credentials.CCache {
-	t.Helper()
-
-	b, err := hex.DecodeString(testdata.CCACHE_TEST)
-	require.NoError(t, err)
-
-	cc := new(credentials.CCache)
-	require.NoError(t, cc.Unmarshal(b))
-
-	spn := types.PrincipalName{NameType: nametype.KRB_NT_SRV_INST, NameString: []string{"krbtgt", "TEST.GOKRB5"}}
-
-	tgt, ok := cc.GetEntry(spn)
-	require.True(t, ok, "the ccache test vector must contain a TGT")
-	require.True(t, types.IsFlagSet(&tgt.TicketFlags, flags.Forwardable),
-		"the ccache test vector's TGT must be forwardable for this fixture to mean anything")
-
-	offset := time.Now().UTC().Add(-1 * time.Hour).Sub(tgt.AuthTime)
-
-	for _, cred := range cc.Credentials {
-		cred.AuthTime = cred.AuthTime.Add(offset)
-		cred.StartTime = cred.StartTime.Add(offset)
-		cred.EndTime = cred.EndTime.Add(offset)
-		cred.RenewTill = cred.RenewTill.Add(offset)
-	}
-
-	return cc
-}
-
-func configWithoutKDCs(t *testing.T) *config.Config {
-	t.Helper()
-
-	c, err := config.NewFromString(testdata.KRB5_CONF)
-	require.NoError(t, err)
-
-	var cleared bool
-
-	for i := range c.Realms {
-		if c.Realms[i].Realm == "TEST.GOKRB5" {
-			c.Realms[i].KDC = nil
-			cleared = true
-
-			break
-		}
-	}
-
-	require.True(t, cleared, "test fixture must clear the KDC list of the realm it authenticates against")
-
-	return c
-}
-
 func TestNewFromCCacheShouldCarryTheTicketFlagsIntoTheSession(t *testing.T) {
 	t.Parallel()
 
@@ -182,4 +132,54 @@ func TestForwardedTGTIntegration(t *testing.T) {
 
 	_, _, cached := cl.GetCachedTicket("krbtgt/TEST.GOKRB5")
 	assert.False(t, cached, "a forwarded TGT must not enter the ticket cache")
+}
+
+func ccacheWithCurrentTGT(t *testing.T) *credentials.CCache {
+	t.Helper()
+
+	b, err := hex.DecodeString(testdata.CCACHE_TEST)
+	require.NoError(t, err)
+
+	cc := new(credentials.CCache)
+	require.NoError(t, cc.Unmarshal(b))
+
+	spn := types.PrincipalName{NameType: nametype.KRB_NT_SRV_INST, NameString: []string{"krbtgt", "TEST.GOKRB5"}}
+
+	tgt, ok := cc.GetEntry(spn)
+	require.True(t, ok, "the ccache test vector must contain a TGT")
+	require.True(t, types.IsFlagSet(&tgt.TicketFlags, flags.Forwardable),
+		"the ccache test vector's TGT must be forwardable for this fixture to mean anything")
+
+	offset := time.Now().UTC().Add(-1 * time.Hour).Sub(tgt.AuthTime)
+
+	for _, cred := range cc.Credentials {
+		cred.AuthTime = cred.AuthTime.Add(offset)
+		cred.StartTime = cred.StartTime.Add(offset)
+		cred.EndTime = cred.EndTime.Add(offset)
+		cred.RenewTill = cred.RenewTill.Add(offset)
+	}
+
+	return cc
+}
+
+func configWithoutKDCs(t *testing.T) *config.Config {
+	t.Helper()
+
+	c, err := config.NewFromString(testdata.KRB5_CONF)
+	require.NoError(t, err)
+
+	var cleared bool
+
+	for i := range c.Realms {
+		if c.Realms[i].Realm == "TEST.GOKRB5" {
+			c.Realms[i].KDC = nil
+			cleared = true
+
+			break
+		}
+	}
+
+	require.True(t, cleared, "test fixture must clear the KDC list of the realm it authenticates against")
+
+	return c
 }

@@ -16,35 +16,6 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-func getMICChallengeReference() *MICToken {
-	challenge, _ := hex.DecodeString(testMICChallengeFromAcceptor)
-
-	return &MICToken{
-		Flags:     MICTokenFlagSentByAcceptor,
-		SndSeqNum: binary.BigEndian.Uint64(challenge[8:16]),
-		Payload:   nil,
-		Checksum:  challenge[16:],
-	}
-}
-
-func getMICResponseReference() *MICToken {
-	response, _ := hex.DecodeString(testMICChallengeReplyFromInitiator)
-
-	return &MICToken{
-		Flags:     0x00,
-		SndSeqNum: 0,
-		Payload:   nil,
-		Checksum:  response[16:],
-	}
-}
-
-func getMICResponseReferenceNoChkSum() *MICToken {
-	r := getMICResponseReference()
-	r.Checksum = nil
-
-	return r
-}
-
 func TestUnmarshal_MICChallenge(t *testing.T) {
 	t.Parallel()
 
@@ -195,4 +166,33 @@ func TestMICTokenUnmarshalShouldRefuseTheSealedFlag(t *testing.T) {
 
 	assert.Error(t, mt.Unmarshal(challenge, true), "a MIC token carrying the Sealed flag must be refused")
 	assert.Nil(t, mt.Checksum, "nothing may be read out of a token that was refused")
+}
+
+func getMICChallengeReference() *MICToken {
+	challenge, _ := hex.DecodeString(testMICChallengeFromAcceptor)
+
+	return &MICToken{
+		Flags:     MICTokenFlagSentByAcceptor,
+		SndSeqNum: binary.BigEndian.Uint64(challenge[8:16]),
+		Payload:   nil,
+		Checksum:  challenge[16:],
+	}
+}
+
+func getMICResponseReference() *MICToken {
+	response, _ := hex.DecodeString(testMICChallengeReplyFromInitiator)
+
+	return &MICToken{
+		Flags:     0x00,
+		SndSeqNum: 0,
+		Payload:   nil,
+		Checksum:  response[16:],
+	}
+}
+
+func getMICResponseReferenceNoChkSum() *MICToken {
+	r := getMICResponseReference()
+	r.Checksum = nil
+
+	return r
 }

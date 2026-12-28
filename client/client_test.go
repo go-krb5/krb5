@@ -309,24 +309,6 @@ func TestKeyIsSafeForConcurrentUse(t *testing.T) {
 	wg.Wait()
 }
 
-func preAuthRequired(t *testing.T, info types.ETypeInfo2) messages.KRBError {
-	t.Helper()
-
-	pas, err := asn1.Marshal(etypeInfo2PAData(t, info), asn1.WithMarshalSlicePreserveTypes(true), asn1.WithMarshalSliceAllowStrings(true))
-	require.NoError(t, err)
-
-	return messages.KRBError{ErrorCode: errorcode.KDC_ERR_PREAUTH_REQUIRED, EData: pas}
-}
-
-func etypeInfo2PAData(t *testing.T, info types.ETypeInfo2) types.PADataSequence {
-	t.Helper()
-
-	v, err := asn1.Marshal(info, asn1.WithMarshalSlicePreserveTypes(true), asn1.WithMarshalSliceAllowStrings(true))
-	require.NoError(t, err)
-
-	return types.PADataSequence{{PADataType: patype.PA_ETYPE_INFO2, PADataValue: v}}
-}
-
 func TestNewClientShouldUseTheDefaultRealmWhenTheRealmIsEmpty(t *testing.T) {
 	cfg, err := config.NewFromString("[libdefaults]\n default_realm = TEST.GOKRB5\n[realms]\n TEST.GOKRB5 = {\n  kdc = 127.0.0.1:88\n }\n OTHER.GOKRB5 = {\n  kdc = 127.0.0.1:88\n }\n")
 	require.NoError(t, err)
@@ -352,4 +334,22 @@ func TestNewClientShouldUseTheDefaultRealmWhenTheRealmIsEmpty(t *testing.T) {
 		cl := NewWithPassword("username", "OTHER.GOKRB5", "password", cfg)
 		assert.Equal(t, "OTHER.GOKRB5", cl.Credentials.Realm())
 	})
+}
+
+func preAuthRequired(t *testing.T, info types.ETypeInfo2) messages.KRBError {
+	t.Helper()
+
+	pas, err := asn1.Marshal(etypeInfo2PAData(t, info), asn1.WithMarshalSlicePreserveTypes(true), asn1.WithMarshalSliceAllowStrings(true))
+	require.NoError(t, err)
+
+	return messages.KRBError{ErrorCode: errorcode.KDC_ERR_PREAUTH_REQUIRED, EData: pas}
+}
+
+func etypeInfo2PAData(t *testing.T, info types.ETypeInfo2) types.PADataSequence {
+	t.Helper()
+
+	v, err := asn1.Marshal(info, asn1.WithMarshalSlicePreserveTypes(true), asn1.WithMarshalSliceAllowStrings(true))
+	require.NoError(t, err)
+
+	return types.PADataSequence{{PADataType: patype.PA_ETYPE_INFO2, PADataValue: v}}
 }

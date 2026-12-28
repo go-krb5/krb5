@@ -291,46 +291,6 @@ func TestTicketWithUTF8NamesRoundTrips(t *testing.T) {
 	assert.Equal(t, tkt.EncPart, back.EncPart)
 }
 
-func appendToSequence(t *testing.T, b, extra []byte) []byte {
-	t.Helper()
-
-	lenBytes := func(n int) []byte {
-		if n < 128 {
-			//nolint:gosec // G115: guarded by the branch, n is below 128.
-			return []byte{byte(n)}
-		}
-
-		var l []byte
-		for m := n; m > 0; m >>= 8 {
-			l = append([]byte{byte(m & 0xff)}, l...)
-		}
-
-		//nolint:gosec // G115: l holds one octet per byte of an int, so its length cannot exceed 8.
-		return append([]byte{byte(0x80 | len(l))}, l...)
-	}
-
-	hdr := func(p int) int {
-		if b[p] < 0x80 {
-			return 1
-		}
-
-		return 1 + int(b[p]&0x7f)
-	}
-
-	p := 1 + hdr(1)
-	seqTag := b[p]
-	p++
-	p += hdr(p)
-
-	inner := append(append([]byte{}, b[p:]...), extra...)
-	seq := append([]byte{seqTag}, lenBytes(len(inner))...)
-	seq = append(seq, inner...)
-
-	out := append([]byte{b[0]}, lenBytes(len(seq))...)
-
-	return append(out, seq...)
-}
-
 // A Ticket's DecryptedEncPart is filled in by Decrypt, never by the peer. RFC 4120 Section 5.3 defines the wire
 // Ticket as four fields, so an element appended past them must not reach it: a caller reading DecryptedEncPart is
 // entitled to assume the KDC sealed what it finds there.
@@ -390,6 +350,46 @@ func TestTicketMarshalShouldNotEmitTheDecryptedEncPart(t *testing.T) {
 		"marshalling a decrypted ticket put its session key on the wire")
 	assert.Equal(t, clean, decrypted,
 		"decrypting a ticket must not change the bytes it marshals to")
+}
+
+func appendToSequence(t *testing.T, b, extra []byte) []byte {
+	t.Helper()
+
+	lenBytes := func(n int) []byte {
+		if n < 128 {
+			//nolint:gosec // G115: guarded by the branch, n is below 128.
+			return []byte{byte(n)}
+		}
+
+		var l []byte
+		for m := n; m > 0; m >>= 8 {
+			l = append([]byte{byte(m & 0xff)}, l...)
+		}
+
+		//nolint:gosec // G115: l holds one octet per byte of an int, so its length cannot exceed 8.
+		return append([]byte{byte(0x80 | len(l))}, l...)
+	}
+
+	hdr := func(p int) int {
+		if b[p] < 0x80 {
+			return 1
+		}
+
+		return 1 + int(b[p]&0x7f)
+	}
+
+	p := 1 + hdr(1)
+	seqTag := b[p]
+	p++
+	p += hdr(p)
+
+	inner := append(append([]byte{}, b[p:]...), extra...)
+	seq := append([]byte{seqTag}, lenBytes(len(inner))...)
+	seq = append(seq, inner...)
+
+	out := append([]byte{b[0]}, lenBytes(len(seq))...)
+
+	return append(out, seq...)
 }
 
 func testWireTicket() Ticket {

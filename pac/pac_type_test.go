@@ -184,18 +184,6 @@ func TestPACTypeVerifyShouldAcceptAMissingLogonInfoOnlyWhenAllowed(t *testing.T)
 	assert.Error(t, err)
 }
 
-func pacWithBuffer(total int, ulType, size uint32, offset uint64) []byte {
-	b := make([]byte, total)
-
-	binary.LittleEndian.PutUint32(b[0:4], 1)
-	binary.LittleEndian.PutUint32(b[4:8], 0)
-	binary.LittleEndian.PutUint32(b[8:12], ulType)
-	binary.LittleEndian.PutUint32(b[12:16], size)
-	binary.LittleEndian.PutUint64(b[16:24], offset)
-
-	return b
-}
-
 func TestProcessPACInfoBuffersWithNilLogger(t *testing.T) {
 	t.Parallel()
 
@@ -235,4 +223,16 @@ func TestPACTypeUnmarshalRejectsImplausibleBufferCount(t *testing.T) {
 
 	assert.Less(t, after.TotalAlloc-before.TotalAlloc, uint64(1<<20),
 		"the buffer count was allocated before it was validated")
+}
+
+func pacWithBuffer(total int, ulType, size uint32, offset uint64) []byte {
+	b := make([]byte, total)
+
+	binary.LittleEndian.PutUint32(b[0:4], 1)
+	binary.LittleEndian.PutUint32(b[4:8], 0)
+	binary.LittleEndian.PutUint32(b[8:12], ulType)
+	binary.LittleEndian.PutUint32(b[12:16], size)
+	binary.LittleEndian.PutUint64(b[16:24], offset)
+
+	return b
 }

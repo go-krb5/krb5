@@ -574,28 +574,6 @@ func TestVerifyAPREQWithChannelBindingConfigured(t *testing.T) {
 	})
 }
 
-func testAPReqWithChecksum(cksumType int32, checksum []byte) *messages.APReq {
-	return &messages.APReq{
-		Ticket: messages.Ticket{
-			Realm: "EXAMPLE.ORG",
-			SName: types.PrincipalName{NameType: 1, NameString: []string{"HTTP", "host.example.org"}},
-		},
-		Authenticator: types.Authenticator{
-			Cksum: types.Checksum{CksumType: cksumType, Checksum: checksum},
-		},
-	}
-}
-
-func testGSSAPIChecksum(cb *gssapi.ChannelBinding) []byte {
-	c := make([]byte, 24)
-	binary.LittleEndian.PutUint32(c[:4], 16)
-
-	bnd := cb.Bnd()
-	copy(c[4:20], bnd[:])
-
-	return c
-}
-
 func TestVerifyChannelBindingShouldAcceptAMatchingBinding(t *testing.T) {
 	t.Parallel()
 
@@ -685,46 +663,6 @@ func TestSettingsRequireChannelBindingShouldRoundTrip(t *testing.T) {
 	cb := &gssapi.ChannelBinding{ApplicationData: []byte("tls-exporter:test")}
 
 	assert.Same(t, cb, NewSettings(nil, RequireChannelBinding(cb)).RequireChannelBinding())
-}
-
-func testDelegatedAPReq(t *testing.T, cname types.PrincipalName, crealm string, key types.EncryptionKey, subkey types.EncryptionKey) *messages.APReq {
-	t.Helper()
-
-	info := messages.KrbCredInfo{
-		Key:     types.EncryptionKey{KeyType: 18, KeyValue: bytes.Repeat([]byte{0x0C}, 32)},
-		PRealm:  crealm,
-		PName:   cname,
-		SRealm:  crealm,
-		SName:   types.PrincipalName{NameType: nametype.KRB_NT_SRV_INST, NameString: []string{"krbtgt", crealm}},
-		EndTime: time.Now().UTC().Add(time.Hour),
-	}
-	tkt := messages.Ticket{TktVNO: 5, Realm: crealm, SName: info.SName}
-
-	credKey := key
-	if len(subkey.KeyValue) > 0 {
-		credKey = subkey
-	}
-
-	cred, err := messages.NewKRBCred([]messages.Ticket{tkt}, []messages.KrbCredInfo{info}, credKey)
-	require.NoError(t, err)
-
-	deleg, err := cred.Marshal()
-	require.NoError(t, err)
-
-	cksum, err := (&gssapi.AuthenticatorChecksum{Deleg: deleg}).Marshal()
-	require.NoError(t, err)
-
-	return &messages.APReq{
-		Ticket: messages.Ticket{
-			Realm:            crealm,
-			SName:            types.PrincipalName{NameType: 1, NameString: []string{"HTTP", "host.test.gokrb5"}},
-			DecryptedEncPart: messages.EncTicketPart{Key: key},
-		},
-		Authenticator: types.Authenticator{
-			Cksum:  types.Checksum{CksumType: chksumtype.GSSAPI, Checksum: cksum},
-			SubKey: subkey,
-		},
-	}
 }
 
 // TestExtractDelegatedCredentialShouldDecryptWithTheSessionKey asserts the key RFC 4121 Section 4.1.1 mandates:
@@ -900,41 +838,6 @@ func TestDelegationShouldRoundTripFromInitiatorToAcceptor(t *testing.T) {
 	assert.Equal(t, []string{"krbtgt", "TEST.GOKRB5"}, cc.Credentials[0].Server.PrincipalName.NameString)
 }
 
-func newTestAuthenticator(t *testing.T, creds credentials.Credentials) types.Authenticator {
-	auth, _ := types.NewAuthenticator(creds.Domain(), creds.CName())
-	require.NoError(t, auth.GenerateSeqNumberAndSubKey(18, 32))
-
-	return auth
-}
-
-func getClient(t *testing.T) *client.Client {
-	b, err := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
-	require.NoError(t, err)
-
-	kt := keytab.New()
-	require.NoError(t, kt.Unmarshal(b))
-
-	c, err := config.NewFromString(testdata.KRB5_CONF)
-	require.NoError(t, err)
-
-	cl := client.NewWithKeytab("testuser1", "TEST.GOKRB5", kt, c)
-
-	return cl
-}
-
-func testAPReqAdvertisingCBT(t *testing.T, cb *gssapi.ChannelBinding) *messages.APReq {
-	t.Helper()
-
-	r := testAPReqWithChecksum(chksumtype.GSSAPI, testGSSAPIChecksum(cb))
-
-	ad, err := types.ADAPOptions(types.ADAPOptionsCBT).AuthorizationData()
-	require.NoError(t, err)
-
-	r.Authenticator.AuthorizationData = ad
-
-	return r
-}
-
 // TestVerifyChannelBindingSupportShouldRejectOnlyWhenBothConditionsHold pins the MS-KILE Section 3.4.5.3 rule this
 // mode implements: reject when the binding is all zero AND the client does not advertise KERB_AP_OPTIONS_CBT.
 // Either condition alone is not a rejection, which is exactly what makes this weaker than verifyChannelBinding.
@@ -1038,23 +941,6 @@ func TestVerifyAPREQWithUnparseableAuthorizationDataAndNoLogger(t *testing.T) {
 	})
 }
 
-func resealEncTicketPart(t *testing.T, etp messages.EncTicketPart, kt *keytab.Keytab, sname types.PrincipalName) types.EncryptedData {
-	t.Helper()
-
-	b, err := asn1.Marshal(etp, asn1.WithMarshalSlicePreserveTypes(true), asn1.WithMarshalSliceAllowStrings(true))
-	require.NoError(t, err)
-
-	b = asn1tools.AddASNAppTag(b, asn1apptag.EncTicketPart)
-
-	key, _, err := kt.GetEncryptionKey(sname, "TEST.GOKRB5", 1, 18)
-	require.NoError(t, err)
-
-	ed, err := crypto.GetEncryptedData(b, key, keyusage.KDC_REP_TICKET, 1)
-	require.NoError(t, err)
-
-	return ed
-}
-
 // TestVerifyAPREQ_ReplayWithRewrittenTicketSName covers the replay cache being keyed on the ticket's plaintext
 // service name. That field sits outside the KDC-sealed EncTicketPart and is covered by no checksum, and when
 // KeytabPrincipal overrides the keytab lookup it is used for nothing else, so rewriting it must not change whether
@@ -1137,4 +1023,118 @@ func TestVerifyAPREQ_ReplayWithRewrittenTicketSName(t *testing.T) {
 	ok, err = verify(t, wire)
 	assert.False(t, ok, "the entry for the original presentation must survive a presentation under another name")
 	assert.EqualError(t, err, "KRB Error: (34) KRB_AP_ERR_REPEAT Request is a replay - replay detected")
+}
+
+func testAPReqWithChecksum(cksumType int32, checksum []byte) *messages.APReq {
+	return &messages.APReq{
+		Ticket: messages.Ticket{
+			Realm: "EXAMPLE.ORG",
+			SName: types.PrincipalName{NameType: 1, NameString: []string{"HTTP", "host.example.org"}},
+		},
+		Authenticator: types.Authenticator{
+			Cksum: types.Checksum{CksumType: cksumType, Checksum: checksum},
+		},
+	}
+}
+
+func testGSSAPIChecksum(cb *gssapi.ChannelBinding) []byte {
+	c := make([]byte, 24)
+	binary.LittleEndian.PutUint32(c[:4], 16)
+
+	bnd := cb.Bnd()
+	copy(c[4:20], bnd[:])
+
+	return c
+}
+
+func testDelegatedAPReq(t *testing.T, cname types.PrincipalName, crealm string, key types.EncryptionKey, subkey types.EncryptionKey) *messages.APReq {
+	t.Helper()
+
+	info := messages.KrbCredInfo{
+		Key:     types.EncryptionKey{KeyType: 18, KeyValue: bytes.Repeat([]byte{0x0C}, 32)},
+		PRealm:  crealm,
+		PName:   cname,
+		SRealm:  crealm,
+		SName:   types.PrincipalName{NameType: nametype.KRB_NT_SRV_INST, NameString: []string{"krbtgt", crealm}},
+		EndTime: time.Now().UTC().Add(time.Hour),
+	}
+	tkt := messages.Ticket{TktVNO: 5, Realm: crealm, SName: info.SName}
+
+	credKey := key
+	if len(subkey.KeyValue) > 0 {
+		credKey = subkey
+	}
+
+	cred, err := messages.NewKRBCred([]messages.Ticket{tkt}, []messages.KrbCredInfo{info}, credKey)
+	require.NoError(t, err)
+
+	deleg, err := cred.Marshal()
+	require.NoError(t, err)
+
+	cksum, err := (&gssapi.AuthenticatorChecksum{Deleg: deleg}).Marshal()
+	require.NoError(t, err)
+
+	return &messages.APReq{
+		Ticket: messages.Ticket{
+			Realm:            crealm,
+			SName:            types.PrincipalName{NameType: 1, NameString: []string{"HTTP", "host.test.gokrb5"}},
+			DecryptedEncPart: messages.EncTicketPart{Key: key},
+		},
+		Authenticator: types.Authenticator{
+			Cksum:  types.Checksum{CksumType: chksumtype.GSSAPI, Checksum: cksum},
+			SubKey: subkey,
+		},
+	}
+}
+
+func newTestAuthenticator(t *testing.T, creds credentials.Credentials) types.Authenticator {
+	auth, _ := types.NewAuthenticator(creds.Domain(), creds.CName())
+	require.NoError(t, auth.GenerateSeqNumberAndSubKey(18, 32))
+
+	return auth
+}
+
+func getClient(t *testing.T) *client.Client {
+	b, err := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
+	require.NoError(t, err)
+
+	kt := keytab.New()
+	require.NoError(t, kt.Unmarshal(b))
+
+	c, err := config.NewFromString(testdata.KRB5_CONF)
+	require.NoError(t, err)
+
+	cl := client.NewWithKeytab("testuser1", "TEST.GOKRB5", kt, c)
+
+	return cl
+}
+
+func testAPReqAdvertisingCBT(t *testing.T, cb *gssapi.ChannelBinding) *messages.APReq {
+	t.Helper()
+
+	r := testAPReqWithChecksum(chksumtype.GSSAPI, testGSSAPIChecksum(cb))
+
+	ad, err := types.ADAPOptions(types.ADAPOptionsCBT).AuthorizationData()
+	require.NoError(t, err)
+
+	r.Authenticator.AuthorizationData = ad
+
+	return r
+}
+
+func resealEncTicketPart(t *testing.T, etp messages.EncTicketPart, kt *keytab.Keytab, sname types.PrincipalName) types.EncryptedData {
+	t.Helper()
+
+	b, err := asn1.Marshal(etp, asn1.WithMarshalSlicePreserveTypes(true), asn1.WithMarshalSliceAllowStrings(true))
+	require.NoError(t, err)
+
+	b = asn1tools.AddASNAppTag(b, asn1apptag.EncTicketPart)
+
+	key, _, err := kt.GetEncryptionKey(sname, "TEST.GOKRB5", 1, 18)
+	require.NoError(t, err)
+
+	ed, err := crypto.GetEncryptedData(b, key, keyusage.KDC_REP_TICKET, 1)
+	require.NoError(t, err)
+
+	return ed
 }

@@ -241,26 +241,6 @@ func TestNegotiateHeaderReadsEveryChallenge(t *testing.T) {
 	}
 }
 
-func negTokenRespBytes(t *testing.T, nr NegTokenResp) []byte {
-	t.Helper()
-
-	b, err := nr.Marshal()
-	require.NoError(t, err)
-
-	return b
-}
-
-func negTokenInitBytes(t *testing.T) []byte {
-	t.Helper()
-
-	init := NegTokenInit{MechTypes: []asn1.ObjectIdentifier{gssapi.OIDKRB5.OID()}}
-
-	b, err := init.Marshal()
-	require.NoError(t, err)
-
-	return b
-}
-
 func TestClientBoundsTheNumberOfNegotiationLegs(t *testing.T) {
 	t.Parallel()
 
@@ -352,6 +332,26 @@ func TestClientStopsOnAReject(t *testing.T) {
 
 	assert.Equal(t, http.StatusUnauthorized, resp.StatusCode)
 	assert.EqualValues(t, 1, requests.Load(), "a rejected negotiation must not be retried")
+}
+
+func negTokenRespBytes(t *testing.T, nr NegTokenResp) []byte {
+	t.Helper()
+
+	b, err := nr.Marshal()
+	require.NoError(t, err)
+
+	return b
+}
+
+func negTokenInitBytes(t *testing.T) []byte {
+	t.Helper()
+
+	init := NegTokenInit{MechTypes: []asn1.ObjectIdentifier{gssapi.OIDKRB5.OID()}}
+
+	b, err := init.Marshal()
+	require.NoError(t, err)
+
+	return b
 }
 
 func integrationClient(t *testing.T) *client.Client {

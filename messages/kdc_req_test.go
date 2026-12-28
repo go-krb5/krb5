@@ -436,40 +436,6 @@ func TestMarshalTGSReq(t *testing.T) {
 	assert.Equal(t, b, mb)
 }
 
-func forwardedTGSReqTestTGT(realm string) Ticket {
-	return Ticket{
-		Realm: realm,
-		SName: types.PrincipalName{NameType: nametype.KRB_NT_SRV_INST, NameString: []string{"krbtgt", realm}},
-	}
-}
-
-func decryptForwardedAuthenticator(t *testing.T, req TGSReq, sessionKey types.EncryptionKey) types.Authenticator {
-	t.Helper()
-
-	var pa *types.PAData
-
-	for i := range req.PAData {
-		if req.PAData[i].PADataType == patype.PA_TGS_REQ {
-			pa = &req.PAData[i]
-
-			break
-		}
-	}
-
-	require.NotNil(t, pa, "a TGS-REQ must carry a PA-TGS-REQ entry")
-
-	var apReq APReq
-	require.NoError(t, apReq.Unmarshal(pa.PADataValue))
-
-	ab, err := crypto.DecryptEncPart(apReq.EncryptedAuthenticator, sessionKey, keyusage.TGS_REQ_PA_TGS_REQ_AP_REQ_AUTHENTICATOR)
-	require.NoError(t, err, "PA-DATA authenticator must decrypt under key usage 7 (TGS_REQ_PA_TGS_REQ_AP_REQ_AUTHENTICATOR)")
-
-	var auth types.Authenticator
-	require.NoError(t, auth.Unmarshal(ab))
-
-	return auth
-}
-
 // TestNewForwardedTGSReqShouldRequestAForwardedTGT asserts the KDC options and service name RFC 4120 Section 3.3
 // requires of a forwarding request, and mirrors what MIT's krb5_fwd_tgt_creds sends.
 func TestNewForwardedTGSReqShouldRequestAForwardedTGT(t *testing.T) {
@@ -628,4 +594,38 @@ func TestASReqWithUTF8NamesRoundTrips(t *testing.T) {
 	assert.Equal(t, cname, back.ReqBody.CName)
 	assert.Equal(t, utf8Realm, back.ReqBody.Realm)
 	assert.Equal(t, req.ReqBody.SName, back.ReqBody.SName)
+}
+
+func forwardedTGSReqTestTGT(realm string) Ticket {
+	return Ticket{
+		Realm: realm,
+		SName: types.PrincipalName{NameType: nametype.KRB_NT_SRV_INST, NameString: []string{"krbtgt", realm}},
+	}
+}
+
+func decryptForwardedAuthenticator(t *testing.T, req TGSReq, sessionKey types.EncryptionKey) types.Authenticator {
+	t.Helper()
+
+	var pa *types.PAData
+
+	for i := range req.PAData {
+		if req.PAData[i].PADataType == patype.PA_TGS_REQ {
+			pa = &req.PAData[i]
+
+			break
+		}
+	}
+
+	require.NotNil(t, pa, "a TGS-REQ must carry a PA-TGS-REQ entry")
+
+	var apReq APReq
+	require.NoError(t, apReq.Unmarshal(pa.PADataValue))
+
+	ab, err := crypto.DecryptEncPart(apReq.EncryptedAuthenticator, sessionKey, keyusage.TGS_REQ_PA_TGS_REQ_AP_REQ_AUTHENTICATOR)
+	require.NoError(t, err, "PA-DATA authenticator must decrypt under key usage 7 (TGS_REQ_PA_TGS_REQ_AP_REQ_AUTHENTICATOR)")
+
+	var auth types.Authenticator
+	require.NoError(t, auth.Unmarshal(ab))
+
+	return auth
 }

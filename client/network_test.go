@@ -16,45 +16,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func tcpKDC(t *testing.T, reply func(req []byte) []byte) map[int]string {
-	t.Helper()
-
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
-	require.NoError(t, err)
-
-	t.Cleanup(func() { _ = ln.Close() })
-
-	go func() {
-		c, err := ln.Accept()
-		if err != nil {
-			return
-		}
-
-		defer c.Close()
-
-		hb := make([]byte, 4)
-		if _, err = io.ReadFull(c, hb); err != nil {
-			return
-		}
-
-		req := make([]byte, binary.BigEndian.Uint32(hb))
-		if _, err = io.ReadFull(c, req); err != nil {
-			return
-		}
-
-		_, _ = c.Write(reply(req))
-	}()
-
-	return map[int]string{1: ln.Addr().String()}
-}
-
-func framed(b []byte) []byte {
-	hb := make([]byte, 4)
-	binary.BigEndian.PutUint32(hb, uint32(len(b)))
-
-	return append(hb, b...)
-}
-
 func TestSendTCPRoundTrip(t *testing.T) {
 	t.Parallel()
 
@@ -156,21 +117,6 @@ func TestSendTCPReadsALengthPrefixSplitAcrossSegments(t *testing.T) {
 	assert.Equal(t, "a reply split across two segments", string(rb))
 }
 
-type wrappedConn struct {
-	net.Conn
-}
-
-type wrappingDialer struct{}
-
-func (wrappingDialer) Dial(network, addr string) (net.Conn, error) {
-	c, err := net.DialTimeout(network, addr, time.Second)
-	if err != nil {
-		return nil, err
-	}
-
-	return wrappedConn{Conn: c}, nil
-}
-
 func TestDialSendTCPAcceptsACustomDialer(t *testing.T) {
 	t.Parallel()
 
@@ -214,4 +160,58 @@ func TestDialSendUDPAcceptsACustomDialerAndLargeReplies(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, body, rb)
 	})
+}
+
+func tcpKDC(t *testing.T, reply func(req []byte) []byte) map[int]string {
+	t.Helper()
+
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+
+	t.Cleanup(func() { _ = ln.Close() })
+
+	go func() {
+		c, err := ln.Accept()
+		if err != nil {
+			return
+		}
+
+		defer c.Close()
+
+		hb := make([]byte, 4)
+		if _, err = io.ReadFull(c, hb); err != nil {
+			return
+		}
+
+		req := make([]byte, binary.BigEndian.Uint32(hb))
+		if _, err = io.ReadFull(c, req); err != nil {
+			return
+		}
+
+		_, _ = c.Write(reply(req))
+	}()
+
+	return map[int]string{1: ln.Addr().String()}
+}
+
+func framed(b []byte) []byte {
+	hb := make([]byte, 4)
+	binary.BigEndian.PutUint32(hb, uint32(len(b)))
+
+	return append(hb, b...)
+}
+
+type wrappedConn struct {
+	net.Conn
+}
+
+type wrappingDialer struct{}
+
+func (wrappingDialer) Dial(network, addr string) (net.Conn, error) {
+	c, err := net.DialTimeout(network, addr, time.Second)
+	if err != nil {
+		return nil, err
+	}
+
+	return wrappedConn{Conn: c}, nil
 }

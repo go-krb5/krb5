@@ -359,15 +359,6 @@ func TestDecryptMessage_InvalidKeySize_AES128(t *testing.T) {
 		"Gets integrity error before keysize check")
 }
 
-func decodeHex(s string) string {
-	if strings.HasPrefix(s, "0x") {
-		b, _ := hex.DecodeString(s[2:])
-		return string(b)
-	}
-
-	return s
-}
-
 func TestDecryptMessageShouldRejectAShortCiphertext(t *testing.T) {
 	t.Parallel()
 
@@ -383,4 +374,13 @@ func TestDecryptMessageShouldRejectAShortCiphertext(t *testing.T) {
 			assert.Contains(t, err.Error(), "ciphertext is too short to be an encrypted message")
 		}, "a %d byte ciphertext must be an error, not a panic", size)
 	}
+}
+
+func decodeHex(s string) string {
+	if strings.HasPrefix(s, "0x") {
+		b, _ := hex.DecodeString(s[2:])
+		return string(b)
+	}
+
+	return s
 }

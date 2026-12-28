@@ -25,6 +25,52 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
+func TestLoadCCache(t *testing.T) {
+	test.Privileged(t)
+
+	require.NoError(t, login())
+
+	c, err := loadCCache()
+	assert.NoError(t, err)
+
+	pn := c.GetClientPrincipalName()
+	assert.Equal(t, "testuser1", pn.PrincipalNameString())
+	assert.Equal(t, "TEST.GOKRB5", c.GetClientRealm())
+}
+
+func TestCCacheEntries(t *testing.T) {
+	test.Privileged(t)
+
+	require.NoError(t, login())
+	require.NoError(t, getServiceTkt())
+
+	clist, err := klist()
+	require.NoError(t, err)
+
+	t.Log("OS Creds Cache contents:")
+
+	for _, l := range clist {
+		t.Log(l)
+	}
+
+	c, err := loadCCache()
+	assert.NoError(t, err)
+
+	creds := c.GetEntries()
+
+	var found bool
+
+	n := types.NewPrincipalName(nametype.KRB_NT_PRINCIPAL, spn)
+	for _, cred := range creds {
+		if cred.Server.PrincipalName.Equal(n) {
+			found = true
+			break
+		}
+	}
+
+	assert.True(t, found)
+}
+
 type output struct {
 	buf   *bytes.Buffer
 	lines []string
@@ -133,50 +179,4 @@ func loadCCache() (*CCache, error) {
 	cpath := "/tmp/krb5cc_" + usr.Uid
 
 	return LoadCCache(cpath)
-}
-
-func TestLoadCCache(t *testing.T) {
-	test.Privileged(t)
-
-	require.NoError(t, login())
-
-	c, err := loadCCache()
-	assert.NoError(t, err)
-
-	pn := c.GetClientPrincipalName()
-	assert.Equal(t, "testuser1", pn.PrincipalNameString())
-	assert.Equal(t, "TEST.GOKRB5", c.GetClientRealm())
-}
-
-func TestCCacheEntries(t *testing.T) {
-	test.Privileged(t)
-
-	require.NoError(t, login())
-	require.NoError(t, getServiceTkt())
-
-	clist, err := klist()
-	require.NoError(t, err)
-
-	t.Log("OS Creds Cache contents:")
-
-	for _, l := range clist {
-		t.Log(l)
-	}
-
-	c, err := loadCCache()
-	assert.NoError(t, err)
-
-	creds := c.GetEntries()
-
-	var found bool
-
-	n := types.NewPrincipalName(nametype.KRB_NT_PRINCIPAL, spn)
-	for _, cred := range creds {
-		if cred.Server.PrincipalName.Equal(n) {
-			found = true
-			break
-		}
-	}
-
-	assert.True(t, found)
 }

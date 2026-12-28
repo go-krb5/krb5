@@ -17,24 +17,6 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-func testTicket(t *testing.T) (messages.Ticket, types.EncryptionKey) {
-	t.Helper()
-
-	kb := make([]byte, 32)
-
-	_, err := rand.Read(kb)
-	require.NoError(t, err)
-
-	return messages.Ticket{
-		TktVNO: 5,
-		Realm:  "TEST.GOKRB5",
-		SName:  types.NewPrincipalName(nametype.KRB_NT_PRINCIPAL, "kadmin/changepw"),
-	}, types.EncryptionKey{
-		KeyType:  etypeID.AES256_CTS_HMAC_SHA1_96,
-		KeyValue: kb,
-	}
-}
-
 func TestChangePasswdMsg(t *testing.T) {
 	t.Parallel()
 
@@ -76,4 +58,22 @@ func TestSetPasswdMsg(t *testing.T) {
 	assert.Equal(t, []byte("newpassword"), d.NewPasswd)
 	assert.Equal(t, targ, d.TargName)
 	assert.Equal(t, "TEST.GOKRB5", d.TargRealm)
+}
+
+func testTicket(t *testing.T) (messages.Ticket, types.EncryptionKey) {
+	t.Helper()
+
+	kb := make([]byte, 32)
+
+	_, err := rand.Read(kb)
+	require.NoError(t, err)
+
+	return messages.Ticket{
+		TktVNO: 5,
+		Realm:  "TEST.GOKRB5",
+		SName:  types.NewPrincipalName(nametype.KRB_NT_PRINCIPAL, "kadmin/changepw"),
+	}, types.EncryptionKey{
+		KeyType:  etypeID.AES256_CTS_HMAC_SHA1_96,
+		KeyValue: kb,
+	}
 }

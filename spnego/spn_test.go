@@ -16,27 +16,6 @@ import (
 	"github.com/go-krb5/krb5/config"
 )
 
-func stubCNAME(t *testing.T, canonical string) *[]string {
-	t.Helper()
-
-	var asked []string
-
-	original := lookupCNAME
-	lookupCNAME = func(host string) (string, error) {
-		asked = append(asked, host)
-
-		if canonical == "" {
-			return "", &net.DNSError{Err: "no such host", Name: host, IsNotFound: true}
-		}
-
-		return canonical, nil
-	}
-
-	t.Cleanup(func() { lookupCNAME = original })
-
-	return &asked
-}
-
 func TestSetRequestSPNDoesNotConsultDNSWhenCanonicalizationIsDisabled(t *testing.T) {
 	asked := stubCNAME(t, "elsewhere.attacker.example.")
 
@@ -121,4 +100,25 @@ func TestSetSPNEGOHeaderDoesNotCanonicalizeWhenDisabled(t *testing.T) {
 
 	assert.Empty(t, *asked, "the resolver must not be consulted when the configuration disables it")
 	assert.Equal(t, "host.test.gokrb5", r.Host)
+}
+
+func stubCNAME(t *testing.T, canonical string) *[]string {
+	t.Helper()
+
+	var asked []string
+
+	original := lookupCNAME
+	lookupCNAME = func(host string) (string, error) {
+		asked = append(asked, host)
+
+		if canonical == "" {
+			return "", &net.DNSError{Err: "no such host", Name: host, IsNotFound: true}
+		}
+
+		return canonical, nil
+	}
+
+	t.Cleanup(func() { lookupCNAME = original })
+
+	return &asked
 }

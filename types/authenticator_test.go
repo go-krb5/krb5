@@ -19,17 +19,6 @@ import (
 	"github.com/go-krb5/krb5/test/testdata"
 )
 
-func unmarshalAuthenticatorTest(t *testing.T, v string) Authenticator {
-	var a Authenticator
-
-	b, err := hex.DecodeString(v)
-	require.NoError(t, err)
-
-	require.NoError(t, a.Unmarshal(b))
-
-	return a
-}
-
 func TestUnmarshalAuthenticator(t *testing.T) {
 	t.Parallel()
 	a := unmarshalAuthenticatorTest(t, testdata.MarshaledKRB5authenticator)
@@ -96,4 +85,15 @@ func TestMarshalAuthenticator(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.Equal(t, b, mb)
+}
+
+func unmarshalAuthenticatorTest(t *testing.T, v string) Authenticator {
+	var a Authenticator
+
+	b, err := hex.DecodeString(v)
+	require.NoError(t, err)
+
+	require.NoError(t, a.Unmarshal(b))
+
+	return a
 }

@@ -277,13 +277,6 @@ func TestAUTF8UserIsAskedForByName(t *testing.T) {
 	assert.True(t, pfu.UserName.Equal(user))
 }
 
-type s4uKDC struct {
-	addr string
-
-	mu       sync.Mutex
-	requests []messages.TGSReq
-}
-
 func TestS4U2SelfFallsBackToTheServicesOwnKeyWithoutAConfirmation(t *testing.T) {
 	t.Parallel()
 
@@ -356,6 +349,13 @@ func TestS4U2SelfDoesNotFallBackFromAConfirmationForAnotherUser(t *testing.T) {
 	_, _, err := cl.S4U2Self(alice(), s4uRealm)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "bob")
+}
+
+type s4uKDC struct {
+	addr string
+
+	mu       sync.Mutex
+	requests []messages.TGSReq
 }
 
 func newS4UKDC(t *testing.T, answer func(n int, req messages.TGSReq) []byte) *s4uKDC {
