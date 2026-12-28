@@ -23,7 +23,7 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-func TestClient_SuccessfulLogin_AD(t *testing.T) {
+func TestClientSuccessfulLoginAD(t *testing.T) {
 	test.AD(t)
 
 	b, err := hex.DecodeString(testdata.KEYTAB_TESTUSER1_USER_GOKRB5)
@@ -38,7 +38,7 @@ func TestClient_SuccessfulLogin_AD(t *testing.T) {
 	require.NoError(t, cl.Login())
 }
 
-func TestClient_SuccessfulLogin_AD_Without_PreAuth(t *testing.T) {
+func TestClientSuccessfulLoginADWithoutPreAuth(t *testing.T) {
 	test.AD(t)
 
 	b, err := hex.DecodeString(testdata.KEYTAB_TESTUSER3_USER_GOKRB5)
@@ -53,7 +53,7 @@ func TestClient_SuccessfulLogin_AD_Without_PreAuth(t *testing.T) {
 	require.NoError(t, cl.Login())
 }
 
-func TestClient_GetServiceTicket_AD(t *testing.T) {
+func TestClientGetServiceTicketAD(t *testing.T) {
 	test.AD(t)
 
 	b, err := hex.DecodeString(testdata.KEYTAB_TESTUSER1_USER_GOKRB5)
@@ -93,7 +93,7 @@ func TestClient_GetServiceTicket_AD(t *testing.T) {
 	assert.Equal(t, "USER", pac.KerbValidationInfo.LogonDomainName.String())
 }
 
-func TestClient_GetServiceTicket_AD_TRUST_USER_DOMAIN(t *testing.T) {
+func TestClientGetServiceTicketADTRUSTUSERDOMAIN(t *testing.T) {
 	test.AD(t)
 
 	b, err := hex.DecodeString(testdata.KEYTAB_TESTUSER1_USER_GOKRB5)
@@ -138,7 +138,7 @@ func TestClient_GetServiceTicket_AD_TRUST_USER_DOMAIN(t *testing.T) {
 	assert.Equal(t, "testuser1", pac.KerbValidationInfo.EffectiveName.Value)
 }
 
-func TestClient_GetServiceTicket_AD_USER_DOMAIN(t *testing.T) {
+func TestClientGetServiceTicketADUSERDOMAIN(t *testing.T) {
 	test.AD(t)
 
 	b, err := hex.DecodeString(testdata.KEYTAB_TESTUSER1_USER_GOKRB5)

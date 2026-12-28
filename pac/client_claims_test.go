@@ -17,7 +17,7 @@ import (
 	"github.com/go-krb5/krb5/test/testdata"
 )
 
-func TestPAC_ClientClaimsInfoStr_Unmarshal(t *testing.T) {
+func TestPACClientClaimsInfoStrUnmarshal(t *testing.T) {
 	t.Parallel()
 
 	b, err := hex.DecodeString(testdata.MarshaledPAC_ClientClaimsInfoStr)
@@ -37,7 +37,7 @@ func TestPAC_ClientClaimsInfoStr_Unmarshal(t *testing.T) {
 	assert.Equal(t, mstypes.CompressionFormatNone, k.ClaimsSetMetadata.CompressionFormat)
 }
 
-func TestPAC_ClientClaimsMultiValueUint_Unmarshal(t *testing.T) {
+func TestPACClientClaimsMultiValueUintUnmarshal(t *testing.T) {
 	t.Parallel()
 
 	b, err := hex.DecodeString(testdata.MarshaledPAC_ClientClaimsInfoMultiUint)
@@ -57,7 +57,7 @@ func TestPAC_ClientClaimsMultiValueUint_Unmarshal(t *testing.T) {
 	assert.Equal(t, mstypes.CompressionFormatNone, k.ClaimsSetMetadata.CompressionFormat)
 }
 
-func TestPAC_ClientClaimsInt_Unmarshal(t *testing.T) {
+func TestPACClientClaimsIntUnmarshal(t *testing.T) {
 	t.Parallel()
 
 	b, err := hex.DecodeString(testdata.MarshaledPAC_ClientClaimsInfoInt)
@@ -77,7 +77,7 @@ func TestPAC_ClientClaimsInt_Unmarshal(t *testing.T) {
 	assert.Equal(t, mstypes.CompressionFormatNone, k.ClaimsSetMetadata.CompressionFormat)
 }
 
-func TestPAC_ClientClaimsMultiValueStr_Unmarshal(t *testing.T) {
+func TestPACClientClaimsMultiValueStrUnmarshal(t *testing.T) {
 	t.Parallel()
 
 	b, err := hex.DecodeString(testdata.MarshaledPAC_ClientClaimsInfoMultiStr)
@@ -97,7 +97,7 @@ func TestPAC_ClientClaimsMultiValueStr_Unmarshal(t *testing.T) {
 	assert.Equal(t, mstypes.CompressionFormatNone, k.ClaimsSetMetadata.CompressionFormat)
 }
 
-func TestPAC_ClientClaimsInfoMultiEntry_Unmarshal(t *testing.T) {
+func TestPACClientClaimsInfoMultiEntryUnmarshal(t *testing.T) {
 	t.Parallel()
 
 	b, err := hex.DecodeString(testdata.MarshaledPAC_ClientClaimsInfoMulti)

@@ -16,8 +16,8 @@ import (
 	"github.com/go-krb5/krb5/crypto/rfc8009"
 )
 
-// TestAes128CtsHmacSha256128_StringToKey handles test vectors from RFC 8009 Appendix A.
-func TestAes128CtsHmacSha256128_StringToKey(t *testing.T) {
+// TestAes128CtsHmacSha256128StringToKey handles test vectors from RFC 8009 Appendix A.
+func TestAes128CtsHmacSha256128StringToKey(t *testing.T) {
 	t.Parallel()
 
 	r, err := hex.DecodeString("10DF9DD783E5BC8ACEA1730E74355F61")
@@ -50,8 +50,8 @@ func TestAes128CtsHmacSha256128_StringToKey(t *testing.T) {
 	}
 }
 
-// TestAes128CtsHmacSha256128_DeriveKey handles test vectors from RFC 8009 Appendix A.
-func TestAes128CtsHmacSha256128_DeriveKey(t *testing.T) {
+// TestAes128CtsHmacSha256128DeriveKey handles test vectors from RFC 8009 Appendix A.
+func TestAes128CtsHmacSha256128DeriveKey(t *testing.T) {
 	t.Parallel()
 
 	protocolBaseKey, err := hex.DecodeString("3705d96080c17728a0e800eab6e0d23c")
@@ -77,8 +77,8 @@ func TestAes128CtsHmacSha256128_DeriveKey(t *testing.T) {
 	assert.Equal(t, "9fda0e56ab2d85e1569a688696c26a6c", hex.EncodeToString(k))
 }
 
-// TestAes128CtsHmacSha256128_DeriveKey handles test vectors from RFC 8009 Appendix A.
-func TestAes128CtsHmacSha256128_VerifyIntegrity(t *testing.T) {
+// TestAes128CtsHmacSha256128DeriveKey handles test vectors from RFC 8009 Appendix A.
+func TestAes128CtsHmacSha256128VerifyIntegrity(t *testing.T) {
 	t.Parallel()
 
 	protocolBaseKey, err := hex.DecodeString("3705d96080c17728a0e800eab6e0d23c")
@@ -110,7 +110,7 @@ func TestAes128CtsHmacSha256128_VerifyIntegrity(t *testing.T) {
 	}
 }
 
-func TestAes128CtsHmacSha256128_Crypto(t *testing.T) {
+func TestAes128CtsHmacSha256128Crypto(t *testing.T) {
 	t.Parallel()
 
 	protocolBaseKey, err := hex.DecodeString("3705d96080c17728a0e800eab6e0d23c")

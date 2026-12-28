@@ -86,7 +86,7 @@ func TestMultiThreadedClientSession(t *testing.T) {
 	wg.Wait()
 }
 
-func TestClient_AutoRenew_Goroutine(t *testing.T) {
+func TestClientAutoRenewGoroutine(t *testing.T) {
 	test.Integration(t)
 
 	addr := os.Getenv("TEST_KDC_ADDR")
@@ -135,7 +135,7 @@ func TestClient_AutoRenew_Goroutine(t *testing.T) {
 	}
 }
 
-func TestSessions_JSON(t *testing.T) {
+func TestSessionsJSON(t *testing.T) {
 	s := &sessions{
 		Entries: make(map[string]*session),
 	}

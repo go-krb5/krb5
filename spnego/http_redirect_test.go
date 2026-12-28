@@ -17,7 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestSPNEGOHTTPClient_ShouldStopAtARedirectAwayFromTheConfiguredSPNsHost(t *testing.T) {
+func TestSPNEGOHTTPClientShouldStopAtARedirectAwayFromTheConfiguredSPNsHost(t *testing.T) {
 	var reached atomic.Bool
 
 	elsewhere := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -48,7 +48,7 @@ func TestSPNEGOHTTPClient_ShouldStopAtARedirectAwayFromTheConfiguredSPNsHost(t *
 	assert.False(t, reached.Load(), "the redirect target must not be sent a ticket minted for another host")
 }
 
-func TestSPNEGOHTTPClient_ShouldFollowARedirectWithinTheConfiguredSPNsHost(t *testing.T) {
+func TestSPNEGOHTTPClientShouldFollowARedirectWithinTheConfiguredSPNsHost(t *testing.T) {
 	var moved atomic.Bool
 
 	origin := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -76,7 +76,7 @@ func TestSPNEGOHTTPClient_ShouldFollowARedirectWithinTheConfiguredSPNsHost(t *te
 	assert.True(t, moved.Load(), "a redirect that stays with the configured service must still be followed")
 }
 
-func TestSPNEGOHTTPClient_ShouldFollowARedirectToAnotherPortOnTheConfiguredSPNsHost(t *testing.T) {
+func TestSPNEGOHTTPClientShouldFollowARedirectToAnotherPortOnTheConfiguredSPNsHost(t *testing.T) {
 	var reached atomic.Bool
 
 	second := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -105,7 +105,7 @@ func TestSPNEGOHTTPClient_ShouldFollowARedirectToAnotherPortOnTheConfiguredSPNsH
 	assert.True(t, reached.Load(), "another port on the same host is the same service principal")
 }
 
-func TestSPNEGOHTTPClient_ShouldFollowACrossHostRedirectWhenNoSPNIsConfigured(t *testing.T) {
+func TestSPNEGOHTTPClientShouldFollowACrossHostRedirectWhenNoSPNIsConfigured(t *testing.T) {
 	var reached atomic.Bool
 
 	elsewhere := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {

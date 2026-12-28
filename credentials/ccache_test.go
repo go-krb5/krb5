@@ -49,7 +49,7 @@ func TestParse(t *testing.T) {
 	assert.True(t, c.Contains(httppn), "Cache does not contain HTTP SPN credential")
 }
 
-func TestCCache_GetClientPrincipalName(t *testing.T) {
+func TestCCacheGetClientPrincipalName(t *testing.T) {
 	t.Parallel()
 
 	b, err := hex.DecodeString(testdata.CCACHE_TEST)
@@ -66,7 +66,7 @@ func TestCCache_GetClientPrincipalName(t *testing.T) {
 	assert.Equal(t, pn, c.GetClientPrincipalName())
 }
 
-func TestCCache_GetClientCredentials(t *testing.T) {
+func TestCCacheGetClientCredentials(t *testing.T) {
 	t.Parallel()
 
 	b, err := hex.DecodeString(testdata.CCACHE_TEST)
@@ -87,7 +87,7 @@ func TestCCache_GetClientCredentials(t *testing.T) {
 	assert.Equal(t, "testuser1", cred.UserName())
 }
 
-func TestCCache_GetClientRealm(t *testing.T) {
+func TestCCacheGetClientRealm(t *testing.T) {
 	t.Parallel()
 
 	b, err := hex.DecodeString(testdata.CCACHE_TEST)
@@ -100,7 +100,7 @@ func TestCCache_GetClientRealm(t *testing.T) {
 	assert.Equal(t, "TEST.GOKRB5", c.GetClientRealm())
 }
 
-func TestCCache_GetEntry(t *testing.T) {
+func TestCCacheGetEntry(t *testing.T) {
 	t.Parallel()
 
 	b, err := hex.DecodeString(testdata.CCACHE_TEST)
@@ -120,7 +120,7 @@ func TestCCache_GetEntry(t *testing.T) {
 	assert.Equal(t, httppn, cred.Server.PrincipalName)
 }
 
-func TestCCache_GetEntries(t *testing.T) {
+func TestCCacheGetEntries(t *testing.T) {
 	t.Parallel()
 
 	b, err := hex.DecodeString(testdata.CCACHE_TEST)

@@ -16,7 +16,7 @@ import (
 	"github.com/go-krb5/krb5/test/testdata"
 )
 
-func TestPAC_SignatureData_Unmarshal_Server_Signature(t *testing.T) {
+func TestPACSignatureDataUnmarshalServerSignature(t *testing.T) {
 	t.Parallel()
 
 	b, err := hex.DecodeString(testdata.MarshaledPAC_Server_Signature)
@@ -36,7 +36,7 @@ func TestPAC_SignatureData_Unmarshal_Server_Signature(t *testing.T) {
 	assert.Equal(t, zeroed, bz)
 }
 
-func TestPAC_SignatureData_Unmarshal_KDC_Signature(t *testing.T) {
+func TestPACSignatureDataUnmarshalKDCSignature(t *testing.T) {
 	t.Parallel()
 
 	b, err := hex.DecodeString(testdata.MarshaledPAC_KDC_Signature)
@@ -56,7 +56,7 @@ func TestPAC_SignatureData_Unmarshal_KDC_Signature(t *testing.T) {
 	assert.Equal(t, zeroed, bz)
 }
 
-func TestPAC_SignatureData_Unmarshal_CMAC_Camellia256_Signature(t *testing.T) {
+func TestPACSignatureDataUnmarshalCMACCamellia256Signature(t *testing.T) {
 	t.Parallel()
 
 	b, err := hex.DecodeString("12000000b1cc961bcb5585abd8d5ae4a2f3f7fea")
@@ -76,7 +76,7 @@ func TestPAC_SignatureData_Unmarshal_CMAC_Camellia256_Signature(t *testing.T) {
 	assert.Equal(t, zeroed, bz)
 }
 
-func TestPAC_SignatureData_Unmarshal_Unknown_Signature_Type(t *testing.T) {
+func TestPACSignatureDataUnmarshalUnknownSignatureType(t *testing.T) {
 	t.Parallel()
 
 	b, err := hex.DecodeString("ffffff7f0011223344556677")
@@ -96,7 +96,7 @@ func TestPAC_SignatureData_Unmarshal_Unknown_Signature_Type(t *testing.T) {
 	assert.Equal(t, zeroed, bz)
 }
 
-func TestPAC_SignatureData_Unmarshal_Unknown_Type_Only(t *testing.T) {
+func TestPACSignatureDataUnmarshalUnknownTypeOnly(t *testing.T) {
 	t.Parallel()
 
 	b, err := hex.DecodeString("ffffff7f")

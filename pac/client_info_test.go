@@ -16,7 +16,7 @@ import (
 	"github.com/go-krb5/krb5/test/testdata"
 )
 
-func TestPAC_ClientInfo_Unmarshal(t *testing.T) {
+func TestPACClientInfoUnmarshal(t *testing.T) {
 	t.Parallel()
 
 	b, err := hex.DecodeString(testdata.MarshaledPAC_Client_Info)

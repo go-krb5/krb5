@@ -15,7 +15,7 @@ import (
 	"github.com/go-krb5/krb5/iana/flags"
 )
 
-func TestKerberosFlags_SetFlag(t *testing.T) {
+func TestKerberosFlagsSetFlag(t *testing.T) {
 	t.Parallel()
 
 	b := []byte{byte(64), byte(0), byte(0), byte(16)}
@@ -26,7 +26,7 @@ func TestKerberosFlags_SetFlag(t *testing.T) {
 	assert.Equal(t, b, f.Bytes)
 }
 
-func TestKerberosFlags_UnsetFlag(t *testing.T) {
+func TestKerberosFlagsUnsetFlag(t *testing.T) {
 	t.Parallel()
 
 	b := []byte{byte(64), byte(0), byte(0), byte(0)}
@@ -38,7 +38,7 @@ func TestKerberosFlags_UnsetFlag(t *testing.T) {
 	assert.Equal(t, b, f.Bytes)
 }
 
-func TestKerberosFlags_IsFlagSet(t *testing.T) {
+func TestKerberosFlagsIsFlagSet(t *testing.T) {
 	t.Parallel()
 
 	var f asn1.BitString

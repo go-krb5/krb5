@@ -16,7 +16,7 @@ import (
 	"github.com/go-krb5/krb5/test/testdata"
 )
 
-func TestConfig_GetKDCsUsesConfiguredKDC(t *testing.T) {
+func TestConfigGetKDCsUsesConfiguredKDC(t *testing.T) {
 	t.Parallel()
 
 	krb5ConfWithKDCAndDNSLookupKDC := `
@@ -102,7 +102,7 @@ func TestResolveKDCNoDNS(t *testing.T) {
 	}
 }
 
-func TestConfig_GetKDCsShouldNotReorderTheConfiguredKDCs(t *testing.T) {
+func TestConfigGetKDCsShouldNotReorderTheConfiguredKDCs(t *testing.T) {
 	t.Parallel()
 
 	c, err := NewFromString(multiKDCConf)
@@ -118,7 +118,7 @@ func TestConfig_GetKDCsShouldNotReorderTheConfiguredKDCs(t *testing.T) {
 	assert.Equal(t, before, c.Realms[0].KDC, "the returned order is randomised per call, the configuration is not")
 }
 
-func TestConfig_GetKpasswdServersShouldNotReorderTheConfiguredServers(t *testing.T) {
+func TestConfigGetKpasswdServersShouldNotReorderTheConfiguredServers(t *testing.T) {
 	t.Parallel()
 
 	c, err := NewFromString(multiKDCConf)
@@ -134,7 +134,7 @@ func TestConfig_GetKpasswdServersShouldNotReorderTheConfiguredServers(t *testing
 	assert.Equal(t, before, c.Realms[0].KPasswdServer)
 }
 
-func TestConfig_GetKDCsShouldBeSafeForConcurrentUse(t *testing.T) {
+func TestConfigGetKDCsShouldBeSafeForConcurrentUse(t *testing.T) {
 	t.Parallel()
 
 	c, err := NewFromString(multiKDCConf)

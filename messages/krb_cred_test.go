@@ -103,7 +103,7 @@ func TestUnmarshalEncCredPart(t *testing.T) {
 	assert.Equal(t, "12d00023", hex.EncodeToString(a.RAddress.Address))
 }
 
-func TestUnmarshalEncCredPart_optionalsNULL(t *testing.T) {
+func TestUnmarshalEncCredPartOptionalsNULL(t *testing.T) {
 	t.Parallel()
 
 	var a EncKrbCredPart

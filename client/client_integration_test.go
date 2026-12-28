@@ -34,7 +34,7 @@ import (
 	"github.com/go-krb5/krb5/test/testdata"
 )
 
-func TestClient_SuccessfulLogin_Keytab(t *testing.T) {
+func TestClientSuccessfulLoginKeytab(t *testing.T) {
 	test.Integration(t)
 
 	addr := os.Getenv("TEST_KDC_ADDR")
@@ -63,7 +63,7 @@ func TestClient_SuccessfulLogin_Keytab(t *testing.T) {
 	}
 }
 
-func TestClient_SuccessfulLogin_Password(t *testing.T) {
+func TestClientSuccessfulLoginPassword(t *testing.T) {
 	test.Integration(t)
 
 	addr := os.Getenv("TEST_KDC_ADDR")
@@ -86,7 +86,7 @@ func TestClient_SuccessfulLogin_Password(t *testing.T) {
 	}
 }
 
-func TestClient_SuccessfulLogin_TCPOnly(t *testing.T) {
+func TestClientSuccessfulLoginTCPOnly(t *testing.T) {
 	test.Integration(t)
 
 	b, err := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
@@ -109,7 +109,7 @@ func TestClient_SuccessfulLogin_TCPOnly(t *testing.T) {
 	require.NoError(t, cl.Login())
 }
 
-func TestClient_ASExchange_TGSExchange_EncTypes_Keytab(t *testing.T) {
+func TestClientASExchangeTGSExchangeEncTypesKeytab(t *testing.T) {
 	test.Integration(t)
 
 	b, err := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
@@ -152,7 +152,7 @@ func TestClient_ASExchange_TGSExchange_EncTypes_Keytab(t *testing.T) {
 	}
 }
 
-func TestClient_ASExchange_TGSExchange_EncTypes_Password(t *testing.T) {
+func TestClientASExchangeTGSExchangeEncTypesPassword(t *testing.T) {
 	test.Integration(t)
 
 	c, _ := config.NewFromString(testdata.KRB5_CONF)
@@ -189,7 +189,7 @@ func TestClient_ASExchange_TGSExchange_EncTypes_Password(t *testing.T) {
 	}
 }
 
-func TestClient_FailedLogin(t *testing.T) {
+func TestClientFailedLogin(t *testing.T) {
 	test.Integration(t)
 
 	b, err := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5_WRONGPASSWD)
@@ -211,7 +211,7 @@ func TestClient_FailedLogin(t *testing.T) {
 	require.NoError(t, cl.Login())
 }
 
-func TestClient_SuccessfulLogin_UserRequiringPreAuth(t *testing.T) {
+func TestClientSuccessfulLoginUserRequiringPreAuth(t *testing.T) {
 	test.Integration(t)
 
 	b, err := hex.DecodeString(testdata.KEYTAB_TESTUSER2_TEST_GOKRB5)
@@ -233,7 +233,7 @@ func TestClient_SuccessfulLogin_UserRequiringPreAuth(t *testing.T) {
 	require.NoError(t, cl.Login())
 }
 
-func TestClient_SuccessfulLogin_UserRequiringPreAuth_TCPOnly(t *testing.T) {
+func TestClientSuccessfulLoginUserRequiringPreAuthTCPOnly(t *testing.T) {
 	test.Integration(t)
 
 	b, err := hex.DecodeString(testdata.KEYTAB_TESTUSER2_TEST_GOKRB5)
@@ -256,7 +256,7 @@ func TestClient_SuccessfulLogin_UserRequiringPreAuth_TCPOnly(t *testing.T) {
 	require.NoError(t, cl.Login())
 }
 
-func TestClient_NetworkTimeout(t *testing.T) {
+func TestClientNetworkTimeout(t *testing.T) {
 	test.Integration(t)
 
 	b, err := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
@@ -272,7 +272,7 @@ func TestClient_NetworkTimeout(t *testing.T) {
 	require.NoError(t, cl.Login())
 }
 
-func TestClient_NetworkTryNextKDC(t *testing.T) {
+func TestClientNetworkTryNextKDC(t *testing.T) {
 	test.Integration(t)
 
 	b, err := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
@@ -300,7 +300,7 @@ func TestClient_NetworkTryNextKDC(t *testing.T) {
 	require.NoError(t, cl.Login())
 }
 
-func TestClient_GetServiceTicket(t *testing.T) {
+func TestClientGetServiceTicket(t *testing.T) {
 	test.Integration(t)
 
 	b, err := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
@@ -334,7 +334,7 @@ func TestClient_GetServiceTicket(t *testing.T) {
 	assert.Equal(t, key.KeyValue, key2.KeyValue)
 }
 
-func TestClient_GetServiceTicket_CanonicalizeTrue(t *testing.T) {
+func TestClientGetServiceTicketCanonicalizeTrue(t *testing.T) {
 	test.Integration(t)
 
 	b, _ := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
@@ -367,7 +367,7 @@ func TestClient_GetServiceTicket_CanonicalizeTrue(t *testing.T) {
 	assert.Equal(t, key.KeyValue, key2.KeyValue)
 }
 
-func TestClient_GetServiceTicket_InvalidSPN(t *testing.T) {
+func TestClientGetServiceTicketInvalidSPN(t *testing.T) {
 	test.Integration(t)
 
 	b, _ := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
@@ -392,7 +392,7 @@ func TestClient_GetServiceTicket_InvalidSPN(t *testing.T) {
 	assert.True(t, strings.Contains(err.Error(), "KDC_ERR_S_PRINCIPAL_UNKNOWN"))
 }
 
-func TestClient_GetServiceTicket_OlderKDC(t *testing.T) {
+func TestClientGetServiceTicketOlderKDC(t *testing.T) {
 	test.Integration(t)
 
 	b, _ := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
@@ -496,7 +496,7 @@ func TestNewFromCCache(t *testing.T) {
 	assert.NoError(t, err)
 }
 
-func TestClient_GetServiceTicket_Trusted_Resource_Domain(t *testing.T) {
+func TestClientGetServiceTicketTrustedResourceDomain(t *testing.T) {
 	test.Integration(t)
 
 	b, _ := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
@@ -544,7 +544,7 @@ func TestClient_GetServiceTicket_Trusted_Resource_Domain(t *testing.T) {
 	assert.NoError(t, tkt.DecryptEncPart(skt, nil))
 }
 
-func TestClient_GetServiceTicket_Trusted_Resource_SubDomain(t *testing.T) {
+func TestClientGetServiceTicketTrustedResourceSubDomain(t *testing.T) {
 	test.Integration(t)
 
 	c, err := config.NewFromString(testdata.KRB5_CONF)
@@ -663,7 +663,7 @@ func TestGetServiceTicketFromCCacheWithoutKDC(t *testing.T) {
 	assert.Equal(t, http.StatusOK, httpResp.StatusCode)
 }
 
-func TestClient_ChangePasswd(t *testing.T) {
+func TestClientChangePasswd(t *testing.T) {
 	test.Integration(t)
 
 	b, _ := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
@@ -700,7 +700,7 @@ func TestClient_ChangePasswd(t *testing.T) {
 	require.NoError(t, cl.Login())
 }
 
-func TestClient_Destroy(t *testing.T) {
+func TestClientDestroy(t *testing.T) {
 	test.Integration(t)
 
 	addr := os.Getenv("TEST_KDC_ADDR")

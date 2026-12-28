@@ -55,7 +55,7 @@ func TestUnmarshalEncAPRepPart(t *testing.T) {
 	assert.Equal(t, int64(17), a.SequenceNumber)
 }
 
-func TestUnmarshalEncAPRepPart_optionalsNULL(t *testing.T) {
+func TestUnmarshalEncAPRepPartOptionalsNULL(t *testing.T) {
 	t.Parallel()
 
 	var a EncAPRepPart
@@ -104,7 +104,7 @@ func TestMarshalEncAPRepPart(t *testing.T) {
 	assert.Equal(t, b, b2)
 }
 
-func TestMarshalEncAPRepPart_optionalsNULL(t *testing.T) {
+func TestMarshalEncAPRepPartOptionalsNULL(t *testing.T) {
 	t.Parallel()
 
 	var a EncAPRepPart

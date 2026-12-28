@@ -34,7 +34,7 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-func TestKRB5Token_Unmarshal(t *testing.T) {
+func TestKRB5TokenUnmarshal(t *testing.T) {
 	t.Parallel()
 
 	b, err := hex.DecodeString(KRB5TokenHex)
@@ -51,7 +51,7 @@ func TestKRB5Token_Unmarshal(t *testing.T) {
 	assert.Equal(t, int32(18), mt.APReq.EncryptedAuthenticator.EType)
 }
 
-func TestKRB5Token_newAuthenticatorChksum(t *testing.T) {
+func TestKRB5TokenNewAuthenticatorChksum(t *testing.T) {
 	t.Parallel()
 
 	b, err := hex.DecodeString(AuthChksum)
@@ -62,7 +62,7 @@ func TestKRB5Token_newAuthenticatorChksum(t *testing.T) {
 	assert.Equal(t, b, cb)
 }
 
-func TestKRB5Token_newAuthenticatorWithSubkeyGeneration(t *testing.T) {
+func TestKRB5TokenNewAuthenticatorWithSubkeyGeneration(t *testing.T) {
 	t.Parallel()
 
 	var etypeID int32 = 18
@@ -97,7 +97,7 @@ func TestKRB5Token_newAuthenticatorWithSubkeyGeneration(t *testing.T) {
 	}))
 }
 
-func TestKRB5Token_newAuthenticator(t *testing.T) {
+func TestKRB5TokenNewAuthenticator(t *testing.T) {
 	t.Parallel()
 
 	a, err := krb5TokenAuthenticator(getClient(t), "TEST.GOKRB5", types.NewPrincipalName(nametype.KRB_NT_PRINCIPAL, "testuser1"), messages.Ticket{}, types.EncryptionKey{},
@@ -117,7 +117,7 @@ func TestKRB5Token_newAuthenticator(t *testing.T) {
 	}))
 }
 
-func TestNewAPREQKRB5Token_and_Marshal(t *testing.T) {
+func TestNewAPREQKRB5TokenAndMarshal(t *testing.T) {
 	t.Parallel()
 
 	creds := credentials.New("hftsai", testdata.TEST_REALM)
@@ -648,7 +648,7 @@ func TestKrb5TokenAuthenticatorShouldAdvertiseCBTWhenBound(t *testing.T) {
 	assert.Empty(t, unbound.AuthorizationData)
 }
 
-func TestKRB5Token_UnmarshalAcceptsTheMechanismsSPNEGONegotiates(t *testing.T) {
+func TestKRB5TokenUnmarshalAcceptsTheMechanismsSPNEGONegotiates(t *testing.T) {
 	t.Parallel()
 
 	testCases := []struct {
@@ -677,7 +677,7 @@ func TestKRB5Token_UnmarshalAcceptsTheMechanismsSPNEGONegotiates(t *testing.T) {
 	}
 }
 
-func TestKRB5Token_UnmarshalRejectsAnUnrelatedMechanism(t *testing.T) {
+func TestKRB5TokenUnmarshalRejectsAnUnrelatedMechanism(t *testing.T) {
 	t.Parallel()
 
 	var mt KRB5Token
@@ -687,7 +687,7 @@ func TestKRB5Token_UnmarshalRejectsAnUnrelatedMechanism(t *testing.T) {
 
 // A KRB_ERROR is the peer reporting that it could not authenticate the exchange. It is never an authentication, so
 // Verify must not report one: RFC 2743 Section 2.2.1 has an acceptor establish a context only on GSS_S_COMPLETE.
-func TestKRB5Token_VerifyShouldNotAuthenticateAKRBError(t *testing.T) {
+func TestKRB5TokenVerifyShouldNotAuthenticateAKRBError(t *testing.T) {
 	t.Parallel()
 
 	var mt KRB5Token

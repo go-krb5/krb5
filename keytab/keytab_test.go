@@ -213,7 +213,7 @@ func TestKeytabEntriesService(t *testing.T) {
 	assert.Equal(t, generated, ktutilbytes)
 }
 
-func TestKeytab_GetEncryptionKey(t *testing.T) {
+func TestKeytabGetEncryptionKey(t *testing.T) {
 	princ := "HTTP/princ.test.gokrb5"
 	realm := "TEST.GOKRB5"
 
@@ -242,7 +242,7 @@ func TestKeytab_GetEncryptionKey(t *testing.T) {
 	assert.Equal(t, 3, kvno)
 }
 
-func TestKeytab_GetEncryptionKeyWithIdenticalTimestamps(t *testing.T) {
+func TestKeytabGetEncryptionKeyWithIdenticalTimestamps(t *testing.T) {
 	t.Parallel()
 
 	princ := "HTTP/princ.test.gokrb5"

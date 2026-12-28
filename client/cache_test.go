@@ -25,7 +25,7 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-func TestCache_addEntry_getEntry_remove_clear(t *testing.T) {
+func TestCacheAddEntryGetEntryRemoveClear(t *testing.T) {
 	t.Parallel()
 
 	c := NewCache()
@@ -126,7 +126,7 @@ func TestCache_addEntry_getEntry_remove_clear(t *testing.T) {
 	wg.Wait()
 }
 
-func TestCache_JSON(t *testing.T) {
+func TestCacheJSON(t *testing.T) {
 	t.Parallel()
 
 	c := NewCache()

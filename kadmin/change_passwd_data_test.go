@@ -17,7 +17,7 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-func TestChangePasswdData_Marshal(t *testing.T) {
+func TestChangePasswdDataMarshal(t *testing.T) {
 	t.Parallel()
 
 	chgpasswd := ChangePasswdData{

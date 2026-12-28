@@ -38,7 +38,7 @@ import (
 	"github.com/go-krb5/krb5/test/testdata"
 )
 
-func TestClient_SetSPNEGOHeader(t *testing.T) {
+func TestClientSetSPNEGOHeader(t *testing.T) {
 	test.Integration(t)
 
 	b, _ := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
@@ -132,7 +132,7 @@ func TestSPNEGOHTTPClient(t *testing.T) {
 	}
 }
 
-func TestService_SPNEGOKRB_NoAuthHeader(t *testing.T) {
+func TestServiceSPNEGOKRBNoAuthHeader(t *testing.T) {
 	s := httpServer(t)
 	defer s.Close()
 
@@ -145,7 +145,7 @@ func TestService_SPNEGOKRB_NoAuthHeader(t *testing.T) {
 	assert.Equal(t, "Negotiate", httpResp.Header.Get("WWW-Authenticate"))
 }
 
-func TestService_SPNEGOKRB_ValidUser(t *testing.T) {
+func TestServiceSPNEGOKRBValidUser(t *testing.T) {
 	test.Integration(t)
 
 	s := httpServer(t)
@@ -163,7 +163,7 @@ func TestService_SPNEGOKRB_ValidUser(t *testing.T) {
 	assert.Equal(t, http.StatusOK, httpResp.StatusCode)
 }
 
-func TestService_SPNEGOKRB_ValidUser_RawKRB5Token(t *testing.T) {
+func TestServiceSPNEGOKRBValidUserRawKRB5Token(t *testing.T) {
 	test.Integration(t)
 
 	s := httpServer(t)
@@ -189,7 +189,7 @@ func TestService_SPNEGOKRB_ValidUser_RawKRB5Token(t *testing.T) {
 	assert.Equal(t, http.StatusOK, httpResp.StatusCode)
 }
 
-func TestService_SPNEGOKRB_Replay(t *testing.T) {
+func TestServiceSPNEGOKRBReplay(t *testing.T) {
 	test.Integration(t)
 
 	s := httpServerWithoutSessionManager(t)
@@ -232,7 +232,7 @@ func TestService_SPNEGOKRB_Replay(t *testing.T) {
 	assert.Equal(t, http.StatusUnauthorized, httpResp.StatusCode)
 }
 
-func TestService_SPNEGOKRB_ReplayCache_Concurrency(t *testing.T) {
+func TestServiceSPNEGOKRBReplayCacheConcurrency(t *testing.T) {
 	test.Integration(t)
 
 	s := httpServerWithoutSessionManager(t)
@@ -285,7 +285,7 @@ func TestService_SPNEGOKRB_ReplayCache_Concurrency(t *testing.T) {
 	wg2.Wait()
 }
 
-func TestService_SPNEGOKRB_Upload(t *testing.T) {
+func TestServiceSPNEGOKRBUpload(t *testing.T) {
 	test.Integration(t)
 
 	s := httpServer(t)
@@ -325,7 +325,7 @@ func TestService_SPNEGOKRB_Upload(t *testing.T) {
 	assert.Equal(t, http.StatusOK, httpResp.StatusCode)
 }
 
-func TestSPNEGOHTTPClient_RedirectLimit(t *testing.T) {
+func TestSPNEGOHTTPClientRedirectLimit(t *testing.T) {
 	testCases := []struct {
 		name     string
 		settings []func(*Client)
@@ -380,7 +380,7 @@ func TestSPNEGOHTTPClient_RedirectLimit(t *testing.T) {
 	}
 }
 
-func TestSPNEGOHTTPClient_ShouldFollowMoreRedirectsThanTheDefaultWhenConfigured(t *testing.T) {
+func TestSPNEGOHTTPClientShouldFollowMoreRedirectsThanTheDefaultWhenConfigured(t *testing.T) {
 	var requests atomic.Int64
 
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

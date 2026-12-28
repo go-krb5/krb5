@@ -16,7 +16,7 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-func TestUnmarshal_Challenge(t *testing.T) {
+func TestUnmarshalChallenge(t *testing.T) {
 	t.Parallel()
 
 	challenge, _ := hex.DecodeString(testChallengeFromAcceptor)
@@ -28,7 +28,7 @@ func TestUnmarshal_Challenge(t *testing.T) {
 	assert.Equal(t, getChallengeReference(), &wt)
 }
 
-func TestUnmarshalFailure_Challenge(t *testing.T) {
+func TestUnmarshalFailureChallenge(t *testing.T) {
 	t.Parallel()
 
 	challenge, _ := hex.DecodeString(testChallengeFromAcceptor)
@@ -45,7 +45,7 @@ func TestUnmarshalFailure_Challenge(t *testing.T) {
 	assert.Equal(t, uint64(0), wt.SndSeqNum)
 }
 
-func TestUnmarshal_ChallengeReply(t *testing.T) {
+func TestUnmarshalChallengeReply(t *testing.T) {
 	t.Parallel()
 
 	response, _ := hex.DecodeString(testChallengeReplyFromInitiator)
@@ -57,7 +57,7 @@ func TestUnmarshal_ChallengeReply(t *testing.T) {
 	assert.Equal(t, getResponseReference(), &wt)
 }
 
-func TestUnmarshalFailure_ChallengeReply(t *testing.T) {
+func TestUnmarshalFailureChallengeReply(t *testing.T) {
 	t.Parallel()
 
 	response, _ := hex.DecodeString(testChallengeReplyFromInitiator)
@@ -120,7 +120,7 @@ func TestChecksumVerificationFailure(t *testing.T) {
 	assert.False(t, wrongKeyOk)
 }
 
-func TestMarshal_Challenge(t *testing.T) {
+func TestMarshalChallenge(t *testing.T) {
 	t.Parallel()
 
 	bytes, _ := getChallengeReference().Marshal()
@@ -128,7 +128,7 @@ func TestMarshal_Challenge(t *testing.T) {
 		"Marshalling did not yield the expected result.")
 }
 
-func TestMarshal_ChallengeReply(t *testing.T) {
+func TestMarshalChallengeReply(t *testing.T) {
 	t.Parallel()
 
 	bytes, _ := getResponseReference().Marshal()
@@ -136,7 +136,7 @@ func TestMarshal_ChallengeReply(t *testing.T) {
 		"Marshalling did not yield the expected result.")
 }
 
-func TestMarshal_Failures(t *testing.T) {
+func TestMarshalFailures(t *testing.T) {
 	t.Parallel()
 
 	noChkSum := getResponseReferenceNoChkSum()

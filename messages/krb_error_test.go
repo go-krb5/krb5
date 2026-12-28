@@ -57,7 +57,7 @@ func TestUnmarshalMarshalKRBError(t *testing.T) {
 	assert.Equal(t, b, b2)
 }
 
-func TestUnmarshalMarshalKRBError_optionalsNULL(t *testing.T) {
+func TestUnmarshalMarshalKRBErrorOptionalsNULL(t *testing.T) {
 	t.Parallel()
 
 	var a KRBError

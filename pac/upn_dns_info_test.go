@@ -17,7 +17,7 @@ import (
 	"github.com/go-krb5/krb5/test/testdata"
 )
 
-func TestUPN_DNSInfo_Unmarshal(t *testing.T) {
+func TestUPNDNSInfoUnmarshal(t *testing.T) {
 	t.Parallel()
 
 	b, err := hex.DecodeString(testdata.MarshaledPAC_UPN_DNS_Info)
@@ -36,7 +36,7 @@ func TestUPN_DNSInfo_Unmarshal(t *testing.T) {
 	assert.Equal(t, uint32(0), k.Flags)
 }
 
-func TestUPN_DNSInfo_UnmarshalRejectsFieldOutsideBuffer(t *testing.T) {
+func TestUPNDNSInfoUnmarshalRejectsFieldOutsideBuffer(t *testing.T) {
 	t.Parallel()
 
 	testCases := []struct {
@@ -69,7 +69,7 @@ func TestUPN_DNSInfo_UnmarshalRejectsFieldOutsideBuffer(t *testing.T) {
 	}
 }
 
-func TestUPN_DNSInfo_UnmarshalDecodesSurrogatePairs(t *testing.T) {
+func TestUPNDNSInfoUnmarshalDecodesSurrogatePairs(t *testing.T) {
 	t.Parallel()
 
 	testCases := []struct {
@@ -94,7 +94,7 @@ func TestUPN_DNSInfo_UnmarshalDecodesSurrogatePairs(t *testing.T) {
 	}
 }
 
-func TestUPN_DNSInfo_UnmarshalKeepsAnUnpairedSurrogateReplaced(t *testing.T) {
+func TestUPNDNSInfoUnmarshalKeepsAnUnpairedSurrogateReplaced(t *testing.T) {
 	t.Parallel()
 
 	b := make([]byte, 16)

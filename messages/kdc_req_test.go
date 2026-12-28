@@ -78,7 +78,7 @@ func TestUnmarshalKDCReqBody(t *testing.T) {
 	}
 }
 
-func TestUnmarshalKDCReqBody_optionalsNULLexceptsecond_ticket(t *testing.T) {
+func TestUnmarshalKDCReqBodyOptionalsNULLexceptsecondTicket(t *testing.T) {
 	t.Parallel()
 
 	var a KDCReqBody
@@ -112,7 +112,7 @@ func TestUnmarshalKDCReqBody_optionalsNULLexceptsecond_ticket(t *testing.T) {
 	}
 }
 
-func TestUnmarshalKDCReqBody_optionalsNULLexceptserver(t *testing.T) {
+func TestUnmarshalKDCReqBodyOptionalsNULLexceptserver(t *testing.T) {
 	t.Parallel()
 
 	var a KDCReqBody
@@ -197,7 +197,7 @@ func TestUnmarshalASReq(t *testing.T) {
 	}
 }
 
-func TestUnmarshalASReq_optionalsNULLexceptsecond_ticket(t *testing.T) {
+func TestUnmarshalASReqOptionalsNULLexceptsecondTicket(t *testing.T) {
 	t.Parallel()
 
 	var a ASReq
@@ -234,7 +234,7 @@ func TestUnmarshalASReq_optionalsNULLexceptsecond_ticket(t *testing.T) {
 	}
 }
 
-func TestUnmarshalASReq_optionalsNULLexceptserver(t *testing.T) {
+func TestUnmarshalASReqOptionalsNULLexceptserver(t *testing.T) {
 	t.Parallel()
 
 	var a ASReq
@@ -322,7 +322,7 @@ func TestUnmarshalTGSReq(t *testing.T) {
 	}
 }
 
-func TestUnmarshalTGSReq_optionalsNULLexceptsecond_ticket(t *testing.T) {
+func TestUnmarshalTGSReqOptionalsNULLexceptsecondTicket(t *testing.T) {
 	t.Parallel()
 
 	var a TGSReq
@@ -359,7 +359,7 @@ func TestUnmarshalTGSReq_optionalsNULLexceptsecond_ticket(t *testing.T) {
 	}
 }
 
-func TestUnmarshalTGSReq_optionalsNULLexceptserver(t *testing.T) {
+func TestUnmarshalTGSReqOptionalsNULLexceptserver(t *testing.T) {
 	t.Parallel()
 
 	var a TGSReq

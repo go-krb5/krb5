@@ -18,7 +18,7 @@ import (
 	"github.com/go-krb5/krb5/keytab"
 )
 
-func TestUnmarshal_SPNEGO_Init(t *testing.T) {
+func TestUnmarshalSPNEGOInit(t *testing.T) {
 	t.Parallel()
 
 	b, err := hex.DecodeString(testGSSAPIInit)
@@ -42,7 +42,7 @@ func TestUnmarshal_SPNEGO_Init(t *testing.T) {
 	assert.NotZero(t, len(s.NegTokenInit.MechTokenBytes))
 }
 
-func TestUnMarshal_SPNEGO_Empty(t *testing.T) {
+func TestUnMarshalSPNEGOEmpty(t *testing.T) {
 	sp := new(SPNEGOToken)
 
 	assert.EqualError(t, sp.Unmarshal(nil), "provided byte array is empty")
@@ -50,7 +50,7 @@ func TestUnMarshal_SPNEGO_Empty(t *testing.T) {
 	assert.EqualError(t, sp.Unmarshal([]byte{1}), "not a valid SPNEGO token: asn1: syntax error: truncated tag or length")
 }
 
-func TestUnmarshal_SPNEGO_RespTarg(t *testing.T) {
+func TestUnmarshalSPNEGORespTarg(t *testing.T) {
 	t.Parallel()
 
 	b, err := hex.DecodeString(testGSSAPIResp)
@@ -66,7 +66,7 @@ func TestUnmarshal_SPNEGO_RespTarg(t *testing.T) {
 	assert.Equal(t, asn1.ObjectIdentifier{1, 2, 840, 113554, 1, 2, 2}, s.NegTokenResp.SupportedMech)
 }
 
-func TestMarshal_SPNEGO_Init(t *testing.T) {
+func TestMarshalSPNEGOInit(t *testing.T) {
 	t.Parallel()
 
 	b, err := hex.DecodeString(testGSSAPIInit)
@@ -82,7 +82,7 @@ func TestMarshal_SPNEGO_Init(t *testing.T) {
 	assert.Equal(t, b, mb)
 }
 
-func TestMarshal_SPNEGO_RespTarg(t *testing.T) {
+func TestMarshalSPNEGORespTarg(t *testing.T) {
 	t.Parallel()
 
 	b, err := hex.DecodeString(testGSSAPIResp)
@@ -118,7 +118,7 @@ func TestSPNEGOClientShouldDefaultToNoTokenOptions(t *testing.T) {
 	assert.Nil(t, newKRB5TokenOptions(s.tokenOptions...).channelBinding)
 }
 
-func TestUnmarshal_SPNEGO_InitEmptyMechTypes(t *testing.T) {
+func TestUnmarshalSPNEGOInitEmptyMechTypes(t *testing.T) {
 	t.Parallel()
 
 	b := []byte{
@@ -132,7 +132,7 @@ func TestUnmarshal_SPNEGO_InitEmptyMechTypes(t *testing.T) {
 	assert.EqualError(t, s.Unmarshal(b), "NegTokenInit does not contain any mechanism types")
 }
 
-func TestAcceptSecContext_InitWithNoMechTypes(t *testing.T) {
+func TestAcceptSecContextInitWithNoMechTypes(t *testing.T) {
 	t.Parallel()
 
 	s := SPNEGOService(keytab.New())

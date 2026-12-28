@@ -35,7 +35,7 @@ func TestUnmarshalPADataSequence(t *testing.T) {
 	}
 }
 
-func TestUnmarshalPADataSequence_empty(t *testing.T) {
+func TestUnmarshalPADataSequenceEmpty(t *testing.T) {
 	t.Parallel()
 
 	var a PADataSequence
@@ -63,7 +63,7 @@ func TestUnmarshalPAEncTSEnc(t *testing.T) {
 	assert.Equal(t, 123456, a.PAUSec)
 }
 
-func TestUnmarshalPAEncTSEnc_nousec(t *testing.T) {
+func TestUnmarshalPAEncTSEncNousec(t *testing.T) {
 	t.Parallel()
 	tt, _ := time.Parse(testdata.TEST_TIME_FORMAT, testdata.TEST_TIME)
 
@@ -97,7 +97,7 @@ func TestUnmarshalETypeInfo(t *testing.T) {
 	assert.Equal(t, []byte("Morton's #2"), a[2].Salt)
 }
 
-func TestUnmarshalETypeInfo_only1(t *testing.T) {
+func TestUnmarshalETypeInfoOnly1(t *testing.T) {
 	t.Parallel()
 
 	var a ETypeInfo
@@ -112,7 +112,7 @@ func TestUnmarshalETypeInfo_only1(t *testing.T) {
 	assert.Equal(t, []byte("Morton's #0"), a[0].Salt)
 }
 
-func TestUnmarshalETypeInfo_noinfo(t *testing.T) {
+func TestUnmarshalETypeInfoNoinfo(t *testing.T) {
 	t.Parallel()
 
 	var a ETypeInfo
@@ -147,7 +147,7 @@ func TestUnmarshalETypeInfo2(t *testing.T) {
 	assert.Equal(t, []byte("s2k: 2"), a[2].S2KParams)
 }
 
-func TestUnmarshalETypeInfo2_only1(t *testing.T) {
+func TestUnmarshalETypeInfo2Only1(t *testing.T) {
 	t.Parallel()
 
 	var a ETypeInfo2

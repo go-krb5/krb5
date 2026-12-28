@@ -13,8 +13,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestAes256CtsHmacSha196_StringToKey handles test vectors from RFC 3962 Appendix B.
-func TestAes256CtsHmacSha196_StringToKey(t *testing.T) {
+// TestAes256CtsHmacSha196StringToKey handles test vectors from RFC 3962 Appendix B.
+func TestAes256CtsHmacSha196StringToKey(t *testing.T) {
 	t.Parallel()
 
 	b, err := hex.DecodeString("1234567878563412")
@@ -46,7 +46,7 @@ func TestAes256CtsHmacSha196_StringToKey(t *testing.T) {
 	}
 }
 
-func TestAes256CtsHmacSha96_StringToKeyRejectsUnboundedIterations(t *testing.T) {
+func TestAes256CtsHmacSha96StringToKeyRejectsUnboundedIterations(t *testing.T) {
 	t.Parallel()
 
 	var e Aes256CtsHmacSha96

@@ -33,7 +33,7 @@ func TestStringToKey(t *testing.T) {
 		baseKey256 string
 	}{
 		{
-			name:       "RFC 8009 Appendix A - AES128",
+			name:       "RFC8009AppendixAAES128",
 			iterations: 32768,
 			passphrase: "password",
 			salt:       randomSalt + "ATHENA.MIT.EDUraeburn",
@@ -91,19 +91,19 @@ func TestDeriveKey(t *testing.T) {
 		expected256 string
 	}{
 		{
-			name:        "Kc derivation for usage 2",
+			name:        "KcDerivationForUsage2",
 			keyType:     "Kc",
 			expected128: "b31a018a48f54776f403e9a396325dc3",
 			expected256: "ef5718be86cc84963d8bbb5031e9f5c4ba41f28faf69e73d",
 		},
 		{
-			name:        "Ke derivation for usage 2",
+			name:        "KeDerivationForUsage2",
 			keyType:     "Ke",
 			expected128: "9b197dd1e8c5609d6e67c3e37c62c72e",
 			expected256: "56ab22bee63d82d7bc5227f6773f8ea7a5eb1c825160c38312980c442e5c7e49",
 		},
 		{
-			name:        "Ki derivation for usage 2",
+			name:        "KiDerivationForUsage2",
 			keyType:     "Ki",
 			expected128: "9fda0e56ab2d85e1569a688696c26a6c",
 			expected256: "69b16514e3cd8e56b82010d5c73012b622c4d00ffc23ed1f",
@@ -163,7 +163,7 @@ func TestDeriveKey(t *testing.T) {
 	}
 }
 
-func TestEncryptDecrypt_AES128(t *testing.T) {
+func TestEncryptDecryptAES128(t *testing.T) {
 	t.Parallel()
 	protocolBaseKey, _ := hex.DecodeString("3705d96080c17728a0e800eab6e0d23c")
 	testUsage := uint32(2)
@@ -264,7 +264,7 @@ func TestEncryptDecrypt_AES128(t *testing.T) {
 	}
 }
 
-func TestEncryptDecrypt_AES256(t *testing.T) {
+func TestEncryptDecryptAES256(t *testing.T) {
 	t.Parallel()
 	protocolBaseKey, _ := hex.DecodeString("6d404d37faf79f9df0d33568d320669800eb4836472ea8a026d16b7182460c52")
 	testUsage := uint32(2)
@@ -374,7 +374,7 @@ func TestEncryptDecrypt_AES256(t *testing.T) {
 	}
 }
 
-func TestChecksum_AES128(t *testing.T) {
+func TestChecksumAES128(t *testing.T) {
 	t.Parallel()
 
 	protocolBaseKey, _ := hex.DecodeString("3705d96080c17728a0e800eab6e0d23c")
@@ -391,7 +391,7 @@ func TestChecksum_AES128(t *testing.T) {
 	assert.Equal(t, expectedChecksum, hex.EncodeToString(checksum))
 }
 
-func TestChecksum_AES256(t *testing.T) {
+func TestChecksumAES256(t *testing.T) {
 	t.Parallel()
 
 	protocolBaseKey, _ := hex.DecodeString("6d404d37faf79f9df0d33568d3206698" +
@@ -409,7 +409,7 @@ func TestChecksum_AES256(t *testing.T) {
 	assert.Equal(t, expectedChecksum, hex.EncodeToString(checksum))
 }
 
-func TestEncryptData_InvalidKeySize_AES128(t *testing.T) {
+func TestEncryptDataInvalidKeySizeAES128(t *testing.T) {
 	t.Parallel()
 
 	var tests = []struct {
@@ -447,7 +447,7 @@ func TestEncryptData_InvalidKeySize_AES128(t *testing.T) {
 	}
 }
 
-func TestEncryptData_InvalidKeySize_AES256(t *testing.T) {
+func TestEncryptDataInvalidKeySizeAES256(t *testing.T) {
 	t.Parallel()
 
 	var tests = []struct {
@@ -485,7 +485,7 @@ func TestEncryptData_InvalidKeySize_AES256(t *testing.T) {
 	}
 }
 
-func TestEncryptMessage_InvalidKeySize_AES128(t *testing.T) {
+func TestEncryptMessageInvalidKeySizeAES128(t *testing.T) {
 	t.Parallel()
 
 	var e crypto.Aes128CtsHmacSha256128
@@ -500,7 +500,7 @@ func TestEncryptMessage_InvalidKeySize_AES128(t *testing.T) {
 	assert.Contains(t, err.Error(), "incorrect keysize", "Error message should mention keysize")
 }
 
-func TestDecryptMessage_InvalidKeySize_AES128(t *testing.T) {
+func TestDecryptMessageInvalidKeySizeAES128(t *testing.T) {
 	t.Parallel()
 
 	var e crypto.Aes128CtsHmacSha256128
@@ -516,7 +516,7 @@ func TestDecryptMessage_InvalidKeySize_AES128(t *testing.T) {
 		"Gets integrity error before keysize check")
 }
 
-func TestDecryptMessage_IntegrityVerificationFail_AES128(t *testing.T) {
+func TestDecryptMessageIntegrityVerificationFailAES128(t *testing.T) {
 	t.Parallel()
 
 	var e crypto.Aes128CtsHmacSha256128
@@ -531,7 +531,7 @@ func TestDecryptMessage_IntegrityVerificationFail_AES128(t *testing.T) {
 	assert.Contains(t, err.Error(), "integrity verification fail", "Error message should mention integrity verification fail")
 }
 
-func TestEncryptMessage_ZeroUsage(t *testing.T) {
+func TestEncryptMessageZeroUsage(t *testing.T) {
 	var e crypto.Aes128CtsHmacSha256128
 
 	key := make([]byte, 16)
@@ -546,7 +546,7 @@ func TestEncryptMessage_ZeroUsage(t *testing.T) {
 	assert.Contains(t, err.Error(), "key usage 0 is not assigned")
 }
 
-func TestDecryptData_InvalidKeySize_AES128(t *testing.T) {
+func TestDecryptDataInvalidKeySizeAES128(t *testing.T) {
 	t.Parallel()
 
 	var tests = []struct {
@@ -556,13 +556,13 @@ func TestDecryptData_InvalidKeySize_AES128(t *testing.T) {
 		expectedError string
 	}{
 		{
-			name:          "AES128 with wrong key size",
+			name:          "AES128WithWrongKeySize",
 			wrongKeySize:  24,
 			ciphertext:    "000102030405060708090a0b0c0d0e0f",
 			expectedError: "incorrect keysize: expected: 16 actual: 24",
 		},
 		{
-			name:          "AES128 with too small key",
+			name:          "AES128WithTooSmallKey",
 			wrongKeySize:  8,
 			ciphertext:    "000102030405060708090a0b0c0d0e0f",
 			expectedError: "incorrect keysize: expected: 16 actual: 8",
@@ -626,12 +626,12 @@ func TestPseudoRandom(t *testing.T) {
 		expected string
 	}{
 		{
-			name:     "RFC 8009 Appendix A - AES128",
+			name:     "RFC8009AppendixAAES128",
 			inputKey: "3705d96080c17728a0e800eab6e0d23c",
 			expected: "9d188616f63852fe86915bb840b4a886ff3e6bb0f819b49b893393d393854295",
 		},
 		{
-			name:     "RFC 8009 Appendix A - AES256",
+			name:     "RFC8009AppendixAAES256",
 			inputKey: "6d404d37faf79f9df0d33568d320669800eb4836472ea8a026d16b7182460c52",
 			expected: "9801f69a368c2bf675e59521e177d9a07f67efe1cfde8d3c8d6f6a0256e3b17db3c1b62ad1b8553360d17367eb1514d2",
 		},

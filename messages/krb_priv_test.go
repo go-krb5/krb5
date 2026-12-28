@@ -62,7 +62,7 @@ func TestUnmarshalEncPrivPart(t *testing.T) {
 	assert.Equal(t, "12d00023", hex.EncodeToString(a.RAddress.Address))
 }
 
-func TestUnmarshalEncPrivPart_optionalsNULL(t *testing.T) {
+func TestUnmarshalEncPrivPartOptionalsNULL(t *testing.T) {
 	t.Parallel()
 
 	var a EncKrbPrivPart
@@ -103,7 +103,7 @@ func TestMarshalKRBPriv(t *testing.T) {
 	assert.Equal(t, b, mb)
 }
 
-func TestKRBPriv_EncryptEncPart(t *testing.T) {
+func TestKRBPrivEncryptEncPart(t *testing.T) {
 	t.Parallel()
 
 	var a KRBPriv

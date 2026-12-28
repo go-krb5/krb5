@@ -16,7 +16,7 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-func TestUnmarshal_MICChallenge(t *testing.T) {
+func TestUnmarshalMICChallenge(t *testing.T) {
 	t.Parallel()
 
 	challenge, _ := hex.DecodeString(testMICChallengeFromAcceptor)
@@ -28,7 +28,7 @@ func TestUnmarshal_MICChallenge(t *testing.T) {
 	assert.Equal(t, getMICChallengeReference(), &mt)
 }
 
-func TestUnmarshalFailure_MICChallenge(t *testing.T) {
+func TestUnmarshalFailureMICChallenge(t *testing.T) {
 	t.Parallel()
 
 	challenge, _ := hex.DecodeString(testMICChallengeFromAcceptor)
@@ -43,7 +43,7 @@ func TestUnmarshalFailure_MICChallenge(t *testing.T) {
 	assert.Equal(t, uint64(0), mt.SndSeqNum)
 }
 
-func TestUnmarshal_MICChallengeReply(t *testing.T) {
+func TestUnmarshalMICChallengeReply(t *testing.T) {
 	t.Parallel()
 
 	response, _ := hex.DecodeString(testMICChallengeReplyFromInitiator)
@@ -55,7 +55,7 @@ func TestUnmarshal_MICChallengeReply(t *testing.T) {
 	assert.Equal(t, getMICResponseReference(), &mt)
 }
 
-func TestUnmarshalFailure_MICChallengeReply(t *testing.T) {
+func TestUnmarshalFailureMICChallengeReply(t *testing.T) {
 	t.Parallel()
 
 	response, _ := hex.DecodeString(testMICChallengeReplyFromInitiator)
@@ -118,7 +118,7 @@ func TestMICChecksumVerificationFailure(t *testing.T) {
 	assert.False(t, wrongKeyOk)
 }
 
-func TestMarshal_MICChallenge(t *testing.T) {
+func TestMarshalMICChallenge(t *testing.T) {
 	t.Parallel()
 
 	bytes, _ := getMICChallengeReference().Marshal()
@@ -126,7 +126,7 @@ func TestMarshal_MICChallenge(t *testing.T) {
 		"Marshalling did not yield the expected result.")
 }
 
-func TestMarshal_MICChallengeReply(t *testing.T) {
+func TestMarshalMICChallengeReply(t *testing.T) {
 	t.Parallel()
 
 	bytes, _ := getMICResponseReference().Marshal()
@@ -134,7 +134,7 @@ func TestMarshal_MICChallengeReply(t *testing.T) {
 		"Marshalling did not yield the expected result.")
 }
 
-func TestMarshal_MICFailures(t *testing.T) {
+func TestMarshalMICFailures(t *testing.T) {
 	t.Parallel()
 
 	noChkSum := getMICResponseReferenceNoChkSum()

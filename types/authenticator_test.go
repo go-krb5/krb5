@@ -43,7 +43,7 @@ func TestUnmarshalAuthenticator(t *testing.T) {
 	}
 }
 
-func TestUnmarshalAuthenticator_optionalsempty(t *testing.T) {
+func TestUnmarshalAuthenticatorOptionalsempty(t *testing.T) {
 	t.Parallel()
 	a := unmarshalAuthenticatorTest(t, testdata.MarshaledKRB5authenticatorOptionalsEmpty)
 	tt, _ := time.Parse(testdata.TEST_TIME_FORMAT, testdata.TEST_TIME)
@@ -57,7 +57,7 @@ func TestUnmarshalAuthenticator_optionalsempty(t *testing.T) {
 	assert.Equal(t, tt, a.CTime)
 }
 
-func TestUnmarshalAuthenticator_optionalsNULL(t *testing.T) {
+func TestUnmarshalAuthenticatorOptionalsNULL(t *testing.T) {
 	t.Parallel()
 	a := unmarshalAuthenticatorTest(t, testdata.MarshaledKRB5authenticatorOptionalsNULL)
 	tt, _ := time.Parse(testdata.TEST_TIME_FORMAT, testdata.TEST_TIME)

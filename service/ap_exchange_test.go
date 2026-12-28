@@ -127,7 +127,7 @@ func TestVerifyAPREQWithPrincipalOverride(t *testing.T) {
 	require.False(t, ok)
 }
 
-func TestVerifyAPREQ_KRB_AP_ERR_BADMATCH(t *testing.T) {
+func TestVerifyAPREQKRBAPERRBADMATCH(t *testing.T) {
 	t.Parallel()
 
 	cl := getClient(t)
@@ -181,10 +181,10 @@ func TestVerifyAPREQ_KRB_AP_ERR_BADMATCH(t *testing.T) {
 	}
 }
 
-// TestVerifyAPREQ_KRB_AP_ERR_BADMATCH_CRealm asserts that a client cannot claim an arbitrary realm by placing it in the
+// TestVerifyAPREQKRBAPERRBADMATCHCRealm asserts that a client cannot claim an arbitrary realm by placing it in the
 // authenticator, which it seals itself, while presenting a ticket issued to it in its own realm. See RFC 4120 section
 // 3.2.3 and https://github.com/jcmturner/gokrb5/issues/577.
-func TestVerifyAPREQ_KRB_AP_ERR_BADMATCH_CRealm(t *testing.T) {
+func TestVerifyAPREQKRBAPERRBADMATCHCRealm(t *testing.T) {
 	t.Parallel()
 
 	cl := getClient(t)
@@ -232,7 +232,7 @@ func TestVerifyAPREQ_KRB_AP_ERR_BADMATCH_CRealm(t *testing.T) {
 	assert.Equal(t, errorcode.KRB_AP_ERR_BADMATCH, err.(messages.KRBError).ErrorCode)
 }
 
-func TestVerifyAPREQ_LargeClockSkew(t *testing.T) {
+func TestVerifyAPREQLargeClockSkew(t *testing.T) {
 	t.Parallel()
 
 	cl := getClient(t)
@@ -287,7 +287,7 @@ func TestVerifyAPREQ_LargeClockSkew(t *testing.T) {
 	}
 }
 
-func TestVerifyAPREQ_Replay(t *testing.T) {
+func TestVerifyAPREQReplay(t *testing.T) {
 	cl := getClient(t)
 	sname := types.PrincipalName{
 		NameType:   nametype.KRB_NT_PRINCIPAL,
@@ -334,7 +334,7 @@ func TestVerifyAPREQ_Replay(t *testing.T) {
 	assert.Equal(t, errorcode.KRB_AP_ERR_REPEAT, err.(messages.KRBError).ErrorCode)
 }
 
-func TestVerifyAPREQ_FutureTicket(t *testing.T) {
+func TestVerifyAPREQFutureTicket(t *testing.T) {
 	t.Parallel()
 
 	cl := getClient(t)
@@ -384,7 +384,7 @@ func TestVerifyAPREQ_FutureTicket(t *testing.T) {
 	}
 }
 
-func TestVerifyAPREQ_InvalidTicket(t *testing.T) {
+func TestVerifyAPREQInvalidTicket(t *testing.T) {
 	t.Parallel()
 
 	cl := getClient(t)
@@ -434,7 +434,7 @@ func TestVerifyAPREQ_InvalidTicket(t *testing.T) {
 	}
 }
 
-func TestVerifyAPREQ_ExpiredTicket(t *testing.T) {
+func TestVerifyAPREQExpiredTicket(t *testing.T) {
 	t.Parallel()
 
 	cl := getClient(t)
@@ -941,14 +941,14 @@ func TestVerifyAPREQWithUnparseableAuthorizationDataAndNoLogger(t *testing.T) {
 	})
 }
 
-// TestVerifyAPREQ_ReplayWithRewrittenTicketSName covers the replay cache being keyed on the ticket's plaintext
+// TestVerifyAPREQReplayWithRewrittenTicketSName covers the replay cache being keyed on the ticket's plaintext
 // service name. That field sits outside the KDC-sealed EncTicketPart and is covered by no checksum, and when
 // KeytabPrincipal overrides the keytab lookup it is used for nothing else, so rewriting it must not change whether
 // an authenticator is recognised as one that has already been presented.
 //
 // RFC 4120 Section 3.2.3 requires as much: "If a server loses track of authenticators presented within the allowable
 // clock skew, it MUST reject all requests until the clock skew interval has passed".
-func TestVerifyAPREQ_ReplayWithRewrittenTicketSName(t *testing.T) {
+func TestVerifyAPREQReplayWithRewrittenTicketSName(t *testing.T) {
 	sname := types.PrincipalName{
 		NameType:   nametype.KRB_NT_PRINCIPAL,
 		NameString: []string{"HTTP", "host.test.gokrb5"},

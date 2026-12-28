@@ -18,7 +18,7 @@ import (
 	"github.com/go-krb5/krb5/iana/nametype"
 )
 
-func TestPrincipalName_GetSalt(t *testing.T) {
+func TestPrincipalNameGetSalt(t *testing.T) {
 	t.Parallel()
 
 	pn := PrincipalName{

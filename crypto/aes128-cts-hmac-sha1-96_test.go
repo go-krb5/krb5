@@ -16,8 +16,8 @@ import (
 	"github.com/go-krb5/krb5/crypto/rfc3962"
 )
 
-// TestAes128CtsHmacSha196_StringToKey handles test vectors from RFC 3962 Appendix B.
-func TestAes128CtsHmacSha196_StringToKey(t *testing.T) {
+// TestAes128CtsHmacSha196StringToKey handles test vectors from RFC 3962 Appendix B.
+func TestAes128CtsHmacSha196StringToKey(t *testing.T) {
 	t.Parallel()
 
 	b, err := hex.DecodeString("1234567878563412")

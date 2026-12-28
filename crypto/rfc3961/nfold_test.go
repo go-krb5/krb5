@@ -23,7 +23,7 @@ func TestNfoldShouldNotPanicOnAnEmptyInput(t *testing.T) {
 	}
 }
 
-func Test_nfold(t *testing.T) {
+func TestNfold(t *testing.T) {
 	t.Parallel()
 
 	var tests = []struct {

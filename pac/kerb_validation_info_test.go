@@ -18,7 +18,7 @@ import (
 	"github.com/go-krb5/krb5/test/testdata"
 )
 
-func TestKerbValidationInfo_Unmarshal(t *testing.T) {
+func TestKerbValidationInfoUnmarshal(t *testing.T) {
 	t.Parallel()
 
 	b, err := hex.DecodeString(testdata.MarshaledPAC_Kerb_Validation_Info_MS)
@@ -189,7 +189,7 @@ func TestKerbValidationInfo_Unmarshal(t *testing.T) {
 	assert.Equal(t, 0, len(k2.ResourceGroupIDs))
 }
 
-func TestKerbValidationInfo_Unmarshal_DomainTrust(t *testing.T) {
+func TestKerbValidationInfoUnmarshalDomainTrust(t *testing.T) {
 	b, err := hex.DecodeString(testdata.MarshaledPAC_Kerb_Validation_Info_Trust)
 	require.NoError(t, err)
 

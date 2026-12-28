@@ -31,7 +31,7 @@ func TestStringToKey(t *testing.T) {
 		finalKey256 string
 	}{
 		{
-			name:        "RFC 3962 Appendix B - iteration count 1",
+			name:        "RFC3962AppendixBIterationCount1",
 			iterations:  1,
 			passphrase:  "password",
 			salt:        "ATHENA.MIT.EDUraeburn",
@@ -41,7 +41,7 @@ func TestStringToKey(t *testing.T) {
 			finalKey256: "fe697b52bc0d3ce14432ba036a92e65bbb52280990a2fa27883998d72af30161",
 		},
 		{
-			name:        "RFC 3962 Appendix B - iteration count 2",
+			name:        "RFC3962AppendixBIterationCount2",
 			iterations:  2,
 			passphrase:  "password",
 			salt:        "ATHENA.MIT.EDUraeburn",
@@ -51,7 +51,7 @@ func TestStringToKey(t *testing.T) {
 			finalKey256: "a2e16d16b36069c135d5e9d2e25f896102685618b95914b467c67622225824ff",
 		},
 		{
-			name:        "RFC 3962 Appendix B - iteration count 1200",
+			name:        "RFC3962AppendixBIterationCount1200",
 			iterations:  1200,
 			passphrase:  "password",
 			salt:        "ATHENA.MIT.EDUraeburn",
@@ -61,7 +61,7 @@ func TestStringToKey(t *testing.T) {
 			finalKey256: "55a6ac740ad17b4846941051e1e8b0a7548d93b0ab30a8bc3ff16280382b8c2a",
 		},
 		{
-			name:        "RFC 3962 Appendix B - iteration count 5 with binary salt",
+			name:        "RFC3962AppendixBIterationCount5WithBinarySalt",
 			iterations:  5,
 			passphrase:  "password",
 			salt:        "0x1234567878563412",
@@ -71,7 +71,7 @@ func TestStringToKey(t *testing.T) {
 			finalKey256: "97a4e786be20d81a382d5ebc96d5909cabcdadc87ca48f574504159f16c36e31",
 		},
 		{
-			name:        "RFC 3962 Appendix B - 64 char passphrase",
+			name:        "RFC3962AppendixB64CharPassphrase",
 			iterations:  1200,
 			passphrase:  "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
 			salt:        "pass phrase equals block size",
@@ -81,7 +81,7 @@ func TestStringToKey(t *testing.T) {
 			finalKey256: "89adee3608db8bc71f1bfbfe459486b05618b70cbae22092534e56c553ba4b34",
 		},
 		{
-			name:        "RFC 3962 Appendix B - 65 char passphrase",
+			name:        "RFC3962AppendixB65CharPassphrase",
 			iterations:  1200,
 			passphrase:  "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
 			salt:        "pass phrase exceeds block size",
@@ -91,7 +91,7 @@ func TestStringToKey(t *testing.T) {
 			finalKey256: "d78c5c9cb872a8c9dad4697f0bb5b2d21496c82beb2caeda2112fceea057401b",
 		},
 		{
-			name:        "RFC 3962 Appendix B - UTF-8 passphrase (g-clef)",
+			name:        "RFC3962AppendixBUTF8PassphraseGClef",
 			iterations:  50,
 			passphrase:  "𝄞",
 			salt:        "EXAMPLE.COMpianist",
@@ -133,7 +133,7 @@ func TestStringToKey(t *testing.T) {
 	}
 }
 
-func TestCBCCTS_AES128(t *testing.T) {
+func TestCBCCTSAES128(t *testing.T) {
 	t.Parallel()
 
 	// RFC 3962 Appendix B - CBC with ciphertext stealing test vectors.
@@ -146,37 +146,37 @@ func TestCBCCTS_AES128(t *testing.T) {
 		nextIV string
 	}{
 		{
-			name:   "17 bytes (1 block + 1 byte)",
+			name:   "17Bytes1Block1Byte",
 			input:  "4920776f756c64206c696b652074686520",
 			output: "c6353568f2bf8cb4d8a580362da7ff7f97",
 			nextIV: "c6353568f2bf8cb4d8a580362da7ff7f",
 		},
 		{
-			name:   "31 bytes (1 block + 15 bytes)",
+			name:   "31Bytes1Block15Bytes",
 			input:  "4920776f756c64206c696b65207468652047656e6572616c20476175277320",
 			output: "fc00783e0efdb2c1d445d4c8eff7ed2297687268d6ecccc0c07b25e25ecfe5",
 			nextIV: "fc00783e0efdb2c1d445d4c8eff7ed22",
 		},
 		{
-			name:   "32 bytes (2 blocks)",
+			name:   "32Bytes2Blocks",
 			input:  "4920776f756c64206c696b65207468652047656e6572616c2047617527732043",
 			output: "39312523a78662d5be7fcbcc98ebf5a897687268d6ecccc0c07b25e25ecfe584",
 			nextIV: "39312523a78662d5be7fcbcc98ebf5a8",
 		},
 		{
-			name:   "47 bytes (2 blocks + 15 bytes)",
+			name:   "47Bytes2Blocks15Bytes",
 			input:  "4920776f756c64206c696b65207468652047656e6572616c20476175277320436869636b656e2c20706c656173652c",
 			output: "97687268d6ecccc0c07b25e25ecfe584b3fffd940c16a18c1b5549d2f838029e39312523a78662d5be7fcbcc98ebf5",
 			nextIV: "b3fffd940c16a18c1b5549d2f838029e",
 		},
 		{
-			name:   "48 bytes (3 blocks)",
+			name:   "48Bytes3Blocks",
 			input:  "4920776f756c64206c696b65207468652047656e6572616c20476175277320436869636b656e2c20706c656173652c20",
 			output: "97687268d6ecccc0c07b25e25ecfe5849dad8bbb96c4cdc03bc103e1a194bbd839312523a78662d5be7fcbcc98ebf5a8",
 			nextIV: "9dad8bbb96c4cdc03bc103e1a194bbd8",
 		},
 		{
-			name:   "64 bytes (4 blocks)",
+			name:   "64Bytes4Blocks",
 			input:  "4920776f756c64206c696b65207468652047656e6572616c20476175277320436869636b656e2c20706c656173652c20616e6420776f6e746f6e20736f75702e",
 			output: "97687268d6ecccc0c07b25e25ecfe58439312523a78662d5be7fcbcc98ebf5a84807efe836ee89a526730dbc2f7bc8409dad8bbb96c4cdc03bc103e1a194bbd8",
 			nextIV: "4807efe836ee89a526730dbc2f7bc840",
@@ -215,21 +215,21 @@ func TestEncryptDecryptMessage(t *testing.T) {
 		usage     uint32
 	}{
 		{
-			name:      "Empty plaintext",
+			name:      "EmptyPlaintext",
 			key128:    "0123456789abcdef0123456789abcdef",
 			key256:    "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
 			plaintext: "",
 			usage:     2,
 		},
 		{
-			name:      "Short plaintext",
+			name:      "ShortPlaintext",
 			key128:    "0123456789abcdef0123456789abcdef",
 			key256:    "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
 			plaintext: "48656c6c6f",
 			usage:     2,
 		},
 		{
-			name:      "Block-sized plaintext",
+			name:      "BlockSizedPlaintext",
 			key128:    "0123456789abcdef0123456789abcdef",
 			key256:    "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
 			plaintext: "0123456789abcdef0123456789abcdef",
@@ -274,7 +274,7 @@ func TestEncryptDecryptMessage(t *testing.T) {
 	}
 }
 
-func TestEncryptData_InvalidKeySize(t *testing.T) {
+func TestEncryptDataInvalidKeySize(t *testing.T) {
 	t.Parallel()
 
 	var tests = []struct {
@@ -284,13 +284,13 @@ func TestEncryptData_InvalidKeySize(t *testing.T) {
 		expectedError string
 	}{
 		{
-			name:          "AES128 with wrong key size",
+			name:          "AES128WithWrongKeySize",
 			wrongKeySize:  24,
 			plaintext:     "test data",
 			expectedError: "incorrect keysize: expected: 16 actual: 24",
 		},
 		{
-			name:          "AES128 with too small key",
+			name:          "AES128WithTooSmallKey",
 			wrongKeySize:  8,
 			plaintext:     "test data",
 			expectedError: "incorrect keysize: expected: 16 actual: 8",
@@ -312,7 +312,7 @@ func TestEncryptData_InvalidKeySize(t *testing.T) {
 	}
 }
 
-func TestDecryptMessage_IntegrityVerificationFail(t *testing.T) {
+func TestDecryptMessageIntegrityVerificationFail(t *testing.T) {
 	t.Parallel()
 
 	var e crypto.Aes128CtsHmacSha96
@@ -328,7 +328,7 @@ func TestDecryptMessage_IntegrityVerificationFail(t *testing.T) {
 		"Error message should mention integrity verification failure")
 }
 
-func TestEncryptMessage_InvalidKeySize_AES128(t *testing.T) {
+func TestEncryptMessageInvalidKeySizeAES128(t *testing.T) {
 	t.Parallel()
 
 	var e crypto.Aes128CtsHmacSha96
@@ -343,7 +343,7 @@ func TestEncryptMessage_InvalidKeySize_AES128(t *testing.T) {
 	assert.Contains(t, err.Error(), "incorrect keysize", "Error message should mention keysize")
 }
 
-func TestDecryptMessage_InvalidKeySize_AES128(t *testing.T) {
+func TestDecryptMessageInvalidKeySizeAES128(t *testing.T) {
 	t.Parallel()
 
 	var e crypto.Aes128CtsHmacSha96

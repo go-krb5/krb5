@@ -15,7 +15,7 @@ import (
 	"github.com/go-krb5/x/encoding/asn1"
 )
 
-func TestUnmarshal_negTokenInit(t *testing.T) {
+func TestUnmarshalNegTokenInit(t *testing.T) {
 	t.Parallel()
 
 	b, err := hex.DecodeString(testNegTokenInit)
@@ -39,7 +39,7 @@ func TestUnmarshal_negTokenInit(t *testing.T) {
 	assert.Equal(t, expectMechTypes, nInit.MechTypes)
 }
 
-func TestMarshal_negTokenInit(t *testing.T) {
+func TestMarshalNegTokenInit(t *testing.T) {
 	t.Parallel()
 
 	b, err := hex.DecodeString(testNegTokenInit)
@@ -56,7 +56,7 @@ func TestMarshal_negTokenInit(t *testing.T) {
 	assert.Equal(t, b, mb)
 }
 
-func TestUnmarshal_negTokenResp(t *testing.T) {
+func TestUnmarshalNegTokenResp(t *testing.T) {
 	t.Parallel()
 
 	b, err := hex.DecodeString(testNegTokenResp)
@@ -73,7 +73,7 @@ func TestUnmarshal_negTokenResp(t *testing.T) {
 	assert.Equal(t, asn1.ObjectIdentifier{1, 2, 840, 113554, 1, 2, 2}, nResp.SupportedMech)
 }
 
-func TestMarshal_negTokenResp(t *testing.T) {
+func TestMarshalNegTokenResp(t *testing.T) {
 	t.Parallel()
 
 	b, err := hex.DecodeString(testNegTokenResp)
@@ -90,7 +90,7 @@ func TestMarshal_negTokenResp(t *testing.T) {
 	assert.Equal(t, b, mb)
 }
 
-func TestUnmarshal_negTokenInitWithReqFlags(t *testing.T) {
+func TestUnmarshalNegTokenInitWithReqFlags(t *testing.T) {
 	mhex := "a01e301ca00d300b06092a864886f712010202a10403020176a2050403010203"
 
 	mb, err := hex.DecodeString(mhex)
@@ -103,7 +103,7 @@ func TestUnmarshal_negTokenInitWithReqFlags(t *testing.T) {
 	assert.Equal(t, 3, len(m.MechTokenBytes))
 }
 
-func TestUnmarshal_negTokenInitEmptyMechTypes(t *testing.T) {
+func TestUnmarshalNegTokenInitEmptyMechTypes(t *testing.T) {
 	t.Parallel()
 
 	// A NegTokenInit whose mechTypes is a zero length SEQUENCE OF. RFC 4178 Section 4.2.1 defines the field as

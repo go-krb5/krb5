@@ -61,7 +61,7 @@ func TestUnmarshalASRep(t *testing.T) {
 	assert.Equal(t, testdata.TEST_CIPHERTEXT, string(a.EncPart.Cipher))
 }
 
-func TestUnmarshalASRep_optionalsNULL(t *testing.T) {
+func TestUnmarshalASRepOptionalsNULL(t *testing.T) {
 	t.Parallel()
 
 	var a ASRep
@@ -143,7 +143,7 @@ func TestUnmarshalTGSRep(t *testing.T) {
 	assert.Equal(t, testdata.TEST_CIPHERTEXT, string(a.EncPart.Cipher))
 }
 
-func TestUnmarshalTGSRep_optionalsNULL(t *testing.T) {
+func TestUnmarshalTGSRepOptionalsNULL(t *testing.T) {
 	t.Parallel()
 
 	var a TGSRep
@@ -229,7 +229,7 @@ func TestUnmarshalEncKDCRepPart(t *testing.T) {
 	}
 }
 
-func TestUnmarshalEncKDCRepPart_optionalsNULL(t *testing.T) {
+func TestUnmarshalEncKDCRepPartOptionalsNULL(t *testing.T) {
 	t.Parallel()
 
 	var a EncKDCRepPart
@@ -310,7 +310,7 @@ func TestUnmarshalASRepDecodeAndDecrypt(t *testing.T) {
 	assert.Equal(t, []string{"krbtgt", testRealm}, asRep.DecryptedEncPart.SName.NameString)
 }
 
-func TestUnmarshalASRepDecodeAndDecrypt_withPassword(t *testing.T) {
+func TestUnmarshalASRepDecodeAndDecryptWithPassword(t *testing.T) {
 	t.Parallel()
 
 	var asRep ASRep

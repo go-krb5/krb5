@@ -31,7 +31,7 @@ func TestUnmarshalEncryptedData(t *testing.T) {
 	assert.Equal(t, []byte(testdata.TEST_CIPHERTEXT), a.Cipher)
 }
 
-func TestUnmarshalEncryptedData_MSBsetkvno(t *testing.T) {
+func TestUnmarshalEncryptedDataMSBsetkvno(t *testing.T) {
 	t.Parallel()
 
 	var a EncryptedData
@@ -46,7 +46,7 @@ func TestUnmarshalEncryptedData_MSBsetkvno(t *testing.T) {
 	assert.Equal(t, []byte(testdata.TEST_CIPHERTEXT), a.Cipher)
 }
 
-func TestUnmarshalEncryptedData_kvno_neg1(t *testing.T) {
+func TestUnmarshalEncryptedDataKvnoNeg1(t *testing.T) {
 	t.Parallel()
 
 	var a EncryptedData

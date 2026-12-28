@@ -18,8 +18,8 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-// TestAes256CtsHmacSha384192_StringToKey handles test vectors from RFC 8009 Appendix A.
-func TestAes256CtsHmacSha384192_StringToKey(t *testing.T) {
+// TestAes256CtsHmacSha384192StringToKey handles test vectors from RFC 8009 Appendix A.
+func TestAes256CtsHmacSha384192StringToKey(t *testing.T) {
 	t.Parallel()
 
 	r, err := hex.DecodeString("10DF9DD783E5BC8ACEA1730E74355F61")
@@ -49,8 +49,8 @@ func TestAes256CtsHmacSha384192_StringToKey(t *testing.T) {
 	}
 }
 
-// TestAes256CtsHmacSha384192_DeriveKey handles test vectors from RFC 8009 Appendix A.
-func TestAes256CtsHmacSha384192_DeriveKey(t *testing.T) {
+// TestAes256CtsHmacSha384192DeriveKey handles test vectors from RFC 8009 Appendix A.
+func TestAes256CtsHmacSha384192DeriveKey(t *testing.T) {
 	t.Parallel()
 
 	protocolBaseKey, err := hex.DecodeString("6d404d37faf79f9df0d33568d320669800eb4836472ea8a026d16b7182460c52")
@@ -76,7 +76,7 @@ func TestAes256CtsHmacSha384192_DeriveKey(t *testing.T) {
 	assert.Equal(t, "69b16514e3cd8e56b82010d5c73012b622c4d00ffc23ed1f", hex.EncodeToString(k))
 }
 
-func TestAes256CtsHmacSha384192_Crypto(t *testing.T) {
+func TestAes256CtsHmacSha384192Crypto(t *testing.T) {
 	t.Parallel()
 
 	protocolBaseKey, err := hex.DecodeString("6d404d37faf79f9df0d33568d320669800eb4836472ea8a026d16b7182460c52")
@@ -148,7 +148,7 @@ func TestAes256CtsHmacSha384192_Crypto(t *testing.T) {
 	}
 }
 
-func TestAes256CtsHmacSha384192_VerifyIntegrity(t *testing.T) {
+func TestAes256CtsHmacSha384192VerifyIntegrity(t *testing.T) {
 	t.Parallel()
 
 	protocolBaseKey, err := hex.DecodeString("6d404d37faf79f9df0d33568d320669800eb4836472ea8a026d16b7182460c52")
@@ -180,7 +180,7 @@ func TestAes256CtsHmacSha384192_VerifyIntegrity(t *testing.T) {
 	}
 }
 
-func TestAes256CtsHmacSha384192_KeySize(t *testing.T) {
+func TestAes256CtsHmacSha384192KeySize(t *testing.T) {
 	t.Parallel()
 
 	var e Aes256CtsHmacSha384192
@@ -190,7 +190,7 @@ func TestAes256CtsHmacSha384192_KeySize(t *testing.T) {
 	assert.Equal(t, 192, e.GetHMACBitLength())
 }
 
-func TestAes256CtsHmacSha384192_GeneratedKeyIsUsable(t *testing.T) {
+func TestAes256CtsHmacSha384192GeneratedKeyIsUsable(t *testing.T) {
 	t.Parallel()
 
 	e, err := GetEType(etypeID.AES256_CTS_HMAC_SHA384_192)

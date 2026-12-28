@@ -85,7 +85,7 @@ func TestUnmarshalEncTicketPart(t *testing.T) {
 	}
 }
 
-func TestUnmarshalEncTicketPart_optionalsNULL(t *testing.T) {
+func TestUnmarshalEncTicketPartOptionalsNULL(t *testing.T) {
 	t.Parallel()
 
 	var a EncTicketPart
@@ -126,7 +126,7 @@ func TestMarshalTicket(t *testing.T) {
 	assert.Equal(t, b, mb)
 }
 
-func TestAuthorizationData_GetPACType_GOKRB5TestData(t *testing.T) {
+func TestAuthorizationDataGetPACTypeGOKRB5TestData(t *testing.T) {
 	t.Parallel()
 
 	b, err := hex.DecodeString(testdata.MarshaledPAC_AuthorizationData_GOKRB5)
@@ -174,7 +174,7 @@ func TestAuthorizationData_GetPACType_GOKRB5TestData(t *testing.T) {
 	assert.NotNil(t, pac.ServerChecksum)
 }
 
-func TestGetPACType_EmptyIfRelevant(t *testing.T) {
+func TestGetPACTypeEmptyIfRelevant(t *testing.T) {
 	t.Parallel()
 
 	empty, err := asn1.Marshal(types.AuthorizationData{},
@@ -200,7 +200,7 @@ func TestGetPACType_EmptyIfRelevant(t *testing.T) {
 	})
 }
 
-func TestGetPACType_PACNotFirstInIfRelevant(t *testing.T) {
+func TestGetPACTypePACNotFirstInIfRelevant(t *testing.T) {
 	t.Parallel()
 
 	b, err := hex.DecodeString(testdata.MarshaledPAC_AuthorizationData_GOKRB5)
@@ -253,7 +253,7 @@ func TestGetPACType_PACNotFirstInIfRelevant(t *testing.T) {
 	assert.NotNil(t, p.ServerChecksum)
 }
 
-func TestGetPACType_NilLogger(t *testing.T) {
+func TestGetPACTypeNilLogger(t *testing.T) {
 	t.Parallel()
 
 	tkt := Ticket{

@@ -25,7 +25,7 @@ func TestImplementsInterface(t *testing.T) {
 	assert.Implements(t, i, u)
 }
 
-func TestCredentials_Marshal(t *testing.T) {
+func TestCredentialsMarshal(t *testing.T) {
 	var cred Credentials
 
 	b, err := cred.Marshal()

@@ -46,7 +46,7 @@ func TestUnmarshalKRBSafe(t *testing.T) {
 	assert.Equal(t, []byte("1234"), a.Cksum.Checksum)
 }
 
-func TestUnmarshalKRBSafe_optionalsNULL(t *testing.T) {
+func TestUnmarshalKRBSafeOptionalsNULL(t *testing.T) {
 	t.Parallel()
 
 	var a KRBSafe
