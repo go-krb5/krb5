@@ -186,7 +186,7 @@ func TestNewForwardedTGSReqShouldRequestAForwardedTGT(t *testing.T) {
 	cname := types.PrincipalName{NameType: nametype.KRB_NT_PRINCIPAL, NameString: []string{"testuser1"}}
 	key := types.EncryptionKey{KeyType: 18, KeyValue: bytes.Repeat([]byte{0x0E}, 32)}
 
-	req, err := NewForwardedTGSReq(cname, "TEST.GOKRB5", "TEST.GOKRB5", c, forwardedTGSReqTestTGT("TEST.GOKRB5"), key, nil, nil, 0)
+	req, err := NewForwardedTGSReq(cname, "TEST.GOKRB5", "TEST.GOKRB5", c, forwardedTGSReqTestTGT(), key, nil, nil, 0)
 	require.NoError(t, err)
 
 	assert.True(t, types.IsFlagSet(&req.ReqBody.KDCOptions, flags.Forwarded), "FORWARDED requests the forwarding")
@@ -210,14 +210,14 @@ func TestNewForwardedTGSReqShouldCarryOnlyTheAddressesGiven(t *testing.T) {
 	cname := types.PrincipalName{NameType: nametype.KRB_NT_PRINCIPAL, NameString: []string{"testuser1"}}
 	key := types.EncryptionKey{KeyType: 18, KeyValue: bytes.Repeat([]byte{0x0E}, 32)}
 
-	none, err := NewForwardedTGSReq(cname, "TEST.GOKRB5", "TEST.GOKRB5", c, forwardedTGSReqTestTGT("TEST.GOKRB5"), key, nil, nil, 0)
+	none, err := NewForwardedTGSReq(cname, "TEST.GOKRB5", "TEST.GOKRB5", c, forwardedTGSReqTestTGT(), key, nil, nil, 0)
 	require.NoError(t, err)
 	assert.Empty(t, none.ReqBody.Addresses)
 	decryptForwardedAuthenticator(t, none, key)
 
 	addr := types.HostAddress{AddrType: addrtype.IPv4, Address: []byte{10, 0, 0, 9}}
 
-	some, err := NewForwardedTGSReq(cname, "TEST.GOKRB5", "TEST.GOKRB5", c, forwardedTGSReqTestTGT("TEST.GOKRB5"), key,
+	some, err := NewForwardedTGSReq(cname, "TEST.GOKRB5", "TEST.GOKRB5", c, forwardedTGSReqTestTGT(), key,
 		types.HostAddresses{addr}, nil, 0)
 	require.NoError(t, err)
 	require.Len(t, some.ReqBody.Addresses, 1)
@@ -239,13 +239,13 @@ func TestNewForwardedTGSReqShouldPinTheEncryptionType(t *testing.T) {
 	key := types.EncryptionKey{KeyType: 18, KeyValue: bytes.Repeat([]byte{0x0E}, 32)}
 
 	pinned, err := NewForwardedTGSReq(cname, "TEST.GOKRB5", "TEST.GOKRB5", c,
-		forwardedTGSReqTestTGT("TEST.GOKRB5"), key, nil, []int32{etypeID.AES128_CTS_HMAC_SHA1_96}, 0)
+		forwardedTGSReqTestTGT(), key, nil, []int32{etypeID.AES128_CTS_HMAC_SHA1_96}, 0)
 	require.NoError(t, err)
 	assert.Equal(t, []int32{etypeID.AES128_CTS_HMAC_SHA1_96}, pinned.ReqBody.EType)
 	decryptForwardedAuthenticator(t, pinned, key)
 
 	unpinned, err := NewForwardedTGSReq(cname, "TEST.GOKRB5", "TEST.GOKRB5", c,
-		forwardedTGSReqTestTGT("TEST.GOKRB5"), key, nil, nil, 0)
+		forwardedTGSReqTestTGT(), key, nil, nil, 0)
 	require.NoError(t, err)
 	assert.Equal(t, c.LibDefaults.DefaultTGSEnctypeIDs, unpinned.ReqBody.EType)
 	assert.NotEqual(t, []int32{etypeID.AES128_CTS_HMAC_SHA1_96}, unpinned.ReqBody.EType)
@@ -262,7 +262,7 @@ func TestNewForwardedTGSReqShouldAdvertiseSupportedEncryptionTypes(t *testing.T)
 	supported := types.NewSupportedETypesFromIDs([]int32{etypeID.AES256_CTS_HMAC_SHA1_96, etypeID.RC4_HMAC})
 
 	req, err := NewForwardedTGSReq(cname, "TEST.GOKRB5", "TEST.GOKRB5", c,
-		forwardedTGSReqTestTGT("TEST.GOKRB5"), key, nil, nil, supported)
+		forwardedTGSReqTestTGT(), key, nil, nil, supported)
 	require.NoError(t, err)
 
 	require.True(t, req.PAData.Contains(patype.PA_TGS_REQ), "the authenticating PA-TGS-REQ must survive")
@@ -272,7 +272,7 @@ func TestNewForwardedTGSReqShouldAdvertiseSupportedEncryptionTypes(t *testing.T)
 	decryptForwardedAuthenticator(t, req, key)
 
 	none, err := NewForwardedTGSReq(cname, "TEST.GOKRB5", "TEST.GOKRB5", c,
-		forwardedTGSReqTestTGT("TEST.GOKRB5"), key, nil, nil, 0)
+		forwardedTGSReqTestTGT(), key, nil, nil, 0)
 	require.NoError(t, err)
 	assert.False(t, none.PAData.Contains(patype.PA_SUPPORTED_ETYPES))
 	assert.True(t, none.PAData.Contains(patype.PA_TGS_REQ))
@@ -335,14 +335,16 @@ func TestASReqWithUTF8NamesRoundTrips(t *testing.T) {
 	assert.Equal(t, req.ReqBody.SName, back.ReqBody.SName)
 }
 
-func forwardedTGSReqTestTGT(realm string) Ticket {
+func forwardedTGSReqTestTGT() Ticket {
+	const realm = "TEST.GOKRB5"
+
 	return Ticket{
 		Realm: realm,
 		SName: types.PrincipalName{NameType: nametype.KRB_NT_SRV_INST, NameString: []string{"krbtgt", realm}},
 	}
 }
 
-func decryptForwardedAuthenticator(t *testing.T, req TGSReq, sessionKey types.EncryptionKey) types.Authenticator {
+func decryptForwardedAuthenticator(t *testing.T, req TGSReq, sessionKey types.EncryptionKey) {
 	t.Helper()
 
 	var pa *types.PAData
@@ -365,6 +367,4 @@ func decryptForwardedAuthenticator(t *testing.T, req TGSReq, sessionKey types.En
 
 	var auth types.Authenticator
 	require.NoError(t, auth.Unmarshal(ab))
-
-	return auth
 }

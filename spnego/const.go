@@ -18,11 +18,11 @@ import (
 const DefaultMaxRedirects = 10
 
 const (
-	credentialsKey = "github.com/go-krb5/krb5/spnego/credentials"
+	credentialsKey = "github.com/go-krb5/krb5/spnego/credentials" //nolint:gosec // G101: the name of a context key.
 
 	spnegoNegTokenRespKRBAcceptCompleted = "Negotiate oRQwEqADCgEAoQsGCSqGSIb3EgECAg=="
 
-	spnegoNegTokenRespReject = "Negotiate oQcwBaADCgEC"
+	spnegoNegTokenRespReject = "Negotiate oQcwBaADCgEC" //nolint:gosec // G101: a token without credentials.
 
 	spnegoNegTokenRespIncompleteKRB5 = "Negotiate oRQwEqADCgEBoQsGCSqGSIb3EgECAg=="
 

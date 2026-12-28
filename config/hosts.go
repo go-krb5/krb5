@@ -167,7 +167,7 @@ func randServOrder(ks []string) map[int]string {
 	if count > 1 {
 		l := len(ks)
 		for l > 0 {
-			ri := rand.IntN(l)
+			ri := rand.IntN(l) //nolint:gosec // G404: this only spreads the load over the KDCs.
 
 			kdcs[i] = ks[ri]
 			if l > 1 {

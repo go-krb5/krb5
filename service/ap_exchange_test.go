@@ -449,7 +449,7 @@ func TestExtractDelegatedCredentialShouldDecrypt(t *testing.T) {
 	}{
 		{
 			// The key RFC 4121 Section 4.1.1 mandates: "The EncryptedData field of the KRB_CRED message MUST be
-			// encrypted in the session key of the ticket used to authenticate the context."
+			// encrypted in the session key of the ticket used to authenticate the context".
 			name: "WithTheSessionKey",
 		},
 		{name: "WithTheSubkey", subkey: types.EncryptionKey{KeyType: 18, KeyValue: bytes.Repeat([]byte{0x0F}, 32)}},

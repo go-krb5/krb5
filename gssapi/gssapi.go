@@ -106,7 +106,7 @@ const (
 
 	OIDSPNEGO OIDName = "SPNEGO"
 
-	// Indicates the client cannot get a service ticket and asks the server to serve as an intermediate to the target KDC. http://k5wiki.kerberos.org/wiki/Projects/IAKERB#IAKERB_mech
+	// OIDGSSIAKerb indicates the client cannot get a service ticket and asks the server to serve as an intermediate to the target KDC. http://k5wiki.kerberos.org/wiki/Projects/IAKERB#IAKERB_mech
 	OIDGSSIAKerb OIDName = "GSSIAKerb"
 )
 

@@ -53,9 +53,5 @@ const (
 	NTLMSupCredNTOWF uint32 = 30
 )
 
-const (
-	upnNoUPNAttr = 31 // The user account object does not have the userPrincipalName attribute ([MS-ADA3] section 2.349) set. A UPN constructed by concatenating the user name with the DNS domain name of the account domain is provided.
-)
-
 // DEFAULT MISS ASVS v5.0.0-16.3.4: Failures should be logged. Without a logger these messages are discarded.
 var discardLogger = log.New(io.Discard, "", 0)

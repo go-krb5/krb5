@@ -15,9 +15,9 @@ const (
 
 const (
 	// AttributeKeyADCredentials assigned number for AD credentials.
-	AttributeKeyADCredentials = "krb5AttributeKeyADCredentials"
+	AttributeKeyADCredentials = "krb5AttributeKeyADCredentials" //nolint:gosec // G101: the name of an attribute.
 	// AttributeKeyDelegatedCredentials assigned number for a credential delegated by the client.
-	AttributeKeyDelegatedCredentials = "krb5AttributeKeyDelegatedCredentials"
+	AttributeKeyDelegatedCredentials = "krb5AttributeKeyDelegatedCredentials" //nolint:gosec // G101: the name of an attribute.
 )
 
 const (

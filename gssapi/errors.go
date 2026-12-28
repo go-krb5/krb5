@@ -25,7 +25,7 @@ var ErrDelegationMissing = errors.New("delegation flag set without a delegated c
 var ErrDelegationTooLarge = errors.New("delegated credential too large")
 
 // ErrDelegationMalformed is returned by Unmarshal when a checksum claims delegation but the fields carrying it
-// cannot be read. Callers match against it with errors.Is.
+// cannot be read. Callers match against it with [errors.Is].
 var ErrDelegationMalformed = errors.New("malformed delegation in authenticator checksum")
 
 // ErrChannelBindingUndefined is returned when a channel binding cannot be derived from the connection. The binding

@@ -572,12 +572,12 @@ func TestGetServiceTicketFromCCacheTGT(t *testing.T) {
 		url = testdata.TEST_HTTP_URL
 	}
 
-	r, err := http.NewRequest(http.MethodGet, url+"/modgssapi/index.html", nil)
+	r, err := http.NewRequest(http.MethodGet, url+"/modgssapi/index.html", nil) //nolint:gosec // G704: the address is that of the test environment.
 	require.NoError(t, err)
 
 	require.NoError(t, spnego.SetSPNEGOHeader(cl, r, "HTTP/host.test.gokrb5"))
 
-	httpResp, err := http.DefaultClient.Do(r)
+	httpResp, err := http.DefaultClient.Do(r) //nolint:gosec // G704: the address is that of the test environment.
 	require.NoError(t, err)
 
 	assert.Equal(t, http.StatusOK, httpResp.StatusCode)
@@ -603,11 +603,11 @@ func TestGetServiceTicketFromCCacheWithoutKDC(t *testing.T) {
 		url = testdata.TEST_HTTP_URL
 	}
 
-	r, _ := http.NewRequest(http.MethodGet, url+"/modgssapi/index.html", nil)
+	r, _ := http.NewRequest(http.MethodGet, url+"/modgssapi/index.html", nil) //nolint:gosec // G704: the address is that of the test environment.
 
 	require.NoError(t, spnego.SetSPNEGOHeader(cl, r, "HTTP/host.test.gokrb5"))
 
-	httpResp, err := http.DefaultClient.Do(r)
+	httpResp, err := http.DefaultClient.Do(r) //nolint:gosec // G704: the address is that of the test environment.
 	require.NoError(t, err)
 
 	assert.Equal(t, http.StatusOK, httpResp.StatusCode)
@@ -688,9 +688,9 @@ func spnegoGet(cl *client.Client) error {
 		url = testdata.TEST_HTTP_URL
 	}
 
-	r, _ := http.NewRequest(http.MethodGet, url+"/modgssapi/index.html", nil)
+	r, _ := http.NewRequest(http.MethodGet, url+"/modgssapi/index.html", nil) //nolint:gosec // G704: the address is that of the test environment.
 
-	httpResp, err := http.DefaultClient.Do(r)
+	httpResp, err := http.DefaultClient.Do(r) //nolint:gosec // G704: the address is that of the test environment.
 	if err != nil {
 		return fmt.Errorf("request error: %w", err)
 	}
@@ -704,7 +704,7 @@ func spnegoGet(cl *client.Client) error {
 		return fmt.Errorf("error setting client SPNEGO header: %w", err)
 	}
 
-	httpResp, err = http.DefaultClient.Do(r)
+	httpResp, err = http.DefaultClient.Do(r) //nolint:gosec // G704: the address is that of the test environment.
 	if err != nil {
 		return fmt.Errorf("request error: %w", err)
 	}
