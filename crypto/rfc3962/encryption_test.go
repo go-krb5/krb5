@@ -20,7 +20,7 @@ import (
 func TestStringToKey(t *testing.T) {
 	t.Parallel()
 
-	var tests = []struct {
+	testCases := []struct {
 		name        string
 		iterations  uint32
 		passphrase  string
@@ -102,32 +102,32 @@ func TestStringToKey(t *testing.T) {
 		},
 	}
 
-	for _, test := range tests {
+	for _, tc := range testCases {
 		t.Run("AES128", func(t *testing.T) {
-			t.Run(test.name, func(t *testing.T) {
+			t.Run(tc.name, func(t *testing.T) {
 				var e crypto.Aes128CtsHmacSha96
 
-				salt := decodeHex(test.salt)
+				salt := decodeHex(tc.salt)
 
-				k, err := rfc3962.StringToKey(test.passphrase, salt, common.IterationsToS2Kparams(test.iterations), e)
+				k, err := rfc3962.StringToKey(tc.passphrase, salt, common.IterationsToS2Kparams(tc.iterations), e)
 				require.NoError(t, err)
 
-				assert.Equal(t, test.finalKey128, hex.EncodeToString(k))
+				assert.Equal(t, tc.finalKey128, hex.EncodeToString(k))
 			})
 		})
 	}
 
-	for _, test := range tests {
+	for _, tc := range testCases {
 		t.Run("AES256", func(t *testing.T) {
-			t.Run(test.name, func(t *testing.T) {
+			t.Run(tc.name, func(t *testing.T) {
 				var e crypto.Aes256CtsHmacSha96
 
-				salt := decodeHex(test.salt)
+				salt := decodeHex(tc.salt)
 
-				k, err := rfc3962.StringToKey(test.passphrase, salt, common.IterationsToS2Kparams(test.iterations), e)
+				k, err := rfc3962.StringToKey(tc.passphrase, salt, common.IterationsToS2Kparams(tc.iterations), e)
 				require.NoError(t, err)
 
-				assert.Equal(t, test.finalKey256, hex.EncodeToString(k))
+				assert.Equal(t, tc.finalKey256, hex.EncodeToString(k))
 			})
 		})
 	}
@@ -139,7 +139,7 @@ func TestCBCCTSAES128(t *testing.T) {
 	// RFC 3962 Appendix B - CBC with ciphertext stealing test vectors.
 	aesKey, _ := hex.DecodeString("636869636b656e207465726979616b69")
 
-	var tests = []struct {
+	testCases := []struct {
 		name   string
 		input  string
 		output string
@@ -183,23 +183,23 @@ func TestCBCCTSAES128(t *testing.T) {
 		},
 	}
 
-	for _, test := range tests {
+	for _, tc := range testCases {
 		var e crypto.Aes128CtsHmacSha96
 
-		t.Run(test.name, func(t *testing.T) {
-			input, _ := hex.DecodeString(test.input)
-			expectedOutput, _ := hex.DecodeString(test.output)
+		t.Run(tc.name, func(t *testing.T) {
+			input, _ := hex.DecodeString(tc.input)
+			expectedOutput, _ := hex.DecodeString(tc.output)
 
 			actualIV, actualOutput, err := rfc3962.EncryptData(aesKey, input, &e)
 			require.NoError(t, err)
 
-			assert.Equal(t, test.output, hex.EncodeToString(actualOutput))
-			assert.Equal(t, test.nextIV, hex.EncodeToString(actualIV))
+			assert.Equal(t, tc.output, hex.EncodeToString(actualOutput))
+			assert.Equal(t, tc.nextIV, hex.EncodeToString(actualIV))
 
 			decrypted, err := rfc3962.DecryptData(aesKey, expectedOutput, &e)
 			require.NoError(t, err)
 
-			assert.Equal(t, test.input, hex.EncodeToString(decrypted))
+			assert.Equal(t, tc.input, hex.EncodeToString(decrypted))
 		})
 	}
 }
@@ -207,7 +207,7 @@ func TestCBCCTSAES128(t *testing.T) {
 func TestEncryptDecryptMessage(t *testing.T) {
 	t.Parallel()
 
-	var tests = []struct {
+	testCases := []struct {
 		name      string
 		key128    string
 		key256    string
@@ -237,20 +237,20 @@ func TestEncryptDecryptMessage(t *testing.T) {
 		},
 	}
 
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			plaintext, _ := hex.DecodeString(test.plaintext)
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			plaintext, _ := hex.DecodeString(tc.plaintext)
 
 			t.Run("AES128", func(t *testing.T) {
 				var e crypto.Aes128CtsHmacSha96
 
-				key, err := hex.DecodeString(test.key128)
+				key, err := hex.DecodeString(tc.key128)
 				require.NoError(t, err)
 
-				_, encryptedMessage, err := rfc3962.EncryptMessage(key, plaintext, test.usage, &e)
+				_, encryptedMessage, err := rfc3962.EncryptMessage(key, plaintext, tc.usage, &e)
 				require.NoError(t, err)
 
-				decryptedMessage, err := rfc3962.DecryptMessage(key, encryptedMessage, test.usage, &e)
+				decryptedMessage, err := rfc3962.DecryptMessage(key, encryptedMessage, tc.usage, &e)
 				require.NoError(t, err)
 
 				assert.Equal(t, plaintext, decryptedMessage)
@@ -259,13 +259,13 @@ func TestEncryptDecryptMessage(t *testing.T) {
 			t.Run("AES256", func(t *testing.T) {
 				var e crypto.Aes256CtsHmacSha96
 
-				key, err := hex.DecodeString(test.key256)
+				key, err := hex.DecodeString(tc.key256)
 				require.NoError(t, err)
 
-				_, encryptedMessage, err := rfc3962.EncryptMessage(key, plaintext, test.usage, &e)
+				_, encryptedMessage, err := rfc3962.EncryptMessage(key, plaintext, tc.usage, &e)
 				require.NoError(t, err)
 
-				decryptedMessage, err := rfc3962.DecryptMessage(key, encryptedMessage, test.usage, &e)
+				decryptedMessage, err := rfc3962.DecryptMessage(key, encryptedMessage, tc.usage, &e)
 				require.NoError(t, err)
 
 				assert.Equal(t, plaintext, decryptedMessage)
@@ -277,7 +277,7 @@ func TestEncryptDecryptMessage(t *testing.T) {
 func TestEncryptDataInvalidKeySize(t *testing.T) {
 	t.Parallel()
 
-	var tests = []struct {
+	testCases := []struct {
 		name          string
 		wrongKeySize  int
 		plaintext     string
@@ -299,15 +299,15 @@ func TestEncryptDataInvalidKeySize(t *testing.T) {
 
 	var e crypto.Aes128CtsHmacSha96
 
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			wrongKey := make([]byte, test.wrongKeySize)
-			plaintext := []byte(test.plaintext)
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			wrongKey := make([]byte, tc.wrongKeySize)
+			plaintext := []byte(tc.plaintext)
 
 			_, _, err := rfc3962.EncryptData(wrongKey, plaintext, &e)
 
 			assert.Error(t, err)
-			assert.Contains(t, err.Error(), test.expectedError, "Error message not as expected")
+			assert.Contains(t, err.Error(), tc.expectedError, "Error message not as expected")
 		})
 	}
 }

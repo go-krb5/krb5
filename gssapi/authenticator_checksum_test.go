@@ -96,7 +96,7 @@ func TestAuthenticatorChecksumExtsShouldFollowWhicheverFieldIsLast(t *testing.T)
 func TestAuthenticatorChecksumShouldRoundTrip(t *testing.T) {
 	t.Parallel()
 
-	for _, tc := range []struct {
+	testCases := []struct {
 		name string
 		in   AuthenticatorChecksum
 	}{
@@ -104,7 +104,9 @@ func TestAuthenticatorChecksumShouldRoundTrip(t *testing.T) {
 		{"WithDelegation", AuthenticatorChecksum{Bnd: [16]byte{4, 5, 6}, Flags: ContextFlagConf, Deleg: []byte("cred")}},
 		{"WithExts", AuthenticatorChecksum{Flags: ContextFlagConf, Exts: []byte{9, 9}}},
 		{"WithBoth", AuthenticatorChecksum{Flags: ContextFlagConf, Deleg: []byte("cred"), Exts: []byte{9, 9}}},
-	} {
+	}
+
+	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
@@ -125,13 +127,15 @@ func TestAuthenticatorChecksumShouldRoundTrip(t *testing.T) {
 func TestAuthenticatorChecksumUnmarshalShouldTolerateAShortChecksum(t *testing.T) {
 	t.Parallel()
 
-	for _, tc := range []struct {
+	testCases := []struct {
 		name string
 		in   []byte
 	}{
 		{"Empty", nil},
 		{"OneOctetShort", make([]byte, 23)},
-	} {
+	}
+
+	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
@@ -174,7 +178,7 @@ func TestAuthenticatorChecksumUnmarshalShouldRejectMalformedDelegation(t *testin
 		return b
 	}
 
-	for _, tc := range []struct {
+	testCases := []struct {
 		name        string
 		in          []byte
 		expectedMsg string
@@ -194,7 +198,9 @@ func TestAuthenticatorChecksumUnmarshalShouldRejectMalformedDelegation(t *testin
 			in:          delegChecksum(func(b []byte) { binary.LittleEndian.PutUint16(b[26:28], 4096) }),
 			expectedMsg: "declares a Deleg length of 4096",
 		},
-	} {
+	}
+
+	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
@@ -233,7 +239,7 @@ func TestAuthenticatorChecksumMarshalShouldClearUndefinedFlags(t *testing.T) {
 func TestAuthenticatorChecksumMarshalShouldPreserveTheVendorFlagRange(t *testing.T) {
 	t.Parallel()
 
-	for _, tc := range []struct {
+	testCases := []struct {
 		name string
 		flag uint32
 	}{
@@ -243,7 +249,9 @@ func TestAuthenticatorChecksumMarshalShouldPreserveTheVendorFlagRange(t *testing
 		{"GSSCDelegPolicy", 0x8000},
 		{"ReservedRangeLowBit", 1 << 12},
 		{"ReservedRangeHighBit", 1 << 19},
-	} {
+	}
+
+	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 

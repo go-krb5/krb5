@@ -619,7 +619,7 @@ func TestVerifyChannelBindingShouldRejectAMalformedChecksum(t *testing.T) {
 		return c
 	}
 
-	for _, tc := range []struct {
+	testCases := []struct {
 		name        string
 		cksumType   int32
 		checksum    []byte
@@ -631,7 +631,9 @@ func TestVerifyChannelBindingShouldRejectAMalformedChecksum(t *testing.T) {
 		{"ZeroLgth", chksumtype.GSSAPI, lgthChecksum(0), "declares a Bnd length of 0 rather than 16"},
 		{"ShortLgth", chksumtype.GSSAPI, lgthChecksum(8), "declares a Bnd length of 8 rather than 16"},
 		{"LongLgth", chksumtype.GSSAPI, lgthChecksum(32), "declares a Bnd length of 32 rather than 16"},
-	} {
+	}
+
+	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
@@ -721,7 +723,7 @@ func TestExtractDelegatedCredentialShouldRejectABrokenDelegation(t *testing.T) {
 	key := types.EncryptionKey{KeyType: 18, KeyValue: bytes.Repeat([]byte{0x0B}, 32)}
 	cname := types.PrincipalName{NameType: nametype.KRB_NT_PRINCIPAL, NameString: []string{"testuser1"}}
 
-	for _, tc := range []struct {
+	testCases := []struct {
 		name        string
 		mutate      func(*messages.APReq)
 		expectedMsg string
@@ -746,7 +748,9 @@ func TestExtractDelegatedCredentialShouldRejectABrokenDelegation(t *testing.T) {
 			},
 			expectedMsg: "delegated credential",
 		},
-	} {
+	}
+
+	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
@@ -837,31 +841,30 @@ func TestVerifyChannelBindingSupportShouldRejectOnlyWhenBothConditionsHold(t *te
 
 	bound := &gssapi.ChannelBinding{ApplicationData: []byte("tls-server-end-point:test")}
 
-	t.Run("UnboundAndUnadvertisedIsRejected", func(t *testing.T) {
-		t.Parallel()
+	testCases := []struct {
+		name     string
+		have     *messages.APReq
+		expected error
+	}{
+		{name: "UnboundAndUnadvertisedIsRejected", have: testAPReqWithChecksum(chksumtype.GSSAPI, testGSSAPIChecksum(nil)), expected: ErrBadChannelBinding},
+		{name: "UnboundButAdvertisedIsAccepted", have: testAPReqAdvertisingCBT(t, nil)},
+		{name: "BoundIsAcceptedEvenWithoutTheAdvertisement", have: testAPReqWithChecksum(chksumtype.GSSAPI, testGSSAPIChecksum(bound))},
+		{name: "BoundAndAdvertisedIsAccepted", have: testAPReqAdvertisingCBT(t, bound)},
+	}
 
-		err := verifyChannelBindingSupport(testAPReqWithChecksum(chksumtype.GSSAPI, testGSSAPIChecksum(nil)))
-		require.ErrorIs(t, err, ErrBadChannelBinding)
-		assert.Contains(t, err.Error(), "KERB_AP_OPTIONS_CBT")
-	})
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	t.Run("UnboundButAdvertisedIsAccepted", func(t *testing.T) {
-		t.Parallel()
+			err := verifyChannelBindingSupport(tc.have)
 
-		assert.NoError(t, verifyChannelBindingSupport(testAPReqAdvertisingCBT(t, nil)))
-	})
+			require.ErrorIs(t, err, tc.expected)
 
-	t.Run("BoundIsAcceptedEvenWithoutTheAdvertisement", func(t *testing.T) {
-		t.Parallel()
-
-		assert.NoError(t, verifyChannelBindingSupport(testAPReqWithChecksum(chksumtype.GSSAPI, testGSSAPIChecksum(bound))))
-	})
-
-	t.Run("BoundAndAdvertisedIsAccepted", func(t *testing.T) {
-		t.Parallel()
-
-		assert.NoError(t, verifyChannelBindingSupport(testAPReqAdvertisingCBT(t, bound)))
-	})
+			if tc.expected != nil {
+				assert.Contains(t, err.Error(), "KERB_AP_OPTIONS_CBT")
+			}
+		})
+	}
 }
 
 func TestVerifyChannelBindingShouldStillRefuseAnAdvertisedButUnboundRequest(t *testing.T) {

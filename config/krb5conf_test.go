@@ -305,14 +305,16 @@ func TestDefaultEnctypesIncludeRFC8009(t *testing.T) {
 
 	c := New()
 
-	for _, l := range []struct {
+	testCases := []struct {
 		name string
 		ids  []int32
 	}{
 		{"default_tkt_enctypes", c.LibDefaults.DefaultTktEnctypeIDs},
 		{"default_tgs_enctypes", c.LibDefaults.DefaultTGSEnctypeIDs},
 		{"permitted_enctypes", c.LibDefaults.PermittedEnctypeIDs},
-	} {
+	}
+
+	for _, l := range testCases {
 		assert.Contains(t, l.ids, etypeID.AES256_CTS_HMAC_SHA384_192, l.name)
 		assert.Contains(t, l.ids, etypeID.AES128_CTS_HMAC_SHA256_128, l.name)
 		assert.Contains(t, l.ids, etypeID.AES256_CTS_HMAC_SHA1_96, l.name)

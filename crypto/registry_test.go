@@ -53,7 +53,7 @@ func TestGetETypeShouldResolveDefaults(t *testing.T) {
 func TestGetETypeShouldNotResolveDeprecatedByDefault(t *testing.T) {
 	restoreRegistries(t)
 
-	for _, tc := range []struct {
+	testCases := []struct {
 		name           string
 		id             int32
 		chksum         int32
@@ -63,7 +63,9 @@ func TestGetETypeShouldNotResolveDeprecatedByDefault(t *testing.T) {
 	}{
 		{"RC4_HMAC", etypeID.RC4_HMAC, chksumtype.KERB_CHECKSUM_HMAC_MD5, RegisterDeprecatedRC4HMAC, &RC4HMAC{}, &RC4HMAC{}},
 		{"DES3_CBC_SHA1_KD", etypeID.DES3_CBC_SHA1_KD, chksumtype.HMAC_SHA1_DES3_KD, RegisterDeprecatedDes3CbcSha1Kd, &Des3CbcSha1Kd{}, &Des3CbcSha1Kd{}},
-	} {
+	}
+
+	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			restoreRegistries(t)
 

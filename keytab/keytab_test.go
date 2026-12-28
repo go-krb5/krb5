@@ -264,18 +264,23 @@ func TestReaderErrorsShouldNotContainTheBuffer(t *testing.T) {
 
 	b := []byte(secret)
 
-	for name, read := range map[string]func(p *int) error{
-		"readInt8":  func(p *int) error { _, err := readInt8(b, p, &endian); return err },
-		"readInt16": func(p *int) error { _, err := readInt16(b, p, &endian); return err },
-		"readInt32": func(p *int) error { _, err := readInt32(b, p, &endian); return err },
-		"readBytes": func(p *int) error { _, err := readBytes(b, p, len(b), &endian); return err },
-	} {
-		t.Run(name, func(t *testing.T) {
+	testCases := []struct {
+		name string
+		have func(p *int) error
+	}{
+		{name: "ReadInt8", have: func(p *int) error { _, err := readInt8(b, p, &endian); return err }},
+		{name: "ReadInt16", have: func(p *int) error { _, err := readInt16(b, p, &endian); return err }},
+		{name: "ReadInt32", have: func(p *int) error { _, err := readInt32(b, p, &endian); return err }},
+		{name: "ReadBytes", have: func(p *int) error { _, err := readBytes(b, p, len(b), &endian); return err }},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
 			p := len(b)
 
-			err := read(&p)
+			err := tc.have(&p)
 
 			require.Error(t, err)
 			assert.NotContains(t, err.Error(), secret, "the error carries the buffer it was reading")

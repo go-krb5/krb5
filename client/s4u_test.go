@@ -95,12 +95,21 @@ func TestImpersonateStopsWhenTheEvidenceIsNotForwardable(t *testing.T) {
 func TestImpersonateSurfacesTheKDCsRefusal(t *testing.T) {
 	t.Parallel()
 
-	for name, refuseAt := range map[string]int{"protocol transition": 1, "constrained delegation": 2} {
-		t.Run(name, func(t *testing.T) {
+	testCases := []struct {
+		name     string
+		have     int
+		expected string
+	}{
+		{name: "ProtocolTransition", have: 1, expected: "protocol transition"},
+		{name: "ConstrainedDelegation", have: 2, expected: "constrained delegation"},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
 			kdc := newS4UKDC(t, func(n int, req messages.TGSReq) []byte {
-				if n == refuseAt {
+				if n == tc.have {
 					return refusal(t, errorcode.KDC_ERR_BADOPTION, "not permitted to delegate")
 				}
 
@@ -114,7 +123,7 @@ func TestImpersonateSurfacesTheKDCsRefusal(t *testing.T) {
 			var kerr messages.KRBError
 			require.True(t, errors.As(err, &kerr), "the KDC's KRB_ERROR is not recoverable from %v", err)
 			assert.Equal(t, errorcode.KDC_ERR_BADOPTION, kerr.ErrorCode)
-			assert.Contains(t, err.Error(), name)
+			assert.Contains(t, err.Error(), tc.expected)
 			assert.Contains(t, err.Error(), s4uUser)
 		})
 	}
@@ -123,17 +132,20 @@ func TestImpersonateSurfacesTheKDCsRefusal(t *testing.T) {
 func TestAReplyThatIsNotTheTicketAskedForIsRefused(t *testing.T) {
 	t.Parallel()
 
-	for name, tc := range map[string]struct {
+	testCases := []struct {
+		name     string
 		answer   func(t *testing.T, req messages.TGSReq, sessionKey types.EncryptionKey) []byte
 		expected string
 	}{
-		"in the service's own name": {
+		{
+			name: "InTheServicesOwnName",
 			answer: func(t *testing.T, req messages.TGSReq, sessionKey types.EncryptionKey) []byte {
 				return reply(t, req, s4uSessionKey(), types.NewPrincipalName(nametype.KRB_NT_PRINCIPAL, s4uService), true)
 			},
 			expected: "not in the name it was requested for",
 		},
-		"under another key": {
+		{
+			name: "UnderAnotherKey",
 			answer: func(t *testing.T, req messages.TGSReq, _ types.EncryptionKey) []byte {
 				other := types.EncryptionKey{KeyType: etypeID.AES256_CTS_HMAC_SHA1_96, KeyValue: make([]byte, 32)}
 
@@ -141,14 +153,17 @@ func TestAReplyThatIsNotTheTicketAskedForIsRefused(t *testing.T) {
 			},
 			expected: "decrypt",
 		},
-		"not a reply": {
+		{
+			name: "NotAReply",
 			answer: func(*testing.T, messages.TGSReq, types.EncryptionKey) []byte {
 				return []byte{0x30, 0x03, 0x02, 0x01, 0x05}
 			},
 			expected: "process the TGS_REP",
 		},
-	} {
-		t.Run(name, func(t *testing.T) {
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
 			kdc := newS4UKDC(t, func(_ int, req messages.TGSReq) []byte { return tc.answer(t, req, s4uSessionKey()) })

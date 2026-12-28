@@ -27,7 +27,7 @@ import (
 func TestTLSServerEndPointHashShouldFollowRFC5929(t *testing.T) {
 	t.Parallel()
 
-	for _, tc := range []struct {
+	testCases := []struct {
 		name string
 		alg  x509.SignatureAlgorithm
 		size int
@@ -43,7 +43,9 @@ func TestTLSServerEndPointHashShouldFollowRFC5929(t *testing.T) {
 		{"ECDSAWithSHA384", x509.ECDSAWithSHA384, sha512.Size384},
 		{"SHA512WithRSA", x509.SHA512WithRSA, sha512.Size},
 		{"ECDSAWithSHA512", x509.ECDSAWithSHA512, sha512.Size},
-	} {
+	}
+
+	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
@@ -60,14 +62,16 @@ func TestTLSServerEndPointHashShouldFollowRFC5929(t *testing.T) {
 func TestTLSServerEndPointHashShouldRejectAlgorithmsWithoutASingleHash(t *testing.T) {
 	t.Parallel()
 
-	for _, tc := range []struct {
+	testCases := []struct {
 		name string
 		alg  x509.SignatureAlgorithm
 	}{
 		{"PureEd25519", x509.PureEd25519},
 		{"MD2WithRSA", x509.MD2WithRSA},
 		{"Unknown", x509.UnknownSignatureAlgorithm},
-	} {
+	}
+
+	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 

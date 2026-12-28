@@ -18,7 +18,7 @@ import (
 func TestDES3DeriveRandom(t *testing.T) {
 	t.Parallel()
 
-	var tests = []struct {
+	testCases := []struct {
 		name       string
 		key        string
 		usage      string
@@ -48,28 +48,28 @@ func TestDES3DeriveRandom(t *testing.T) {
 		},
 	}
 
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
 			var e crypto.Des3CbcSha1Kd
 
-			key, err := hex.DecodeString(test.key)
+			key, err := hex.DecodeString(tc.key)
 			require.NoError(t, err)
 
 			var usage []byte
-			if test.usage == "kerberos" {
+			if tc.usage == "kerberos" {
 				usage = []byte("kerberos")
 			} else {
-				usage, _ = hex.DecodeString(test.usage)
+				usage, _ = hex.DecodeString(tc.usage)
 			}
 
 			dr, err := e.DeriveRandom(key, usage)
 			assert.NoError(t, err)
-			assert.Equal(t, test.expectedDR, hex.EncodeToString(dr))
+			assert.Equal(t, tc.expectedDR, hex.EncodeToString(dr))
 
 			dk, err := e.DeriveKey(key, usage)
 			require.NoError(t, err)
 
-			assert.Equal(t, test.expectedDK, hex.EncodeToString(dk))
+			assert.Equal(t, tc.expectedDK, hex.EncodeToString(dk))
 		})
 	}
 }
@@ -77,7 +77,7 @@ func TestDES3DeriveRandom(t *testing.T) {
 func TestDES3StringToKey(t *testing.T) {
 	t.Parallel()
 
-	var tests = []struct {
+	testCases := []struct {
 		name     string
 		password string
 		salt     string
@@ -115,14 +115,14 @@ func TestDES3StringToKey(t *testing.T) {
 		},
 	}
 
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
 			var e crypto.Des3CbcSha1Kd
 
-			key, err := e.StringToKey(test.password, test.salt, "")
+			key, err := e.StringToKey(tc.password, tc.salt, "")
 			require.NoError(t, err)
 
-			assert.Equal(t, test.expected, hex.EncodeToString(key))
+			assert.Equal(t, tc.expected, hex.EncodeToString(key))
 		})
 	}
 }
@@ -147,7 +147,7 @@ func TestDES3StringToKeyShouldRefuseAnEmptyPasswordAndSalt(t *testing.T) {
 func TestDES3EncryptDecryptData(t *testing.T) {
 	t.Parallel()
 
-	var tests = []struct {
+	testCases := []struct {
 		name        string
 		key         string
 		plaintext   string
@@ -186,19 +186,19 @@ func TestDES3EncryptDecryptData(t *testing.T) {
 		},
 	}
 
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
 			var e crypto.Des3CbcSha1Kd
 
-			key, err := hex.DecodeString(test.key)
+			key, err := hex.DecodeString(tc.key)
 			require.NoError(t, err)
 
-			plaintext, err := hex.DecodeString(test.plaintext)
+			plaintext, err := hex.DecodeString(tc.plaintext)
 			require.NoError(t, err)
 
 			_, ciphertext, err := rfc3961.DES3EncryptData(key, plaintext, &e)
 
-			if test.expectError {
+			if tc.expectError {
 				assert.Error(t, err)
 				return
 			}
@@ -215,7 +215,7 @@ func TestDES3EncryptDecryptData(t *testing.T) {
 func TestDES3EncryptDecryptMessage(t *testing.T) {
 	t.Parallel()
 
-	var tests = []struct {
+	testCases := []struct {
 		name      string
 		key       string
 		plaintext string
@@ -247,20 +247,20 @@ func TestDES3EncryptDecryptMessage(t *testing.T) {
 		},
 	}
 
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
 			var e crypto.Des3CbcSha1Kd
 
-			key, err := hex.DecodeString(test.key)
+			key, err := hex.DecodeString(tc.key)
 			require.NoError(t, err)
 
-			plaintext, err := hex.DecodeString(test.plaintext)
+			plaintext, err := hex.DecodeString(tc.plaintext)
 			require.NoError(t, err)
 
-			_, encryptedMessage, err := rfc3961.DES3EncryptMessage(key, plaintext, test.usage, &e)
+			_, encryptedMessage, err := rfc3961.DES3EncryptMessage(key, plaintext, tc.usage, &e)
 			require.NoError(t, err)
 
-			decryptedMessage, err := rfc3961.DES3DecryptMessage(key, encryptedMessage, test.usage, &e)
+			decryptedMessage, err := rfc3961.DES3DecryptMessage(key, encryptedMessage, tc.usage, &e)
 			require.NoError(t, err)
 
 			assert.Equal(t, plaintext, decryptedMessage)

@@ -316,24 +316,24 @@ func TestNewClientShouldUseTheDefaultRealmWhenTheRealmIsEmpty(t *testing.T) {
 	kt := keytab.New()
 	require.NoError(t, kt.AddEntry("username", "TEST.GOKRB5", "password", time.Now(), 1, etypeID.AES256_CTS_HMAC_SHA1_96))
 
-	clients := map[string]*Client{
-		"Password": NewWithPassword("username", "", "password", cfg),
-		"Keytab":   NewWithKeytab("username", "", kt, cfg),
+	testCases := []struct {
+		name     string
+		have     *Client
+		expected string
+	}{
+		{name: "Password", have: NewWithPassword("username", "", "password", cfg), expected: "TEST.GOKRB5"},
+		{name: "Keytab", have: NewWithKeytab("username", "", kt, cfg), expected: "TEST.GOKRB5"},
+		{name: "ShouldKeepAnExplicitRealm", have: NewWithPassword("username", "OTHER.GOKRB5", "password", cfg), expected: "OTHER.GOKRB5"},
 	}
 
-	for name, cl := range clients {
-		t.Run(name, func(t *testing.T) {
-			ok, err := cl.IsConfigured()
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			ok, err := tc.have.IsConfigured()
 			require.NoError(t, err)
 			assert.True(t, ok)
-			assert.Equal(t, "TEST.GOKRB5", cl.Credentials.Realm())
+			assert.Equal(t, tc.expected, tc.have.Credentials.Realm())
 		})
 	}
-
-	t.Run("ShouldKeepAnExplicitRealm", func(t *testing.T) {
-		cl := NewWithPassword("username", "OTHER.GOKRB5", "password", cfg)
-		assert.Equal(t, "OTHER.GOKRB5", cl.Credentials.Realm())
-	})
 }
 
 func preAuthRequired(t *testing.T, info types.ETypeInfo2) messages.KRBError {

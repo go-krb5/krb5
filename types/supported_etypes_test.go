@@ -34,14 +34,16 @@ func TestSupportedETypesShouldRoundTripTheWireFormat(t *testing.T) {
 func TestUnmarshalSupportedETypesShouldRejectAWrongWidth(t *testing.T) {
 	t.Parallel()
 
-	for _, tc := range []struct {
+	testCases := []struct {
 		name string
 		in   []byte
 	}{
 		{"Empty", nil},
 		{"Short", []byte{0x18, 0x00, 0x00}},
 		{"Long", []byte{0x18, 0x00, 0x00, 0x00, 0x00}},
-	} {
+	}
+
+	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
@@ -74,7 +76,7 @@ func TestSupportedETypesBitValues(t *testing.T) {
 func TestSupportedETypesShouldMapBitsToEncryptionTypes(t *testing.T) {
 	t.Parallel()
 
-	for _, tc := range []struct {
+	testCases := []struct {
 		name string
 		bit  uint32
 		id   int32
@@ -86,7 +88,9 @@ func TestSupportedETypesShouldMapBitsToEncryptionTypes(t *testing.T) {
 		{"AES256SHA196", SupportedETypeAES256CTSHMACSHA196, etypeID.AES256_CTS_HMAC_SHA1_96},
 		{"AES128SHA256128", SupportedETypeAES128CTSHMACSHA256128, etypeID.AES128_CTS_HMAC_SHA256_128},
 		{"AES256SHA384192", SupportedETypeAES256CTSHMACSHA384192, etypeID.AES256_CTS_HMAC_SHA384_192},
-	} {
+	}
+
+	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 

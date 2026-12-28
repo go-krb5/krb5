@@ -25,7 +25,7 @@ import (
 func TestUsageToMSMsgTypeShouldFollowRFC4757Table(t *testing.T) {
 	t.Parallel()
 
-	for _, tc := range []struct {
+	testCases := []struct {
 		name     string
 		usage    uint32
 		expected uint32
@@ -45,7 +45,9 @@ func TestUsageToMSMsgTypeShouldFollowRFC4757Table(t *testing.T) {
 		{"KrbPrivEncPart", 13, 13},
 		{"KrbCredEncPart", 14, 14},
 		{"KrbSafeCksum", 15, 15},
-	} {
+	}
+
+	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
@@ -97,7 +99,7 @@ func TestUsageToMSMsgTypeShouldEncodeLittleEndianNotVarint(t *testing.T) {
 func TestUsageToMSMsgTypeGSSAPIUsages(t *testing.T) {
 	t.Parallel()
 
-	for _, tc := range []struct {
+	testCases := []struct {
 		name     string
 		usage    uint32
 		expected uint32
@@ -106,7 +108,9 @@ func TestUsageToMSMsgTypeGSSAPIUsages(t *testing.T) {
 		{"AcceptorSign", keyusage.GSSAPI_ACCEPTOR_SIGN, 13},
 		{"InitiatorSeal", keyusage.GSSAPI_INITIATOR_SEAL, 24},
 		{"InitiatorSign", keyusage.GSSAPI_INITIATOR_SIGN, 25},
-	} {
+	}
+
+	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 

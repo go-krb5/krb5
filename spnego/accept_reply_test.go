@@ -374,7 +374,7 @@ func TestVerifyMutualRefusesMalformedReplies(t *testing.T) {
 		return b
 	}
 
-	for _, tc := range []struct {
+	testCases := []struct {
 		name     string
 		reply    []byte
 		expected string
@@ -383,7 +383,9 @@ func TestVerifyMutualRefusesMalformedReplies(t *testing.T) {
 		{"a response token that is not a KRB5 token", wrap(t, []byte("garbage")), "KRB5 token"},
 		{"a KRB5 token that is an AP-REQ", wrap(t, apReqBytes), "not an AP-REP"},
 		{"an AP-REP whose ciphertext is rubbish", wrap(t, corruptCipher(t, apRep)), "session key"},
-	} {
+	}
+
+	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 

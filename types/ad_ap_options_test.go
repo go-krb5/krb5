@@ -32,14 +32,16 @@ func TestADAPOptionsShouldRoundTripTheWireFormat(t *testing.T) {
 func TestUnmarshalADAPOptionsShouldRejectAWrongWidth(t *testing.T) {
 	t.Parallel()
 
-	for _, tc := range []struct {
+	testCases := []struct {
 		name string
 		in   []byte
 	}{
 		{"Empty", nil},
 		{"Short", []byte{0x00, 0x40, 0x00}},
 		{"Long", []byte{0x00, 0x40, 0x00, 0x00, 0x00}},
-	} {
+	}
+
+	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
@@ -82,7 +84,7 @@ func TestADAPOptionsFromAuthorizationDataShouldToleratePlacement(t *testing.T) {
 func TestADAPOptionsFromAuthorizationDataShouldReturnZeroWhenAbsentOrMalformed(t *testing.T) {
 	t.Parallel()
 
-	for _, tc := range []struct {
+	testCases := []struct {
 		name string
 		in   AuthorizationData
 	}{
@@ -91,7 +93,9 @@ func TestADAPOptionsFromAuthorizationDataShouldReturnZeroWhenAbsentOrMalformed(t
 		{"OtherType", AuthorizationData{{ADType: adtype.ADWin2KPAC, ADData: []byte{1, 2, 3, 4}}}},
 		{"MalformedValue", AuthorizationData{{ADType: adtype.ADAuthDataAPOptions, ADData: []byte{1, 2}}}},
 		{"MalformedNesting", AuthorizationData{{ADType: adtype.ADIfRelevant, ADData: []byte{0xFF, 0xFF}}}},
-	} {
+	}
+
+	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
