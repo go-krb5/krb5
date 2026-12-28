@@ -81,6 +81,7 @@ type SecurityLayerSession struct {
 	recvSeqNum uint64
 	recvSeqSet bool
 	sendSeqSet bool
+	seqMask    uint64
 
 	allowSharedKeystream     bool
 	allowReplayableIntegrity bool
@@ -106,6 +107,22 @@ func InitialReceiveSequenceNumber(n uint64) SecurityLayerOption {
 	return func(s *SecurityLayerSession) {
 		s.recvSeqNum = n
 		s.recvSeqSet = true
+	}
+}
+
+// SequenceNumbersOf32Bits has the sequence numbers of both ends continue from 0 after 4294967295. Unless it is given, they
+// continue to 2^64. It has no effect with the encryption types that UsesRFC1964Tokens reports, whose numbers have 32 bits.
+//
+// This is an interoperability option, not part of the specification. RFC 4121 Section 4.2.1 has a sequence number that "is
+// a 64 bit integer", https://www.rfc-editor.org/rfc/rfc4121#section-4.2.1
+//
+// OpenJDK and Apache Kerby only count 32 bits. That matters where the initial number is close to the end, such as with
+// Apache Kerby, whose initiator starts from 4294967295 and sends 0 with its second message.
+//
+// MISS ASVS v5.0.0-4.1.5: A message could be replayed once 2^32 others have followed it. Establish a new context before.
+func SequenceNumbersOf32Bits() SecurityLayerOption {
+	return func(s *SecurityLayerSession) {
+		s.seqMask = math.MaxUint32
 	}
 }
 
@@ -247,6 +264,7 @@ func NewSecurityLayerSession(key types.EncryptionKey, layer SecurityLayer, isIni
 		layer:         layer,
 		isInitiator:   isInitiator,
 		maxBufferSize: maxBufferSize,
+		seqMask:       math.MaxUint64,
 	}
 
 	for _, opt := range opts {
@@ -405,7 +423,7 @@ func (s *SecurityLayerSession) Wrap(message []byte) ([]byte, error) {
 	//
 	// MISS ASVS v5.0.0-11.3.4, v5.0.0-1.4.2: The number isn't checked for a wrap around. The tokens of RFC 1964 only
 	// have 32 bits of it, so after 2^32 messages an RC4 keystream repeats.
-	s.sendSeqNum++
+	s.sendSeqNum = (s.sendSeqNum + 1) & s.seqMask
 
 	return token, nil
 }
@@ -580,7 +598,7 @@ func (s *SecurityLayerSession) Unwrap(token []byte) ([]byte, error) { //nolint:g
 		return nil, err
 	}
 
-	s.recvSeqNum = seq + 1
+	s.recvSeqNum = (seq + 1) & s.seqMask
 	s.recvSeqSet = true
 
 	return message, nil

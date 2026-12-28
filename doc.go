@@ -94,6 +94,7 @@ These settings give up part of that. An audit should look for each of them:
     11.4.4). Deriving a triple DES key from a password isn't constant-time either (11.2.4).
   - crypto.AllowIterationCountsBelowDefault (11.4.4).
   - gssapi.AllowSharedKeystream (11.3.4) and gssapi.AllowReplayableIntegrity (11.3.3).
+  - gssapi.SequenceNumbersOf32Bits (4.1.5), after 2^32 messages.
   - gssapi.SecurityLayerNone and gssapi.SecurityLayerIntegrity, which don't encrypt (12.3.1). Use them only over TLS.
   - AcceptUncheckedTransitedRealms in service and messages (6.8.1). PermitTransitedRealms names the realms to trust
     instead.
