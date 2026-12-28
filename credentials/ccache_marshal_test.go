@@ -159,6 +159,28 @@ func TestTicketFlagsShouldUseTheByteOrderOfTheCacheVersion(t *testing.T) {
 	}
 }
 
+// RFC 4120 Section 5.4.2.
+func TestMarshalWritesZeroForTimesThatAreNotSet(t *testing.T) {
+	t.Parallel()
+
+	now := time.Unix(1796555525, 0).UTC()
+
+	have := NewV4CCache()
+	have.AddCredential(&Credential{AuthTime: now, EndTime: now.Add(time.Hour)})
+
+	b, err := have.Marshal()
+	require.NoError(t, err)
+
+	actual := new(CCache)
+	require.NoError(t, actual.Unmarshal(b))
+	require.Len(t, actual.Credentials, 1)
+
+	assert.Equal(t, now, actual.Credentials[0].AuthTime.UTC())
+	assert.Equal(t, now.Add(time.Hour), actual.Credentials[0].EndTime.UTC())
+	assert.Zero(t, actual.Credentials[0].StartTime.Unix())
+	assert.Zero(t, actual.Credentials[0].RenewTill.Unix())
+}
+
 func TestMarshalRoundTripKeepsTimesAfter2038(t *testing.T) {
 	t.Parallel()
 

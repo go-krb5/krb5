@@ -157,7 +157,14 @@ func (c *CCache) writeCredential(cred *Credential, endian *binary.ByteOrder) ([]
 	}
 
 	for _, t := range []time.Time{cred.AuthTime, cred.StartTime, cred.EndTime, cred.RenewTill} {
-		if err := binary.Write(&b, *endian, uint32(t.Unix())); err != nil { //nolint:gosec // G115: the format has 32 bits for a time.
+		var seconds uint32
+
+		// A time that the KDC left out, such as the optional starttime of RFC 4120 Section 5.4.2, is 0 as in MIT krb5 and Heimdal.
+		if !t.IsZero() {
+			seconds = uint32(t.Unix()) //nolint:gosec // G115: the format has 32 bits for a time.
+		}
+
+		if err := binary.Write(&b, *endian, seconds); err != nil {
 			return nil, err
 		}
 	}
