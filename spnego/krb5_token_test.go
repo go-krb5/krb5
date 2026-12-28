@@ -487,6 +487,44 @@ func TestNewNegTokenInitKRB5ShouldPassMutualAuthenticationOn(t *testing.T) {
 	}
 }
 
+func TestSPNEGOClientSequenceDetection(t *testing.T) {
+	t.Parallel()
+
+	imp, _ := impersonation(t)
+	requested := func(opts ...KRB5TokenOption) uint32 {
+		t.Helper()
+
+		init := SPNEGOClient(kdclessClient(t), impersonationSPN, opts...)
+		token := initToken(t, init)
+
+		var mt KRB5Token
+
+		require.NoError(t, mt.Unmarshal(token.NegTokenInit.MechTokenBytes))
+		require.NoError(t, mt.APReq.DecryptAuthenticator(imp.SessionKey))
+
+		var checksum gssapi.AuthenticatorChecksum
+
+		require.NoError(t, checksum.Unmarshal(mt.APReq.Authenticator.Cksum.Checksum))
+
+		return checksum.Flags
+	}
+
+	const base uint32 = gssapi.ContextFlagInteg | gssapi.ContextFlagConf | gssapi.ContextFlagMutual
+
+	assert.Equal(t, base, requested(OnBehalfOf(imp), MutualAuthentication()))
+	assert.Equal(t, base|gssapi.ContextFlagReplay|gssapi.ContextFlagSequence,
+		requested(OnBehalfOf(imp), MutualAuthentication(), SequenceDetection()))
+}
+
+func TestNewKRB5TokenAPREQShouldNotModifyTheCallersFlagsForSequenceDetection(t *testing.T) {
+	t.Parallel()
+
+	backing := []int{gssapi.ContextFlagInteg, 0, 0}
+	mutualMarkers(t, backing[:1], nil, SequenceDetection())
+
+	assert.Equal(t, []int{gssapi.ContextFlagInteg, 0, 0}, backing)
+}
+
 func TestMutualFlaggedShouldTestTheBit(t *testing.T) {
 	t.Parallel()
 
