@@ -1,0 +1,38 @@
+# SPDX-FileCopyrightText: 2026 The go-krb5 Authors
+#
+# SPDX-License-Identifier: Apache-2.0
+
+[default.extend-words]
+# Hexadecimal in tests
+ba = "ba"
+caf = "caf"
+# The encrypt-decrypt-encrypt mode of triple DES
+ede = "ede"
+# The e-text field of a KRB-ERROR
+etxt = "etxt"
+# A principal name
+pn = "pn"
+# From the test vectors of RFC 3961
+potatoe = "potatoe"
+# A url.Error
+ue = "ue"
+unparseable = "unparseable"
+# In errors which can't happen, so no test could cover a correction
+credetials = "credetials"
+mashalling = "mashalling"
+
+[default.extend-identifiers]
+# Exported names, which can't change without breaking users
+ConfigKeyK5LoginAuthorative = "ConfigKeyK5LoginAuthorative"
+KDC_PORT_TEST_GOKRB5_LASTEST = "KDC_PORT_TEST_GOKRB5_LASTEST"
+S2KparamsToItertions = "S2KparamsToItertions"
+TestS2KparamsToItertions = "TestS2KparamsToItertions"
+TestS2KparamsToItertionsBounds = "TestS2KparamsToItertionsBounds"
+TestS2KparamsToItertionsZeroMeansTwoToThe32 = "TestS2KparamsToItertionsZeroMeansTwoToThe32"
+
+[files]
+ignore-hidden = false
+extend-exclude = [
+    ".git/",
+    "go.sum",
+]

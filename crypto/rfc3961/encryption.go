@@ -158,7 +158,7 @@ func DES3DecryptMessage(key, ciphertext []byte, usage uint32, e etype.EType) ([]
 	return b[e.GetConfounderByteSize():], nil
 }
 
-// VerifyIntegrity verifies the integrity of cipertext bytes ct.
+// VerifyIntegrity verifies the integrity of ciphertext bytes ct.
 //
 // A ct too short to carry an integrity hash fails verification rather than indexing past its end.
 //
