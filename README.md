@@ -5,7 +5,7 @@ SPDX-FileCopyrightText: 2025 The go-krb5 Authors
 SPDX-License-Identifier: Apache-2.0
 -->
 
-# krb5
+# Kerberos Network Authentication Service V5 (Kerberos 5)
 
 <p align="center">
   <a href="https://pkg.go.dev/github.com/go-krb5/krb5"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/badge/go-reference-blue.svg?logo=go&logoColor=%2300add8&mode=dark&size=sm&variant=outline"><img alt="Go Reference" src="https://shieldcn.dev/badge/go-reference-blue.svg?logo=go&logoColor=%2300add8&mode=light&size=sm&variant=outline"></picture></a>
@@ -21,7 +21,7 @@ SPDX-License-Identifier: Apache-2.0
   <img src=".github/assets/gopher.svg" alt="A three-headed Go gopher, after Cerberus, in front of a shield, with flames on its heads and spiked collars, holding out a golden ticket" width="280">
 </p>
 
-This library is a Kerberos 5 client and service for Go, with SPNEGO authentication for HTTP. It is written purely in Go,
+This library is a client and service of [Kerberos 5](https://datatracker.ietf.org/doc/html/rfc4120) for Go, with SPNEGO authentication for HTTP. It is written purely in Go,
 so it needs neither cgo nor a Kerberos library of the platform. It is a fork of
 [gokrb5](https://github.com/jcmturner/gokrb5), and [BREAKING.md](BREAKING.md) says what has changed since.
 
@@ -67,57 +67,6 @@ handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 http.Handle("/", spnego.SPNEGOKRB5Authenticate(handler, kt))
 ```
 
-## Credential Delegation
-
-RFC 4121 Section 4.1.1 lets a client forward a ticket-granting ticket to the service it authenticates to, so the
-service can act as the client against a third party. This library implements both halves.
-
-`gssapi.ContextFlagDeleg` forwards unconditionally. `gssapi.ContextFlagDelegPolicy` forwards only where the KDC
-said the service may receive it, by setting `OK-AS-DELEGATE` on the service ticket; where the two disagree the
-policy flag wins, and a service ticket that is not in the client's cache is treated as not permitted. Prefer the
-policy flag against Active Directory, where `OK-AS-DELEGATE` reflects whether the account is trusted for
-delegation. Note that neither flag reports back whether forwarding actually happened, since this library has no
-`ret_flags` equivalent.
-
-As an initiator, request it with `gssapi.ContextFlagDeleg` or, for the SPNEGO client, the `spnego.Delegation()`
-option:
-
-```go
-s := spnego.SPNEGOClient(cl, spn, spnego.Delegation())
-```
-
-This requires a forwardable TGT: set `forwardable = true` in the `libdefaults` section of `krb5.conf` before
-authenticating, or the KDC will refuse to issue the forwarded ticket. This library defaults the setting to `false`.
-Delegating grants the service complete use of the client's identity, as RFC 4120 Section 2.6 describes, so request it
-only against services trusted with that. If the TGT is not forwardable the failure is local and matchable:
-`errors.Is(err, client.ErrNotForwardable)`.
-
-Note that a forwarded ticket is obtained fresh for every token created, because the credential is bound to the
-service it is delegated to and is deliberately not cached. Each token creation therefore costs one extra TGS exchange
-with the KDC, and for the SPNEGO HTTP client that is one extra KDC round trip per request.
-
-As an acceptor, a delegated credential arriving on an AP_REQ is attached to the `*credentials.Credentials` that
-`service.VerifyAPREQ` returns. Retrieve it with `credentials.DelegatedCredentials()` and load it into a client with
-`client.NewFromCCache`, where `conf` is the `*config.Config` the service was built with:
-
-```go
-if cc, ok := creds.DelegatedCredentials(); ok {
-    delegated, err := client.NewFromCCache(cc, conf)
-    if err != nil {
-        return err
-    }
-
-    // Act as the client with delegated.
-}
-```
-
-The principal named inside that credential cache is asserted by the peer, not vouched for by the KDC: it comes from
-the `pname` and `prealm` of the delegated `KRB_CRED`, whereas the identity in `creds` comes from the KDC-sealed
-encrypted part of the ticket. Nothing compares the two, matching MIT's `rd_cred.c`. A forged ticket is useless
-without the matching session key, so this is not a way to impersonate anyone, but a service that authorizes on
-`creds.UserName()` and then acts through the delegated cache may be acting as a different principal than the one it
-authorized. Compare them yourself if that matters to your authorization model.
-
 ## Documentation
 
 The official documentation of this library is its
@@ -128,31 +77,44 @@ The official documentation of this library is its
 | [Interoperability](test/interop/README.md)                                       | What the library was tested with, the settings which each implementation needs, and how to run the tests       |
 | [OWASP ASVS](https://pkg.go.dev/github.com/go-krb5/krb5#hdr-OWASP_ASVS)          | For an audit: the requirements which are met, the defaults to change, and what is left for the application     |
 | [Breaking Changes](BREAKING.md)                                                  | What to change when upgrading, or when migrating from gokrb5                                                   |
-| [References](REFERENCE.md)                                                       | The specifications, and other reading                                                                          |
 | [To Do](TODO.md)                                                                 | What is planned                                                                                                |
 
 ## Interoperability
 
-The library is tested with MIT krb5, Heimdal, Samba and OpenJDK, both as a client and as a service. The
-[interoperability documentation](test/interop/README.md) has the versions, the results and the settings, and the tests
-are in [test/interop](test/interop).
+The library is tested with MIT krb5, Heimdal, Samba, Apache Kerby, Kerberos.NET, OpenJDK, sspi-rs, Impacket, Apache
+httpd, curl, OpenLDAP and PostgreSQL, as a client, a service or both. The
+[interoperability documentation](test/interop/README.md) has the versions, the results and the settings that each needs.
+
+## Security
+
+- A name is only unique within its realm. Identify a user by both, with `UserName` and `Domain` of the credentials.
+- A service doesn't bind the authentication to the TLS connection by default, so it can be relayed. See
+  `RequireChannelBinding` of the `service` package.
+- The replay cache is in the memory of one process, so another instance doesn't refuse a token that this one has seen.
+- Delegating a credential gives the service complete use of the client's identity. See
+  [Credential Delegation](https://pkg.go.dev/github.com/go-krb5/krb5/spnego#hdr-Credential_Delegation).
+
+[OWASP ASVS](https://pkg.go.dev/github.com/go-krb5/krb5#hdr-OWASP_ASVS) in the package documentation has the defaults to
+change, and what is left for the application.
 
 ## Go Version Support Policy
 
-This library officially supports the versions of go which the go maintainers support, which are currently **go 1.27**
-and **go 1.26**. When a new minor version of go is released, the oldest one usually stays supported until the first
-patch release of the new one. These rules apply at the time of a published release.
+This library officially supports only the versions of go listed below. Other versions of go are not supported and are not
+tested. This rule applies at the time of a published release.
 
-Changing the supported versions of go is **_never_** considered a breaking change of this library. A version which is no
-longer supported may fail to build it.
+- go 1.27
+- go 1.26
+
+This library is intended to be used with [Go Toolchains](https://go.dev/doc/toolchain) as indicated by the `toolchain`
+directive in the `go.mod`. Go's own [compatibility promise](https://go.dev/doc/go1compat) usually makes upgrading the
+toolchain painless.
 
 This library handles a critical element of security in dependent projects, so we prefer security over backwards
-compatibility wherever the two conflict. Go's own compatibility guarantees usually make upgrading the toolchain
-painless.
+compatibility wherever the two conflict.
 
 ## Feature Support
 
-Legend: ✅ supported, 🟡 partially supported or not enabled by default, ❌ not supported.
+Legend: ✅ supported, 🟡 partially supported, ❌ not supported.
 
 ### Specifications
 
@@ -215,9 +177,20 @@ A type which is deprecated is only used after the application registers it, with
 [RFC8429]: https://datatracker.ietf.org/doc/html/rfc8429
 [RFC6803]: https://datatracker.ietf.org/doc/html/rfc6803
 
+## Development
+
+- `scripts/lint.sh` runs the linters of the lint workflow.
+- `test/interop/run.sh` runs the [interoperability tests](test/interop/README.md), which need Docker.
+- `test/interop/mit/generate.sh` and `test/interop/samba/generate.sh` make the [fixtures](test/fixtures/README.md) again.
+
 ## License
 
 [Apache-2.0](LICENSE)
+
+Some of the fixtures, which only tests use, are under other licenses: the ASN.1 vectors of MIT krb5 are under the BSD
+2-Clause license, and an example from MS-PAC is under the terms of the Microsoft Open Specifications.
+
+## Thanks
 
 The mascot is based on the Go gopher, designed by [Renée French](https://reneefrench.blogspot.com/) and licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

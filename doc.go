@@ -138,7 +138,7 @@ to matter are first.
     names of the client and the service. If that matters, supply an encrypted transport with client.UseDialer.
   - 13.2.2: delegation is off, but spnego.Delegation gives the ticket to a service whether or not the KDC trusts it with
     that. Pass gssapi.ContextFlagDelegPolicy to spnego.NewKRB5TokenAPREQ instead. See Credential Delegation in the
-    README.
+    documentation of spnego.
   - 8.2.4: tickets aren't tied to the address of the client. Set noaddresses = false in the client and
     service.RequireHostAddr in the service. Clients behind NAT can't authenticate then.
 
