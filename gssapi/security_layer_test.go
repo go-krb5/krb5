@@ -763,16 +763,14 @@ func TestSecurityLayerSessionConcurrentWrap(t *testing.T) {
 	var wg sync.WaitGroup
 
 	for i := range n {
-		wg.Add(1)
 
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 
 			token, err := initiator.Wrap([]byte(strings.Repeat("m", i+1)))
 			assert.NoError(t, err)
 
 			tokens[i] = token
-		}()
+		})
 	}
 
 	wg.Wait()

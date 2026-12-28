@@ -32,7 +32,7 @@ func TestCacheAddEntryGetEntryRemoveClear(t *testing.T) {
 	cnt := 10
 
 	var wg sync.WaitGroup
-	for i := 0; i < cnt; i++ {
+	for i := range cnt {
 		wg.Add(1)
 
 		tkt := messages.Ticket{
@@ -55,7 +55,7 @@ func TestCacheAddEntryGetEntryRemoveClear(t *testing.T) {
 
 	wg.Wait()
 
-	for i := 0; i < cnt; i++ {
+	for i := range cnt {
 		wg.Add(1)
 
 		go func(i int) {
@@ -87,7 +87,7 @@ func TestCacheAddEntryGetEntryRemoveClear(t *testing.T) {
 
 	wg.Wait()
 
-	for i := 0; i < cnt; i++ {
+	for i := range cnt {
 		wg.Add(1)
 
 		go func(i int) {
@@ -113,7 +113,7 @@ func TestCacheAddEntryGetEntryRemoveClear(t *testing.T) {
 
 	c.clear()
 
-	for i := 0; i < cnt; i++ {
+	for i := range cnt {
 		wg.Add(1)
 
 		go func(i int) {
@@ -132,7 +132,7 @@ func TestCacheJSON(t *testing.T) {
 	c := NewCache()
 
 	cnt := 3
-	for i := 0; i < cnt; i++ {
+	for i := range cnt {
 		tkt := messages.Ticket{
 			SName: types.PrincipalName{
 				NameType:   1,

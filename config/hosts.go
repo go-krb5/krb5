@@ -7,7 +7,7 @@ package config
 
 import (
 	"fmt"
-	"math/rand"
+	"math/rand/v2"
 	"net"
 	"strconv"
 	"strings"
@@ -167,7 +167,7 @@ func randServOrder(ks []string) map[int]string {
 	if count > 1 {
 		l := len(ks)
 		for l > 0 {
-			ri := rand.Intn(l)
+			ri := rand.IntN(l)
 
 			kdcs[i] = ks[ri]
 			if l > 1 {

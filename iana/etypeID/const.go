@@ -5,6 +5,8 @@
 
 package etypeID
 
+import "slices"
+
 // Kerberos encryption type assigned numbers.
 const (
 	// RESERVED : 0.
@@ -105,10 +107,8 @@ func ETypeSupported(etype string) int32 {
 		return id
 	}
 
-	for _, sid := range s {
-		if id == sid {
-			return id
-		}
+	if slices.Contains(s, id) {
+		return id
 	}
 
 	return 0

@@ -264,7 +264,7 @@ func parsePrincipal(b []byte, p *int, c *CCache, e *binary.ByteOrder) (princ pri
 	// data can supply fails on the first read past the end instead of sizing an allocation of its own choosing.
 	//
 	// ASVS v5.0.0-15.2.2: No memory is allocated for a count until the data for it has been read.
-	for i := 0; i < nc; i++ {
+	for range nc {
 		comp, err := readData(b, p, e)
 		if err != nil {
 			return princ, err
@@ -347,7 +347,7 @@ func parseCredential(b []byte, p *int, c *CCache, e *binary.ByteOrder) (cred *Cr
 		return nil, fmt.Errorf("credential cache credential declares %d addresses", l)
 	}
 
-	for i := 0; i < int(l); i++ {
+	for range l {
 		a, err := readAddress(b, p, e)
 		if err != nil {
 			return nil, err
@@ -365,7 +365,7 @@ func parseCredential(b []byte, p *int, c *CCache, e *binary.ByteOrder) (cred *Cr
 		return nil, fmt.Errorf("credential cache credential declares %d authorization data entries", l)
 	}
 
-	for i := 0; i < int(l); i++ {
+	for range l {
 		ad, err := readAuthDataEntry(b, p, e)
 		if err != nil {
 			return nil, err

@@ -451,7 +451,7 @@ func parsePrincipal(b []byte, p *int, kt *Keytab, ke *entry, e *binary.ByteOrder
 	}
 
 	ke.Principal.Realm = string(realmB)
-	for i := 0; i < int(ke.Principal.NumComponents); i++ {
+	for range ke.Principal.NumComponents {
 		l, err := readInt16(b, p, e)
 		if err != nil {
 			return err

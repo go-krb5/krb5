@@ -53,10 +53,8 @@ func TestIsReplayIsAtomicUnderConcurrency(t *testing.T) {
 		)
 
 		for range goroutines {
-			wg.Add(1)
 
-			go func() {
-				defer wg.Done()
+			wg.Go(func() {
 
 				<-release
 
@@ -65,7 +63,7 @@ func TestIsReplayIsAtomicUnderConcurrency(t *testing.T) {
 					fresh++
 					mu.Unlock()
 				}
-			}()
+			})
 		}
 
 		close(release)

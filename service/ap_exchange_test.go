@@ -9,6 +9,7 @@ import (
 	"bytes"
 	"encoding/binary"
 	"encoding/hex"
+	"errors"
 	"testing"
 	"time"
 
@@ -174,11 +175,9 @@ func TestVerifyAPREQKRBAPERRBADMATCH(t *testing.T) {
 	require.EqualError(t, err, "KRB Error: (36) KRB_AP_ERR_BADMATCH Ticket and authenticator don't match - CName in Authenticator does not match that in service ticket")
 	require.False(t, ok)
 
-	if _, ok := err.(messages.KRBError); ok {
-		assert.Equal(t, errorcode.KRB_AP_ERR_BADMATCH, err.(messages.KRBError).ErrorCode)
-	} else {
-		t.Fatalf("Error is not a KRBError: %v", err)
-	}
+	krberr, ok := errors.AsType[messages.KRBError](err)
+	require.True(t, ok, "%v", err)
+	assert.Equal(t, errorcode.KRB_AP_ERR_BADMATCH, krberr.ErrorCode)
 }
 
 // TestVerifyAPREQKRBAPERRBADMATCHCRealm asserts that a client cannot claim an arbitrary realm by placing it in the
@@ -280,11 +279,9 @@ func TestVerifyAPREQLargeClockSkew(t *testing.T) {
 	require.False(t, ok)
 	require.EqualError(t, err, "KRB Error: (37) KRB_AP_ERR_SKEW Clock skew too great - clock skew with client too large. greater than 5m0s seconds")
 
-	if _, ok := err.(messages.KRBError); ok {
-		assert.Equal(t, errorcode.KRB_AP_ERR_SKEW, err.(messages.KRBError).ErrorCode)
-	} else {
-		t.Fatalf("Error is not a KRBError: %v", err)
-	}
+	krberr, ok := errors.AsType[messages.KRBError](err)
+	require.True(t, ok, "%v", err)
+	assert.Equal(t, errorcode.KRB_AP_ERR_SKEW, krberr.ErrorCode)
 }
 
 func TestVerifyAPREQReplay(t *testing.T) {
@@ -377,11 +374,9 @@ func TestVerifyAPREQFutureTicket(t *testing.T) {
 	require.False(t, ok)
 	require.EqualError(t, err, "KRB Error: (33) KRB_AP_ERR_TKT_NYV Ticket not yet valid - service ticket provided is not yet valid")
 
-	if _, ok := err.(messages.KRBError); ok {
-		assert.Equal(t, errorcode.KRB_AP_ERR_TKT_NYV, err.(messages.KRBError).ErrorCode)
-	} else {
-		t.Fatalf("Error is not a KRBError: %v", err)
-	}
+	krberr, ok := errors.AsType[messages.KRBError](err)
+	require.True(t, ok, "%v", err)
+	assert.Equal(t, errorcode.KRB_AP_ERR_TKT_NYV, krberr.ErrorCode)
 }
 
 func TestVerifyAPREQInvalidTicket(t *testing.T) {
@@ -427,11 +422,9 @@ func TestVerifyAPREQInvalidTicket(t *testing.T) {
 	require.False(t, ok)
 	require.EqualError(t, err, "KRB Error: (33) KRB_AP_ERR_TKT_NYV Ticket not yet valid - service ticket provided is not yet valid")
 
-	if _, ok := err.(messages.KRBError); ok {
-		assert.Equal(t, errorcode.KRB_AP_ERR_TKT_NYV, err.(messages.KRBError).ErrorCode)
-	} else {
-		t.Fatalf("Error is not a KRBError: %v", err)
-	}
+	krberr, ok := errors.AsType[messages.KRBError](err)
+	require.True(t, ok, "%v", err)
+	assert.Equal(t, errorcode.KRB_AP_ERR_TKT_NYV, krberr.ErrorCode)
 }
 
 func TestVerifyAPREQExpiredTicket(t *testing.T) {
@@ -473,11 +466,9 @@ func TestVerifyAPREQExpiredTicket(t *testing.T) {
 	require.False(t, ok)
 	require.EqualError(t, err, "KRB Error: (32) KRB_AP_ERR_TKT_EXPIRED Ticket expired - service ticket provided has expired")
 
-	if _, ok := err.(messages.KRBError); ok {
-		assert.Equal(t, errorcode.KRB_AP_ERR_TKT_EXPIRED, err.(messages.KRBError).ErrorCode)
-	} else {
-		t.Fatalf("Error is not a KRBError: %v", err)
-	}
+	krberr, ok := errors.AsType[messages.KRBError](err)
+	require.True(t, ok, "%v", err)
+	assert.Equal(t, errorcode.KRB_AP_ERR_TKT_EXPIRED, krberr.ErrorCode)
 }
 
 func TestVerifyAPREQWithChannelBindingConfigured(t *testing.T) {

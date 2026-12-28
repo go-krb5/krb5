@@ -179,7 +179,7 @@ func requestPAS4UX509User(t *testing.T, req TGSReq) PAS4UX509User {
 		}
 	}
 
-	t.Fatal("the request carries no PA-S4U-X509-USER")
+	require.Fail(t, "the request carries no PA-S4U-X509-USER")
 
 	return PAS4UX509User{}
 }

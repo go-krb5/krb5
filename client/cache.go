@@ -8,7 +8,8 @@ package client
 import (
 	"encoding/json"
 	"errors"
-	"sort"
+	"maps"
+	"slices"
 	"sync"
 	"time"
 
@@ -74,12 +75,7 @@ func (c *Cache) JSON() (string, error) {
 	c.mux.RLock()
 	defer c.mux.RUnlock()
 
-	keys := make([]string, 0, len(c.Entries))
-	for k := range c.Entries {
-		keys = append(keys, k)
-	}
-
-	sort.Strings(keys)
+	keys := slices.Sorted(maps.Keys(c.Entries))
 
 	es := make([]CacheEntry, len(keys))
 

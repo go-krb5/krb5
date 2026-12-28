@@ -288,7 +288,7 @@ func (k *asKDC) serve(t *testing.T, c net.Conn, answer func(n int, req messages.
 
 	var req messages.ASReq
 	if err := req.Unmarshal(b); err != nil {
-		t.Errorf("the KDC was sent something that is not an AS-REQ: %v", err)
+		assert.NoError(t, err, "the KDC was sent something that is not an AS-REQ")
 		return
 	}
 
@@ -415,7 +415,7 @@ func decryptEncTimestamp(t *testing.T, req messages.ASReq, key types.EncryptionK
 		return err
 	}
 
-	t.Fatal("the AS-REQ carries no PA-ENC-TIMESTAMP")
+	require.Fail(t, "the AS-REQ carries no PA-ENC-TIMESTAMP")
 
 	return nil
 }

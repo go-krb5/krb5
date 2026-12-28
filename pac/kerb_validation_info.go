@@ -8,6 +8,7 @@ package pac
 import (
 	"bytes"
 	"fmt"
+	"slices"
 
 	"github.com/go-krb5/x/rpc/mstypes"
 	"github.com/go-krb5/x/rpc/ndr"
@@ -99,11 +100,8 @@ func (k *KerbValidationInfo) GetGroupMembershipSIDs() []string {
 		var exists = false
 
 		s := fmt.Sprintf("%s-%d", k.ResourceGroupDomainSID.String(), r.RelativeID)
-		for _, es := range g {
-			if es == s {
-				exists = true
-				break
-			}
+		if slices.Contains(g, s) {
+			exists = true
 		}
 
 		if !exists {

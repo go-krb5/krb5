@@ -12,6 +12,7 @@ import (
 	"bytes"
 	"fmt"
 	"net"
+	"slices"
 	"strings"
 
 	"github.com/go-krb5/krb5/iana/addrtype"
@@ -182,11 +183,8 @@ func HostAddressesEqual(h, a []HostAddress) bool {
 	for _, e := range a {
 		var found bool
 
-		for _, i := range h {
-			if e.Equal(i) {
-				found = true
-				break
-			}
+		if slices.ContainsFunc(h, e.Equal) {
+			found = true
 		}
 
 		if !found {

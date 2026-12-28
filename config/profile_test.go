@@ -331,7 +331,7 @@ func TestLoadFilesKeepsTheCauseOfAPermissionError(t *testing.T) {
 	assert.False(t, errors.Is(err, os.ErrPermission))
 
 	var invalid Invalid
-	assert.True(t, errors.As(err, &invalid))
+	assert.ErrorAs(t, err, &invalid)
 }
 
 func TestLoadDefaultReadsKRB5CONFIG(t *testing.T) {

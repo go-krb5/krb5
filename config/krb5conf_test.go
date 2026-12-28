@@ -65,9 +65,7 @@ func TestLoadWithV4Lines(t *testing.T) {
 	c, err := Load(cf.Name())
 	require.EqualError(t, err, "v4 configurations are not supported")
 
-	if _, ok := err.(UnsupportedDirective); !ok {
-		t.Fatalf("error should be of type UnsupportedDirective: %v", err)
-	}
+	require.ErrorAs(t, err, new(UnsupportedDirective))
 
 	assert.Equal(t, "TEST.GOKRB5", c.LibDefaults.DefaultRealm)
 	assert.Equal(t, false, c.LibDefaults.DNSLookupRealm)

@@ -438,7 +438,7 @@ func TestMultiThreadedClientUse(t *testing.T) {
 	var wg sync.WaitGroup
 	wg.Add(5)
 
-	for i := 0; i < 5; i++ {
+	for range 5 {
 		go func() {
 			defer wg.Done()
 
@@ -454,7 +454,7 @@ func TestMultiThreadedClientUse(t *testing.T) {
 	var wg2 sync.WaitGroup
 	wg2.Add(5)
 
-	for i := 0; i < 5; i++ {
+	for range 5 {
 		go func() {
 			defer wg2.Done()
 

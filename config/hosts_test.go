@@ -143,17 +143,15 @@ func TestConfigGetKDCsShouldBeSafeForConcurrentUse(t *testing.T) {
 	var wg sync.WaitGroup
 
 	for range 8 {
-		wg.Add(1)
 
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 
 			for range 20 {
 				if _, _, err := c.GetKDCs("TEST.GOKRB5", true); err != nil {
 					panic(err)
 				}
 			}
-		}()
+		})
 	}
 
 	wg.Wait()

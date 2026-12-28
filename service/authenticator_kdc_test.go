@@ -239,7 +239,7 @@ func serveBasicKDC(t *testing.T, c net.Conn, password string, tgtKey types.Encry
 	} else {
 		var tgsReq messages.TGSReq
 		if err := tgsReq.Unmarshal(b); err != nil {
-			t.Errorf("the KDC was sent neither an AS-REQ nor a TGS-REQ: %v", err)
+			assert.NoError(t, err, "the KDC was sent neither an AS-REQ nor a TGS-REQ")
 			return
 		}
 

@@ -8,8 +8,8 @@ package client
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
-	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -212,12 +212,7 @@ func (s *sessions) JSON() (string, error) {
 	s.mux.RLock()
 	defer s.mux.RUnlock()
 
-	keys := make([]string, 0, len(s.Entries))
-	for k := range s.Entries {
-		keys = append(keys, k)
-	}
-
-	sort.Strings(keys)
+	keys := slices.Sorted(maps.Keys(s.Entries))
 
 	js := make([]jsonSession, len(keys))
 

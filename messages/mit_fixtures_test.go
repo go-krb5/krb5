@@ -494,7 +494,7 @@ func (m mitMessage) assertReplayFields(t *testing.T, i int, fields map[int]asn1.
 		assert.True(t, ts.IsZero(), "message %d", i)
 		assert.Zero(t, usec, "message %d", i)
 	default:
-		t.Fatalf("message %d: unknown mode %q", i, m.Mode)
+		require.Failf(t, "unexpected mode", "message %d: unknown mode %q", i, m.Mode)
 	}
 }
 

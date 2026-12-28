@@ -397,7 +397,7 @@ func (k *s4uKDC) serve(t *testing.T, c net.Conn, answer func(n int, req messages
 
 	var req messages.TGSReq
 	if err := req.Unmarshal(b); err != nil {
-		t.Errorf("the KDC was sent something that is not a TGS-REQ: %v", err)
+		assert.NoError(t, err, "the KDC was sent something that is not a TGS-REQ")
 		return
 	}
 

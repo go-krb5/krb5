@@ -170,8 +170,7 @@ func verifyChannelBinding(APReq *messages.APReq, cb *gssapi.ChannelBinding) erro
 	var c gssapi.AuthenticatorChecksum
 
 	if err := c.Unmarshal(cksum); err != nil {
-		var lgth gssapi.ChecksumLgthError
-		if errors.As(err, &lgth) {
+		if lgth, ok := errors.AsType[gssapi.ChecksumLgthError](err); ok {
 			return newBadChannelBindingError(APReq, fmt.Sprintf("authenticator GSSAPI checksum %s", lgth.Error()))
 		}
 
@@ -222,8 +221,7 @@ func extractDelegatedCredential(APReq *messages.APReq, creds *credentials.Creden
 	var c gssapi.AuthenticatorChecksum
 
 	if err := c.Unmarshal(cksum); err != nil {
-		var lgth gssapi.ChecksumLgthError
-		if errors.As(err, &lgth) {
+		if _, ok := errors.AsType[gssapi.ChecksumLgthError](err); ok {
 			return nil
 		}
 

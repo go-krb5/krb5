@@ -88,9 +88,9 @@ func (cl *Client) ForwardedTGT(spn types.PrincipalName, svcKey types.EncryptionK
 }
 
 func kdcRefused(err error) bool {
-	var krberr messages.KRBError
+	_, ok := errors.AsType[messages.KRBError](err)
 
-	return errors.As(err, &krberr)
+	return ok
 }
 
 func (cl *Client) forwardedTGSExchange(realm string, tgt messages.Ticket, sessionKey types.EncryptionKey, addrs types.HostAddresses, etypes []int32, supported types.SupportedETypes) (tkt messages.Ticket, dep messages.EncKDCRepPart, err error) {

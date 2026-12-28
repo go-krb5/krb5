@@ -38,7 +38,7 @@ func Nfold(m []byte, n int) []byte {
 
 	var sumBytes []byte
 
-	for i := 0; i < replicate; i++ {
+	for i := range replicate {
 		rotation := 13 * i
 		sumBytes = append(sumBytes, rotateRight(m, rotation)...)
 	}
@@ -46,8 +46,8 @@ func Nfold(m []byte, n int) []byte {
 	nfold := make([]byte, n/8)
 
 	sum := make([]byte, n/8)
-	for i := 0; i < lcm/n; i++ {
-		for j := 0; j < n/8; j++ {
+	for i := range lcm / n {
+		for j := range n / 8 {
 			sum[j] = sumBytes[j+(i*len(sum))]
 		}
 
@@ -94,7 +94,7 @@ func rotateRight(b []byte, step int) []byte {
 	out := make([]byte, len(b))
 
 	bitLen := len(b) * 8
-	for i := 0; i < bitLen; i++ {
+	for i := range bitLen {
 		v := getBit(&b, i)
 		setBit(&out, (i+step)%bitLen, v)
 	}

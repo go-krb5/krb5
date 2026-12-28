@@ -78,7 +78,7 @@ func PKCS7Unpad(b []byte, m int) ([]byte, error) {
 		return nil, errors.New("padded data not valid: Data may not have been padded")
 	}
 
-	for i := 0; i < n; i++ {
+	for i := range n {
 		if b[len(b)-n+i] != c {
 			return nil, errors.New("padded data not valid")
 		}

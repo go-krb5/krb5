@@ -86,37 +86,21 @@ func TestLoad(t *testing.T) {
 	assert.Equal(t, 12, len(kt.Entries), "keytab entry count not as expected: %+v", *kt)
 
 	for _, e := range kt.Entries {
-		if e.Principal.Realm != "TEST.GOKRB5" {
-			t.Error("principal realm not as expected")
-		}
+		assert.Equal(t, "TEST.GOKRB5", e.Principal.Realm)
 
-		if e.Principal.NameType != int32(1) {
-			t.Error("name type not as expected")
-		}
+		assert.Equal(t, int32(1), e.Principal.NameType)
 
-		if e.Principal.NumComponents != int16(1) {
-			t.Error("number of component not as expected")
-		}
+		assert.Equal(t, int16(1), e.Principal.NumComponents)
 
-		if len(e.Principal.Components) != 1 {
-			t.Error("number of component not as expected")
-		}
+		require.Len(t, e.Principal.Components, 1)
 
-		if e.Principal.Components[0] != "testuser1" {
-			t.Error("principal components not as expected")
-		}
+		assert.Equal(t, "testuser1", e.Principal.Components[0])
 
-		if e.Timestamp.IsZero() {
-			t.Error("entry timestamp incorrect")
-		}
+		assert.False(t, e.Timestamp.IsZero())
 
-		if e.KVNO == uint32(0) {
-			t.Error("entry kvno not as expected")
-		}
+		assert.NotZero(t, e.KVNO)
 
-		if e.KVNO8 == uint8(0) {
-			t.Error("entry kvno8 not as expected")
-		}
+		assert.NotZero(t, e.KVNO8)
 	}
 }
 
@@ -228,16 +212,12 @@ func TestKeytabGetEncryptionKey(t *testing.T) {
 	pn := types.NewPrincipalName(nametype.KRB_NT_PRINCIPAL, princ)
 
 	_, kvno, err := kt.GetEncryptionKey(pn, realm, 0, 18)
-	if err != nil {
-		t.Error(err)
-	}
+	require.NoError(t, err)
 
 	assert.Equal(t, 5, kvno)
 
 	_, kvno, err = kt.GetEncryptionKey(pn, realm, 3, 18)
-	if err != nil {
-		t.Error(err)
-	}
+	require.NoError(t, err)
 
 	assert.Equal(t, 3, kvno)
 }

@@ -257,10 +257,8 @@ func TestRegistryShouldBeConcurrencySafe(t *testing.T) {
 	var wg sync.WaitGroup
 
 	for range 8 {
-		wg.Add(1)
 
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 
 			for range 100 {
 				_, _ = GetEType(etypeID.AES256_CTS_HMAC_SHA1_96)
@@ -268,14 +266,12 @@ func TestRegistryShouldBeConcurrencySafe(t *testing.T) {
 				_ = ETypeIDs()
 				_ = ChecksumETypeIDs()
 			}
-		}()
+		})
 	}
 
 	for range 4 {
-		wg.Add(1)
 
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 
 			for range 100 {
 				_ = AddEType(etypeIDCustom, &Aes256CtsHmacSha96{})
@@ -283,7 +279,7 @@ func TestRegistryShouldBeConcurrencySafe(t *testing.T) {
 				DeleteEType(etypeIDCustom)
 				DeleteChecksumEType(etypeIDCustom)
 			}
-		}()
+		})
 	}
 
 	wg.Wait()

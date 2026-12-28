@@ -267,7 +267,7 @@ func TestServiceSPNEGOKRBReplayCacheConcurrency(t *testing.T) {
 	noReq := 10
 	wg2.Add(noReq * 2)
 
-	for i := 0; i < noReq; i++ {
+	for range noReq {
 		rr1, err := http.NewRequest(http.MethodGet, s.URL, nil)
 		require.NoError(t, err)
 

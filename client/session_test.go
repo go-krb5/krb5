@@ -67,7 +67,7 @@ func TestMultiThreadedClientSession(t *testing.T) {
 	var wg sync.WaitGroup
 	wg.Add(10)
 
-	for i := 0; i < 10; i++ {
+	for range 10 {
 		go func() {
 			defer wg.Done()
 
@@ -109,7 +109,7 @@ func TestClientAutoRenewGoroutine(t *testing.T) {
 
 	n := runtime.NumGoroutine()
 
-	for i := 0; i < 24; i++ {
+	for range 24 {
 		time.Sleep(time.Second * 5)
 
 		_, endTime, _, _, err := cl.sessionTimes("TEST.GOKRB5")
@@ -140,7 +140,7 @@ func TestSessionsJSON(t *testing.T) {
 		Entries: make(map[string]*session),
 	}
 
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		realm := fmt.Sprintf("test%d", i)
 		e := &session{
 			realm:                realm,

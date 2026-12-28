@@ -37,7 +37,7 @@ func etypeByName(name string) (int32, bool) {
 }
 
 func weakEType(id int32) bool {
-	for _, name := range strings.Fields(WeakETypeList) {
+	for name := range strings.FieldsSeq(WeakETypeList) {
 		if w, ok := etypeByName(name); ok && w == id {
 			return true
 		}

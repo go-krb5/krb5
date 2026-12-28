@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/go-krb5/krb5/crypto/rfc3961"
 )
@@ -31,7 +32,7 @@ func TestDeriveRandomReturnsWhenEncryptionFailsPartWayThrough(t *testing.T) {
 	case err := <-done:
 		assert.Error(t, err, "the failure should be reported rather than swallowed")
 	case <-time.After(2 * time.Second):
-		t.Fatal("DeriveRandom did not return: it loops when EncryptData fails part way through")
+		require.Fail(t, "DeriveRandom did not return: it loops when EncryptData fails part way through")
 	}
 }
 
