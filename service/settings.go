@@ -40,6 +40,7 @@ type Settings struct {
 	answerWithoutMutualRequest                bool
 	acceptPACWithoutLogonInfo                 bool
 	ignoreTicketAddressesWithoutClientAddress bool
+	ignoreNetBIOSTicketAddresses              bool
 	acceptDistinctAuthenticatorsWithSameTime  bool
 	assertAcceptorSubkey                      bool
 	permittedTransitedRealms                  []string
@@ -192,6 +193,33 @@ func IgnoreTicketAddressesWithoutClientAddress(b bool) func(*Settings) {
 // when the client's address is not known.
 func (s *Settings) IgnoreTicketAddressesWithoutClientAddress() bool {
 	return s.ignoreTicketAddressesWithoutClientAddress
+}
+
+// IgnoreNetBIOSTicketAddresses configures the service not to count the NetBIOS addresses of a ticket, so that one with
+// no others is accepted from any address, unless RequireHostAddr is set. The others are still checked. It is false
+// unless set, and such a ticket is then refused with KRB_AP_ERR_BADADDR, as the address of a connection is never a
+// NetBIOS one.
+//
+// This is an interoperability option, not part of the specification. RFC 4120 Section 3.2.3 has the addresses in the
+// ticket "searched for an address matching the operating-system reported address of the client" and the
+// KRB_AP_ERR_BADADDR error returned if "no match is found", https://www.rfc-editor.org/rfc/rfc4120#section-3.2.3
+//
+// Clients such as sspi-rs ask for tickets with the name of their computer as the only address, which the KDC of MIT krb5
+// puts in them.
+//
+// s := NewSettings(kt, IgnoreNetBIOSTicketAddresses(true)).
+//
+// MISS ASVS v5.0.0-8.2.4: Access that depends on the address of the client should be enforced. A service that uses this
+// doesn't for a ticket that only has NetBIOS addresses.
+func IgnoreNetBIOSTicketAddresses(b bool) func(*Settings) {
+	return func(s *Settings) {
+		s.ignoreNetBIOSTicketAddresses = b
+	}
+}
+
+// IgnoreNetBIOSTicketAddresses indicates whether the service doesn't count the NetBIOS addresses of a ticket.
+func (s *Settings) IgnoreNetBIOSTicketAddresses() bool {
+	return s.ignoreNetBIOSTicketAddresses
 }
 
 // PermitTransitedRealms configures realms that a client may have been authenticated through, in addition to those on the

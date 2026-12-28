@@ -7,6 +7,7 @@ package messages
 
 import (
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/go-krb5/x/encoding/asn1"
@@ -14,6 +15,7 @@ import (
 	"github.com/go-krb5/krb5/asn1tools"
 	"github.com/go-krb5/krb5/crypto"
 	"github.com/go-krb5/krb5/iana"
+	"github.com/go-krb5/krb5/iana/addrtype"
 	"github.com/go-krb5/krb5/iana/asn1apptag"
 	"github.com/go-krb5/krb5/iana/errorcode"
 	"github.com/go-krb5/krb5/iana/keyusage"
@@ -181,6 +183,7 @@ type VerifyOption func(*verifyOptions)
 
 type verifyOptions struct {
 	ignoreTicketAddressesWithoutClientAddress bool
+	ignoreNetBIOSTicketAddresses              bool
 	permittedRealms                           []string
 	acceptUncheckedTransitedRealms            bool
 }
@@ -201,6 +204,25 @@ type verifyOptions struct {
 func IgnoreTicketAddressesWithoutClientAddress() VerifyOption {
 	return func(o *verifyOptions) {
 		o.ignoreTicketAddressesWithoutClientAddress = true
+	}
+}
+
+// IgnoreNetBIOSTicketAddresses doesn't count the NetBIOS addresses of a ticket, so that one with no others is accepted
+// from any address. The others are still checked. Without it such a ticket is refused with KRB_AP_ERR_BADADDR, as the
+// address of a connection is never a NetBIOS one.
+//
+// This is an interoperability option, not part of the specification. RFC 4120 Section 3.2.3 has the addresses in the
+// ticket "searched for an address matching the operating-system reported address of the client" and the
+// KRB_AP_ERR_BADADDR error returned if "no match is found", https://www.rfc-editor.org/rfc/rfc4120#section-3.2.3
+//
+// Clients such as sspi-rs ask for tickets with the name of their computer as the only address, which the KDC of MIT krb5
+// puts in them.
+//
+// MISS ASVS v5.0.0-8.2.4: Access that depends on the address of the client should be enforced. An application that uses
+// this option doesn't for a ticket that only has NetBIOS addresses.
+func IgnoreNetBIOSTicketAddresses() VerifyOption {
+	return func(o *verifyOptions) {
+		o.ignoreNetBIOSTicketAddresses = true
 	}
 }
 
@@ -251,7 +273,10 @@ func (a *APReq) Verify(kt *keytab.Keytab, d time.Duration, cAddr types.HostAddre
 	// Check client's address is listed in the client addresses in the ticket. Skipping the check when the client's
 	// address is not known is interoperability with MIT krb5 when allowed, not RFC 4120 Section 3.2.3:
 	// https://www.rfc-editor.org/rfc/rfc4120#section-3.2.3
-	ignore := o.ignoreTicketAddressesWithoutClientAddress && len(cAddr.Address) == 0
+	//
+	// Ignoring NetBIOS addresses is interoperability with sspi-rs when allowed, not that section either.
+	ignore := o.ignoreTicketAddressesWithoutClientAddress && len(cAddr.Address) == 0 ||
+		o.ignoreNetBIOSTicketAddresses && !slices.ContainsFunc(a.Ticket.DecryptedEncPart.CAddr, func(h types.HostAddress) bool { return h.AddrType != addrtype.NetBios })
 	if len(a.Ticket.DecryptedEncPart.CAddr) > 0 && !ignore {
 		// If client addresses are present check if any of them match the source IP that sent the APReq
 		// If there is no match return KRB_AP_ERR_BADADDR error.
