@@ -153,6 +153,8 @@ func TestBasicAuthentication(t *testing.T) {
 func TestWrittenFiles(t *testing.T) {
 	forEach(t, nil, func(t *testing.T, p *peer) {
 		t.Run("Keytab", func(t *testing.T) {
+			p.skipWithoutAcceptor(t)
+
 			b, err := p.keytab(t, "service").Marshal()
 			require.NoError(t, err)
 

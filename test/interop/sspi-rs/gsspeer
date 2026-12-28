@@ -1,0 +1,23 @@
+#!/bin/sh
+
+# SPDX-FileCopyrightText: 2026 The go-krb5 Authors
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# Does what the gsspeer in C does, with sspi-rs. It takes the key of a service rather than a keytab, and has no setting for
+# the encryption types, so the KDC only gives out session keys of the one that the tests chose.
+set -eu
+
+KDC="tcp://$(hostname -i):88"
+SERVICE_KEY=$(klist -ekK /var/krb5/service.keytab | sed -n 's/.*(aes256-cts-hmac-sha1-96)  *(0x\([0-9a-f]*\))$/\1/p')
+export KDC SERVICE_KEY
+
+etype=$(sed -n 's/^ default_tkt_enctypes = //p' /etc/krb5.conf)
+[ -n "$etype" ] || exec /usr/local/libexec/gsspeer "$@"
+
+admin() { KRB5_CONFIG=/var/krb5/krb5.conf KRB5_KDC_PROFILE=/var/krb5/kdc.conf kadmin.local -r INTEROP.TEST -q "$*" >/dev/null; }
+
+admin setstr HTTP/web.interop.test session_enctypes "$etype"
+/usr/local/libexec/gsspeer "$@" && status=0 || status=$?
+admin delstr HTTP/web.interop.test session_enctypes
+exit "$status"

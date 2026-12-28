@@ -81,6 +81,13 @@ These aren't violations, but are missing: FAST ([RFC 6113](https://datatracker.i
 | [Kerberos.NET](kerberosnet.md#spec-violations) | A wrong password gives `KRB_ERR_GENERIC` | [RFC 4120 Section 3.1.3](https://datatracker.ietf.org/doc/html/rfc4120#section-3.1.3) | Nothing |
 | [Samba](samba.md#spec-violations) | The KDC refers clients to another realm that didn't set `canonicalize` | [RFC 6806 Section 9](https://datatracker.ietf.org/doc/html/rfc6806#section-9) | Nothing |
 | [Samba](samba.md#spec-violations) | Users of a trusted realm whose tickets have no PAC are refused | [MS-KILE Section 3.3.5.7.2](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-kile/be1b20cd-b320-41f7-851c-4991538f4029) | Nothing helps |
+| [sspi-rs](sspi-rs.md#spec-violations) | The client refuses an AP-REP without a subkey | [RFC 4120 Section 5.5.2](https://datatracker.ietf.org/doc/html/rfc4120#section-5.5.2) | `service.AssertAcceptorSubkey` |
+| [sspi-rs](sspi-rs.md#spec-violations) | NetBIOS addresses aren't padded and don't end with NUL | [RFC 4120 Section 7.1](https://datatracker.ietf.org/doc/html/rfc4120#section-7.1) | Nothing. `service.IgnoreNetBIOSTicketAddresses` ignores them |
+| [sspi-rs](sspi-rs.md#spec-violations) | The service ignores the channel bindings of the program | [RFC 2743 Section 2.2.2](https://datatracker.ietf.org/doc/html/rfc2743#section-2.2.2) | Nothing helps |
+| [Impacket](impacket.md#spec-violations) | The AP-REQ of the LDAP client doesn't have the framing of the GSS-API | [RFC 4121 Section 4.1](https://datatracker.ietf.org/doc/html/rfc4121#section-4.1) | `service.AcceptUnframedAPReq` |
+| [Impacket](impacket.md#spec-violations) | The messages of the LDAP client have the flag for a subkey of the service that there isn't | [RFC 4121 Section 4.2.2](https://datatracker.ietf.org/doc/html/rfc4121#section-4.2.2) | `gssapi.AcceptorSubkey` |
+| [Impacket](impacket.md#spec-violations) | A TGS-REQ has no checksum in its authenticator | [RFC 4120 Section 5.2.7.1](https://datatracker.ietf.org/doc/html/rfc4120#section-5.2.7.1) | Get the ticket with another program |
+| [Impacket](impacket.md#spec-violations) | A reply without a start time can't be saved | [RFC 4120 Section 5.4.2](https://datatracker.ietf.org/doc/html/rfc4120#section-5.4.2) | Log in with another program |
 
 ## The specifications
 

@@ -23,7 +23,12 @@ func TestMessages(t *testing.T) {
 	forEach(t, func(i implementation) bool { return !i.withoutMessages }, func(t *testing.T, p *peer) {
 		for _, etype := range p.messageETypes() {
 			for _, layer := range []gssapi.SecurityLayer{gssapi.SecurityLayerConfidentiality, gssapi.SecurityLayerIntegrity} {
+				if layer == gssapi.SecurityLayerIntegrity && p.withoutIntegrityOnly {
+					continue
+				}
+
 				t.Run(etype+"/Initiator/"+layerNames[layer], func(t *testing.T) {
+					p.skipWithoutAcceptor(t)
 					p.allowETypes(t, etype)
 
 					c, s := p.initiateContext(t, p.login(t, "user", "Passw0rd-user", only(etype)), []string{"accept", "echo"}, spnegoMutual)
@@ -47,9 +52,29 @@ func TestMessages(t *testing.T) {
 	})
 }
 
+// RFC 2743 Section 1.2.3.
+func TestReplayedMessage(t *testing.T) {
+	forEach(t, func(i implementation) bool { return !i.withoutMessages }, func(t *testing.T, p *peer) {
+		p.setEType(t, aes256)
+
+		a := p.acceptContext(t, []string{"init", "krb5", hostname, "echo"})
+		require.NoError(t, a.err)
+
+		message, err := p.acceptorSession(t, a, gssapi.SecurityLayerConfidentiality).Wrap([]byte("once"))
+		require.NoError(t, err)
+
+		a.put(t, message)
+		a.get(t)
+		a.put(t, message)
+		require.NoError(t, a.in.Close())
+
+		assert.Equal(t, p.ignoresReplays, a.cmd.Wait() == nil, a.stderr.String())
+	})
+}
+
 // RFC 4121 Section 4.2.6.1, RFC 1964 Section 1.2.1 and RFC 4757 Section 7.2.
 func TestMessageIntegrityCodes(t *testing.T) {
-	forEach(t, func(i implementation) bool { return !i.withoutMessages }, func(t *testing.T, p *peer) {
+	forEach(t, func(i implementation) bool { return !i.withoutMessages && !i.withoutMICs }, func(t *testing.T, p *peer) {
 		for _, etype := range p.messageETypes() {
 			t.Run(etype, func(t *testing.T) {
 				p.setEType(t, etype)
@@ -86,6 +111,7 @@ func TestSubkeys(t *testing.T) {
 	forEach(t, nil, func(t *testing.T, p *peer) {
 		for _, etype := range p.messageETypes() {
 			t.Run(etype+"/Initiator", func(t *testing.T) {
+				p.skipWithoutAcceptor(t)
 				p.allowETypes(t, etype)
 
 				assert.NotEmpty(t, p.initiate(t, p.login(t, "user", "Passw0rd-user", only(etype)), append(p.subkey, spnegoMutual, spnego.InitiatorSubkey())...))
@@ -119,6 +145,8 @@ func TestChannelBinding(t *testing.T) {
 			binding := &gssapi.ChannelBinding{InitiatorAddrType: p.bindingAddressType, AcceptorAddrType: p.bindingAddressType, ApplicationData: []byte(tc.have)}
 
 			t.Run("Initiator/"+tc.name, func(t *testing.T) {
+				accepted := tc.accepted || p.ignoresBindings
+
 				c := p.converse(t, append([]string{"accept"}, append(tc.peer, "echo")...)...)
 				s := spnego.SPNEGOClient(p.login(t, "user", "Passw0rd-user", only(aes256)), servicePrincipal, append(p.initiator, spnegoMutual, spnego.ChannelBinding(binding))...)
 
@@ -131,11 +159,11 @@ func TestChannelBinding(t *testing.T) {
 				c.put(t, b)
 				require.NoError(t, c.in.Close())
 
-				if tc.accepted {
+				if accepted {
 					require.NoError(t, s.VerifyMutual(c.get(t)))
 				}
 
-				assert.Equal(t, tc.accepted, c.cmd.Wait() == nil, c.stderr.String())
+				assert.Equal(t, accepted, c.cmd.Wait() == nil, c.stderr.String())
 			})
 
 			t.Run("Acceptor/"+tc.name, func(t *testing.T) {
@@ -150,6 +178,14 @@ func TestChannelBinding(t *testing.T) {
 			})
 		}
 	})
+}
+
+func (p *peer) skipWithoutAcceptor(t *testing.T) {
+	t.Helper()
+
+	if p.withoutAcceptor {
+		t.Skip("The peer has no services")
+	}
 }
 
 func (c *conversation) echo(t *testing.T, session *gssapi.SecurityLayerSession) {

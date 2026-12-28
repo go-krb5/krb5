@@ -18,6 +18,7 @@ path = [
 	".github/logo.png",
 	".renovaterc",
 	"test/testdata/mit/**",
+	"test/interop/sspi-rs/Cargo.lock",
 	"test/testdata/samba/**",
 ]
 precedence = "aggregate"

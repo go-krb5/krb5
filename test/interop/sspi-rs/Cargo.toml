@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 The go-krb5 Authors
+#
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "gsspeer"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+sspi = { version = "=0.24.0", default-features = false }

@@ -44,6 +44,10 @@ jobs:
             implementation: 'openldap'
           - name: 'PostgreSQL'
             implementation: 'postgresql'
+          - name: 'sspi-rs'
+            implementation: 'sspi-rs'
+          - name: 'Impacket'
+            implementation: 'impacket'
       fail-fast: false
     # The pull request has run these. The merge queue skips the steps rather than the job, as these checks are
     # required, and a matrix that is skipped doesn't report them by their names.

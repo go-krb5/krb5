@@ -9,12 +9,12 @@
 set -eu
 
 cd "$(dirname "$0")"
-[ $# -gt 0 ] || set -- mit mit-ldap heimdal samba kerby kerberosnet java httpd openldap postgresql
+[ $# -gt 0 ] || set -- mit mit-ldap heimdal samba kerby kerberosnet java httpd openldap postgresql sspi-rs impacket
 
 for name in "$@"; do
   # Samba is also tested with a realm of MIT krb5 that it trusts.
   case $name in
-    mit|mit-ldap|samba|java|httpd|openldap|postgresql) docker build -t go-krb5-interop-mit-base ../mit; docker build -t go-krb5-interop-mit -f mit/Dockerfile . ;;
+    mit|mit-ldap|samba|java|httpd|openldap|postgresql|sspi-rs|impacket) docker build -t go-krb5-interop-mit-base ../mit; docker build -t go-krb5-interop-mit -f mit/Dockerfile . ;;
   esac
   [ "$name" = mit ] || docker build -t "go-krb5-interop-$name" -f "$name/Dockerfile" .
 done

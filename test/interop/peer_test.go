@@ -54,6 +54,12 @@ type implementation struct {
 	withoutDelegation     bool
 	withoutMessages       bool
 	withoutLegacyMessages bool
+	withoutMICs           bool
+	withoutAcceptor       bool
+	withoutIntegrityOnly  bool
+	ignoresDelegation     bool
+	ignoresBindings       bool
+	ignoresReplays        bool
 	withoutChannelBinding bool
 	withoutCache          bool
 	withoutUserToUser     bool
@@ -65,6 +71,7 @@ type implementation struct {
 	bindingAddressType    uint32
 	application           bool
 	ldap                  bool
+	ldapSearch            bool
 	postgres              bool
 	webClient             bool
 	webServer             bool

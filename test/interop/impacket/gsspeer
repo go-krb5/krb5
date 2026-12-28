@@ -1,0 +1,12 @@
+#!/bin/sh
+
+# SPDX-FileCopyrightText: 2026 The go-krb5 Authors
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# Does what the gsspeer in C does as an initiator, and searches a directory, with Impacket. MIT krb5 gets the tickets, as its
+# KDC refuses the requests of Impacket, which takes them from the credential cache.
+set -eu
+
+kvno -q HTTP/web.interop.test ldap/web.interop.test
+exec /opt/impacket/bin/python /opt/impacket/peer.py "$@"
