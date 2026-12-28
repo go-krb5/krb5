@@ -19,6 +19,10 @@ import (
 )
 
 // DES3EncryptData encrypts the data provided using DES3 and methods specific to the etype provided.
+//
+// UNAVOIDABLE MISS ASVS v5.0.0-11.2.3, v5.0.0-11.3.2: Triple DES is a disallowed cipher with 112 bits of security. It
+// is only used when RegisterDeprecatedDes3CbcSha1Kd was called. RFC 3961 Section 6.3 defines the encryption type with
+// it.
 func DES3EncryptData(key, data []byte, e etype.EType) ([]byte, []byte, error) {
 	if len(key) != e.GetKeyByteSize() {
 		return nil, nil, fmt.Errorf("incorrect keysize: expected: %v actual: %v", e.GetKeyByteSize(), len(key))
@@ -26,6 +30,7 @@ func DES3EncryptData(key, data []byte, e etype.EType) ([]byte, []byte, error) {
 
 	data, _ = common.ZeroPad(data, e.GetMessageBlockByteSize())
 
+	// ASVS v5.0.0-11.2.1: The cipher is the implementation of the Go standard library.
 	block, err := des.NewTripleDESCipher(key)
 	if err != nil {
 		return nil, nil, fmt.Errorf("error creating cipher: %w", err)
@@ -47,9 +52,19 @@ func DES3EncryptData(key, data []byte, e etype.EType) ([]byte, []byte, error) {
 
 // DES3EncryptMessage encrypts the message provided using DES3 and methods specific to the etype provided.
 // The encrypted data is concatenated with its integrity hash to create an encrypted message.
+//
+// ASVS v5.0.0-11.3.3: The ciphertext is combined with a MAC to detect modification.
+//
+// UNAVOIDABLE MISS ASVS v5.0.0-11.3.5: The MAC should be over the ciphertext. RFC 3961 Section 5.3 defines it over the
+// plaintext.
 func DES3EncryptMessage(key, message []byte, usage uint32, e etype.EType) ([]byte, []byte, error) {
 	c := make([]byte, e.GetConfounderByteSize())
 
+	// ASVS v5.0.0-11.3.4, v5.0.0-11.5.1: The initial vector is all zeros, and this random first block from a CSPRNG
+	// takes its place so that equal messages encrypt differently.
+	//
+	// UNAVOIDABLE MISS ASVS v5.0.0-11.5.1: A random value should have 128 bits of entropy. The block size of triple DES
+	// limits it to 64.
 	_, err := rand.Read(c)
 	if err != nil {
 		return []byte{}, []byte{}, fmt.Errorf("could not generate random confounder: %w", err)
@@ -91,6 +106,8 @@ func DES3DecryptData(key, data []byte, e etype.EType) ([]byte, error) {
 		return []byte{}, fmt.Errorf("incorrect keysize: expected: %v actual: %v", e.GetKeyByteSize(), len(key))
 	}
 
+	// ASVS v5.0.0-1.4.1: The length of the untrusted ciphertext is checked before it is decrypted, as CryptBlocks
+	// panics on a partial block.
 	if len(data) < des.BlockSize || len(data)%des.BlockSize != 0 {
 		return []byte{}, errors.New("ciphertext is not a multiple of the block size")
 	}
@@ -114,6 +131,8 @@ func DES3DecryptMessage(key, ciphertext []byte, usage uint32, e etype.EType) ([]
 	// An encrypted message is a confounder and the message, encrypted, followed by the integrity hash. Anything
 	// shorter than a confounder plus a hash cannot be one, and slicing the hash off it would index out of range.
 	// The length is chosen by whoever encoded the message, so this has to be a returned error rather than a panic.
+	//
+	// ASVS v5.0.0-1.4.1, v5.0.0-1.4.2: The length of the untrusted ciphertext is checked before it is sliced.
 	if min := e.GetConfounderByteSize() + e.GetHMACBitLength()/8; len(ciphertext) < min {
 		return nil, fmt.Errorf("ciphertext is too short to be an encrypted message: %d bytes, need at least %d", len(ciphertext), min)
 	}
@@ -129,6 +148,9 @@ func DES3DecryptMessage(key, ciphertext []byte, usage uint32, e etype.EType) ([]
 		return nil, fmt.Errorf("error decrypting: %w", err)
 	}
 	// Verify checksum.
+	//
+	// ASVS v5.0.0-11.2.5, v5.0.0-11.3.3: A message whose integrity doesn't verify is refused, and its plaintext is not
+	// returned.
 	if !e.VerifyIntegrity(key, ciphertext, b, usage) {
 		return nil, errors.New("error decrypting: integrity verification failed")
 	}
@@ -139,6 +161,8 @@ func DES3DecryptMessage(key, ciphertext []byte, usage uint32, e etype.EType) ([]
 // VerifyIntegrity verifies the integrity of cipertext bytes ct.
 //
 // A ct too short to carry an integrity hash fails verification rather than indexing past its end.
+//
+// ASVS v5.0.0-16.5.3: An integrity hash that is missing or cannot be computed fails verification.
 func VerifyIntegrity(key, ct, pt []byte, usage uint32, etype etype.EType) bool {
 	if len(ct) < etype.GetHMACBitLength()/8 {
 		return false
@@ -148,5 +172,6 @@ func VerifyIntegrity(key, ct, pt []byte, usage uint32, etype etype.EType) bool {
 	copy(h, ct[len(ct)-etype.GetHMACBitLength()/8:])
 	expectedMAC, _ := common.GetIntegrityHash(pt, key, usage, etype)
 
+	// ASVS v5.0.0-11.2.4: MACs are compared in constant time.
 	return hmac.Equal(h, expectedMAC)
 }

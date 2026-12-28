@@ -38,6 +38,8 @@ var probeServiceTicket = func(cl *client.Client, spn string) error {
 }
 
 // DefaultMaxRedirects is the number of redirects the SPNEGO client will follow when no other limit is configured.
+//
+// ASVS v5.0.0-15.2.2: A server cannot have the client follow redirects forever.
 const DefaultMaxRedirects = 10
 
 // Client will negotiate authentication with a server using SPNEGO.
@@ -73,8 +75,16 @@ type teeReadCloser struct {
 // Ensure reuse of the provided *http.Client is for the same user as a session cookie may have been added to
 // http.Client's cookie jar.
 // Incorrect reuse of the provided *http.Client could lead to access to the wrong user's session.
+//
+// DEFAULT MISS ASVS v5.0.0-12.3.5: The server should be authenticated as well. This is only so with the
+// MutualAuthentication option or with TLS.
 func NewClient(krb5Cl *client.Client, httpCl *http.Client, spn string, settings ...func(*Client)) *Client {
 	if httpCl == nil {
+		// DEFAULT MISS ASVS v5.0.0-13.2.6: Connections should have a timeout. This client has none, so give one that
+		// does.
+		//
+		// ASVS v5.0.0-12.1.1, v5.0.0-12.3.2: The defaults of net/http have TLS 1.2 as the minimum and validate
+		// certificates.
 		httpCl = &http.Client{}
 	}
 	// Add a cookie jar if there isn't one.
@@ -147,6 +157,11 @@ func TokenOptions(opts ...KRB5TokenOption) func(*Client) {
 // with gssapi.NewChannelBindingTLSServerEndPoint, which reports the error, and pass it through TokenOptions.
 //
 // cl := NewClient(krb5Cl, httpCl, spn, ChannelBindingTLSServerEndPoint()).
+//
+// DEFAULT MISS ASVS v5.0.0-12.3.5: Authentication should be bound to the TLS connection so that it cannot be relayed.
+// It isn't unless this is used.
+//
+// MISS ASVS v5.0.0-16.5.3: If the binding cannot be made the request is sent without one, and this is only logged.
 func ChannelBindingTLSServerEndPoint() func(*Client) {
 	return func(c *Client) {
 		c.autoChannelBinding = true
@@ -168,8 +183,11 @@ func (c *Client) Do(req *http.Request) (resp *http.Response, err error) {
 		if ue, ok := err.(*url.Error); ok {
 			if e, ok := ue.Err.(redirectErr); ok {
 				// Picked up a redirect.
+				//
+				// ASVS v5.0.0-14.2.3: A token isn't sent on to the target of a redirect.
 				e.reqTarget.Header.Del(HTTPHeaderAuthRequest)
 
+				// ASVS v5.0.0-15.3.2: With a configured SPN, a redirect to another host is refused.
 				if rerr := c.checkRedirectHost(req, e.reqTarget); rerr != nil {
 					c.endNegotiation()
 
@@ -196,6 +214,11 @@ func (c *Client) Do(req *http.Request) (resp *http.Response, err error) {
 					e.reqTarget.Body = io.NopCloser(&body)
 				}
 
+				// DEFAULT MISS ASVS v5.0.0-15.3.2: Redirects should not be followed unless that is intended. They are,
+				// to any host if no SPN is configured. Refuse them with the CheckRedirect of the http.Client.
+				//
+				// MISS ASVS v5.0.0-12.2.1: There should be no fallback to unencrypted connections. A redirect from
+				// HTTPS to HTTP is followed, with a new token and the body of the request.
 				return c.Do(e.reqTarget)
 			}
 		}
@@ -230,6 +253,7 @@ func (c *Client) Do(req *http.Request) (resp *http.Response, err error) {
 			_, _ = io.Copy(io.Discard, resp.Body)
 			resp.Body.Close()
 
+			// MISS ASVS v5.0.0-12.2.1: Tokens should only be sent over TLS. A challenge is answered over HTTP too.
 			return c.Do(req)
 		}
 	}
@@ -285,6 +309,8 @@ func (c *Client) NewSecurityLayerSession(layer gssapi.SecurityLayer, maxBufferSi
 	return c.established.NewSecurityLayerSession(layer, maxBufferSize, opts...)
 }
 
+// ASVS v5.0.0-12.3.5, v5.0.0-16.5.3: When mutual authentication was asked for, a response is only returned if the
+// server has proved its identity.
 func (c *Client) verifyAcceptor(resp *http.Response) error {
 	if c.exchange == nil {
 		return nil
@@ -326,6 +352,8 @@ func (c *Client) verifyAcceptor(resp *http.Response) error {
 // host are one service principal, and a redirect between them stays with the service the caller named. Where no
 // name is configured there is nothing to leave, and the SPN derived per request already follows the host being
 // addressed.
+//
+// ASVS v5.0.0-13.2.4, v5.0.0-15.3.2: A ticket for one service isn't sent to another host.
 func (c *Client) checkRedirectHost(from, to *http.Request) error {
 	if c.spn == "" || strings.EqualFold(from.URL.Hostname(), to.URL.Hostname()) {
 		return nil
@@ -339,6 +367,7 @@ func (c *Client) checkRedirectHost(from, to *http.Request) error {
 // The legs already spent bound the exchange. Without a bound a target that answers every token with another
 // challenge, which the bare Negotiate of RFC 4559 Section 4 is, keeps this client answering it indefinitely.
 func (c *Client) nextNegotiationLeg(req *http.Request, resp *http.Response, token []byte) (bool, error) {
+	// ASVS v5.0.0-15.2.2, v5.0.0-16.5.2: A server cannot keep the client answering challenges forever.
 	if c.legs >= MaxNegotiationLegs {
 		return false, fmt.Errorf("SPNEGO negotiation did not complete within %d legs", MaxNegotiationLegs)
 	}
@@ -442,8 +471,12 @@ func setRequestSPN(r *http.Request, canonicalize bool) (types.PrincipalName, err
 	return types.NewServicePrincipalName("HTTP/" + h), nil
 }
 
+// DEFAULT MISS ASVS v5.0.0-12.3.5: The identity of a server should not depend on DNS, which can be spoofed. With
+// dns_canonicalize_hostname the name in DNS decides which service gets the ticket.
 func canonicalHost(h string, canonicalize bool) string {
 	if canonicalize {
+		// MISS ASVS v5.0.0-13.2.6: A connection should have a configured timeout. This lookup has none of its own and
+		// ignores the context of the request.
 		if name, err := lookupCNAME(h); err == nil && name != "" {
 			h = strings.ToLower(name)
 		}
@@ -454,6 +487,7 @@ func canonicalHost(h string, canonicalize bool) string {
 
 func canonicalizeHostname(cl *client.Client) bool {
 	if cl == nil || cl.Config == nil {
+		// DEFAULT MISS ASVS v5.0.0-12.3.5: Without a configuration the name in DNS is trusted.
 		return true
 	}
 
@@ -495,6 +529,10 @@ func setSPNEGOHeader(cl *client.Client, r *http.Request, spn string, opts ...KRB
 		return nil, krberror.Errorf(err, krberror.EncodingError, "could not marshal SPNEGO")
 	}
 
+	// MISS ASVS v5.0.0-4.2.5: A header should not be too long for the receiver. A ticket with many groups can make this
+	// longer than servers accept, which isn't checked.
+	//
+	// ASVS v5.0.0-14.2.1: The token is sent in a header and not in the URL.
 	hs := "Negotiate " + base64.StdEncoding.EncodeToString(nb)
 	r.Header.Set(HTTPHeaderAuthRequest, hs)
 
@@ -534,10 +572,25 @@ const (
 )
 
 // SPNEGOKRB5Authenticate is a Kerberos SPNEGO authentication HTTP handler wrapper.
+//
+// MISS ASVS v5.0.0-12.2.1: Credentials should only be accepted over TLS. This accepts them over HTTP too, so the server
+// has to require TLS.
+//
+// MISS ASVS v5.0.0-14.3.2: Responses with sensitive data should have Cache-Control: no-store. This is left to the
+// wrapped handler.
+//
+// MISS ASVS v5.0.0-3.5.1, v5.0.0-3.5.3: Requests from other sites should be detected, as browsers can authenticate them
+// without the user noticing. This is left to the wrapped handler.
+//
+// MISS ASVS v5.0.0-6.3.1, v5.0.0-2.4.1: Attempts to authenticate should be limited. This is left to the application.
 func SPNEGOKRB5Authenticate(inner http.Handler, kt *keytab.Keytab, settings ...func(*service.Settings)) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var spnego *SPNEGO
 
+		// ASVS v5.0.0-4.1.3: The address is that of the connection, and not from a header that the client can set.
+		//
+		// MISS ASVS v5.0.0-15.3.4: Behind a proxy this is the address of the proxy, unless an earlier handler has set
+		// RemoteAddr to that of the user.
 		h, err := types.GetHostAddress(r.RemoteAddr)
 		if err == nil {
 			o := append([]func(*service.Settings){service.ClientAddress(h)}, settings...)
@@ -548,7 +601,11 @@ func SPNEGOKRB5Authenticate(inner http.Handler, kt *keytab.Keytab, settings ...f
 		}
 
 		// Check if there is a session manager and if there is an already established session for this client.
+		//
+		// ASVS v5.0.0-7.2.1: The session is verified by the service.
 		id, err := getSessionCredentials(spnego, r)
+		// MISS ASVS v5.0.0-7.3.2, v5.0.0-7.4.1: A session should have an absolute maximum lifetime. Expired isn't
+		// checked, so a session is accepted after the ticket has ended for as long as the session manager returns it.
 		if err == nil && id.Authenticated() {
 			// There is an established session so bypass auth and serve.
 			spnego.Log("%s - SPNEGO request served under session %s", r.RemoteAddr, id.SessionID())
@@ -564,8 +621,11 @@ func SPNEGOKRB5Authenticate(inner http.Handler, kt *keytab.Keytab, settings ...f
 		}
 
 		// Validate the context token.
+		//
+		// ASVS v5.0.0-8.3.1, v5.0.0-9.1.1: The token is verified by the service before the identity in it is used.
 		authed, ctx, status := spnego.AcceptSecContext(st)
 		if status.Code != gssapi.StatusComplete && status.Code != gssapi.StatusContinueNeeded {
+			// ASVS v5.0.0-16.3.1, v5.0.0-16.5.1: The reason is logged, and the client only gets a generic message.
 			spnegoResponseReject(spnego, w, r, "%s - SPNEGO validation error: %v", r.RemoteAddr, status)
 			return
 		}
@@ -584,6 +644,7 @@ func SPNEGOKRB5Authenticate(inner http.Handler, kt *keytab.Keytab, settings ...f
 				return
 			}
 
+			// ASVS v5.0.0-16.3.1: Successful authentication is logged.
 			if err = spnegoResponseAcceptCompleted(spnego, st, w, "%s %s@%s - SPNEGO authentication succeeded", r.RemoteAddr, id.UserName(), id.Domain()); err != nil {
 				return
 			}
@@ -593,6 +654,8 @@ func SPNEGOKRB5Authenticate(inner http.Handler, kt *keytab.Keytab, settings ...f
 			return
 		}
 		// If we get to here we have not authenticationed so just reject.
+		//
+		// ASVS v5.0.0-16.5.3: Everything that isn't authenticated is rejected.
 		spnegoResponseReject(spnego, w, r, "%s - SPNEGO Kerberos authentication failed", r.RemoteAddr)
 	})
 }
@@ -607,6 +670,8 @@ func getAuthorizationNegotiationHeaderAsSPNEGOToken(spnego *SPNEGO, r *http.Requ
 	}
 
 	// Decode the header into an SPNEGO context token.
+	//
+	// ASVS v5.0.0-1.1.1: The value is decoded once, before it is processed.
 	b, err := base64.StdEncoding.DecodeString(s[1])
 	if err != nil {
 		err = fmt.Errorf("error in base64 decoding negotiation header: %w", err)
@@ -648,6 +713,8 @@ func getSessionCredentials(spnego *SPNEGO, r *http.Request) (credentials.Credent
 			return creds, fmt.Errorf("%s - SPNEGO error getting session and credentials for request: %w", r.RemoteAddr, err)
 		}
 
+		// MISS ASVS v5.0.0-1.5.2: The session is decoded with encoding/gob, which isn't hardened against adversarial
+		// input. The session manager has to authenticate it.
 		err = creds.Unmarshal(cb)
 		if err != nil {
 			return creds, fmt.Errorf("%s - SPNEGO credentials malformed in session: %w", r.RemoteAddr, err)
@@ -659,6 +726,13 @@ func getSessionCredentials(spnego *SPNEGO, r *http.Request) (credentials.Credent
 	return creds, errors.New("no session manager configured")
 }
 
+// ASVS v5.0.0-7.2.2, v5.0.0-7.2.4: A new session is created for each authentication.
+//
+// MISS ASVS v5.0.0-7.2.4: The earlier session should be ended. The session manager isn't asked to, so its New method
+// has to.
+//
+// MISS ASVS v5.0.0-7.6.2: A session should not be created without an action of the user. A browser can authenticate by
+// itself.
 func newSession(spnego *SPNEGO, r *http.Request, w http.ResponseWriter, id *credentials.Credentials) error {
 	if sm := spnego.serviceSettings.SessionManager(); sm != nil {
 		// create new session.
@@ -674,6 +748,9 @@ func newSession(spnego *SPNEGO, r *http.Request, w http.ResponseWriter, id *cred
 			return err
 		}
 
+		// MISS ASVS v5.0.0-16.2.5: A session identifier should only be logged hashed or masked. It is logged in full.
+		//
+		// MISS ASVS v5.0.0-16.4.1: Data should be encoded to prevent log injection. The names are logged as they are.
 		spnego.Log("%s %s@%s - SPNEGO new session (%s) created", r.RemoteAddr, id.UserName(), id.Domain(), id.SessionID())
 	}
 
@@ -691,6 +768,8 @@ func spnegoUnauthorized(s *SPNEGO, w http.ResponseWriter, r *http.Request, heade
 		return
 	}
 
+	// ASVS v5.0.0-3.4.4, v5.0.0-4.1.1, v5.0.0-16.5.1: The message is generic, with a matching Content-Type and with
+	// X-Content-Type-Options: nosniff.
 	http.Error(w, UnauthorizedMsg, http.StatusUnauthorized)
 }
 
@@ -773,5 +852,7 @@ func spnegoAcceptCompletedHeader(s *SPNEGO, st *SPNEGOToken) (string, error) {
 
 func spnegoInternalServerError(s *SPNEGO, w http.ResponseWriter, format string, v ...any) {
 	s.Log(format, v...)
+	// ASVS v5.0.0-3.4.4, v5.0.0-4.1.1, v5.0.0-16.5.1: The error is only logged. The message is generic, with a matching
+	// Content-Type and with X-Content-Type-Options: nosniff.
 	http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 }

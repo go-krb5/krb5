@@ -42,6 +42,9 @@ type Client struct {
 
 // NewWithPassword creates a new client from a password credential.
 // Set the realm to empty string to use the default realm from config.
+//
+// MISS ASVS v5.0.0-6.3.3: Access should need more than one factor. The password is the only one, as neither PKINIT nor
+// OTP pre-authentication is implemented.
 func NewWithPassword(username, realm, password string, krb5conf *config.Config, settings ...func(*Settings)) *Client {
 	creds := credentials.New(username, realmOrDefault(realm, krb5conf))
 
@@ -58,6 +61,9 @@ func NewWithPassword(username, realm, password string, krb5conf *config.Config, 
 
 // NewWithKeytab creates a new client from a keytab credential.
 // Set the realm to empty string to use the default realm from config.
+//
+// ASVS v5.0.0-13.2.1: A service authenticates with an account of its own, whose long-term key is only used to get
+// tickets of a limited lifetime.
 func NewWithKeytab(username, realm string, kt *keytab.Keytab, krb5conf *config.Config, settings ...func(*Settings)) *Client {
 	creds := credentials.New(username, realmOrDefault(realm, krb5conf))
 
@@ -158,10 +164,14 @@ func NewFromCCache(c *credentials.CCache, krb5conf *config.Config, settings ...f
 // available, pass nil to this argument. The error's salt and string-to-key parameters are used for that call only.
 // Without an error, the parameters that decrypted the last verified AS_REP are used, since a KDC only sends them when
 // it asks for pre-authentication, and an unauthenticated KRBError must not decide the key of a later request.
+//
+// ASVS v5.0.0-9.1.1: The parameters for later logins come from a reply that has been verified, not from an
+// unauthenticated error.
 func (cl *Client) Key(etype etype.EType, kvno int, krberr *messages.KRBError) (types.EncryptionKey, int, error) {
 	if cl.Credentials.HasKeytab() && etype != nil {
 		return cl.Credentials.Keytab().GetEncryptionKey(cl.Credentials.CName(), cl.Credentials.Domain(), kvno, etype.GetETypeID())
 	} else if cl.Credentials.HasPassword() {
+		// ASVS v5.0.0-11.2.5: The default salt comes from the identity of the client, not from the error of the KDC.
 		cname, realm := cl.Credentials.CName(), cl.Credentials.Domain()
 		pas := cl.settings.preAuthPAData.load(cname, realm)
 
@@ -176,6 +186,8 @@ func (cl *Client) Key(etype etype.EType, kvno int, krberr *messages.KRBError) (t
 
 			// RFC 4120 Section 5.2.7.3: "clients SHOULD ignore a PA-PW-SALT accompanying a KRB-ERROR message that
 			// requests additional pre-authentication". https://www.rfc-editor.org/rfc/rfc4120#section-5.2.7.3
+			//
+			// ASVS v5.0.0-2.2.1: Input that RFC 4120 says to ignore, as nothing authenticates it, is removed.
 			pas = slices.DeleteFunc(pas, func(pa types.PAData) bool { return pa.PADataType == patype.PA_PW_SALT })
 		}
 
@@ -193,6 +205,7 @@ func (cl *Client) Key(etype etype.EType, kvno int, krberr *messages.KRBError) (t
 	return types.EncryptionKey{}, 0, errors.New("credential has neither keytab or password to generate key")
 }
 
+// ASVS v5.0.0-9.1.2: A reply cannot switch the key to another encryption type than the one chosen.
 func paDataForEType(pas types.PADataSequence, etypeID int32) types.PADataSequence {
 	var out types.PADataSequence
 
@@ -285,6 +298,7 @@ func (cl *Client) Login() error {
 			return krberror.Errorf(err, krberror.KRBMsgError, "no user credentials available and error getting any existing session")
 		}
 
+		// ASVS v5.0.0-7.3.2, v5.0.0-9.2.1: A ticket granting ticket is not used after it has expired.
 		if time.Now().UTC().After(endTime) {
 			return krberror.New(krberror.KRBMsgError, "cannot login, no user credentials available and no valid existing session")
 		}
@@ -359,11 +373,22 @@ func (cl *Client) realmLogin(realm string) (err error) {
 }
 
 // Destroy stops the auto-renewal of all sessions and removes the sessions and cache entries from the client.
+//
+// ASVS v5.0.0-7.4.1: A session can be ended, which stops its renewal and removes its tickets and credentials from the
+// client.
+//
+// MISS ASVS v5.0.0-14.2.7: Sensitive data should be deleted when it is no longer needed. The keys and the password are
+// released to the garbage collector but not overwritten.
+//
+// UNAVOIDABLE MISS ASVS v5.0.0-7.4.1: A session should not be usable after it is ended. Tickets that were issued stay
+// valid until they expire, since Kerberos has no revocation.
 func (cl *Client) Destroy() {
 	creds := credentials.New("", "")
 
 	cl.sessions.destroy()
 	cl.cache.clear()
+	// MISS ASVS v5.0.0-15.4.1: Shared state should be synchronized. This field is replaced without a lock while other
+	// goroutines, such as those that renew sessions, can read it.
 	cl.Credentials = creds
 	cl.Log("client destroyed")
 }
@@ -446,6 +471,8 @@ func (cl *Client) Diagnostics(w io.Writer) error {
 }
 
 // Print writes the details of the client to the io.Writer provided.
+//
+// ASVS v5.0.0-14.2.6, v5.0.0-16.2.5: Passwords, keys and tickets are left out of the diagnostics.
 func (cl *Client) Print(w io.Writer) {
 	c, _ := cl.Credentials.JSON()
 	fmt.Fprintf(w, "Credentials:\n%s\n", c)

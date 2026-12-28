@@ -68,6 +68,7 @@ func (cl *Client) ForwardedTGT(spn types.PrincipalName, svcKey types.EncryptionK
 		return tkt, dep, fmt.Errorf("could not find TGT session for %s", realm)
 	}
 
+	// ASVS v5.0.0-8.2.1: The identity of the client is only delegated when the KDC allows its ticket to be forwarded.
 	if !s.forwardable() {
 		return tkt, dep, errNotForwardable()
 	}
@@ -132,14 +133,17 @@ func (cl *Client) forwardedTGSExchange(realm string, tgt messages.Ticket, sessio
 		return tkt, dep, krberror.Errorf(err, krberror.EncodingError, "failed to process the forwarded TGS_REP")
 	}
 
+	// ASVS v5.0.0-9.1.1: The integrity of the reply is verified with the session key before its contents are used.
 	if err = rep.DecryptEncPart(sessionKey); err != nil {
 		return tkt, dep, krberror.Errorf(err, krberror.DecryptingError, "failed to decrypt the forwarded TGS_REP")
 	}
 
+	// ASVS v5.0.0-2.2.3, v5.0.0-9.2.1: The reply has to be for the request that was sent, with times that are valid.
 	if ok, err := rep.Verify(cl.Config, req); !ok {
 		return tkt, dep, krberror.Errorf(err, krberror.KRBMsgError, "the forwarded TGS_REP is not valid")
 	}
 
+	// ASVS v5.0.0-14.2.2: The delegated ticket is not kept in the cache.
 	return rep.Ticket, rep.DecryptedEncPart, nil
 }
 

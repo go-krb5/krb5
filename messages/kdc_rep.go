@@ -85,6 +85,8 @@ type LastReq struct {
 }
 
 // Unmarshal bytes b into the ASRep struct.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
 func (k *ASRep) Unmarshal(b []byte) error {
 	var m marshalKDCRep
 
@@ -93,6 +95,7 @@ func (k *ASRep) Unmarshal(b []byte) error {
 		return processUnmarshalReplyError(b, err)
 	}
 
+	// ASVS v5.0.0-9.2.2: A message of another type is refused.
 	if m.MsgType != msgtype.KRB_AS_REP {
 		return krberror.NewErrorf(krberror.KRBMsgError, "message ID does not indicate an AS_REP. Expected: %v; Actual: %v", msgtype.KRB_AS_REP, m.MsgType)
 	}
@@ -149,6 +152,8 @@ func (k *ASRep) Marshal() ([]byte, error) {
 }
 
 // Unmarshal bytes b into the TGSRep struct.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
 func (k *TGSRep) Unmarshal(b []byte) error {
 	var m marshalKDCRep
 
@@ -157,6 +162,7 @@ func (k *TGSRep) Unmarshal(b []byte) error {
 		return processUnmarshalReplyError(b, err)
 	}
 
+	// ASVS v5.0.0-9.2.2: A message of another type is refused.
 	if m.MsgType != msgtype.KRB_TGS_REP {
 		return krberror.NewErrorf(krberror.KRBMsgError, "message ID does not indicate an TGS_REP. Expected: %v; Actual: %v", msgtype.KRB_TGS_REP, m.MsgType)
 	}
@@ -213,6 +219,8 @@ func (k *TGSRep) Marshal() ([]byte, error) {
 }
 
 // Unmarshal bytes b into encrypted part of KRB_KDC_REP.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
 func (e *EncKDCRepPart) Unmarshal(b []byte) error {
 	_, err := asn1.UnmarshalWithParams(b, e, fmt.Sprintf("application,explicit,tag:%v", asn1apptag.EncASRepPart))
 	if err != nil {
@@ -258,6 +266,8 @@ func (k *ASRep) DecryptEncPart(c *credentials.Credentials) (types.EncryptionKey,
 	if c.HasKeytab() {
 		// The KDC may have canonicalized the name, but only the key of the principal that logs in proves anything. The keytab
 		// can have those of others, which must not be able to answer for it.
+		//
+		// ASVS v5.0.0-9.1.3: The key is the one of the principal that logs in, whatever name the reply has.
 		key, _, err = c.Keytab().GetEncryptionKey(c.CName(), c.Realm(), k.EncPart.KVNO, k.EncPart.EType)
 		if err != nil {
 			return key, krberror.Errorf(err, krberror.DecryptingError, "error decrypting AS_REP encrypted part")
@@ -265,6 +275,8 @@ func (k *ASRep) DecryptEncPart(c *credentials.Credentials) (types.EncryptionKey,
 	}
 
 	if !c.HasKeytab() && c.HasPassword() {
+		// MISS ASVS v5.0.0-11.4.4: The stretching parameters are taken from the padata of the reply before it is
+		// verified. The encryption types limit them, but to less than what ASVS has as the minimum.
 		key, _, err = crypto.GetKeyFromPassword(c.Password(), k.CName, k.CRealm, k.EncPart.EType, k.PAData)
 		if err != nil {
 			return key, krberror.Errorf(err, krberror.DecryptingError, "error decrypting AS_REP encrypted part")
@@ -272,6 +284,8 @@ func (k *ASRep) DecryptEncPart(c *credentials.Credentials) (types.EncryptionKey,
 
 		// The key is of another type if the hints have no entry for that of the reply, which says what the reply is
 		// encrypted with: https://www.rfc-editor.org/rfc/rfc4120#section-5.2.9
+		//
+		// ASVS v5.0.0-9.1.2: A key is only used with its own algorithm.
 		if key.KeyType != k.EncPart.EType {
 			return key, krberror.NewErrorf(krberror.DecryptingError, "the reply is encrypted with encryption type %d, but the KDC only gave what is needed for a key of type %d", k.EncPart.EType, key.KeyType)
 		}
@@ -281,6 +295,8 @@ func (k *ASRep) DecryptEncPart(c *credentials.Credentials) (types.EncryptionKey,
 		return key, krberror.NewErrorf(krberror.DecryptingError, "no secret available in credentials to perform decryption of AS_REP encrypted part")
 	}
 
+	// ASVS v5.0.0-9.1.1, v5.0.0-11.3.3: The integrity of the reply is verified before its contents are used. This also
+	// shows that the KDC knows the key.
 	b, err := crypto.DecryptEncPart(k.EncPart, key, keyusage.AS_REP_ENCPART)
 	if err != nil {
 		return key, krberror.Errorf(err, krberror.DecryptingError, "error decrypting AS_REP encrypted part")
@@ -309,6 +325,7 @@ func (k *ASRep) Verify(cfg *config.Config, creds *credentials.Credentials, asReq
 		return false, krberror.Errorf(err, krberror.DecryptingError, "error decrypting EncPart of AS_REP")
 	}
 
+	// ASVS v5.0.0-2.2.3: The reply has to be for this request, so an old one cannot be replayed.
 	if k.DecryptedEncPart.Nonce != asReq.ReqBody.Nonce {
 		return false, krberror.NewErrorf(krberror.KRBMsgError, "possible replay attack, nonce in response does not match that in request")
 	}
@@ -318,17 +335,20 @@ func (k *ASRep) Verify(cfg *config.Config, creds *credentials.Credentials, asReq
 	}
 
 	if len(asReq.ReqBody.Addresses) > 0 {
+		// ASVS v5.0.0-2.2.3: The addresses of the ticket have to be those that were asked for.
 		if !types.HostAddressesEqual(k.DecryptedEncPart.CAddr, asReq.ReqBody.Addresses) {
 			return false, krberror.NewErrorf(krberror.KRBMsgError, "addresses listed in the AS_REP does not match those listed in the AS_REQ")
 		}
 	}
 
 	t := time.Now().UTC()
+	// ASVS v5.0.0-9.2.1: The reply has to be recent.
 	if t.Sub(k.DecryptedEncPart.AuthTime) > cfg.LibDefaults.Clockskew || k.DecryptedEncPart.AuthTime.Sub(t) > cfg.LibDefaults.Clockskew {
 		return false, krberror.NewErrorf(krberror.KRBMsgError, "clock skew with KDC too large. Greater than %v seconds", cfg.LibDefaults.Clockskew.Seconds())
 	}
 
 	if asReq.PAData.Contains(patype.PA_REQ_ENC_PA_REP) && types.IsFlagSet(&k.DecryptedEncPart.Flags, flags.EncPARep) {
+		// ASVS v5.0.0-4.1.5: A change to the request on its way to the KDC is detected, when the KDC supports this.
 		if err = k.verifyRequestChecksum(asReq, key); err != nil {
 			return false, err
 		}
@@ -342,6 +362,8 @@ func (k *ASRep) Verify(cfg *config.Config, creds *credentials.Credentials, asReq
 // RFC 4120 Section 3.1.5 has the two match. RFC 6806 Section 6 changes that for a request with the canonicalize option,
 // where "the KDC MAY change the client and server principal names and types in the AS response and ticket returned from
 // those in the request": https://www.rfc-editor.org/rfc/rfc6806#section-6
+//
+// ASVS v5.0.0-2.2.3: The reply has to name the client that asked, unless canonicalization allows another name.
 func (k *ASRep) verifyClient(asReq ASReq) error {
 	if types.IsFlagSet(&asReq.ReqBody.KDCOptions, flags.Canonicalize) {
 		if len(k.CName.NameString) == 0 || k.CRealm == "" {
@@ -368,6 +390,8 @@ func (k *ASRep) verifyClient(asReq ASReq) error {
 // unless the response is protected by such a mechanism or the new server name is one explicitly expected by the client",
 // and gives the change of the realm name as the example of one that is. A request to a realm by another of its names,
 // such as the NetBIOS name of an Active Directory domain, is answered that way.
+//
+// ASVS v5.0.0-2.2.3, v5.0.0-9.2.3: The ticket has to be for the service that was asked for.
 func (k *ASRep) verifyServer(asReq ASReq) error {
 	sname, srealm := asReq.ReqBody.SName, asReq.ReqBody.Realm
 
@@ -394,6 +418,8 @@ func (k *ASRep) verifyServer(asReq ASReq) error {
 // client MUST reject a response for which it sent PA-REQ-ENC-PA-REP if the ENC-PA-REP ticket flag is set and the
 // PA-REQ-ENC-PA-REP padata item is absent or the checksum is not successfully verified". A PA-FX-FAST item is there only
 // "if the KDC supports FAST", so it is not asked for: https://www.rfc-editor.org/rfc/rfc6806#section-11
+//
+// ASVS v5.0.0-9.1.1, v5.0.0-16.5.3: A checksum that is missing or doesn't verify is an error.
 func (k *ASRep) verifyRequestChecksum(asReq ASReq, key types.EncryptionKey) error {
 	i := slices.IndexFunc(k.DecryptedEncPart.EncPAData, func(pa types.PAData) bool {
 		return pa.PADataType == patype.PA_REQ_ENC_PA_REP
@@ -433,6 +459,7 @@ func isReferralSName(sname types.PrincipalName) bool {
 
 // DecryptEncPart decrypts the encrypted part of an TGS_REP.
 func (k *TGSRep) DecryptEncPart(key types.EncryptionKey) error {
+	// ASVS v5.0.0-9.1.1, v5.0.0-11.3.3: The integrity of the reply is verified before its contents are used.
 	b, err := crypto.DecryptEncPart(k.EncPart, key, keyusage.TGS_REP_ENCPART_SESSION_KEY)
 	if err != nil {
 		return krberror.Errorf(err, krberror.DecryptingError, "error decrypting TGS_REP EncPart")
@@ -462,6 +489,8 @@ func (k *TGSRep) DecryptEncPart(key types.EncryptionKey) error {
 // service requested, because TGSExchange follows such a referral to the next realm, RFC 6806 Section 8. These
 // exchanges follow none, so a referral admitted here would be handed back as the ticket the caller asked for: a cross
 // realm TGT standing in for a service ticket. It is refused instead.
+//
+// ASVS v5.0.0-2.2.3, v5.0.0-6.8.1: The ticket has to be for the user and realm that were asked for.
 func (k *TGSRep) VerifyOnBehalfOf(cfg *config.Config, tgsReq TGSReq, user types.PrincipalName, userRealm string) (bool, error) {
 	if !k.CName.Equal(user) || k.CRealm != userRealm {
 		return false, krberror.NewErrorf(krberror.KRBMsgError, "the ticket is not in the name it was requested for. Requested: %s@%s; Reply: %s@%s", user.PrincipalNameString(), userRealm, k.CName.PrincipalNameString(), k.CRealm)
@@ -479,6 +508,7 @@ func (k *TGSRep) VerifyOnBehalfOf(cfg *config.Config, tgsReq TGSReq, user types.
 
 // Verify checks the validity of the TGS_REP message.
 func (k *TGSRep) Verify(cfg *config.Config, tgsReq TGSReq) (bool, error) {
+	// ASVS v5.0.0-2.2.3: The reply has to name the client that asked.
 	if cname := tgsReq.clientName(); !k.CName.Equal(cname) {
 		return false, krberror.NewErrorf(krberror.KRBMsgError, "CName in response does not match what was requested. Requested: %+v; Reply: %+v", cname, k.CName)
 	}
@@ -487,6 +517,7 @@ func (k *TGSRep) Verify(cfg *config.Config, tgsReq TGSReq) (bool, error) {
 		return false, krberror.NewErrorf(krberror.KRBMsgError, "realm in response ticket does not match what was requested. Requested: %s; Reply: %s", tgsReq.ReqBody.Realm, k.Ticket.Realm)
 	}
 
+	// ASVS v5.0.0-2.2.3: The reply has to be for this request, so an old one cannot be replayed.
 	if k.DecryptedEncPart.Nonce != tgsReq.ReqBody.Nonce {
 		return false, krberror.NewErrorf(krberror.KRBMsgError, "possible replay attack, nonce in response does not match that in request")
 	}
@@ -501,6 +532,9 @@ func (k *TGSRep) Verify(cfg *config.Config, tgsReq TGSReq) (bool, error) {
 	//
 	// The name in the encrypted part is the one compared, because it is the only one the KDC authenticated. The
 	// copy in the ticket is plaintext and, as Section 6 puts it, "can be changed by parties other than the KDC".
+	//
+	// ASVS v5.0.0-2.2.3, v5.0.0-9.2.3: The ticket has to be for the service that was asked for. The name compared is
+	// the one that the KDC protected.
 	if !k.DecryptedEncPart.SName.Equal(tgsReq.ReqBody.SName) && !isReferralSName(k.DecryptedEncPart.SName) {
 		return false, krberror.NewErrorf(krberror.KRBMsgError,
 			"SName in response does not match what was requested. Requested: %s; Reply: %s",
@@ -509,6 +543,8 @@ func (k *TGSRep) Verify(cfg *config.Config, tgsReq TGSReq) (bool, error) {
 
 	// The plaintext copy is what the application server is presented with, so a reply whose two names disagree
 	// is one where the unprotected copy has been altered on the way here.
+	//
+	// ASVS v5.0.0-2.2.3: A change to the unprotected copy of the name is detected.
 	if !k.Ticket.SName.Equal(k.DecryptedEncPart.SName) {
 		return false, krberror.NewErrorf(krberror.KRBMsgError,
 			"SName in the ticket does not match the SName in the encrypted part of the response. Ticket: %s; Reply: %s",
@@ -524,6 +560,7 @@ func (k *TGSRep) Verify(cfg *config.Config, tgsReq TGSReq) (bool, error) {
 		// Adresses in TGS_REQ != TGS_REP in the case and equality check fails.
 		// We only check all the TGS_REP's addresses are included in TGS_REQ here.
 		for _, a := range k.DecryptedEncPart.CAddr {
+			// ASVS v5.0.0-2.2.3: The addresses of the ticket have to be among those that were asked for.
 			if !types.HostAddressesContains(tgsReq.ReqBody.Addresses, a) {
 				return false, krberror.NewErrorf(krberror.KRBMsgError, "all addresses listed in the TGS_REP are not in the TGS_REQ")
 			}
@@ -536,6 +573,7 @@ func (k *TGSRep) Verify(cfg *config.Config, tgsReq TGSReq) (bool, error) {
 	skew, now := cfg.LibDefaults.Clockskew, time.Now().UTC()
 	start, auth := k.DecryptedEncPart.StartTime, k.DecryptedEncPart.AuthTime
 
+	// ASVS v5.0.0-9.2.1: The times of the reply have to be plausible.
 	if (start.IsZero() && auth.Sub(now) > skew) ||
 		(!start.IsZero() && start.Sub(now).Abs() > skew && auth.Sub(now).Abs() > skew) {
 		return false, krberror.NewErrorf(krberror.KRBMsgError, "clock skew with KDC too large. Greater than %v seconds.", skew.Seconds())

@@ -21,7 +21,8 @@ import (
 // Cache for tickets received from clients keyed by fully qualified client name. Used to track replay of tickets.
 type Cache struct {
 	entries map[string]clientEntries
-	mux     sync.RWMutex
+	// ASVS v5.0.0-15.4.1: Shared state is synchronized. The entries are only accessed while holding this lock.
+	mux sync.RWMutex
 }
 
 // clientEntries holds entries of client details sent to the service.
@@ -42,6 +43,9 @@ type clientEntries struct {
 // track of a presentation reject rather than admit; "If a server loses track of authenticators presented within
 // the allowable clock skew, it MUST reject all requests until the clock skew interval has passed"; and a value can
 // be displaced by the next presentation under a different server name where a key cannot.
+//
+// ASVS v5.0.0-6.8.3: A ticket cannot be replayed to a service. These are the fields that RFC 4120 has a replay
+// identified by.
 type replayKey struct {
 	cTime  time.Time
 	sName  string
@@ -58,6 +62,7 @@ type authenticatorHash [sha256.Size]byte
 // key present the same authenticator under another ciphertext, and so under another hash. The encryption type and key
 // version that accompany the ciphertext have no such protection and are left out.
 func newAuthenticatorHash(ed types.EncryptedData) authenticatorHash {
+	// ASVS v5.0.0-11.4.1, v5.0.0-11.4.3: The hash is an approved one that is collision resistant.
 	return sha256.Sum256(ed.Cipher)
 }
 
@@ -85,6 +90,8 @@ func (e replayCacheEntry) has(h authenticatorHash) bool {
 
 // clientKey identifies the client an entry belongs to.
 func clientKey(cname types.PrincipalName, crealm string) string {
+	// ASVS v5.0.0-6.8.1: A client is identified with its realm, and the quotes prevent two clients from having the same
+	// key.
 	return fmt.Sprintf("%q@%q", cname.PrincipalNameString(), crealm)
 }
 
@@ -108,6 +115,11 @@ func (c *Cache) getClientEntries(cname types.PrincipalName, crealm string) (clie
 }
 
 var (
+	// MISS ASVS v5.0.0-6.8.3: An assertion should only be used once. The cache is in the memory of one process, so a
+	// replay to another instance, or after a restart, isn't detected within the clock skew.
+	//
+	// MISS ASVS v5.0.0-15.2.2: The cache has no limit. A client with a valid ticket can make it grow by authenticating
+	// often, until entries expire.
 	replayCache     Cache
 	once            sync.Once
 	janitorInterval atomic.Int64
@@ -125,6 +137,7 @@ const defaultJanitorInterval = 5 * time.Minute
 // sharing it; letting a service with a narrower skew shorten it would retire presentations that are still
 // replayable against a service with a wider one.
 func setJanitorInterval(d time.Duration) time.Duration {
+	// ASVS v5.0.0-2.2.1: An interval that would disable the protection is replaced.
 	if d <= 0 {
 		d = defaultJanitorInterval
 	}
@@ -135,6 +148,7 @@ func setJanitorInterval(d time.Duration) time.Duration {
 			return time.Duration(current)
 		}
 
+		// ASVS v5.0.0-15.4.1, v5.0.0-15.4.2: The interval is read and changed atomically.
 		if janitorInterval.CompareAndSwap(current, int64(d)) {
 			return d
 		}
@@ -150,6 +164,8 @@ func GetReplayCache(d time.Duration) *Cache {
 	setJanitorInterval(d)
 
 	// Create a singleton of the ReplayCache and start a background thread to regularly clean out old entries.
+	//
+	// ASVS v5.0.0-15.4.1: The cache is only created once.
 	once.Do(func() {
 		replayCache = Cache{
 			entries: make(map[string]clientEntries),
@@ -230,6 +246,7 @@ func (c *Cache) ClearOldEntries(d time.Duration) {
 
 	for ke, ce := range c.entries {
 		for k, e := range ce.replayMap {
+			// ASVS v5.0.0-6.8.3: An entry is only removed when its authenticator is no longer accepted.
 			if now.Sub(k.cTime) > d && now.Sub(e.presentedTime) > d {
 				delete(ce.replayMap, k)
 			}
@@ -261,10 +278,14 @@ func (c *Cache) IsReplay(sname types.PrincipalName, srealm string, a types.Authe
 //
 // An authenticator seen for the first time is recorded even when it is refused for having the time of another, so
 // that it cannot be captured and then presented to a service that does tell them apart.
+//
+// ASVS v5.0.0-6.8.3: An authenticator is only accepted once.
 func (c *Cache) isReplay(sname types.PrincipalName, srealm string, a types.Authenticator, h authenticatorHash, distinct bool) bool {
 	k := newReplayKey(sname, srealm, a)
 
 	c.mux.Lock()
+	// ASVS v5.0.0-15.4.2: The check and the recording happen under one lock, so of two copies sent at the same time
+	// only one is accepted.
 	defer c.mux.Unlock()
 
 	var replay bool

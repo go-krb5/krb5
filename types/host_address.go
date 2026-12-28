@@ -75,6 +75,7 @@ func GetHostAddress(s string) (HostAddress, error) {
 // are the octets of the address itself: https://www.rfc-editor.org/rfc/rfc4120#section-7.1
 func (h *HostAddress) GetAddress() (string, error) {
 	switch {
+	// ASVS v5.0.0-1.4.1, v5.0.0-2.2.1: The length of the untrusted address has to be the one of its type.
 	case h.AddrType == addrtype.IPv4 && len(h.Address) == net.IPv4len,
 		h.AddrType == addrtype.IPv6 && len(h.Address) == net.IPv6len:
 		return net.IP(h.Address).String(), nil
@@ -209,6 +210,9 @@ func HostAddressesContains(h []HostAddress, a HostAddress) bool {
 }
 
 // Equal tests if the HostAddress is equal to another HostAddress provided.
+//
+// ASVS v5.0.0-15.3.5: The type is compared as well as the value, so that addresses of different types with the same
+// octets are not equal.
 func (h *HostAddress) Equal(a HostAddress) bool {
 	if h.AddrType != a.AddrType {
 		return false

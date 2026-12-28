@@ -34,6 +34,8 @@ type CredentialsInfo struct {
 }
 
 // Unmarshal bytes into the CredentialsInfo struct.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
 func (c *CredentialsInfo) Unmarshal(b []byte, k types.EncryptionKey) (err error) {
 	// The CredentialsInfo structure is a simple structure that is not NDR-encoded.
 	r := mstypes.NewReader(bytes.NewReader(b))
@@ -43,6 +45,7 @@ func (c *CredentialsInfo) Unmarshal(b []byte, k types.EncryptionKey) (err error)
 		return err
 	}
 
+	// ASVS v5.0.0-2.2.1: Only the known version of the format is accepted.
 	if c.Version != 0 {
 		err = errors.New("credentials info version is not zero")
 		return
@@ -69,7 +72,10 @@ func (c *CredentialsInfo) Unmarshal(b []byte, k types.EncryptionKey) (err error)
 }
 
 // DecryptEncPart decrypts the encrypted part of the CredentialsInfo.
+//
+// ASVS v5.0.0-9.1.1, v5.0.0-11.3.3: The integrity of the credentials is verified before they are used.
 func (c *CredentialsInfo) DecryptEncPart(k types.EncryptionKey) error {
+	// ASVS v5.0.0-9.1.2: A key is only used with its own algorithm.
 	if k.KeyType != int32(c.EType) {
 		return fmt.Errorf("key provided is not the correct type. Type needed: %d, type provided: %d", c.EType, k.KeyType)
 	}
@@ -96,6 +102,8 @@ type CredentialData struct {
 }
 
 // Unmarshal converts the bytes provided into a CredentialData type.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
 func (c *CredentialData) Unmarshal(b []byte) (err error) {
 	dec := ndr.NewDecoder(bytes.NewReader(b))
 

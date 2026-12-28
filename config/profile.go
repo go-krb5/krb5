@@ -14,6 +14,7 @@ import (
 	"unicode"
 )
 
+// ASVS v5.0.0-15.2.2: Files that include themselves cannot exhaust the stack.
 const maxIncludeDepth = 32
 
 type profileNode struct {
@@ -105,6 +106,7 @@ func (p *profileParser) parseLine(line string) error {
 	switch p.state {
 	case parseStateInitComment:
 		if _, ok := directive(line, "module"); ok {
+			// ASVS v5.0.0-1.3.2: Code named by the configuration is not loaded.
 			return InvalidErrorf("module directive (%s): loading the configuration from a module is not supported", line)
 		}
 
@@ -313,6 +315,7 @@ func parseIncludeFile(name string, root *profileNode, depth int) error {
 	if err != nil {
 		return InvalidErrorf("include (%s): %v", name, err)
 	}
+	// ASVS v5.0.0-1.4.3: The file is closed on every path.
 	defer fh.Close()
 
 	// MIT krb5 opens a directory named by include, or found by includedir, as a file: fopen succeeds and the first
@@ -376,6 +379,8 @@ func parseIncludeNames(dir string, names []string, root *profileNode, depth int)
 	return nil
 }
 
+// ASVS v5.0.0-2.2.1: Only names of an expected form are read from a directory, which leaves out hidden and backup
+// files.
 func includable(name string) bool {
 	// MIT krb5 skips dotfiles and names other than *.conf that hold anything but alphanumerics, dashes and
 	// underscores, so editor backups and package manager leftovers are not read.

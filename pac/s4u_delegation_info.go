@@ -25,6 +25,8 @@ type S4UDelegationInfo struct {
 }
 
 // Unmarshal bytes into the S4UDelegationInfo struct.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
 func (k *S4UDelegationInfo) Unmarshal(b []byte) (err error) {
 	dec := ndr.NewDecoder(bytes.NewReader(b))
 

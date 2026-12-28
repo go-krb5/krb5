@@ -21,6 +21,9 @@ import (
 // RFC 3962.
 
 // Aes256CtsHmacSha96 implements Kerberos encryption type aes256-cts-hmac-sha1-96.
+//
+// UNAVOIDABLE MISS ASVS v5.0.0-11.3.2, v5.0.0-11.3.5: AES-CBC with ciphertext stealing is a legacy mode, and the MAC is
+// over the plaintext. RFC 3962 defines both.
 type Aes256CtsHmacSha96 struct {
 }
 
@@ -36,6 +39,7 @@ func (e Aes256CtsHmacSha96) GetHashID() int32 {
 
 // GetKeyByteSize returns the number of bytes for key of this etype.
 func (e Aes256CtsHmacSha96) GetKeyByteSize() int {
+	// ASVS v5.0.0-11.2.3: The key has 256 bits, where at least 128 are needed.
 	return 256 / 8
 }
 
@@ -46,6 +50,8 @@ func (e Aes256CtsHmacSha96) GetKeySeedBitLength() int {
 
 // GetHashFunc returns the hash function for this etype.
 func (e Aes256CtsHmacSha96) GetHashFunc() func() hash.Hash {
+	// UNAVOIDABLE MISS ASVS v5.0.0-11.4.1: SHA-1 is not an approved hash function for HMAC and key derivation. RFC 3962
+	// defines this encryption type with it.
 	return sha1.New
 }
 
@@ -56,6 +62,8 @@ func (e Aes256CtsHmacSha96) GetMessageBlockByteSize() int {
 
 // GetDefaultStringToKeyParams returns the default key derivation parameters in string form.
 func (e Aes256CtsHmacSha96) GetDefaultStringToKeyParams() string {
+	// UNAVOIDABLE MISS ASVS v5.0.0-11.4.4: 4096 iterations of PBKDF2-HMAC-SHA1, where ASVS asks for 1,300,000. This is
+	// the default of RFC 3962 Section 4, which the KDC can raise.
 	return "00001000"
 }
 
@@ -66,6 +74,8 @@ func (e Aes256CtsHmacSha96) GetConfounderByteSize() int {
 
 // GetHMACBitLength returns the bit count size of the integrity hash.
 func (e Aes256CtsHmacSha96) GetHMACBitLength() int {
+	// UNAVOIDABLE MISS ASVS v5.0.0-11.2.3: A MAC of 96 bits has less than 128 bits of security. RFC 3962 fixes the
+	// length.
 	return 96
 }
 
@@ -76,6 +86,7 @@ func (e Aes256CtsHmacSha96) GetCypherBlockBitLength() int {
 
 // StringToKey returns a key derived from the string provided.
 func (e Aes256CtsHmacSha96) StringToKey(secret string, salt string, s2kparams string) ([]byte, error) {
+	// ASVS v5.0.0-11.4.4: The KDC cannot ask for fewer iterations than the default.
 	if err := checkIterationCount(e, s2kparams); err != nil {
 		return nil, err
 	}
@@ -135,5 +146,6 @@ func (e Aes256CtsHmacSha96) VerifyChecksum(protocolKey, data, chksum []byte, usa
 		return false
 	}
 
+	// ASVS v5.0.0-11.2.4: MACs are compared in constant time.
 	return hmac.Equal(chksum, c)
 }

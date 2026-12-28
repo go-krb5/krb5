@@ -57,6 +57,8 @@ const (
 	SASLFrameHeaderLen = 4
 	// MaxSASLBufferSize is the largest buffer of protected data that will be read from the network by a session
 	// that has no maximum buffer size of its own.
+	//
+	// ASVS v5.0.0-15.2.2: The size of a message from the network is always limited.
 	MaxSASLBufferSize = 1 << 24
 )
 
@@ -83,6 +85,7 @@ type SecurityLayerSession struct {
 	// rfc1964Overhead is only set for the encryption types that UsesRFC1964Tokens reports.
 	rfc1964Overhead int
 
+	// ASVS v5.0.0-15.4.1: Shared state is synchronized. The sequence numbers are only accessed while holding this lock.
 	mu         sync.Mutex
 	sendSeqNum uint64
 	recvSeqNum uint64
@@ -128,6 +131,9 @@ func InitialReceiveSequenceNumber(n uint64) SecurityLayerOption {
 // WARNING: the messages that both ends send with the same number are then encrypted with the same keystream. Whoever
 // records them and knows or guesses one can read as much of the other, without the key. Use mutual authentication, such
 // as spnego.MutualAuthentication, or an AES key instead, or protect the connection with TLS.
+//
+// MISS ASVS v5.0.0-11.3.4: A keystream should never be used twice. An application that uses this option can encrypt two
+// messages with the same one.
 func AllowSharedKeystream() SecurityLayerOption {
 	return func(s *SecurityLayerSession) {
 		s.allowSharedKeystream = true
@@ -146,6 +152,9 @@ func AllowSharedKeystream() SecurityLayerOption {
 // WARNING: whoever can change the traffic can then have a message accepted again, or have it accepted by its own sender,
 // without the key. The session no longer rejects replayed messages. Negotiate the confidentiality layer or an AES key
 // instead, or protect the connection with TLS.
+//
+// MISS ASVS v5.0.0-11.3.3: Messages should be protected from modification. An application that uses this option cannot
+// detect that they are replayed or reflected.
 func AllowReplayableIntegrity() SecurityLayerOption {
 	return func(s *SecurityLayerSession) {
 		s.allowReplayableIntegrity = true
@@ -236,6 +245,7 @@ func NewSecurityLayerSession(key types.EncryptionKey, layer SecurityLayer, isIni
 		return nil, fmt.Errorf("invalid maximum buffer size: %d", maxBufferSize)
 	}
 
+	// ASVS v5.0.0-9.1.2, v5.0.0-11.3.2: Only encryption types that are registered are used.
 	et, err := crypto.GetEType(key.KeyType)
 	if err != nil {
 		return nil, fmt.Errorf("could not get the encryption type of the session key: %w", err)
@@ -264,10 +274,12 @@ func NewSecurityLayerSession(key types.EncryptionKey, layer SecurityLayer, isIni
 	}
 
 	if s.sharesKeystream() && !s.allowSharedKeystream {
+		// ASVS v5.0.0-11.3.4: A session that would use the same keystream for two messages is refused by default.
 		return nil, ErrSharedKeystream
 	}
 
 	if s.layer == SecurityLayerIntegrity && isRC4(key.KeyType) && !s.allowReplayableIntegrity {
+		// ASVS v5.0.0-11.3.3: A session that couldn't detect replayed messages is refused by default.
 		return nil, ErrReplayableIntegrity
 	}
 
@@ -354,8 +366,12 @@ func (s *SecurityLayerSession) tokenOverhead() int {
 // in plaintext followed by a checksum over the message and the token header. For SecurityLayerConfidentiality the
 // token carries the message, filler and a copy of the token header encrypted with the session key, which the
 // encryption type of RFC 3961 integrity protects as well.
+//
+// ASVS v5.0.0-4.1.5, v5.0.0-11.3.3: Every message has a keyed checksum or authenticated encryption of its own.
 func (s *SecurityLayerSession) Wrap(message []byte) ([]byte, error) {
 	if s.layer == SecurityLayerNone {
+		// MISS ASVS v5.0.0-12.3.1: Connections should be encrypted. Messages aren't protected at all when
+		// SecurityLayerNone was negotiated, so use it only with TLS.
 		return message, nil
 	}
 
@@ -386,6 +402,8 @@ func (s *SecurityLayerSession) Wrap(message []byte) ([]byte, error) {
 	case s.layer == SecurityLayerConfidentiality:
 		token, err = s.wrapSealed(flags|FlagSealed, message)
 	default:
+		// MISS ASVS v5.0.0-12.3.1: Connections should be encrypted. With SecurityLayerIntegrity the messages are signed
+		// but can be read.
 		token, err = s.wrapSigned(flags, message)
 	}
 
@@ -397,6 +415,10 @@ func (s *SecurityLayerSession) Wrap(message []byte) ([]byte, error) {
 		return nil, fmt.Errorf("wrap token of %d bytes exceeds the maximum buffer size of %d bytes", len(token), s.maxBufferSize)
 	}
 
+	// ASVS v5.0.0-11.3.4: A sequence number is only used once.
+	//
+	// MISS ASVS v5.0.0-11.3.4, v5.0.0-1.4.2: The number isn't checked for a wrap around. The tokens of RFC 1964 only
+	// have 32 bits of it, so after 2^32 messages an RC4 keystream repeats.
 	s.sendSeqNum++
 
 	return token, nil
@@ -442,6 +464,7 @@ func (s *SecurityLayerSession) wrapSealed(flags byte, message []byte) ([]byte, e
 	copy(plaintext, message)
 	copy(plaintext[len(message)+ec:], header)
 
+	// ASVS v5.0.0-11.3.3: The message and the header are encrypted and their integrity is protected.
 	_, ciphertext, err := s.encType.EncryptMessage(s.key.KeyValue, plaintext, s.keyUsage(true))
 	if err != nil {
 		return nil, fmt.Errorf("could not encrypt the wrap token payload: %w", err)
@@ -497,6 +520,7 @@ func (s *SecurityLayerSession) Unwrap(token []byte) ([]byte, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
+	// ASVS v5.0.0-15.2.2: The size of a message is limited to what was negotiated.
 	if s.maxBufferSize > 0 && len(token) > s.maxBufferSize {
 		return nil, fmt.Errorf("wrap token of %d bytes exceeds the maximum buffer size of %d bytes", len(token), s.maxBufferSize)
 	}
@@ -505,6 +529,7 @@ func (s *SecurityLayerSession) Unwrap(token []byte) ([]byte, error) {
 		return s.unwrapRFC1964(token)
 	}
 
+	// ASVS v5.0.0-1.4.1: The length is checked before the header is read.
 	if len(token) < HdrLen {
 		return nil, fmt.Errorf("wrap token of %d bytes is shorter than the %d byte header", len(token), HdrLen)
 	}
@@ -521,6 +546,8 @@ func (s *SecurityLayerSession) Unwrap(token []byte) ([]byte, error) {
 	flags := token[2]
 
 	// Each end of the context only ever receives tokens emitted by the other end.
+	//
+	// ASVS v5.0.0-9.2.2: A message cannot be reflected to its sender.
 	if fromAcceptor := flags&FlagSentByAcceptor != 0; fromAcceptor != s.isInitiator {
 		if s.isInitiator {
 			return nil, errors.New("expected acceptor flag is not set: expecting a token from the acceptor, not the initiator")
@@ -542,6 +569,7 @@ func (s *SecurityLayerSession) Unwrap(token []byte) ([]byte, error) {
 	// 3.1 asks for conf_flag FALSE on the SASL GSSAPI selection, yet clients seal it: ldap3, the Rust LDAP client,
 	// always does, and Cyrus SASL, behind OpenLDAP, takes it.
 	sealed := flags&FlagSealed != 0
+	// ASVS v5.0.0-12.3.1: A peer cannot fall back to messages that aren't encrypted when encryption was negotiated.
 	if !sealed && s.layer == SecurityLayerConfidentiality {
 		return nil, fmt.Errorf("wrap token does not match the negotiated %s security layer: sealed flag is %t", s.layer, sealed)
 	}
@@ -550,6 +578,7 @@ func (s *SecurityLayerSession) Unwrap(token []byte) ([]byte, error) {
 	rrc := binary.BigEndian.Uint16(token[6:8])
 	seq := binary.BigEndian.Uint64(token[8:16])
 
+	// ASVS v5.0.0-4.1.5: Messages that are replayed, reordered or missing are detected.
 	if s.recvSeqSet && seq != s.recvSeqNum {
 		return nil, fmt.Errorf("wrap token sequence number %d is out of sequence, expected %d", seq, s.recvSeqNum)
 	}
@@ -590,10 +619,12 @@ func (s *SecurityLayerSession) unwrapRFC1964(token []byte) ([]byte, error) {
 		return nil, err
 	}
 
+	// ASVS v5.0.0-12.3.1: A peer cannot fall back to messages that aren't encrypted when encryption was negotiated.
 	if !sealed && s.layer == SecurityLayerConfidentiality {
 		return nil, fmt.Errorf("wrap token does not match the negotiated %s security layer: it is not sealed", s.layer)
 	}
 
+	// ASVS v5.0.0-4.1.5: Messages that are replayed, reordered or missing are detected.
 	if expected := uint32(s.recvSeqNum); s.recvSeqSet && seq != expected { //nolint:gosec // G115: the numbers of RFC 1964 have 32 bits.
 		return nil, fmt.Errorf("wrap token sequence number %d is out of sequence, expected %d", seq, expected)
 	}
@@ -606,6 +637,7 @@ func (s *SecurityLayerSession) unwrapRFC1964(token []byte) ([]byte, error) {
 
 // unwrapSigned splits {message | checksum} apart and verifies the checksum over the message and the token header.
 func (s *SecurityLayerSession) unwrapSigned(flags byte, ec uint16, seq uint64, data []byte) ([]byte, error) {
+	// ASVS v5.0.0-1.4.1: The checksum cannot be longer than the data.
 	if int(ec) > len(data) {
 		return nil, fmt.Errorf("inconsistent checksum length: %d bytes of token data, checksum length is %d", len(data), ec)
 	}
@@ -619,6 +651,7 @@ func (s *SecurityLayerSession) unwrapSigned(flags byte, ec uint16, seq uint64, d
 		CheckSum:  data[len(data)-int(ec):],
 	}
 
+	// ASVS v5.0.0-11.3.3: The checksum is verified before the message is used.
 	if ok, err := token.Verify(s.key, s.keyUsage(false)); err != nil {
 		return nil, fmt.Errorf("could not verify the wrap token checksum: %w", err)
 	} else if !ok {
@@ -633,10 +666,13 @@ func (s *SecurityLayerSession) unwrapSigned(flags byte, ec uint16, seq uint64, d
 func (s *SecurityLayerSession) unwrapSealed(flags byte, ec uint16, seq uint64, data []byte) ([]byte, error) {
 	// The encryption types read the confounder and the integrity hash off the ciphertext without checking that
 	// there is enough of it to read.
+	//
+	// ASVS v5.0.0-1.4.1: The length is checked before the data is decrypted.
 	if n := s.encType.GetConfounderByteSize() + s.encType.GetHMACBitLength()/8; len(data) <= n {
 		return nil, fmt.Errorf("wrap token payload of %d bytes is too short to be decrypted, expected more than %d", len(data), n)
 	}
 
+	// ASVS v5.0.0-11.3.3: The integrity of the message is verified before it is used.
 	plaintext, err := s.encType.DecryptMessage(s.key.KeyValue, data, s.keyUsage(false))
 	if err != nil {
 		return nil, fmt.Errorf("could not decrypt the wrap token payload: %w", err)
@@ -648,6 +684,9 @@ func (s *SecurityLayerSession) unwrapSealed(flags byte, ec uint16, seq uint64, d
 	}
 
 	// The copy of the header encrypted with the message binds the message to the header the token was sent with.
+	//
+	// ASVS v5.0.0-11.2.4, v5.0.0-11.3.3: The header, which isn't encrypted, cannot be changed. The comparison is in
+	// constant time.
 	if !hmac.Equal(plaintext[len(plaintext)-HdrLen:], wrapTokenHeader(flags, ec, 0, seq)) {
 		return nil, errors.New("wrap token header does not match the copy of it encrypted with the payload")
 	}
@@ -656,6 +695,8 @@ func (s *SecurityLayerSession) unwrapSealed(flags byte, ec uint16, seq uint64, d
 }
 
 // keyUsage returns the key usage of RFC 4121 section 2 for a Wrap token being sent or received.
+//
+// ASVS v5.0.0-9.2.2, v5.0.0-11.3.4: Each direction has other keys, derived from the key usage.
 func (s *SecurityLayerSession) keyUsage(sending bool) uint32 {
 	if sending == s.isInitiator {
 		return keyusage.GSSAPI_INITIATOR_SEAL
@@ -746,6 +787,7 @@ func (s *SecurityLayerSession) UnwrapFromSASLFraming(r io.Reader) ([]byte, error
 		limit = uint32(s.maxBufferSize)
 	}
 
+	// ASVS v5.0.0-1.4.2, v5.0.0-15.2.2: The length from the peer is checked before memory is allocated for it.
 	if n > limit {
 		return nil, fmt.Errorf("SASL buffer of %d bytes exceeds the maximum buffer size of %d bytes", n, limit)
 	}
@@ -763,13 +805,17 @@ func (s *SecurityLayerSession) UnwrapFromSASLFraming(r io.Reader) ([]byte, error
 // unframed and verified.
 //
 // A connection is safe for concurrent use to the extent net.Conn is: one reader and one writer at a time.
+//
+// ASVS v5.0.0-12.3.1: A connection without TLS is encrypted with this when confidentiality was negotiated.
 type SecureConn struct {
 	conn    net.Conn
 	session *SecurityLayerSession
 
+	// ASVS v5.0.0-15.4.1: The buffer is only accessed while holding this lock.
 	rmu     sync.Mutex
 	readBuf []byte
 
+	// ASVS v5.0.0-15.4.1: Messages are written in the order of their sequence numbers.
 	wmu sync.Mutex
 }
 
@@ -795,6 +841,8 @@ func NewSecureConn(conn net.Conn, session *SecurityLayerSession) *SecureConn {
 // Read reads the next of the data protected by the peer into b.
 func (c *SecureConn) Read(b []byte) (int, error) {
 	if c.session.Layer() == SecurityLayerNone {
+		// MISS ASVS v5.0.0-12.3.1: Connections should be encrypted. Data isn't protected at all when SecurityLayerNone
+		// was negotiated, so use it only with TLS.
 		return c.conn.Read(b)
 	}
 
@@ -820,6 +868,8 @@ func (c *SecureConn) Read(b []byte) (int, error) {
 // negotiated with is written as several buffers of protected data.
 func (c *SecureConn) Write(b []byte) (int, error) {
 	if c.session.Layer() == SecurityLayerNone {
+		// MISS ASVS v5.0.0-12.3.1: Connections should be encrypted. Data isn't protected at all when SecurityLayerNone
+		// was negotiated, so use it only with TLS.
 		return c.conn.Write(b)
 	}
 
@@ -871,6 +921,8 @@ func (c *SecureConn) RemoteAddr() net.Addr {
 }
 
 // SetDeadline sets the read and write deadlines of the connection.
+//
+// ASVS v5.0.0-13.2.6: The caller can set timeouts.
 func (c *SecureConn) SetDeadline(t time.Time) error {
 	return c.conn.SetDeadline(t)
 }

@@ -38,6 +38,7 @@ type ADAPOptions uint32
 
 // UnmarshalADAPOptions reads the four octet little-endian value.
 func UnmarshalADAPOptions(b []byte) (ADAPOptions, error) {
+	// ASVS v5.0.0-1.4.1, v5.0.0-2.2.1: The length of the untrusted value is checked before it is read.
 	if len(b) != adAPOptionsLen {
 		return 0, fmt.Errorf("AD-AUTH-DATA-AP-OPTIONS is %d octets rather than %d", len(b), adAPOptionsLen)
 	}
@@ -82,6 +83,10 @@ func (o ADAPOptions) AuthorizationData() (AuthorizationData, error) {
 // Both the AD-IF-RELEVANT nesting MS-KILE specifies and a bare top level entry are accepted, because the value is
 // read to learn what a peer supports rather than to make an authorization decision, and a peer that placed it one
 // level out has still told us the same thing. A malformed entry is treated as absent for the same reason.
+//
+// MISS ASVS v5.0.0-15.2.2: Resource demanding work has to be limited. The nesting is not, and each level decodes a copy
+// of all that is within it, so the time taken grows with the square of the size. An authenticated client can send about
+// 1 MB in an HTTP header with the default limit of net/http.
 func ADAPOptionsFromAuthorizationData(ad AuthorizationData) ADAPOptions {
 	for _, e := range ad {
 		switch e.ADType {

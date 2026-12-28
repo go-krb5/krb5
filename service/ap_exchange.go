@@ -38,6 +38,10 @@ func transitedOptions(s *Settings) (opts []messages.VerifyOption) {
 //
 // The credentials are returned only when the AP_REQ is valid. When it is not, they are nil, so that nothing marked
 // authenticated is handed back together with an error.
+//
+// ASVS v5.0.0-7.2.1, v5.0.0-8.3.1: The client is authenticated by the service with its own key.
+//
+// ASVS v5.0.0-16.5.3: No credentials are returned with an error.
 func VerifyAPREQ(APReq *messages.APReq, s *Settings) (bool, *credentials.Credentials, error) {
 	var opts []messages.VerifyOption
 
@@ -49,17 +53,21 @@ func VerifyAPREQ(APReq *messages.APReq, s *Settings) (bool, *credentials.Credent
 
 	opts = append(opts, transitedOptions(s)...)
 
+	// ASVS v5.0.0-6.8.2, v5.0.0-9.1.1, v5.0.0-9.2.1, v5.0.0-9.2.3: The ticket has to be from the KDC, for this service
+	// and valid now, and the client has to have its key.
 	ok, err := APReq.Verify(s.Keytab, s.MaxClockSkew(), s.ClientAddress(), s.KeytabPrincipal(), opts...)
 	if err != nil || !ok {
 		return false, nil, err
 	}
 
+	// ASVS v5.0.0-8.2.4: A ticket that works from any address is refused if the service requires addresses.
 	if s.RequireHostAddr() && len(APReq.Ticket.DecryptedEncPart.CAddr) < 1 {
 		return false, nil,
 			messages.NewKRBError(APReq.Ticket.SName, APReq.Ticket.Realm, errorcode.KRB_AP_ERR_BADADDR, "ticket does not contain HostAddress values required")
 	}
 
 	if cb := s.RequireChannelBinding(); cb != nil {
+		// ASVS v5.0.0-12.3.5: The client has to be at the other end of the same TLS connection.
 		if err = verifyChannelBinding(APReq, cb); err != nil {
 			return false, nil, err
 		}
@@ -77,6 +85,7 @@ func VerifyAPREQ(APReq *messages.APReq, s *Settings) (bool, *credentials.Credent
 	distinct := s.AcceptDistinctAuthenticatorsWithSameTime()
 
 	rc := GetReplayCache(s.MaxClockSkew())
+	// ASVS v5.0.0-6.8.3: A ticket and authenticator that were presented before are refused.
 	if rc.isReplay(sname, srealm, APReq.Authenticator, newAuthenticatorHash(APReq.EncryptedAuthenticator), distinct) {
 		return false, nil,
 			messages.NewKRBError(APReq.Ticket.SName, APReq.Ticket.Realm, errorcode.KRB_AP_ERR_REPEAT, "replay detected")
@@ -84,6 +93,7 @@ func VerifyAPREQ(APReq *messages.APReq, s *Settings) (bool, *credentials.Credent
 
 	creds := credentials.NewFromPrincipalName(APReq.Ticket.DecryptedEncPart.CName, APReq.Ticket.DecryptedEncPart.CRealm)
 	creds.SetAuthTime(time.Now().UTC())
+	// ASVS v5.0.0-7.3.2: The identity isn't valid for longer than the ticket.
 	creds.SetValidUntil(APReq.Ticket.DecryptedEncPart.EndTime)
 
 	if err = extractDelegatedCredential(APReq, creds); err != nil {
@@ -100,6 +110,7 @@ func VerifyAPREQ(APReq *messages.APReq, s *Settings) (bool, *credentials.Credent
 			popts = append(popts, pac.AllowMissingLogonInfo())
 		}
 
+		// ASVS v5.0.0-6.8.2: The signature of the PAC is validated before its claims are used.
 		isPAC, p, err := APReq.Ticket.GetPACType(s.Keytab, s.KeytabPrincipal(), s.Logger(), popts...)
 		if isPAC && err != nil {
 			return false, nil, err
@@ -111,6 +122,7 @@ func VerifyAPREQ(APReq *messages.APReq, s *Settings) (bool, *credentials.Credent
 		}
 	}
 
+	// ASVS v5.0.0-2.3.1, v5.0.0-16.5.3: The client is only authenticated after every check has succeeded.
 	creds.SetAuthenticated(true)
 
 	return true, creds, nil
@@ -128,6 +140,8 @@ func VerifyAPREQ(APReq *messages.APReq, s *Settings) (bool, *credentials.Credent
 // Without the override the two are the same value: DecryptEncPart resolved the key by that name and realm, so a
 // ticket naming anything else would not have decrypted. The realm is taken from the ticket in both cases for the
 // same reason, since it selects the key whether or not the name is overridden.
+//
+// ASVS v5.0.0-6.8.3: The name is one that a client cannot change, so a changed ticket isn't taken for a new one.
 func replayCacheService(tkt *messages.Ticket, s *Settings) (sname types.PrincipalName, srealm string) {
 	if kp := s.KeytabPrincipal(); kp != nil {
 		return *kp, tkt.Realm
@@ -179,6 +193,9 @@ func newBadChannelBindingError(APReq *messages.APReq, etext string) error {
 // Every failure is reported as ErrBadChannelBinding, including an authenticator that carries no usable Bnd at all:
 // once the acceptor has supplied bindings, an initiator that supplied none has bindings that do not match, which
 // RFC 2743 Section 2.2.2 classifies as bad bindings rather than as a defective token.
+//
+// ASVS v5.0.0-12.3.5, v5.0.0-16.5.3: A binding that is missing or cannot be read is refused like one that doesn't
+// match.
 func verifyChannelBinding(APReq *messages.APReq, cb *gssapi.ChannelBinding) error {
 	cksum := APReq.Authenticator.Cksum.Checksum
 
@@ -199,6 +216,7 @@ func verifyChannelBinding(APReq *messages.APReq, cb *gssapi.ChannelBinding) erro
 
 	expected := cb.Bnd()
 
+	// ASVS v5.0.0-11.2.4: The comparison is in constant time.
 	if !hmac.Equal(c.Bnd[:], expected[:]) {
 		return newBadChannelBindingError(APReq, "channel binding mismatch")
 	}
@@ -249,6 +267,11 @@ func newBadDelegationError(APReq *messages.APReq, etext string) error {
 // The credential is decrypted with the authenticator's subkey when it carries one, falling back to the ticket
 // session key. RFC 4121 Section 4.1.1 requires initiators to use the session key and this library does, but MIT's
 // rd_cred.c accepts either and peers exist that send the subkey.
+//
+// ASVS v5.0.0-16.5.3: Delegated credentials that cannot be used are an error rather than ignored.
+//
+// MISS ASVS v5.0.0-13.2.2, v5.0.0-14.2.6: Only what is needed should be accepted. A service cannot refuse a delegated
+// ticket, which gives it the whole identity of the client.
 func extractDelegatedCredential(APReq *messages.APReq, creds *credentials.Credentials) error {
 	cksum := APReq.Authenticator.Cksum.Checksum
 
@@ -300,6 +323,7 @@ func decryptDelegatedCredential(cred *messages.KRBCred, APReq *messages.APReq) e
 		keys = append(keys, APReq.Authenticator.SubKey)
 	}
 
+	// ASVS v5.0.0-9.1.3: The keys are only those of this exchange.
 	keys = append(keys, APReq.Ticket.DecryptedEncPart.Key)
 
 	var err error
@@ -325,6 +349,8 @@ func decryptDelegatedCredential(cred *messages.KRBCred, APReq *messages.APReq) e
 //
 // A binding that is present but wrong is not this function's concern. It cannot be: this mode has no binding to
 // compare against, which is the other reason it is weaker.
+//
+// MISS ASVS v5.0.0-12.3.5: A client that supports binding but sent none is accepted, so relaying isn't prevented.
 func verifyChannelBindingSupport(APReq *messages.APReq) error {
 	cksum := APReq.Authenticator.Cksum.Checksum
 
@@ -350,6 +376,7 @@ func verifyChannelBindingSupport(APReq *messages.APReq) error {
 		"authenticator carries no channel binding and does not advertise KERB_AP_OPTIONS_CBT, so the client cannot bind to the outer channel")
 }
 
+// ASVS v5.0.0-15.3.1: Only the fields that an application needs are taken from the PAC.
 func adCredentials(p pac.PACType) credentials.ADCredentials {
 	var ad credentials.ADCredentials
 

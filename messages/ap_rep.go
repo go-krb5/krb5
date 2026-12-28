@@ -34,6 +34,8 @@ type EncAPRepPart struct {
 }
 
 // Unmarshal bytes b into the APRep struct.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
 func (a *APRep) Unmarshal(b []byte) error {
 	_, err := asn1.UnmarshalWithParams(b, a, fmt.Sprintf("application,explicit,tag:%v", asn1apptag.APREP))
 	if err != nil {
@@ -41,6 +43,7 @@ func (a *APRep) Unmarshal(b []byte) error {
 	}
 
 	expectedMsgType := msgtype.KRB_AP_REP
+	// ASVS v5.0.0-9.2.2: A message of another type is refused.
 	if a.MsgType != expectedMsgType {
 		return krberror.NewErrorf(krberror.KRBMsgError, "message ID does not indicate a KRB_AP_REP. Expected: %v; Actual: %v", expectedMsgType, a.MsgType)
 	}
@@ -61,6 +64,8 @@ func (a *APRep) Marshal() ([]byte, error) {
 }
 
 // Unmarshal bytes b into the APRep encrypted part struct.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
 func (a *EncAPRepPart) Unmarshal(b []byte) error {
 	_, err := asn1.UnmarshalWithParams(b, a, fmt.Sprintf("application,explicit,tag:%v", asn1apptag.EncAPRepPart))
 	if err != nil {

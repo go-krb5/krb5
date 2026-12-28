@@ -137,14 +137,19 @@ func (mt *MICToken) getMICChecksumHeader() []byte {
 // In case of any failure, (false, err) is returned, with err an explanatory error.
 //
 // TODO: Ensure tokens that have no checksum fail here.
+//
+// ASVS v5.0.0-4.1.5, v5.0.0-11.3.3: The payload and the header are verified with a keyed checksum.
 func (mt *MICToken) Verify(key types.EncryptionKey, keyUsage uint32) (bool, error) {
 	computed, err := mt.checksum(key, keyUsage)
 	if err != nil {
 		return false, err
 	}
 
+	// ASVS v5.0.0-11.2.4: The comparison is in constant time.
 	if !hmac.Equal(computed, mt.Checksum) {
 		return false, fmt.Errorf(
+			// MISS ASVS v5.0.0-16.5.1: Errors should not have sensitive data. This has the correct checksum of what the
+			// peer sent, so an application that returns it lets the peer forge a token.
 			"checksum mismatch. Computed: %s, Contained in token: %s",
 			hex.EncodeToString(computed), hex.EncodeToString(mt.Checksum))
 	}
@@ -155,6 +160,11 @@ func (mt *MICToken) Verify(key types.EncryptionKey, keyUsage uint32) (bool, erro
 // Unmarshal bytes into the corresponding MICToken.
 // If expectFromAcceptor is true we expect the token to have been emitted by the gss acceptor,
 // and will check the according flag, returning an error if the token does not match the expectation.
+//
+// ASVS v5.0.0-1.4.1, v5.0.0-1.5.2: The length is checked before the fields are read.
+//
+// MISS ASVS v5.0.0-9.1.1: Data should be verified before it is used. This doesn't, so the caller has to call Verify,
+// and check the sequence number.
 func (mt *MICToken) Unmarshal(b []byte, expectFromAcceptor bool) error {
 	if len(b) < micHdrLen {
 		return errors.New("bytes shorter than header length")
@@ -169,6 +179,7 @@ func (mt *MICToken) Unmarshal(b []byte, expectFromAcceptor bool) error {
 	flags := b[2]
 
 	isFromAcceptor := flags&MICTokenFlagSentByAcceptor != 0
+	// ASVS v5.0.0-9.2.2: A message cannot be reflected to its sender.
 	if isFromAcceptor && !expectFromAcceptor {
 		return errors.New("unexpected acceptor flag is set: not expecting a token from the acceptor")
 	}
@@ -203,7 +214,9 @@ func (mt *MICToken) Unmarshal(b []byte, expectFromAcceptor bool) error {
 // This is currently not supported.
 func NewInitiatorMICToken(payload []byte, key types.EncryptionKey) (*MICToken, error) {
 	token := MICToken{
-		Flags:     0x00,
+		Flags: 0x00,
+		// MISS ASVS v5.0.0-4.1.5: Messages should be protected from replay. All tokens of this function have the
+		// sequence number zero.
 		SndSeqNum: 0,
 		Payload:   payload,
 	}

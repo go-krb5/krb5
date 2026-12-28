@@ -42,6 +42,7 @@ func (c *Config) GetKDCs(realm string, tcp bool) (int, map[int]string, error) {
 		return count, kdcs, nil
 	}
 
+	// ASVS v5.0.0-13.2.4: With dns_lookup_kdc = false only the KDCs in the configuration are contacted.
 	if !c.LibDefaults.DNSLookupKDC {
 		return count, kdcs, fmt.Errorf("no KDCs defined in configuration for realm %s", realm)
 	}
@@ -51,6 +52,9 @@ func (c *Config) GetKDCs(realm string, tcp bool) (int, map[int]string, error) {
 		proto = protoTCP
 	}
 
+	// DEFAULT MISS ASVS v5.0.0-13.2.4: The systems to connect to should be on an allowlist. By default DNS, which is
+	// not authenticated, names the KDCs of a realm the configuration lists none for. A false KDC cannot issue tickets
+	// that the client accepts, but it sees and can answer its requests.
 	index, addrs, err := dns.OrderedSRV(svcKerberos, proto, realm)
 	if err != nil {
 		return count, kdcs, err
@@ -157,6 +161,8 @@ func srvServers(service, proto, realm string, port int) (int, map[int]string) {
 // The shuffle works on a copy. The slice a caller passes is the Config's own, and a *Config is documented as
 // shareable between clients with every exchange calling GetKDCs, so permuting it in place would both reorder the
 // configured servers permanently and race with any concurrent call reading the same array.
+//
+// ASVS v5.0.0-15.4.1: It works on a copy, since the configuration is shared by the clients that use it.
 func randServOrder(ks []string) map[int]string {
 	ks = append([]string(nil), ks...)
 

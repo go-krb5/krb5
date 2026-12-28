@@ -39,6 +39,9 @@ func MarshalLengthBytes(l int) []byte {
 }
 
 // GetLengthFromASN returns the length of a slice of ASN1 encoded bytes from the ASN1 length header it contains.
+//
+// MISS ASVS v5.0.0-1.4.2: Integer overflow has to be prevented. A header of more than seven length octets overflows the
+// result, which can then be negative. The library doesn't use this function.
 func GetLengthFromASN(b []byte) int {
 	if len(b) < 2 {
 		return 0
@@ -48,6 +51,7 @@ func GetLengthFromASN(b []byte) int {
 		return int(b[1])
 	}
 
+	// ASVS v5.0.0-1.4.1: The untrusted number of length octets is checked against the input before these are read.
 	n := int(b[1]) - 128
 	if len(b) < 2+n {
 		return 0
@@ -76,6 +80,7 @@ func GetNumberBytesInLengthHeader(b []byte) int {
 		return 1
 	}
 
+	// ASVS v5.0.0-1.4.1: The untrusted number of length octets is checked against the input before it is returned.
 	n := 1 + int(b[1]) - 128
 	if len(b) < 1+n {
 		return 0

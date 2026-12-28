@@ -33,6 +33,10 @@ type SignatureData struct {
 }
 
 // Unmarshal bytes into the SignatureData struct.
+//
+// ASVS v5.0.0-2.2.1: The length of the signature is the one of its type.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
 func (k *SignatureData) Unmarshal(b []byte) (rb []byte, err error) {
 	r := mstypes.NewReader(bytes.NewReader(b))
 

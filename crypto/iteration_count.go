@@ -33,6 +33,8 @@ import (
 //
 // Set this to true only to interoperate with a realm whose keys use a lower count. Call it during application start
 // up; it applies to every string-to-key of an RFC 3962 or RFC 8009 encryption type, including those for keytabs.
+//
+// ASVS v5.0.0-11.4.4: Weaker key stretching than the default of the encryption type has to be opted in to.
 func AllowIterationCountsBelowDefault(b bool) {
 	allowIterationCountsBelowDefault.Store(b)
 }
@@ -58,6 +60,12 @@ func checkIterationCount(e etype.EType, s2kparams string) error {
 		return err
 	}
 
+	// ASVS v5.0.0-11.2.5, v5.0.0-11.4.4: An unauthenticated KDC reply cannot weaken key stretching below the default of
+	// the encryption type.
+	//
+	// MISS ASVS v5.0.0-11.4.4: The minimum should be 600,000 iterations or more. This one is 4096 or 32768, the
+	// defaults of RFC 3962 and RFC 8009, since KDCs use these and a higher minimum would refuse their keys. It cannot
+	// be raised.
 	if i < d {
 		return fmt.Errorf("s2kparams requests %d iterations, fewer than the default of %d for encryption type %d", i, d, e.GetETypeID())
 	}

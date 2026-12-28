@@ -22,6 +22,8 @@ import (
 // RFC 4120 Section 2.7: "Application servers MUST either do the transited-realm checks themselves or reject cross-realm
 // tickets without TRANSITED-POLICY-CHECKED set", https://www.rfc-editor.org/rfc/rfc4120#section-2.7. Verify checks the
 // realms of a ticket without that flag, and refuses one that went through any other realm with KRB_AP_PATH_NOT_ACCEPTED.
+//
+// ASVS v5.0.0-6.8.1: Realms that may vouch for users of others have to be listed.
 func PermitTransitedRealms(realms ...string) VerifyOption {
 	return func(o *verifyOptions) {
 		o.permittedRealms = append(o.permittedRealms, realms...)
@@ -36,6 +38,9 @@ func PermitTransitedRealms(realms ...string) VerifyOption {
 //
 // WARNING: every KDC on the way can claim to have authenticated any principal of the realms behind it. With this set, a
 // realm that is trusted for its own principals only can impersonate those of others.
+//
+// MISS ASVS v5.0.0-6.8.1: A user should not be spoofed by another identity provider. An application that uses this
+// option lets every realm on the way do so.
 func AcceptUncheckedTransitedRealms() VerifyOption {
 	return func(o *verifyOptions) {
 		o.acceptUncheckedTransitedRealms = true
@@ -61,6 +66,8 @@ func (t *Ticket) VerifyTransited(opts ...VerifyOption) error {
 	return t.verifyTransited(&o)
 }
 
+// ASVS v5.0.0-6.8.1, v5.0.0-16.5.3: A ticket with a realm in between that isn't permitted, or that cannot be
+// understood, is refused.
 func (t *Ticket) verifyTransited(o *verifyOptions) error {
 	part := &t.DecryptedEncPart
 
@@ -97,6 +104,7 @@ func (t *Ticket) verifyTransited(o *verifyOptions) error {
 // expandTransited returns the realms in the contents of a DOMAIN-X500-COMPRESS transited field, RFC 4120 Section
 // 3.3.3.2: https://www.rfc-editor.org/rfc/rfc4120#section-3.3.3.2
 func expandTransited(contents, crealm, srealm string) (realms []string, err error) {
+	// ASVS v5.0.0-2.2.1, v5.0.0-15.2.2: The length of the input is limited before it is expanded.
 	if len(contents) > maxTransitedLength {
 		return nil, errors.New("the field is too long")
 	}
@@ -146,6 +154,7 @@ func expandTransited(contents, crealm, srealm string) (realms []string, err erro
 			return nil, err
 		}
 
+		// ASVS v5.0.0-2.2.1, v5.0.0-15.2.2: A name that is put together from others is limited as well.
 		if len(name) > maxTransitedLength {
 			return nil, errors.New("a realm name is too long")
 		}

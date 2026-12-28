@@ -83,6 +83,9 @@ func (c *ChannelBinding) Bytes() []byte {
 // checksum described by RFC 4121 Section 4.1.1, which occupies bytes 4 to 19 of that checksum.
 //
 // It returns the zero value if the receiver is nil, which is how RFC 4121 encodes the absence of channel bindings.
+//
+// UNAVOIDABLE MISS ASVS v5.0.0-11.4.1, v5.0.0-11.4.3: MD5 should not be used for any cryptographic purpose. RFC 4121
+// has it for channel bindings. The result is protected by the encryption of the authenticator.
 func (c *ChannelBinding) Bnd() [16]byte {
 	if c == nil {
 		return [16]byte{}
@@ -102,6 +105,9 @@ func appendChannelBindingField(b, field []byte) []byte {
 	//nolint:gosec // G115: len cannot exceed math.MaxUint32 here for any channel binding that RFC 4121 Section
 	// 4.1.1.2 considers interoperable, and on a 32 bit platform int cannot exceed it at all. Reaching this would
 	// require a single field over 4GiB; the longest TLS binding type is 85 octets.
+	//
+	// MISS ASVS v5.0.0-1.4.2: Conversions should be checked for overflow. A field over 4 GiB would get a wrong length,
+	// which only an application can cause.
 	b = binary.LittleEndian.AppendUint32(b, uint32(len(field)))
 
 	return append(b, field...)

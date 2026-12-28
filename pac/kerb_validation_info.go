@@ -70,6 +70,8 @@ type KerbValidationInfo struct {
 }
 
 // Unmarshal bytes into the DeviceInfo struct.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
 func (k *KerbValidationInfo) Unmarshal(b []byte) (err error) {
 	dec := ndr.NewDecoder(bytes.NewReader(b))
 
@@ -82,6 +84,9 @@ func (k *KerbValidationInfo) Unmarshal(b []byte) (err error) {
 }
 
 // GetGroupMembershipSIDs returns a slice of strings containing the group membership SIDs found in the PAC.
+//
+// ASVS v5.0.0-8.4.1: Groups are identified with the SID of their domain, so those of two domains aren't mistaken for
+// each other.
 func (k *KerbValidationInfo) GetGroupMembershipSIDs() []string {
 	var g []string
 
@@ -93,6 +98,8 @@ func (k *KerbValidationInfo) GetGroupMembershipSIDs() []string {
 	for _, s := range k.ExtraSIDs {
 		var exists = false
 
+		// MISS ASVS v5.0.0-15.2.2: The work should be limited. Each group is compared with all of the others, so it
+		// grows with the square of their number. The size of the ticket limits it.
 		for _, es := range g {
 			if es == s.SID.String() {
 				exists = true

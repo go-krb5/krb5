@@ -36,6 +36,9 @@ func StringToKey(secret, salt, s2kparams string, e etype.EType) ([]byte, error) 
 }
 
 // StringToPBKDF2 generates an encryption key from a pass phrase and salt string using the PBKDF2 function from PKCS #5 v2.0.
+//
+// UNAVOIDABLE MISS ASVS v5.0.0-11.4.4: ASVS asks for PBKDF2-HMAC-SHA1 with 1,300,000 iterations, and only for legacy
+// use. RFC 3962 fixes the function, and the KDC the iterations.
 func StringToPBKDF2(secret, salt string, iterations int64, e etype.EType) []byte {
 	return pbkdf2.KeyExtended([]byte(secret), []byte(salt), iterations, int64(e.GetKeyByteSize()), e.GetHashFunc())
 }
@@ -47,6 +50,8 @@ func StringToKeyIter(secret, salt string, iterations int64, e etype.EType) ([]by
 }
 
 // S2KparamsToItertions converts the string representation of iterations to an integer.
+//
+// ASVS v5.0.0-2.2.1: The untrusted parameter is checked for its length, encoding and range.
 func S2KparamsToItertions(s2kparams string) (int64, error) {
 	if len(s2kparams) != s2kParamsHexLen {
 		return 0, errors.New("invalid s2kparams length")
@@ -62,6 +67,7 @@ func S2KparamsToItertions(s2kparams string) (int64, error) {
 		i = s2kParamsZeroIterations
 	}
 
+	// ASVS v5.0.0-2.4.1, v5.0.0-15.2.2: An iteration count that would take the client too long is refused.
 	if i > common.MaxS2KIterations {
 		return 0, fmt.Errorf("s2kparams requests %d iterations, which exceeds the maximum of %d",
 			i, common.MaxS2KIterations)

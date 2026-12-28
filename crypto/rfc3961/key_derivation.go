@@ -82,6 +82,12 @@ func DES3RandomToKey(b []byte) []byte {
 // RFC 3961 Section 6.3.1 takes the 168-fold of the password concatenated with the salt, and Section 5.1 defines n-fold
 // by the least common multiple of n and the input's length, which an empty input does not have. An empty password and
 // salt is refused rather than given a key.
+//
+// MISS ASVS v5.0.0-11.2.4: Operations on secrets should be constant-time. The n-fold, the parity and the weak key check
+// branch on bits of the password and key.
+//
+// UNAVOIDABLE MISS ASVS v5.0.0-11.4.4: A key derived from a password has to be stretched. RFC 3961 Section 6.3.1
+// defines this function without iterations, so it cannot be.
 func DES3StringToKey(secret, salt string, e etype.EType) ([]byte, error) {
 	s := secret + salt
 	if len(s) == 0 {
@@ -106,6 +112,9 @@ func DES3StringToKey(secret, salt string, e etype.EType) ([]byte, error) {
 //
 // The encryption types that do not follow the simplified profile define a function of their own: see
 // rfc4757.PseudoRandom, and rfc8009.DeriveRandom for the PRF of RFC 8009 Section 5.
+//
+// UNAVOIDABLE MISS ASVS v5.0.0-11.4.1: The hash is SHA-1 for the encryption types this serves, which is not approved
+// for key derivation. RFC 3961 Section 5.3 defines it.
 func PseudoRandom(key, b []byte, e etype.EType) ([]byte, error) {
 	h := e.GetHashFunc()()
 	h.Write(b)
@@ -171,6 +180,7 @@ func calcEvenParity(b byte) (uint8, uint8) {
 	return lowestbit, b
 }
 
+// ASVS v5.0.0-11.6.1: Key generation doesn't return keys that are known to be weak.
 func fixWeakKey(b []byte) []byte {
 	if weak(b) {
 		b[7] ^= 0xF0

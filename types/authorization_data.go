@@ -42,18 +42,24 @@ type ADAndOr struct {
 type ADMandatoryForKDC AuthorizationData
 
 // Unmarshal bytes into the ADKDCIssued.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
 func (a *ADKDCIssued) Unmarshal(b []byte) error {
 	_, err := asn1.Unmarshal(b, a, asn1.WithUnmarshalAllowTypeGeneralString(true))
 	return err
 }
 
 // Unmarshal bytes into the AuthorizationData.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
 func (a *AuthorizationData) Unmarshal(b []byte) error {
 	_, err := asn1.Unmarshal(b, a, asn1.WithUnmarshalAllowTypeGeneralString(true))
 	return err
 }
 
 // Unmarshal bytes into the AuthorizationDataEntry.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
 func (a *AuthorizationDataEntry) Unmarshal(b []byte) error {
 	_, err := asn1.Unmarshal(b, a, asn1.WithUnmarshalAllowTypeGeneralString(true))
 	return err

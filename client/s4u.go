@@ -49,6 +49,8 @@ type Impersonation struct {
 //
 // Only a user and a service of this client's own realm are supported: across realms the requests have to follow
 // referrals, which is not implemented.
+//
+// ASVS v5.0.0-8.3.3: The target service sees and authorizes the user that a request is for, not the service in between.
 func (cl *Client) Impersonate(user types.PrincipalName, userRealm, spn string) (Impersonation, error) {
 	var imp Impersonation
 
@@ -57,6 +59,7 @@ func (cl *Client) Impersonate(user types.PrincipalName, userRealm, spn string) (
 		return imp, err
 	}
 
+	// ASVS v5.0.0-8.2.1, v5.0.0-16.5.3: Nothing is asked of the target when the KDC did not permit the delegation.
 	if !types.IsFlagSet(&self.Flags, flags.Forwardable) {
 		return imp, fmt.Errorf("%w: the KDC trusts %s to act on behalf of %s@%s only towards itself; to reach %s it must also be trusted to authenticate for delegation (ok_to_auth_as_delegate)", ErrEvidenceNotForwardable, cl.Credentials.CName().PrincipalNameString(), user.PrincipalNameString(), userRealm, spn)
 	}
@@ -97,6 +100,7 @@ func (cl *Client) S4U2Self(user types.PrincipalName, userRealm string) (messages
 
 	realm := self.realm
 
+	// ASVS v5.0.0-6.8.1: A user is identified with its realm, and one of another realm is refused.
 	if userRealm != realm {
 		return tkt, dep, fmt.Errorf("protocol transition for %s@%s: a user of another realm than %s is not supported", user.PrincipalNameString(), userRealm, realm)
 	}
@@ -116,6 +120,8 @@ func (cl *Client) S4U2Self(user types.PrincipalName, userRealm string) (messages
 		return tkt, dep, fmt.Errorf("protocol transition for %s@%s: %w", user.PrincipalNameString(), userRealm, err)
 	}
 
+	// ASVS v5.0.0-9.1.1, v5.0.0-16.5.3: The KDC has to confirm the user with a checksum, or else the name in the ticket
+	// is checked. A ticket that cannot be checked is refused.
 	if err = rep.VerifyProtocolTransition(req, sessionKey); errors.Is(err, messages.ErrProtocolTransitionUnconfirmed) {
 		err = cl.verifySelfTicket(rep.Ticket, user, userRealm, err)
 	}
@@ -146,6 +152,7 @@ func (cl *Client) verifySelfTicket(tkt messages.Ticket, user types.PrincipalName
 		return fmt.Errorf("%w, and the ticket cannot be decrypted to check it: %w", unconfirmed, err)
 	}
 
+	// ASVS v5.0.0-2.2.3, v5.0.0-6.8.1: The ticket has to be for the user and realm that were asked for.
 	if !tkt.DecryptedEncPart.CName.Equal(user) || tkt.DecryptedEncPart.CRealm != userRealm {
 		return fmt.Errorf("the KDC issued the ticket for %s@%s, not %s@%s", tkt.DecryptedEncPart.CName.PrincipalNameString(), tkt.DecryptedEncPart.CRealm, user.PrincipalNameString(), userRealm)
 	}
@@ -215,10 +222,13 @@ func (cl *Client) onBehalfOfExchange(req messages.TGSReq, realm string, sessionK
 		return rep, krberror.Errorf(err, krberror.EncodingError, "failed to process the TGS_REP")
 	}
 
+	// ASVS v5.0.0-9.1.1: The integrity of the reply is verified with the session key before its contents are used.
 	if err = rep.DecryptEncPart(sessionKey); err != nil {
 		return rep, krberror.Errorf(err, krberror.DecryptingError, "failed to decrypt the TGS_REP")
 	}
 
+	// ASVS v5.0.0-2.2.3, v5.0.0-9.2.1: The reply has to be for the request and the user that were sent, with times that
+	// are valid.
 	if ok, err := rep.VerifyOnBehalfOf(cl.Config, req, user, userRealm); !ok {
 		return rep, krberror.Errorf(err, krberror.KRBMsgError, "the TGS_REP is not valid")
 	}

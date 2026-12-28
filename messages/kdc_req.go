@@ -115,6 +115,8 @@ func NewASReqForChgPasswd(realm string, c *config.Config, cname types.PrincipalN
 
 // NewASReq generates a new KRB_AS_REQ struct for a given SNAME.
 func NewASReq(realm string, c *config.Config, cname, sname types.PrincipalName) (ASReq, error) {
+	// UNAVOIDABLE MISS ASVS v5.0.0-11.5.1: A nonce should have at least 128 bits of entropy. This is from a CSPRNG but
+	// only has 31 bits, as RFC 4120 has a nonce of 32 bits. The integrity of a reply doesn't depend on it.
 	nonce, err := rand.Int(rand.Reader, big.NewInt(math.MaxInt32))
 	if err != nil {
 		return ASReq{}, err
@@ -127,6 +129,7 @@ func NewASReq(realm string, c *config.Config, cname, sname types.PrincipalName) 
 	t := time.Now().UTC()
 	// Copy the default options to make this thread safe.
 	kopts := types.NewKrbFlags()
+	// ASVS v5.0.0-15.4.1: The shared configuration is copied, so that requests made at the same time don't change it.
 	copy(kopts.Bytes, l.KDCDefaultOptions.Bytes)
 	kopts.BitLength = l.KDCDefaultOptions.BitLength
 
@@ -140,13 +143,18 @@ func NewASReq(realm string, c *config.Config, cname, sname types.PrincipalName) 
 				Realm:      realm,
 				CName:      cname,
 				SName:      sname,
-				Till:       t.Add(l.TicketLifetime),
-				Nonce:      int(nonce.Int64()),
-				EType:      l.DefaultTktEnctypeIDs,
+				// ASVS v5.0.0-7.3.2: A ticket is asked for with a limited lifetime.
+				Till:  t.Add(l.TicketLifetime),
+				Nonce: int(nonce.Int64()),
+				// ASVS v5.0.0-9.1.2, v5.0.0-11.2.2: The KDC can only choose an encryption type from this configured
+				// list.
+				EType: l.DefaultTktEnctypeIDs,
 			},
 		},
 	}
 	if l.Forwardable {
+		// ASVS v5.0.0-13.2.2: The identity can only be delegated if the configuration has asked for it, which isn't the
+		// default.
 		types.SetFlag(&a.ReqBody.KDCOptions, flags.Forwardable)
 	}
 
@@ -160,9 +168,12 @@ func NewASReq(realm string, c *config.Config, cname, sname types.PrincipalName) 
 
 	if l.RenewLifetime != 0 {
 		types.SetFlag(&a.ReqBody.KDCOptions, flags.Renewable)
+		// ASVS v5.0.0-7.3.2: Renewal has an absolute limit.
 		a.ReqBody.RTime = t.Add(l.RenewLifetime)
 	}
 
+	// DEFAULT MISS ASVS v5.0.0-8.2.4: Access can depend on the address of a client. Tickets have no addresses by
+	// default, so a stolen one with its key works from anywhere.
 	if !l.NoAddresses {
 		ha, err := types.LocalHostAddresses()
 		if err != nil {
@@ -223,6 +234,7 @@ func NewForwardedTGSReq(cname types.PrincipalName, crealm, kdcRealm string, c *c
 	types.SetFlag(&a.ReqBody.KDCOptions, flags.Forwarded)
 	types.SetFlag(&a.ReqBody.KDCOptions, flags.Forwardable)
 
+	// ASVS v5.0.0-8.2.4: A forwarded ticket can be limited to the addresses of a host.
 	a.ReqBody.Addresses = addrs
 
 	if len(etypes) > 0 {
@@ -263,6 +275,8 @@ func NewUser2UserTGSReq(cname types.PrincipalName, kdcRealm string, c *config.Co
 // TGSRep.VerifyProtocolTransition checks. FORWARDABLE is always asked for: MS-SFU Section 3.2.5.1.2 has the KDC set
 // it only for a service trusted to authenticate for delegation, and only a forwardable ticket can be the evidence of a
 // constrained delegation request, so asking costs nothing and not asking would make the ticket useless for that.
+//
+// ASVS v5.0.0-8.3.3: A service gets a ticket in the name of the user, rather than using its own identity for it.
 func NewS4U2SelfTGSReq(cname types.PrincipalName, paRealm, kdcRealm string, c *config.Config, tgt Ticket, sessionKey types.EncryptionKey, user types.PrincipalName, userRealm string) (TGSReq, error) {
 	pfu := types.NewPAForUser(user, userRealm, sessionKey)
 
@@ -303,6 +317,9 @@ func NewS4U2SelfTGSReq(cname types.PrincipalName, paRealm, kdcRealm string, c *c
 // in additional-tickets under the CNameInAddlTkt option, which tells the KDC that the client of the request is the
 // one named inside it. The TGS-REQ authenticator checksum covers the request body, additional tickets included, so
 // the evidence is placed before setPAData computes it.
+//
+// ASVS v5.0.0-8.3.3: The target sees the user and not the service in between, and the KDC decides whether this is
+// allowed.
 func NewS4U2ProxyTGSReq(cname types.PrincipalName, paRealm, kdcRealm string, c *config.Config, tgt Ticket, sessionKey types.EncryptionKey, sname types.PrincipalName, evidence Ticket) (TGSReq, error) {
 	a, err := tgsReq(cname, sname, kdcRealm, false, c)
 	if err == nil {
@@ -317,6 +334,8 @@ func NewS4U2ProxyTGSReq(cname types.PrincipalName, paRealm, kdcRealm string, c *
 
 // tgsReq populates the fields for a TGS_REQ.
 func tgsReq(cname, sname types.PrincipalName, kdcRealm string, renewal bool, c *config.Config) (TGSReq, error) {
+	// UNAVOIDABLE MISS ASVS v5.0.0-11.5.1: A nonce should have at least 128 bits of entropy. This is from a CSPRNG but
+	// only has 31 bits, as RFC 4120 has a nonce of 32 bits. The integrity of a reply doesn't depend on it.
 	nonce, err := rand.Int(rand.Reader, big.NewInt(math.MaxInt32))
 	if err != nil {
 		return TGSReq{}, err
@@ -331,9 +350,11 @@ func tgsReq(cname, sname types.PrincipalName, kdcRealm string, renewal bool, c *
 			KDCOptions: types.NewKrbFlags(),
 			Realm:      kdcRealm,
 			SName:      sname,
-			Till:       t.Add(c.LibDefaults.TicketLifetime),
-			Nonce:      int(nonce.Int64()),
-			EType:      c.LibDefaults.DefaultTGSEnctypeIDs,
+			// ASVS v5.0.0-7.3.2: A ticket is asked for with a limited lifetime.
+			Till:  t.Add(c.LibDefaults.TicketLifetime),
+			Nonce: int(nonce.Int64()),
+			// ASVS v5.0.0-9.1.2, v5.0.0-11.2.2: The KDC can only choose an encryption type from this configured list.
+			EType: c.LibDefaults.DefaultTGSEnctypeIDs,
 		},
 		Renewal: renewal,
 		client:  cname,
@@ -396,6 +417,7 @@ func (k *TGSReq) setPAData(paRealm string, tgt Ticket, sessionKey types.Encrypti
 		return krberror.Errorf(err, krberror.EncryptingError, "error getting etype to encrypt authenticator")
 	}
 
+	// ASVS v5.0.0-4.1.5: The request has a keyed checksum of its own, so it cannot be changed on the way.
 	cb, err := etype.GetChecksumHash(sessionKey.KeyValue, b, keyusage.TGS_REQ_PA_TGS_REQ_AP_REQ_AUTHENTICATOR_CHKSUM)
 	if err != nil {
 		return krberror.Errorf(err, krberror.ChksumError, "error getting etype checksum hash")
@@ -434,6 +456,8 @@ func (k *TGSReq) setPAData(paRealm string, tgt Ticket, sessionKey types.Encrypti
 }
 
 // Unmarshal bytes b into the ASReq struct.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
 func (k *ASReq) Unmarshal(b []byte) error {
 	var m marshalKDCReq
 
@@ -443,6 +467,7 @@ func (k *ASReq) Unmarshal(b []byte) error {
 	}
 
 	expectedMsgType := msgtype.KRB_AS_REQ
+	// ASVS v5.0.0-9.2.2: A message of another type is refused.
 	if m.MsgType != expectedMsgType {
 		return krberror.NewErrorf(krberror.KRBMsgError, "message ID does not indicate a AS_REQ. Expected: %v; Actual: %v", expectedMsgType, m.MsgType)
 	}
@@ -463,6 +488,8 @@ func (k *ASReq) Unmarshal(b []byte) error {
 }
 
 // Unmarshal bytes b into the TGSReq struct.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
 func (k *TGSReq) Unmarshal(b []byte) error {
 	var m marshalKDCReq
 
@@ -472,6 +499,7 @@ func (k *TGSReq) Unmarshal(b []byte) error {
 	}
 
 	expectedMsgType := msgtype.KRB_TGS_REQ
+	// ASVS v5.0.0-9.2.2: A message of another type is refused.
 	if m.MsgType != expectedMsgType {
 		return krberror.NewErrorf(krberror.KRBMsgError, "message ID does not indicate a TGS_REQ. Expected: %v; Actual: %v", expectedMsgType, m.MsgType)
 	}
@@ -493,6 +521,8 @@ func (k *TGSReq) Unmarshal(b []byte) error {
 }
 
 // Unmarshal bytes b into the KRB_KDC_REQ body struct.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
 func (k *KDCReqBody) Unmarshal(b []byte) error {
 	var m marshalKDCReqBody
 

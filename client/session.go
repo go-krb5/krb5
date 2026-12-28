@@ -26,7 +26,8 @@ import (
 // sessions hold TGTs and are keyed on the realm name.
 type sessions struct {
 	Entries map[string]*session
-	mux     sync.RWMutex
+	// ASVS v5.0.0-15.4.1: Shared state is synchronized. The sessions are only accessed while holding this lock.
+	mux sync.RWMutex
 }
 
 // destroy erases all sessions.
@@ -93,6 +94,8 @@ type session struct {
 }
 
 // jsonSession is used to enable marshaling some information of a session in a JSON format.
+//
+// ASVS v5.0.0-14.2.6, v5.0.0-16.2.5: Only the realm and times of a session are output, not its key or ticket.
 type jsonSession struct {
 	Realm                string
 	AuthTime             time.Time
@@ -155,9 +158,14 @@ func (s *session) destroy() {
 	defer s.mux.Unlock()
 
 	if s.cancel != nil {
+		// ASVS v5.0.0-7.4.1: The renewal is stopped, so that the session doesn't continue in the background.
 		s.cancel <- true
 	}
 
+	// ASVS v5.0.0-7.4.1: The session is expired for whoever still has a reference to it.
+	//
+	// MISS ASVS v5.0.0-14.2.7: Sensitive data should be deleted when it is no longer needed. The session key and the
+	// ticket are kept until they are garbage collected.
 	s.endTime = time.Now().UTC()
 	s.renewTill = s.endTime
 	s.sessionKeyExpiration = s.endTime
@@ -169,6 +177,7 @@ func (s *session) valid() bool {
 	defer s.mux.RUnlock()
 
 	t := time.Now().UTC()
+	// ASVS v5.0.0-7.3.2, v5.0.0-9.2.1: A ticket is only used within its validity time.
 	if t.Before(s.endTime) && s.authTime.Before(t) {
 		return true
 	}
@@ -259,6 +268,9 @@ func (s *sessions) JSON() (string, error) {
 }
 
 // enableAutoSessionRenewal turns on the automatic renewal for the client's TGT session.
+//
+// MISS ASVS v5.0.0-7.3.1: There should be a timeout for inactive sessions. The session is renewed, and a new login done
+// after that, for as long as the client exists, whether it is used or not. Use Destroy to end it.
 func (cl *Client) enableAutoSessionRenewal(s *session) {
 	var timer *time.Timer
 

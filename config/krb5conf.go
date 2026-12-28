@@ -47,6 +47,10 @@ type Config struct {
 }
 
 // WeakETypeList is a list of encryption types that have been deemed weak.
+//
+// MISS ASVS v5.0.0-9.1.2, v5.0.0-11.3.2: The allowlist should not have disallowed algorithms. Triple DES and RC4 are
+// missing here, as they are in MIT krb5, so allow_weak_crypto = false doesn't withhold them once an application
+// registers them. By default they are not registered.
 const WeakETypeList = "des-cbc-crc des-cbc-md4 des-cbc-md5 des-cbc-raw des3-cbc-raw des-hmac-sha1 arcfour-hmac-exp rc4-hmac-exp arcfour-hmac-md5-exp des"
 
 // New creates a new config struct instance.
@@ -73,6 +77,9 @@ type LibDefaults struct {
 
 	// Clockskew is the max allowed skew and has a default value of 300 seconds. It is read from the clockskew
 	// relation.
+	//
+	// ASVS v5.0.0-9.2.1: The clock difference that is accepted for the times of tickets is limited, to 5 minutes by
+	// default.
 	Clockskew time.Duration
 
 	// DefaultCCacheName is the name of the default credential cache, with its parameters expanded. It has a default
@@ -153,6 +160,9 @@ type LibDefaults struct {
 	// camellia128-cts-cmac camellia256-cts-cmac.
 	PermittedEnctypes []string
 
+	// MISS ASVS v5.0.0-9.1.2: Only algorithms on the allowlist should be accepted. This is what permitted_enctypes is
+	// for in MIT krb5, but here it is only parsed, and is the default of what the client asks for. What is accepted is
+	// decided by the crypto registry, see crypto.DeleteEType.
 	PermittedEnctypeIDs []int32
 
 	// PreferredPreauthTypes has a default value of 17, 16, 15, 14; which forces an attempt to use PKINIT if it is
@@ -190,6 +200,9 @@ type LibDefaults struct {
 }
 
 const (
+	// DEFAULT MISS ASVS v5.0.0-13.3.1: Secrets should be in a solution made for them. The default credential cache is a
+	// file with unencrypted session keys, in a directory that all users can write to. Use a KCM cache or set
+	// default_ccache_name to change it.
 	defaultCCacheName       = "FILE:/tmp/krb5cc_%{uid}"
 	defaultConfigPath       = "/etc/krb5.conf"
 	defaultClientKeytabName = "/usr/local/var/krb5/user/%{euid}/client.keytab"
@@ -211,23 +224,40 @@ func newLibDefaults() LibDefaults {
 		DefaultCCacheName:       mustExpandPath(defaultCCacheName),
 		DefaultClientKeytabName: mustExpandPath(defaultClientKeytabName),
 		DefaultKeytabName:       "/etc/krb5.keytab",
-		DefaultTGSEnctypes:      slices.Clone(defaultETypeNames),
-		DefaultTktEnctypes:      slices.Clone(defaultETypeNames),
+		// DEFAULT MISS ASVS v5.0.0-11.2.3, v5.0.0-11.4.1: The strongest algorithms should be preferred. The default
+		// order, which is that of MIT krb5, has the types with HMAC-SHA1 first. Set default_tgs_enctypes or
+		// permitted_enctypes to change it.
+		DefaultTGSEnctypes: slices.Clone(defaultETypeNames),
+		// DEFAULT MISS ASVS v5.0.0-11.2.3, v5.0.0-11.4.1: The strongest algorithms should be preferred. The default
+		// order, which is that of MIT krb5, has the types with HMAC-SHA1 first. Set default_tkt_enctypes or
+		// permitted_enctypes to change it.
+		DefaultTktEnctypes: slices.Clone(defaultETypeNames),
+		// DEFAULT MISS ASVS v5.0.0-12.3.5, v5.0.0-13.2.4: The identity of each endpoint has to be verified. By default
+		// DNS, which is not authenticated, decides the service that a ticket is requested for. Set
+		// dns_canonicalize_hostname = false to change it.
 		DNSCanonicalizeHostname: true,
-		DNSLookupKDC:            true,
-		K5LoginAuthoritative:    true,
-		K5LoginDirectory:        hdir,
-		KCMSocket:               "/var/run/.heim_org.h5l.kcm-socket",
-		KDCDefaultOptions:       kdcOptions(defaultKDCOptions),
-		KDCTimeSync:             1,
-		NoAddresses:             true,
-		PermittedEnctypes:       slices.Clone(defaultETypeNames),
-		RDNS:                    true,
-		RealmTryDomains:         -1,
-		SafeChecksumType:        8,
-		TicketLifetime:          time.Duration(24) * time.Hour,
-		UDPPreferenceLimit:      defaultUDPPreference,
-		PreferredPreauthTypes:   []int{17, 16, 15, 14},
+		// DEFAULT MISS ASVS v5.0.0-13.2.4: The systems to connect to should be on an allowlist. By default the KDCs of
+		// a realm that is not configured are found with DNS, which is not authenticated. Set dns_lookup_kdc = false to
+		// change it.
+		DNSLookupKDC:         true,
+		K5LoginAuthoritative: true,
+		K5LoginDirectory:     hdir,
+		KCMSocket:            "/var/run/.heim_org.h5l.kcm-socket",
+		KDCDefaultOptions:    kdcOptions(defaultKDCOptions),
+		KDCTimeSync:          1,
+		NoAddresses:          true,
+		PermittedEnctypes:    slices.Clone(defaultETypeNames),
+		RDNS:                 true,
+		RealmTryDomains:      -1,
+		SafeChecksumType:     8,
+		// ASVS v5.0.0-7.3.2: Sessions have a maximum lifetime. Tickets are requested for 24 hours, which the KDC can
+		// shorten.
+		TicketLifetime:     time.Duration(24) * time.Hour,
+		UDPPreferenceLimit: defaultUDPPreference,
+		// DEFAULT MISS ASVS v5.0.0-11.2.3, v5.0.0-11.4.1: The strongest algorithms should be preferred. The client uses
+		// the first of these as an encryption type when it assumes pre-authentication, and 17 is
+		// aes128-cts-hmac-sha1-96. Set preferred_preauth_types to change it.
+		PreferredPreauthTypes: []int{17, 16, 15, 14},
 	}
 	l.resolveETypes()
 
@@ -248,6 +278,8 @@ func kdcOptions(v uint32) asn1.BitString {
 	return asn1.BitString{Bytes: b, BitLength: len(b) * 8}
 }
 
+// ASVS v5.0.0-9.1.2, v5.0.0-11.2.2: The algorithms to ask for are configurable, and limited to those that are
+// registered.
 func (l *LibDefaults) resolveETypes() {
 	l.DefaultTGSEnctypeIDs = parseETypes(l.DefaultTGSEnctypes, l.AllowWeakCrypto)
 	l.DefaultTktEnctypeIDs = parseETypes(l.DefaultTktEnctypes, l.AllowWeakCrypto)
@@ -415,6 +447,7 @@ var realmLibDefaultKeys = []string{
 }
 
 func (l *LibDefaults) set(key, value string) error {
+	// ASVS v5.0.0-2.2.1: Each value is checked against the type and range of its key, and an invalid one is an error.
 	if err := libDefaultSetters[key](l, value); err != nil {
 		return InvalidErrorf("libdefaults relation %s (%s): %v", key, value, err)
 	}
@@ -479,6 +512,7 @@ func dnsLookup(p *profile, key string, def bool) bool {
 
 	b, err := parseBoolean(v)
 
+	// ASVS v5.0.0-16.5.3: An invalid value turns the DNS lookup off rather than leaving it on.
 	return err == nil && b
 }
 
@@ -647,6 +681,7 @@ func splitHostPort(v string) (string, int, error) {
 		return host, -1, nil
 	}
 
+	// ASVS v5.0.0-1.4.2, v5.0.0-2.2.1: The port has to be within the range of a port number.
 	p, err := strconv.ParseUint(port, 10, 16)
 	if err != nil {
 		return "", 0, fmt.Errorf("invalid port %q", port)
@@ -885,6 +920,7 @@ func (c *Config) JSON() (string, error) {
 	return string(b), nil
 }
 
+// ASVS v5.0.0-2.2.1: Only values on an allowlist are accepted.
 func parseBoolean(s string) (bool, error) {
 	switch strings.ToLower(strings.TrimSpace(s)) {
 	case "y", "yes", "true", "t", "1", "on":
@@ -897,6 +933,7 @@ func parseBoolean(s string) (bool, error) {
 }
 
 func parseInteger(s string) (int, error) {
+	// ASVS v5.0.0-1.4.2, v5.0.0-2.2.1: A value that overflows is refused.
 	v, err := strconv.ParseInt(s, 10, 32)
 	if err != nil {
 		return 0, errors.New("invalid integer value")

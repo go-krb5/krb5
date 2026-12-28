@@ -21,6 +21,10 @@ import (
 //RFC: 3961 Section 6.3.
 
 // Des3CbcSha1Kd implements Kerberos encryption type des3-cbc-hmac-sha1-kd.
+//
+// UNAVOIDABLE MISS ASVS v5.0.0-11.2.3, v5.0.0-11.3.2, v5.0.0-11.3.5: Triple DES is a disallowed cipher with 112 bits of
+// security, and the MAC is over the plaintext. RegisterDeprecatedDes3CbcSha1Kd is needed to use it. RFC 3961 Section
+// 6.3 defines both.
 type Des3CbcSha1Kd struct {
 }
 
@@ -46,6 +50,8 @@ func (e Des3CbcSha1Kd) GetKeySeedBitLength() int {
 
 // GetHashFunc returns the hash function for this etype.
 func (e Des3CbcSha1Kd) GetHashFunc() func() hash.Hash {
+	// UNAVOIDABLE MISS ASVS v5.0.0-11.4.1: SHA-1 is not an approved hash function for HMAC and key derivation. RFC 3961
+	// Section 6.3 defines this encryption type with it.
 	return sha1.New
 }
 
@@ -82,6 +88,8 @@ func (e Des3CbcSha1Kd) StringToKey(secret string, salt string, s2kparams string)
 		return []byte{}, errors.New("s2kparams must be an empty string")
 	}
 
+	// UNAVOIDABLE MISS ASVS v5.0.0-11.4.4: The key is derived from the password without stretching. RFC 3961 Section
+	// 6.3.1 defines it like this.
 	return rfc3961.DES3StringToKey(secret, salt, e)
 }
 
@@ -143,5 +151,6 @@ func (e Des3CbcSha1Kd) VerifyChecksum(protocolKey, data, chksum []byte, usage ui
 		return false
 	}
 
+	// ASVS v5.0.0-11.2.4: MACs are compared in constant time.
 	return hmac.Equal(chksum, c)
 }

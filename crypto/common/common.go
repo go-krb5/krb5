@@ -19,6 +19,9 @@ import (
 
 // MaxS2KIterations bounds the PBKDF2 iteration count that string-to-key will accept from a string-to-key
 // parameter.
+//
+// ASVS v5.0.0-2.4.1, v5.0.0-15.2.2: Resource demanding work is limited, as the KDC chooses the count and could
+// otherwise ask for 2^32 iterations. The limit leaves room for the 600,000 or more that ASVS v5.0.0-11.4.4 asks for.
 const MaxS2KIterations = 5000000
 
 // ZeroPad pads bytes with zeros to nearest multiple of message size m.
@@ -59,6 +62,9 @@ func PKCS7Pad(b []byte, m int) ([]byte, error) {
 }
 
 // PKCS7Unpad removes RFC 2315 padding from byes where message size is m.
+//
+// MISS ASVS v5.0.0-11.2.5: Padding should be checked in constant time so that it is no padding oracle. This returns at
+// the first wrong byte, with an error for each case. No encryption type of this library uses it.
 func PKCS7Unpad(b []byte, m int) ([]byte, error) {
 	if m <= 0 {
 		return nil, errors.New("invalid message block size when unpadding")
@@ -75,6 +81,7 @@ func PKCS7Unpad(b []byte, m int) ([]byte, error) {
 	c := b[len(b)-1]
 
 	n := int(c)
+	// ASVS v5.0.0-1.4.1: The untrusted padding length is checked before it is used as an index.
 	if n == 0 || n > len(b) {
 		return nil, errors.New("padded data not valid: Data may not have been padded")
 	}
@@ -95,6 +102,8 @@ func GetHash(pt, key []byte, usage []byte, etype etype.EType) ([]byte, error) {
 		return nil, fmt.Errorf("unable to derive key for checksum: %w", err)
 	}
 
+	// ASVS v5.0.0-11.2.1, v5.0.0-11.3.3: The MAC is the HMAC of the Go standard library, over a key that is only used
+	// for this purpose.
 	mac := hmac.New(etype.GetHashFunc(), k)
 	p := make([]byte, len(pt))
 	copy(p, pt)
@@ -118,12 +127,15 @@ func GetIntegrityHash(b, key []byte, usage uint32, etype etype.EType) ([]byte, e
 // A checksum that could not be computed fails verification rather than being compared. Discarding the error left
 // the expected checksum nil, and hmac.Equal reports two empty slices as equal, so a caller supplying an empty
 // checksum was told it verified.
+//
+// ASVS v5.0.0-16.5.3: A checksum that cannot be computed fails verification rather than passing it.
 func VerifyChecksum(key, chksum, msg []byte, usage uint32, etype etype.EType) bool {
 	expectedMAC, err := GetChecksumHash(msg, key, usage, etype)
 	if err != nil {
 		return false
 	}
 
+	// ASVS v5.0.0-11.2.4: MACs are compared in constant time.
 	return hmac.Equal(chksum, expectedMAC)
 }
 

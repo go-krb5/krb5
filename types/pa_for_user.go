@@ -46,6 +46,10 @@ type PAForUser struct {
 // MS-SFU Section 2.2.1 pins the checksum to KERB_CHECKSUM_HMAC_MD5 whatever the session key's own encryption type,
 // so an AES session key signs it too. That checksum is the only thing tying the request to the holder of the TGT;
 // the KDC refuses a PA-FOR-USER whose checksum does not verify under the session key it issued.
+//
+// UNAVOIDABLE MISS ASVS v5.0.0-11.4.1, v5.0.0-11.4.3: MD5 must not be used for any cryptographic purpose. MS-SFU
+// Section 2.2.1 fixes this checksum to HMAC-MD5 for every encryption type, so it is used even when RC4 is not
+// registered. NewS4U2SelfTGSReq sends PA-S4U-X509-USER with it, which has a checksum of the key's own type.
 func NewPAForUser(user PrincipalName, userRealm string, sessionKey EncryptionKey) PAForUser {
 	p := PAForUser{
 		UserName:    user,
@@ -68,6 +72,8 @@ func (p *PAForUser) checksum(sessionKey EncryptionKey) []byte {
 	return rfc4757.HMAC(ksign, inner[:])
 }
 
+// UNAVOIDABLE MISS ASVS v5.0.0-1.1.2: Data should be encoded for its context. The components of the name are joined
+// without a separator, so that different names have the same checksum. MS-SFU Section 2.2.1 defines it like this.
 func (p *PAForUser) checksumData() []byte {
 	b := binary.LittleEndian.AppendUint32(nil, uint32(p.UserName.NameType)) //nolint:gosec // G115: name types are small constants.
 
@@ -82,10 +88,12 @@ func (p *PAForUser) checksumData() []byte {
 
 // Verify checks the checksum against the session key of the ticket-granting ticket the request was made with.
 func (p *PAForUser) Verify(sessionKey EncryptionKey) error {
+	// ASVS v5.0.0-9.1.2: Only the one checksum type that is defined for this use is accepted.
 	if p.Cksum.CksumType != chksumtype.KERB_CHECKSUM_HMAC_MD5 {
 		return errors.New("PA-FOR-USER checksum is not KERB_CHECKSUM_HMAC_MD5")
 	}
 
+	// ASVS v5.0.0-11.2.4: MACs are compared in constant time.
 	if !hmac.Equal(p.checksum(sessionKey), p.Cksum.Checksum) {
 		return errors.New("PA-FOR-USER checksum does not verify")
 	}
@@ -99,6 +107,8 @@ func (p *PAForUser) Marshal() ([]byte, error) {
 }
 
 // Unmarshal bytes into the PA-FOR-USER.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
 func (p *PAForUser) Unmarshal(b []byte) error {
 	_, err := asn1.Unmarshal(b, p, asn1.WithUnmarshalAllowTypeGeneralString(true))
 

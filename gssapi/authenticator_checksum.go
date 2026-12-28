@@ -31,6 +31,8 @@ const (
 	// 65535, but MIT Kerberos rejects credmsg.length+28 > KRB5_INT16_MAX in
 	// lib/gssapi/krb5/init_sec_context.c, so a larger KRB_CRED is one no MIT acceptor is prepared to read. This is
 	// an interoperability bound rather than a protocol one.
+	//
+	// ASVS v5.0.0-1.4.2: The length is limited to what fits its field.
 	ChecksumMaxDelegLen = 32767 - ChecksumDelegMinLen
 )
 
@@ -137,6 +139,8 @@ func (c *AuthenticatorChecksum) Marshal() ([]byte, error) {
 	flags := c.Flags & checksumFlagMask
 
 	switch {
+	// ASVS v5.0.0-1.4.2, v5.0.0-2.2.1: A credential that is too long is refused rather than written with a wrong
+	// length.
 	case len(c.Deleg) > ChecksumMaxDelegLen:
 		return nil, fmt.Errorf("%w: %d octets exceeds the %d octet interoperable maximum",
 			ErrDelegationTooLarge, len(c.Deleg), ChecksumMaxDelegLen)
@@ -174,6 +178,8 @@ func (c *AuthenticatorChecksum) Marshal() ([]byte, error) {
 // claimed and parsing more often must not reject more often: whether an uninterpretable checksum matters is the
 // caller's decision, not this parser's. Once the checksum is long enough and claims delegation, every defect in the
 // delegation fields is an error.
+//
+// ASVS v5.0.0-1.4.1, v5.0.0-1.5.2: Every length is checked against the data before it is used.
 func (c *AuthenticatorChecksum) Unmarshal(b []byte) error {
 	*c = AuthenticatorChecksum{}
 
@@ -181,6 +187,7 @@ func (c *AuthenticatorChecksum) Unmarshal(b []byte) error {
 		return nil
 	}
 
+	// ASVS v5.0.0-2.2.1: Input that doesn't have the expected structure is refused.
 	if lgth := binary.LittleEndian.Uint32(b[:4]); lgth != ChecksumBndLgth {
 		return ChecksumLgthError{Lgth: lgth}
 	}
@@ -201,6 +208,7 @@ func (c *AuthenticatorChecksum) Unmarshal(b []byte) error {
 		}
 
 		dlgth := int(binary.LittleEndian.Uint16(b[26:28]))
+		// ASVS v5.0.0-1.4.1: The credential cannot extend beyond the data.
 		if ChecksumDelegMinLen+dlgth > len(b) {
 			return fmt.Errorf("%w: declares a Deleg length of %d with only %d octets remaining",
 				ErrDelegationMalformed, dlgth, len(b)-ChecksumDelegMinLen)

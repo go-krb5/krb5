@@ -79,11 +79,19 @@ func StringToKeyIter(secret, salt string, iterations int, e etype.EType) ([]byte
 }
 
 // StringToPBKDF2 generates an encryption key from a pass phrase and salt string using the PBKDF2 function from PKCS #5 v2.0.
+//
+// ASVS v5.0.0-11.2.1, v5.0.0-11.4.1: PBKDF2 of golang.org/x/crypto with HMAC-SHA256 or HMAC-SHA384, which are approved
+// for deriving keys from passwords.
+//
+// UNAVOIDABLE MISS ASVS v5.0.0-11.4.4: ASVS asks for 600,000 iterations with HMAC-SHA256. The KDC chooses them, and the
+// default of RFC 8009 is 32768.
 func StringToPBKDF2(secret, salt string, iterations int, e etype.EType) []byte {
 	return pbkdf2.Key([]byte(secret), []byte(salt), iterations, e.GetKeyByteSize(), e.GetHashFunc())
 }
 
 // KDF_HMAC_SHA2 key derivation: https://tools.ietf.org/html/rfc8009#section-3
+//
+// ASVS v5.0.0-11.4.1: Keys are derived with an approved hash function, in the counter mode of NIST SP 800-108.
 func KDF_HMAC_SHA2(protocolKey, label, context []byte, kl int, e etype.EType) []byte {
 	//k: Length in bits of the key to be outputted, expressed in big-endian binary representation in 4 bytes.
 	k := make([]byte, 4)
@@ -116,6 +124,8 @@ func GetSaltP(salt, ename string) string {
 }
 
 // S2KparamsToItertions converts the string representation of iterations to an integer for RFC 8009.
+//
+// ASVS v5.0.0-2.2.1: The untrusted parameter is checked for its length, encoding and range.
 func S2KparamsToItertions(s2kparams string) (int, error) {
 	if len(s2kparams) != s2kParamsHexLen {
 		return 0, errors.New("invalid s2kparams length")
@@ -131,6 +141,7 @@ func S2KparamsToItertions(s2kparams string) (int, error) {
 		i = s2kParamsZeroIterations
 	}
 
+	// ASVS v5.0.0-2.4.1, v5.0.0-15.2.2: An iteration count that would take the client too long is refused.
 	if i > common.MaxS2KIterations {
 		return 0, fmt.Errorf("s2kparams requests %d iterations, which exceeds the maximum of %d",
 			i, common.MaxS2KIterations)

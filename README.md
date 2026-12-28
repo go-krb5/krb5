@@ -73,6 +73,8 @@ which are not available in that version. The current intentionally supported ver
 - [Interoperability](docs/interop/README.md) with MIT krb5, Heimdal, Samba and OpenJDK
 - [References](REFERENCE.md)
 - [Breaking Changes](BREAKING.md)
+- [OWASP ASVS](https://pkg.go.dev/github.com/go-krb5/krb5#hdr-OWASP_ASVS), for auditing an application that uses this
+  library: which requirements it takes care of, which defaults to change, and what is left for the application
 
 ## To Do
 

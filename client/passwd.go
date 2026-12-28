@@ -31,7 +31,17 @@ const (
 // This uses the original Kerberos change password protocol, which asks the KDC to change the password of the principal
 // the client authenticated as. It requires no administrative privilege. To set the password of another principal use
 // SetPasswd.
+//
+// ASVS v5.0.0-6.2.2: Users can change their password.
+//
+// MISS ASVS v5.0.0-6.2.1, v5.0.0-6.2.4, v5.0.0-6.2.12: A new password should be at least 8 characters long and be
+// checked against common and breached passwords. These are left to the policy of the KDC and the application.
+//
+// MISS ASVS v5.0.0-7.4.3: There should be an option to end other sessions when a password is changed. The sessions of
+// this client are kept, and Kerberos has none for those of others.
 func (cl *Client) ChangePasswd(newPasswd string) (bool, error) {
+	// ASVS v5.0.0-6.2.3, v5.0.0-7.5.1: The user is authenticated again with the current password or key before it is
+	// changed.
 	ASRep, err := cl.kpasswdASExchange()
 	if err != nil {
 		return false, err
@@ -46,6 +56,8 @@ func (cl *Client) ChangePasswd(newPasswd string) (bool, error) {
 		return false, err
 	}
 
+	// MISS ASVS v5.0.0-15.4.1: Shared state should be synchronized. The credentials are changed without a lock while
+	// other goroutines can read them.
 	cl.Credentials.WithPassword(newPasswd)
 
 	return true, nil
@@ -59,6 +71,12 @@ func (cl *Client) ChangePasswd(newPasswd string) (bool, error) {
 // administratively. The client must be authorized to administer the target principal; on Active Directory that is the
 // Reset Password extended right. A client changing its own password should use ChangePasswd instead, which needs no
 // such privilege. The client's stored credentials are not updated by this call.
+//
+// MISS ASVS v5.0.0-6.2.1, v5.0.0-6.2.4, v5.0.0-6.2.12: A new password should be at least 8 characters long and be
+// checked against common and breached passwords. These are left to the policy of the KDC and the application.
+//
+// UNAVOIDABLE MISS ASVS v5.0.0-6.4.6: An administrator should be able to start a reset but not to choose the password.
+// RFC 3244 has the administrator send the new password.
 func (cl *Client) SetPasswd(targName types.PrincipalName, targRealm, newPasswd string) (bool, error) {
 	ASRep, err := cl.kpasswdASExchange()
 	if err != nil {
@@ -67,6 +85,9 @@ func (cl *Client) SetPasswd(targName types.PrincipalName, targRealm, newPasswd s
 
 	if targRealm == "" {
 		// RFC 3244 Section 2 has this as optional, without saying what it then is.
+		//
+		// ASVS v5.0.0-6.8.1: A user is identified with its realm, so that the password of the same name in another
+		// realm is not set.
 		if targRealm = cl.Credentials.Domain(); targRealm != ASRep.CRealm {
 			return false, fmt.Errorf("the realm of the target has to be given, since the client is configured with the realm %s and the KDC logged it in to %s", targRealm, ASRep.CRealm)
 		}
@@ -102,11 +123,13 @@ func (cl *Client) exchangeWithKPasswd(msg kadmin.Request, realm string, key type
 		return err
 	}
 
+	// ASVS v5.0.0-9.1.1: The result is only accepted when it is protected with the key of this request.
 	err = r.Decrypt(key)
 	if err != nil {
 		return err
 	}
 
+	// ASVS v5.0.0-16.5.3: Every result other than success is an error.
 	if r.ResultCode != KRB5_KPASSWD_SUCCESS {
 		return fmt.Errorf("error response from kadmin: code: %d; result: %s; krberror: %w", r.ResultCode, r.Result, r.KRBError)
 	}

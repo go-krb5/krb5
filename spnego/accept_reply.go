@@ -27,6 +27,8 @@ import (
 // It must be called on a token whose Verify has succeeded: the session key it encrypts under comes
 // out of the ticket, which is only decrypted as part of verifying, and the ctime/cusec come from
 // the initiator's authenticator, which is only readable with that same key.
+//
+// ASVS v5.0.0-12.3.5: The service proves its identity to the client, as only the service can decrypt the session key.
 func (m *KRB5Token) APRepToken() ([]byte, error) {
 	if hex.EncodeToString(m.tokID) != TOK_ID_KRB_AP_REQ {
 		return nil, errors.New("spnego: an AP-REP answers an AP-REQ, and this token is not one")
@@ -176,6 +178,8 @@ func mutualRequested(mt *KRB5Token) bool {
 // that could decrypt the ticket ever saw it. The echoed ctime and cusec are then compared to what
 // this initiator actually sent, which is what stops an AP-REP captured from an earlier exchange
 // with the same service from being replayed at this one.
+//
+// ASVS v5.0.0-12.3.5: The service has to prove its identity.
 func (s *SPNEGO) VerifyMutual(b []byte) error {
 	if len(s.sessionKey.KeyValue) == 0 {
 		return errors.New("spnego: this context never initiated, so there is no reply to check")
@@ -200,6 +204,7 @@ func (s *SPNEGO) VerifyMutual(b []byte) error {
 		return errors.New("spnego: the acceptor's response token is not an AP-REP")
 	}
 
+	// ASVS v5.0.0-9.1.1: The integrity of the reply is verified, which shows that the service has the session key.
 	plain, err := crypto.DecryptEncPart(mt.APRep.EncPart, s.sessionKey, keyusage.AP_REP_ENCPART)
 	if err != nil {
 		// This is the load-bearing failure: anything that did not hold the service key could not
@@ -215,6 +220,8 @@ func (s *SPNEGO) VerifyMutual(b []byte) error {
 	// ctime travels as a GeneralizedTime and is truncated to the second on the wire, while the
 	// sub-second part is what cusec is for. Comparing the initiator's in-memory time directly would
 	// fail on the nanoseconds that never left the process.
+	//
+	// ASVS v5.0.0-2.2.3: The reply has to be for this request, so an old one cannot be replayed.
 	if enc.CTime.Unix() != s.sentCTime.Unix() || enc.Cusec != s.sentCusec {
 		return errors.New("spnego: the AP-REP echoes a different time than this exchange sent, so it answers another one")
 	}

@@ -20,6 +20,10 @@ import (
 // RFC https://tools.ietf.org/html/rfc8009
 
 // Aes256CtsHmacSha384192 implements Kerberos encryption type aes256-cts-hmac-sha384-192.
+//
+// ASVS v5.0.0-11.3.3, v5.0.0-11.3.5: Encryption with an approved MAC, in encrypt-then-MAC order.
+//
+// UNAVOIDABLE MISS ASVS v5.0.0-11.3.2: AES-CBC with ciphertext stealing is a legacy mode, which RFC 8009 defines.
 type Aes256CtsHmacSha384192 struct {
 }
 
@@ -39,6 +43,7 @@ func (e Aes256CtsHmacSha384192) GetHashID() int32 {
 // derives its base key at the AES key length. The 192 in its name is the length of the truncated HMAC, which
 // GetHMACBitLength reports, not the length of the key.
 func (e Aes256CtsHmacSha384192) GetKeyByteSize() int {
+	// ASVS v5.0.0-11.2.3: The key has 256 bits, where at least 128 are needed.
 	return 256 / 8
 }
 
@@ -49,6 +54,7 @@ func (e Aes256CtsHmacSha384192) GetKeySeedBitLength() int {
 
 // GetHashFunc returns the hash function for this etype.
 func (e Aes256CtsHmacSha384192) GetHashFunc() func() hash.Hash {
+	// ASVS v5.0.0-11.4.1: SHA-384 is approved for HMAC and key derivation.
 	return sha512.New384
 }
 
@@ -59,6 +65,8 @@ func (e Aes256CtsHmacSha384192) GetMessageBlockByteSize() int {
 
 // GetDefaultStringToKeyParams returns the default key derivation parameters in string form.
 func (e Aes256CtsHmacSha384192) GetDefaultStringToKeyParams() string {
+	// UNAVOIDABLE MISS ASVS v5.0.0-11.4.4: 32768 iterations of PBKDF2-HMAC-SHA384, where ASVS asks for 210,000 with
+	// SHA-512 and 600,000 with SHA-256. This is the default of RFC 8009 Section 4, which the KDC can raise.
 	return "00008000"
 }
 
@@ -69,6 +77,7 @@ func (e Aes256CtsHmacSha384192) GetConfounderByteSize() int {
 
 // GetHMACBitLength returns the bit count size of the integrity hash.
 func (e Aes256CtsHmacSha384192) GetHMACBitLength() int {
+	// ASVS v5.0.0-11.2.3, v5.0.0-11.4.3: A MAC of 192 bits has 192 bits of security.
 	return 192
 }
 
@@ -79,6 +88,7 @@ func (e Aes256CtsHmacSha384192) GetCypherBlockBitLength() int {
 
 // StringToKey returns a key derived from the string provided.
 func (e Aes256CtsHmacSha384192) StringToKey(secret string, salt string, s2kparams string) ([]byte, error) {
+	// ASVS v5.0.0-11.4.4: The KDC cannot ask for fewer iterations than the default.
 	if err := checkIterationCount(e, s2kparams); err != nil {
 		return nil, err
 	}
@@ -142,5 +152,6 @@ func (e Aes256CtsHmacSha384192) VerifyChecksum(protocolKey, data, chksum []byte,
 		return false
 	}
 
+	// ASVS v5.0.0-11.2.4: MACs are compared in constant time.
 	return hmac.Equal(chksum, c)
 }

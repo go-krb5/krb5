@@ -75,6 +75,9 @@ func newSequencedMechListMIC(payload []byte, key types.EncryptionKey, fromAccept
 // report and nothing for a caller to weigh up. acceptorSubkey reports that key is the subkey the acceptor asserted,
 // and a MIC whose AcceptorSubkey flag disagrees names a key other than the one it is checked with. The sequence number of
 // the MIC is returned.
+//
+// ASVS v5.0.0-9.1.1, v5.0.0-16.5.3: The list of mechanisms has to have a valid checksum, and everything else is an
+// error.
 func verifyMechListMIC(mic, payload []byte, key types.EncryptionKey, fromAcceptor, acceptorSubkey bool) (seq uint64, err error) {
 	// RFC 1964 tokens have no flag for the key they are protected with.
 	if gssapi.UsesRFC1964Tokens(key.KeyType) {
@@ -92,6 +95,7 @@ func verifyMechListMIC(mic, payload []byte, key types.EncryptionKey, fromAccepto
 		return 0, fmt.Errorf("error reading the mechListMIC: %w", err)
 	}
 
+	// ASVS v5.0.0-9.1.3: The token has to be made with the key that was agreed.
 	if flagged := mt.Flags&gssapi.MICTokenFlagAcceptorSubkey != 0; flagged != acceptorSubkey {
 		if acceptorSubkey {
 			return 0, errors.New("the mechListMIC is not flagged as protected with the subkey the acceptor asserted")
@@ -121,6 +125,8 @@ func verifyMechListMIC(mic, payload []byte, key types.EncryptionKey, fromAccepto
 // micKeyUsage returns the key usage RFC 4121 Section 2 assigns to a MIC token from each side of the exchange. It is
 // derived from the same argument that sets the acceptor flag in the token header so that the two, which are one
 // fact spelled twice, cannot be set inconsistently.
+//
+// ASVS v5.0.0-9.2.2: Each direction has another key usage, so a token cannot be reflected.
 func micKeyUsage(fromAcceptor bool) uint32 {
 	if fromAcceptor {
 		return keyusage.GSSAPI_ACCEPTOR_SIGN

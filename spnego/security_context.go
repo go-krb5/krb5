@@ -34,6 +34,9 @@ import (
 // The options given are applied after these, so a caller may add gssapi.RotateTrailer or gssapi.DCEStyle where the
 // protocol needs that token layout, and may override the sequence numbers. maxBufferSize is as for
 // gssapi.NewSecurityLayerSession; zero means unlimited.
+//
+// ASVS v5.0.0-11.3.3, v5.0.0-12.3.1: Messages can be protected with the key of the context, also on a connection
+// without TLS.
 func (s *SPNEGO) NewSecurityLayerSession(layer gssapi.SecurityLayer, maxBufferSize int, opts ...gssapi.SecurityLayerOption) (*gssapi.SecurityLayerSession, error) {
 	key, acceptorSubkey, err := s.protocolKey()
 	if err != nil {
@@ -61,6 +64,7 @@ func (s *SPNEGO) protocolKey() (key types.EncryptionKey, acceptorSubkey bool, er
 	switch {
 	case len(s.sessionKey.KeyValue) == 0:
 		return key, false, errors.New("spnego: this context never initiated, so there is no established context to protect messages with")
+	// ASVS v5.0.0-11.3.4: The key that is only for this context is preferred to the one of the ticket.
 	case len(s.acceptorSubkey.KeyValue) > 0:
 		return s.acceptorSubkey, true, nil
 	case len(s.initiatorSubkey.KeyValue) > 0:

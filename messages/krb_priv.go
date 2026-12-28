@@ -62,6 +62,8 @@ func NewKRBPriv(part EncKrbPrivPart) KRBPriv {
 }
 
 // Unmarshal bytes b into the KRBPriv struct.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
 func (k *KRBPriv) Unmarshal(b []byte) error {
 	var m marshalKRBPriv
 
@@ -73,6 +75,7 @@ func (k *KRBPriv) Unmarshal(b []byte) error {
 	*k = KRBPriv{PVNO: m.PVNO, MsgType: m.MsgType, EncPart: m.EncPart}
 
 	expectedMsgType := msgtype.KRB_PRIV
+	// ASVS v5.0.0-9.2.2: A message of another type is refused.
 	if k.MsgType != expectedMsgType {
 		return krberror.NewErrorf(krberror.KRBMsgError, "message ID does not indicate a KRB_PRIV. Expected: %v; Actual: %v", expectedMsgType, k.MsgType)
 	}
@@ -81,6 +84,8 @@ func (k *KRBPriv) Unmarshal(b []byte) error {
 }
 
 // Unmarshal bytes b into the EncKrbPrivPart struct.
+//
+// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
 func (k *EncKrbPrivPart) Unmarshal(b []byte) error {
 	_, err := asn1.UnmarshalWithParams(b, k, fmt.Sprintf("application,explicit,tag:%v", asn1apptag.EncKrbPrivPart))
 	if err != nil {
@@ -120,6 +125,8 @@ func (k *KRBPriv) EncryptEncPart(key types.EncryptionKey) error {
 
 	// The key is the session key or a subkey, and RFC 4120 Section 5.2.9 has the kvno "only present in messages
 	// encrypted under long lasting keys, such as principals' secret keys", so none is written.
+	//
+	// ASVS v5.0.0-11.3.3: The data is encrypted and its integrity protected.
 	k.EncPart, err = crypto.GetEncryptedData(b, key, keyusage.KRB_PRIV_ENCPART, 0)
 	if err != nil {
 		return err
@@ -129,6 +136,11 @@ func (k *KRBPriv) EncryptEncPart(key types.EncryptionKey) error {
 }
 
 // DecryptEncPart decrypts the encrypted part of the KRBPriv message.
+//
+// ASVS v5.0.0-9.1.1, v5.0.0-11.3.3: The integrity of the message is verified before its contents are used.
+//
+// MISS ASVS v5.0.0-2.2.3: Related data should be checked together. The time, sequence number and addresses aren't, so
+// the caller has to detect replayed messages.
 func (k *KRBPriv) DecryptEncPart(key types.EncryptionKey) error {
 	b, err := crypto.DecryptEncPart(k.EncPart, key, keyusage.KRB_PRIV_ENCPART)
 	if err != nil {

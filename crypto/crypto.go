@@ -20,9 +20,14 @@ import (
 //
 // The key is of the encryption type etypeID, unless the ETYPE-INFO2 or ETYPE-INFO in pas has no entry for it. It is then
 // of the first type listed there that is supported, which the key and the EType returned both say.
+//
+// ASVS v5.0.0-6.2.8, v5.0.0-6.2.9: The password is used exactly as given, with no truncation, case change or maximum
+// length.
 func GetKeyFromPassword(passwd string, cname types.PrincipalName, realm string, etypeID int32, pas types.PADataSequence) (types.EncryptionKey, etype.EType, error) {
 	var key types.EncryptionKey
 
+	// ASVS v5.0.0-9.1.2: Only algorithms on an allowlist may be used, so an encryption type that is not in the registry
+	// is refused.
 	et, err := GetEType(etypeID)
 	if err != nil {
 		return key, et, fmt.Errorf("error getting encryption type: %w", err)
@@ -57,6 +62,10 @@ func GetKeyFromPassword(passwd string, cname types.PrincipalName, realm string, 
 			// ETYPE-INFO is a SEQUENCE OF and reaches here from an unauthenticated KRB-ERROR, so an empty one
 			// decodes to no entries rather than to an error. The entry for the encryption type asked for is taken,
 			// since each has a salt of its own, or else the first one this library supports.
+			//
+			// MISS ASVS v5.0.0-9.1.2: The algorithm should come from an allowlist for the context. When the KDC doesn't
+			// list the type asked for, any registered type it lists is used instead, and permitted_enctypes is not
+			// consulted.
 			i := selectETypeInfo(eti.ETypes(), etypeID)
 			if i < 0 {
 				continue
@@ -80,6 +89,9 @@ func GetKeyFromPassword(passwd string, cname types.PrincipalName, realm string, 
 				return key, et, fmt.Errorf("error unmarshalling PA Data to PA-ETYPE-INFO2: %w", err)
 			}
 
+			// MISS ASVS v5.0.0-9.1.2: The algorithm should come from an allowlist for the context. When the KDC doesn't
+			// list the type asked for, any registered type it lists is used instead, and permitted_enctypes is not
+			// consulted.
 			i := selectETypeInfo(et2.ETypes(), etypeID)
 			if i < 0 {
 				continue
@@ -106,6 +118,9 @@ func GetKeyFromPassword(passwd string, cname types.PrincipalName, realm string, 
 	}
 
 	if sk2p == "" {
+		// UNAVOIDABLE MISS ASVS v5.0.0-11.4.4: Key stretching has to use current parameters. Without parameters from
+		// the KDC the defaults of the RFCs apply, 4096 or 32768 iterations, where ASVS asks for 600,000 or more. The
+		// KDC and the client have to agree on them, so the client cannot raise them alone.
 		sk2p = et.GetDefaultStringToKeyParams()
 	}
 
@@ -141,6 +156,9 @@ func selectETypeInfo(ids []int32, wanted int32) int {
 // The usage must be one of the key usage numbers RFC 4120 Section 7.5.1 assigns. Zero is not among them, and this
 // previously promised to encrypt with the key undivided, which is not a Kerberos operation and was never
 // implemented: it produced an empty derived key and an error about the key size.
+//
+// ASVS v5.0.0-11.3.3: Encrypted data is protected against modification, as EncryptMessage of every encryption type adds
+// a keyed integrity hash.
 func GetEncryptedData(plainBytes []byte, key types.EncryptionKey, usage uint32, kvno int) (types.EncryptedData, error) {
 	var ed types.EncryptedData
 
@@ -169,6 +187,9 @@ func DecryptEncPart(ed types.EncryptedData, key types.EncryptionKey, usage uint3
 }
 
 // DecryptMessage decrypts the ciphertext and verifies the integrity.
+//
+// ASVS v5.0.0-11.2.5, v5.0.0-11.3.3: The integrity of the ciphertext is verified, and no plaintext is returned when
+// that fails.
 func DecryptMessage(ciphertext []byte, key types.EncryptionKey, usage uint32) ([]byte, error) {
 	et, err := GetEType(key.KeyType)
 	if err != nil {
