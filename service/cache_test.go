@@ -53,9 +53,7 @@ func TestIsReplayIsAtomicUnderConcurrency(t *testing.T) {
 		)
 
 		for range goroutines {
-
 			wg.Go(func() {
-
 				<-release
 
 				if !c.IsReplay(sname, testSRealm, a) {

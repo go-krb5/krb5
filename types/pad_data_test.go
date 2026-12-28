@@ -50,6 +50,7 @@ func TestUnmarshalPADataSequenceEmpty(t *testing.T) {
 
 func TestUnmarshalPAEncTSEnc(t *testing.T) {
 	t.Parallel()
+
 	tt, _ := time.Parse(testdata.TEST_TIME_FORMAT, testdata.TEST_TIME)
 
 	var a PAEncTSEnc
@@ -65,6 +66,7 @@ func TestUnmarshalPAEncTSEnc(t *testing.T) {
 
 func TestUnmarshalPAEncTSEncNousec(t *testing.T) {
 	t.Parallel()
+
 	tt, _ := time.Parse(testdata.TEST_TIME_FORMAT, testdata.TEST_TIME)
 
 	var a PAEncTSEnc

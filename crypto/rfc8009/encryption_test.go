@@ -165,6 +165,7 @@ func TestDeriveKey(t *testing.T) {
 
 func TestEncryptDecryptAES128(t *testing.T) {
 	t.Parallel()
+
 	protocolBaseKey, _ := hex.DecodeString("3705d96080c17728a0e800eab6e0d23c")
 	testUsage := uint32(2)
 
@@ -266,6 +267,7 @@ func TestEncryptDecryptAES128(t *testing.T) {
 
 func TestEncryptDecryptAES256(t *testing.T) {
 	t.Parallel()
+
 	protocolBaseKey, _ := hex.DecodeString("6d404d37faf79f9df0d33568d320669800eb4836472ea8a026d16b7182460c52")
 	testUsage := uint32(2)
 

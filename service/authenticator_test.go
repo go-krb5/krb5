@@ -17,6 +17,7 @@ import (
 
 func TestImplementsInterface(t *testing.T) {
 	t.Parallel()
+
 	var s KRB5BasicAuthenticator
 
 	a := new(identity.Authenticator)

@@ -763,9 +763,7 @@ func TestSecurityLayerSessionConcurrentWrap(t *testing.T) {
 	var wg sync.WaitGroup
 
 	for i := range n {
-
 		wg.Go(func() {
-
 			token, err := initiator.Wrap([]byte(strings.Repeat("m", i+1)))
 			assert.NoError(t, err)
 
@@ -776,6 +774,7 @@ func TestSecurityLayerSessionConcurrentWrap(t *testing.T) {
 	wg.Wait()
 
 	byteSeq := make(map[uint64][]byte, n)
+
 	for _, token := range tokens {
 		require.NotNil(t, token)
 
@@ -881,6 +880,7 @@ func securityLayerPipe(t *testing.T, layer SecurityLayer, maxBufferSize int) (cl
 	initiator, acceptor := testSecurityLayerPair(t, etypeID.AES256_CTS_HMAC_SHA1_96, layer, maxBufferSize)
 
 	c, s := net.Pipe()
+
 	t.Cleanup(func() {
 		_ = c.Close()
 		_ = s.Close()

@@ -107,7 +107,9 @@ func TestSendTCPReadsALengthPrefixSplitAcrossSegments(t *testing.T) {
 		full := framed(body)
 
 		_, _ = c.Write(full[:2])
+
 		time.Sleep(50 * time.Millisecond)
+
 		_, _ = c.Write(full[2:])
 	}()
 

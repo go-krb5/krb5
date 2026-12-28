@@ -104,6 +104,7 @@ func dialSendUDP(dialer Dialer, kdcs map[int]string, b []byte) (rb []byte, err e
 		// ASVS v5.0.0-13.2.6: Each exchange has a timeout, and each KDC is tried once.
 		if err = conn.SetDeadline(time.Now().Add(5 * time.Second)); err != nil {
 			errs = append(errs, fmt.Sprintf("error setting deadline on connection to %s: %v", kdcs[i], err))
+
 			conn.Close()
 
 			continue
@@ -180,6 +181,7 @@ func dialSendTCP(dialer Dialer, kdcs map[int]string, b []byte) ([]byte, error) {
 		// ASVS v5.0.0-13.2.6: Each exchange has a timeout, and each KDC is tried once.
 		if err := conn.SetDeadline(time.Now().Add(5 * time.Second)); err != nil {
 			errs = append(errs, fmt.Sprintf("error setting deadline on connection to %s: %v", kdcs[i], err))
+
 			conn.Close()
 
 			continue

@@ -230,6 +230,7 @@ func TestARequestThatCannotBeEncodedIsNotSent(t *testing.T) {
 	cl := s4uClient(t, kdc.addr)
 
 	var req messages.TGSReq
+
 	req.ReqBody.Till = time.Date(10000, time.January, 1, 0, 0, 0, 0, time.UTC)
 
 	_, err := cl.onBehalfOfExchange(req, s4uRealm, s4uSessionKey(), alice(), s4uRealm)

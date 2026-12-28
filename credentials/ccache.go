@@ -99,6 +99,7 @@ func ResolveCCache(name string, cfg *config.Config) (*CCache, error) {
 	if cfg == nil {
 		cfg = config.New()
 	}
+
 	switch typ, residual, ok := strings.Cut(name, ":"); {
 	case !ok || filepath.IsAbs(name):
 		return LoadCCache(name)
@@ -222,6 +223,7 @@ func parseHeader(b []byte, p *int, c *CCache, e *binary.ByteOrder) error {
 
 		h.fields = append(h.fields, f)
 	}
+
 	*p = endOfHeader
 
 	c.Header = h

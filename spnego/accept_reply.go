@@ -92,6 +92,7 @@ func (s *SPNEGOToken) ResponseToken() ([]byte, error) {
 	if !s.Init {
 		return nil, errors.New("spnego: only an initiator's token is answered")
 	}
+
 	mt, ok := s.NegTokenInit.mechToken.(*KRB5Token)
 	if !ok || mt == nil {
 		return nil, errors.New("spnego: no verified KRB5 mech token to answer")
@@ -171,9 +172,11 @@ func (s *SPNEGO) VerifyMutual(b []byte) error {
 	if err := resp.Unmarshal(b); err != nil {
 		return fmt.Errorf("spnego: the acceptor's reply is not a NegTokenResp: %w", err)
 	}
+
 	if NegState(resp.NegState) == NegStateReject {
 		return errors.New("spnego: the acceptor rejected the negotiation")
 	}
+
 	if len(resp.ResponseToken) == 0 {
 		return errors.New("spnego: the acceptor sent no AP-REP, so it has not proved who it is")
 	}
@@ -182,6 +185,7 @@ func (s *SPNEGO) VerifyMutual(b []byte) error {
 	if err := mt.Unmarshal(resp.ResponseToken); err != nil {
 		return fmt.Errorf("spnego: the acceptor's response token is not a KRB5 token: %w", err)
 	}
+
 	if hex.EncodeToString(mt.tokID) != TOK_ID_KRB_AP_REP {
 		return errors.New("spnego: the acceptor's response token is not an AP-REP")
 	}
@@ -193,6 +197,7 @@ func (s *SPNEGO) VerifyMutual(b []byte) error {
 		// have produced something that decrypts under the session key inside the ticket.
 		return fmt.Errorf("spnego: the AP-REP does not decrypt under this exchange's session key: %w", err)
 	}
+
 	var enc messages.EncAPRepPart
 	if err := enc.Unmarshal(plain); err != nil {
 		return fmt.Errorf("spnego: the AP-REP's encrypted part is malformed: %w", err)
