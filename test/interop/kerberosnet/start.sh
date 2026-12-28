@@ -27,4 +27,6 @@ cat > /etc/krb5.conf <<EOF
  .interop.test = INTEROP.TEST
 EOF
 
+# The web server uses the GSS-API of MIT krb5, which only sees variables that are set before .NET starts.
+export KRB5_KTNAME=/var/krb5/service.keytab
 exec dotnet /opt/peer/peer.dll kdc

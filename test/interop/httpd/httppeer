@@ -1,0 +1,14 @@
+#!/bin/sh
+
+# SPDX-FileCopyrightText: 2026 The go-krb5 Authors
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# httppeer URL [deleg] sends its standard input with curl, if there is any, and prints the answer and its status.
+set -eu
+
+url=$1
+cat > /tmp/body
+set -- -sSk --negotiate -u : -w '\n%{http_code}' ${2:+--delegation always}
+[ ! -s /tmp/body ] || set -- "$@" --data-binary @/tmp/body
+exec curl "$@" "$url"

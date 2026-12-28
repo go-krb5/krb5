@@ -10,6 +10,6 @@ RUN dotnet restore /src
 COPY kerberosnet/*.cs /src/
 RUN dotnet publish --no-restore -o /opt/peer /src
 
-COPY kerberosnet/gsspeer kerberosnet/kinit /usr/local/bin/
+COPY kerberosnet/gsspeer kerberosnet/httppeer kerberosnet/kinit /usr/local/bin/
 COPY kerberosnet/start.sh /start.sh
 ENTRYPOINT ["/start.sh"]

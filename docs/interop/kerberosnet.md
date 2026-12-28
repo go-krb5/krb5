@@ -64,3 +64,12 @@ Services need no setting for its clients.
 - **The reply repeats the sequence number of the client.** [RFC 4120 Section 3.2.4](https://datatracker.ietf.org/doc/html/rfc4120#section-3.2.4) recommends a random one.
 - **It has no messages,** no service to change passwords, and no S4U2Self or S4U2Proxy in its KDC.
 - **Logins without preauthentication** weren't tried.
+
+## Web client and server of .NET
+
+`HttpClient` and the `Negotiate` authentication of ASP.NET Core don't use Kerberos.NET. On Linux they use the GSS-API of the system, which was
+MIT krb5 1.20.1 here, with .NET 10 and version 10.0.16 of `Microsoft.AspNetCore.Authentication.Negotiate`. Both work without any setting. The tickets
+came from the KDC of Kerberos.NET.
+
+- **The server doesn't check channel bindings.** It accepts a wrong one, so they don't protect against a relay there.
+- **Set `KRB5_KTNAME` before the server starts.** A variable that the program sets itself doesn't reach the GSS-API.

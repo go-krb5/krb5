@@ -20,6 +20,9 @@ switch (args[0])
     case "kinit":
         await Peer.Login(args[1], args[2]);
         break;
+    case "http":
+        await Web.Send(args[1]);
+        break;
     case "init":
         await Peer.Initiate(args[1], args[2]);
         break;

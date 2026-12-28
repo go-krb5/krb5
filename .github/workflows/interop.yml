@@ -38,6 +38,8 @@ jobs:
             implementation: 'kerberosnet'
           - name: 'OpenJDK'
             implementation: 'java'
+          - name: 'Apache httpd and curl'
+            implementation: 'httpd'
       fail-fast: false
     steps:
       - name: 'Harden Runner'

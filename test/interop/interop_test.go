@@ -358,7 +358,7 @@ func forEach(t *testing.T, can func(i implementation) bool, run func(t *testing.
 	}
 
 	for _, i := range implementations {
-		if can != nil && !can(i) {
+		if can == nil && i.onlyWeb || can != nil && !can(i) {
 			continue
 		}
 
