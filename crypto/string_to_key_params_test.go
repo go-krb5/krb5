@@ -19,83 +19,72 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-func TestGetKeyFromPasswordShouldDeriveWithTheChosenETypesStringToKeyParams(t *testing.T) {
+func TestGetKeyFromPasswordShouldDeriveWithTheStringToKeyParams(t *testing.T) {
 	t.Parallel()
 
-	pas := etypeInfo2PAData(t, types.ETypeInfo2{{EType: etypeID.AES256_CTS_HMAC_SHA384_192, Salt: s2kSalt}})
+	const explicitParams = "00010000"
+
+	iterations, err := hex.DecodeString(explicitParams)
+	require.NoError(t, err)
 
 	cname := types.PrincipalName{NameString: []string{s2kUser}}
+	sha1Params := Aes256CtsHmacSha96{}.GetDefaultStringToKeyParams()
+	sha384Params := Aes256CtsHmacSha384192{}.GetDefaultStringToKeyParams()
 
-	key, et, err := GetKeyFromPassword(s2kPassword, cname, s2kRealm, etypeID.AES256_CTS_HMAC_SHA1_96, pas)
-	require.NoError(t, err)
-	require.Equal(t, etypeID.AES256_CTS_HMAC_SHA384_192, et.GetETypeID())
+	require.NotEqual(t, explicitParams, sha384Params)
 
-	expected, err := et.StringToKey(s2kPassword, s2kSalt, et.GetDefaultStringToKeyParams())
-	require.NoError(t, err)
+	testCases := []struct {
+		name           string
+		have           types.PADataSequence
+		expectedEType  int32
+		expectedSalt   string
+		expectedParams string
+	}{
+		{
+			name:           "ShouldUseTheDefaultOfTheChosenEType",
+			have:           etypeInfoPAData(t, patype.PA_ETYPE_INFO2, types.ETypeInfo2{{EType: etypeID.AES256_CTS_HMAC_SHA384_192, Salt: s2kSalt}}),
+			expectedEType:  etypeID.AES256_CTS_HMAC_SHA384_192,
+			expectedSalt:   s2kSalt,
+			expectedParams: sha384Params,
+		},
+		{
+			// RFC 4120 Section 5.2.7.5 carries s2kparams for the KDC to state a count that is not the type's default.
+			name:           "ShouldPreferExplicitS2KParamsOverTheDefault",
+			have:           etypeInfoPAData(t, patype.PA_ETYPE_INFO2, types.ETypeInfo2{{EType: etypeID.AES256_CTS_HMAC_SHA384_192, Salt: s2kSalt, S2KParams: iterations}}),
+			expectedEType:  etypeID.AES256_CTS_HMAC_SHA384_192,
+			expectedSalt:   s2kSalt,
+			expectedParams: explicitParams,
+		},
+		{
+			name:           "ShouldUseTheDefaultOfTheChosenETypeThroughETypeInfo",
+			have:           etypeInfoPAData(t, patype.PA_ETYPE_INFO, types.ETypeInfo{{EType: etypeID.AES256_CTS_HMAC_SHA384_192, Salt: []byte(s2kSalt)}}),
+			expectedEType:  etypeID.AES256_CTS_HMAC_SHA384_192,
+			expectedSalt:   s2kSalt,
+			expectedParams: sha384Params,
+		},
+		{
+			name:           "ShouldUseTheDefaultOfTheRequestedETypeWithoutPAData",
+			have:           types.PADataSequence{},
+			expectedEType:  etypeID.AES256_CTS_HMAC_SHA1_96,
+			expectedSalt:   cname.GetSalt(s2kRealm),
+			expectedParams: sha1Params,
+		},
+	}
 
-	assert.Equal(t, expected, key.KeyValue)
-}
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-func TestGetKeyFromPasswordShouldPreferAnExplicitS2KParamsOverTheDefault(t *testing.T) {
-	t.Parallel()
+			key, et, err := GetKeyFromPassword(s2kPassword, cname, s2kRealm, etypeID.AES256_CTS_HMAC_SHA1_96, tc.have)
+			require.NoError(t, err)
+			require.Equal(t, tc.expectedEType, et.GetETypeID())
 
-	// RFC 4120 Section 5.2.7.5 carries s2kparams for the KDC to state a count that is not the type's default.
-	iterations, err := hex.DecodeString("00010000")
-	require.NoError(t, err)
+			expected, err := et.StringToKey(s2kPassword, tc.expectedSalt, tc.expectedParams)
+			require.NoError(t, err)
 
-	pas := etypeInfo2PAData(t, types.ETypeInfo2{
-		{EType: etypeID.AES256_CTS_HMAC_SHA384_192, Salt: s2kSalt, S2KParams: iterations},
-	})
-
-	cname := types.PrincipalName{NameString: []string{s2kUser}}
-
-	key, et, err := GetKeyFromPassword(s2kPassword, cname, s2kRealm, etypeID.AES256_CTS_HMAC_SHA1_96, pas)
-	require.NoError(t, err)
-	require.Equal(t, etypeID.AES256_CTS_HMAC_SHA384_192, et.GetETypeID())
-
-	expected, err := et.StringToKey(s2kPassword, s2kSalt, "00010000")
-	require.NoError(t, err)
-
-	assert.Equal(t, expected, key.KeyValue)
-	require.NotEqual(t, "00010000", et.GetDefaultStringToKeyParams())
-}
-
-func TestGetKeyFromPasswordShouldDeriveWithTheChosenETypesParamsThroughETypeInfo(t *testing.T) {
-	t.Parallel()
-
-	info := types.ETypeInfo{{EType: etypeID.AES256_CTS_HMAC_SHA384_192, Salt: []byte(s2kSalt)}}
-
-	v, err := asn1.Marshal(info, asn1.WithMarshalSlicePreserveTypes(true), asn1.WithMarshalSliceAllowStrings(true))
-	require.NoError(t, err)
-
-	pas := types.PADataSequence{{PADataType: patype.PA_ETYPE_INFO, PADataValue: v}}
-
-	cname := types.PrincipalName{NameString: []string{s2kUser}}
-
-	key, et, err := GetKeyFromPassword(s2kPassword, cname, s2kRealm, etypeID.AES256_CTS_HMAC_SHA1_96, pas)
-	require.NoError(t, err)
-	require.Equal(t, etypeID.AES256_CTS_HMAC_SHA384_192, et.GetETypeID())
-
-	expected, err := et.StringToKey(s2kPassword, s2kSalt, et.GetDefaultStringToKeyParams())
-	require.NoError(t, err)
-
-	assert.Equal(t, expected, key.KeyValue)
-}
-
-func TestGetKeyFromPasswordShouldDeriveWithTheRequestedETypesParamsWithoutPAData(t *testing.T) {
-	t.Parallel()
-
-	cname := types.PrincipalName{NameString: []string{s2kUser}}
-
-	key, et, err := GetKeyFromPassword(s2kPassword, cname, s2kRealm, etypeID.AES256_CTS_HMAC_SHA1_96,
-		types.PADataSequence{})
-	require.NoError(t, err)
-	require.Equal(t, etypeID.AES256_CTS_HMAC_SHA1_96, et.GetETypeID())
-
-	expected, err := et.StringToKey(s2kPassword, cname.GetSalt(s2kRealm), et.GetDefaultStringToKeyParams())
-	require.NoError(t, err)
-
-	assert.Equal(t, expected, key.KeyValue)
+			assert.Equal(t, expected, key.KeyValue)
+		})
+	}
 }
 
 func TestGetKeyFromPasswordSaltsWithAUTF8Principal(t *testing.T) {
@@ -115,11 +104,11 @@ func TestGetKeyFromPasswordSaltsWithAUTF8Principal(t *testing.T) {
 	assert.Equal(t, expected, key.KeyValue)
 }
 
-func etypeInfo2PAData(t *testing.T, info types.ETypeInfo2) types.PADataSequence {
+func etypeInfoPAData(t *testing.T, paType int32, info any) types.PADataSequence {
 	t.Helper()
 
 	v, err := asn1.Marshal(info, asn1.WithMarshalSlicePreserveTypes(true), asn1.WithMarshalSliceAllowStrings(true))
 	require.NoError(t, err)
 
-	return types.PADataSequence{{PADataType: patype.PA_ETYPE_INFO2, PADataValue: v}}
+	return types.PADataSequence{{PADataType: paType, PADataValue: v}}
 }

@@ -61,20 +61,26 @@ func TestAes128CtsHmacSha256128DeriveKey(t *testing.T) {
 
 	e := &Aes128CtsHmacSha256128{}
 
-	k, err := e.DeriveKey(protocolBaseKey, common.GetUsageKc(testUsage))
-	require.NoError(t, err)
+	testCases := []struct {
+		name     string
+		have     []byte
+		expected string
+	}{
+		{name: "Kc", have: common.GetUsageKc(testUsage), expected: "b31a018a48f54776f403e9a396325dc3"},
+		{name: "Ke", have: common.GetUsageKe(testUsage), expected: "9b197dd1e8c5609d6e67c3e37c62c72e"},
+		{name: "Ki", have: common.GetUsageKi(testUsage), expected: "9fda0e56ab2d85e1569a688696c26a6c"},
+	}
 
-	assert.Equal(t, "b31a018a48f54776f403e9a396325dc3", hex.EncodeToString(k))
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	k, err = e.DeriveKey(protocolBaseKey, common.GetUsageKe(testUsage))
-	require.NoError(t, err)
+			k, err := e.DeriveKey(protocolBaseKey, tc.have)
+			require.NoError(t, err)
 
-	assert.Equal(t, "9b197dd1e8c5609d6e67c3e37c62c72e", hex.EncodeToString(k))
-
-	k, err = e.DeriveKey(protocolBaseKey, common.GetUsageKi(testUsage))
-	require.NoError(t, err)
-
-	assert.Equal(t, "9fda0e56ab2d85e1569a688696c26a6c", hex.EncodeToString(k))
+			assert.Equal(t, tc.expected, hex.EncodeToString(k))
+		})
+	}
 }
 
 // TestAes128CtsHmacSha256128DeriveKey handles test vectors from RFC 8009 Appendix A.

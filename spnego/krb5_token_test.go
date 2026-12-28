@@ -203,33 +203,34 @@ func TestNewNegTokenInitKRB5ShouldForwardChannelBindingToTheSealedAPREQ(t *testi
 	assert.NotEqual(t, boundBnd, unboundBnd)
 }
 
-func TestNewAuthenticatorChksumShouldEmbedTheChannelBinding(t *testing.T) {
+func TestNewAuthenticatorChksumShouldCarryTheBnd(t *testing.T) {
 	t.Parallel()
 
 	cb := &gssapi.ChannelBinding{ApplicationData: []byte("tls-server-end-point:test")}
-
-	c, err := newAuthenticatorChksum([]int{gssapi.ContextFlagInteg, gssapi.ContextFlagConf}, cb, nil)
-	require.NoError(t, err)
-
-	require.Len(t, c, 24)
-	assert.Equal(t, uint32(16), binary.LittleEndian.Uint32(c[:4]))
-
 	bnd := cb.Bnd()
-	assert.Equal(t, bnd[:], c[4:20])
 
-	assert.Equal(t, uint32(gssapi.ContextFlagInteg|gssapi.ContextFlagConf), binary.LittleEndian.Uint32(c[20:24]))
-}
+	testCases := []struct {
+		name     string
+		have     *gssapi.ChannelBinding
+		expected []byte
+	}{
+		{name: "WithAChannelBinding", have: cb, expected: bnd[:]},
+		{name: "WithoutAChannelBinding", have: nil, expected: make([]byte, 16)},
+	}
 
-func TestNewAuthenticatorChksumShouldZeroBndWithoutAChannelBinding(t *testing.T) {
-	t.Parallel()
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	c, err := newAuthenticatorChksum([]int{gssapi.ContextFlagInteg, gssapi.ContextFlagConf}, nil, nil)
-	require.NoError(t, err)
+			c, err := newAuthenticatorChksum([]int{gssapi.ContextFlagInteg, gssapi.ContextFlagConf}, tc.have, nil)
+			require.NoError(t, err)
 
-	require.Len(t, c, 24)
-	assert.Equal(t, uint32(16), binary.LittleEndian.Uint32(c[:4]))
-	assert.Equal(t, make([]byte, 16), c[4:20])
-	assert.Equal(t, uint32(gssapi.ContextFlagInteg|gssapi.ContextFlagConf), binary.LittleEndian.Uint32(c[20:24]))
+			require.Len(t, c, 24)
+			assert.Equal(t, uint32(16), binary.LittleEndian.Uint32(c[:4]))
+			assert.Equal(t, tc.expected, c[4:20])
+			assert.Equal(t, uint32(gssapi.ContextFlagInteg|gssapi.ContextFlagConf), binary.LittleEndian.Uint32(c[20:24]))
+		})
+	}
 }
 
 // TestNewAuthenticatorChksumShouldCarryTheDelegatedCredential asserts the delegation fields of RFC 4121 Section
@@ -489,18 +490,46 @@ func TestNewNegTokenInitKRB5ShouldPassMutualAuthenticationOn(t *testing.T) {
 func TestMutualFlaggedShouldTestTheBit(t *testing.T) {
 	t.Parallel()
 
-	assert.True(t, mutualFlagged([]int{gssapi.ContextFlagMutual}))
-	assert.True(t, mutualFlagged([]int{gssapi.ContextFlagInteg | gssapi.ContextFlagMutual}))
-	assert.False(t, mutualFlagged([]int{gssapi.ContextFlagInteg | gssapi.ContextFlagConf}))
-	assert.False(t, mutualFlagged(nil))
+	testCases := []struct {
+		name     string
+		have     []int
+		expected bool
+	}{
+		{name: "ShouldDetectTheFlagOnItsOwn", have: []int{gssapi.ContextFlagMutual}, expected: true},
+		{name: "ShouldDetectTheFlagCombinedIntoOneElement", have: []int{gssapi.ContextFlagInteg | gssapi.ContextFlagMutual}, expected: true},
+		{name: "ShouldNotDetectOtherFlagsCombined", have: []int{gssapi.ContextFlagInteg | gssapi.ContextFlagConf}, expected: false},
+		{name: "ShouldNotDetectAnythingInNoFlags", have: nil, expected: false},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tc.expected, mutualFlagged(tc.have))
+		})
+	}
 }
 
 func TestMutualRequiredShouldCompareThePosition(t *testing.T) {
 	t.Parallel()
 
-	assert.True(t, mutualRequired([]int{flags.APOptionUseSessionKey, flags.APOptionMutualRequired}))
-	assert.False(t, mutualRequired([]int{flags.APOptionUseSessionKey}))
-	assert.False(t, mutualRequired(nil))
+	testCases := []struct {
+		name     string
+		have     []int
+		expected bool
+	}{
+		{name: "ShouldDetectTheOptionAlongsideAnother", have: []int{flags.APOptionUseSessionKey, flags.APOptionMutualRequired}, expected: true},
+		{name: "ShouldNotDetectAnotherOption", have: []int{flags.APOptionUseSessionKey}, expected: false},
+		{name: "ShouldNotDetectAnythingInNoOptions", have: nil, expected: false},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tc.expected, mutualRequired(tc.have))
+		})
+	}
 }
 
 func TestNewKRB5TokenOptionsShouldDefaultToNoMutualAuthentication(t *testing.T) {
@@ -544,9 +573,9 @@ func TestKRB5TokenVerifyShouldReportChannelBindingFailuresAsBadBindings(t *testi
 	require.NoError(t, kt.Unmarshal(b))
 
 	sent := &gssapi.ChannelBinding{ApplicationData: []byte("tls-server-end-point:sent")}
-	expected := &gssapi.ChannelBinding{ApplicationData: []byte("tls-server-end-point:want")}
+	required := &gssapi.ChannelBinding{ApplicationData: []byte("tls-server-end-point:want")}
 
-	newTokenWithTicketTimes := func(t *testing.T, cb *gssapi.ChannelBinding, start, end time.Time) *KRB5Token {
+	newToken := func(t *testing.T, cb *gssapi.ChannelBinding, start, end time.Time) *KRB5Token {
 		t.Helper()
 
 		cl := getClient(t)
@@ -576,53 +605,37 @@ func TestKRB5TokenVerifyShouldReportChannelBindingFailuresAsBadBindings(t *testi
 		return &KRB5Token{
 			tokID:    tb,
 			APReq:    apreq,
-			settings: service.NewSettings(kt, service.RequireChannelBinding(expected)),
+			settings: service.NewSettings(kt, service.RequireChannelBinding(required)),
 		}
 	}
 
-	newToken := func(t *testing.T, cb *gssapi.ChannelBinding) *KRB5Token {
-		t.Helper()
-
-		st := time.Now().UTC()
-
-		return newTokenWithTicketTimes(t, cb, st, st.Add(24*time.Hour))
+	testCases := []struct {
+		name            string
+		have            *gssapi.ChannelBinding
+		start           time.Duration
+		end             time.Duration
+		expected        bool
+		expectedCode    int
+		expectedMessage string
+	}{
+		{name: "MismatchedBinding", have: sent, end: 24 * time.Hour, expectedCode: gssapi.StatusBadBindings, expectedMessage: "channel binding mismatch"},
+		{name: "NoBindingSent", have: nil, end: 24 * time.Hour, expectedCode: gssapi.StatusBadBindings, expectedMessage: "channel binding mismatch"},
+		{name: "MatchingBinding", have: required, end: 24 * time.Hour, expected: true, expectedCode: gssapi.StatusComplete},
+		{name: "ExpiredTicketWithMatchingBinding", have: required, start: -24 * time.Hour, end: -23 * time.Hour, expectedCode: gssapi.StatusDefectiveToken},
 	}
 
-	t.Run("MismatchedBinding", func(t *testing.T) {
-		t.Parallel()
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-		ok, status := newToken(t, sent).Verify()
-		assert.False(t, ok)
-		assert.Equal(t, gssapi.StatusBadBindings, status.Code)
-		assert.Contains(t, status.Message, "channel binding mismatch")
-	})
+			now := time.Now().UTC()
 
-	t.Run("NoBindingSent", func(t *testing.T) {
-		t.Parallel()
-
-		ok, status := newToken(t, nil).Verify()
-		assert.False(t, ok)
-		assert.Equal(t, gssapi.StatusBadBindings, status.Code)
-	})
-
-	t.Run("MatchingBinding", func(t *testing.T) {
-		t.Parallel()
-
-		ok, status := newToken(t, expected).Verify()
-		assert.True(t, ok)
-		assert.Equal(t, gssapi.StatusComplete, status.Code)
-	})
-
-	t.Run("ExpiredTicketWithMatchingBindingIsNotABadBindingsFailure", func(t *testing.T) {
-		t.Parallel()
-
-		past := time.Now().UTC().Add(-24 * time.Hour)
-
-		ok, status := newTokenWithTicketTimes(t, expected, past, past.Add(time.Hour)).Verify()
-		assert.False(t, ok)
-		assert.Equal(t, gssapi.StatusDefectiveToken, status.Code)
-		assert.NotEqual(t, gssapi.StatusBadBindings, status.Code)
-	})
+			ok, status := newToken(t, tc.have, now.Add(tc.start), now.Add(tc.end)).Verify()
+			assert.Equal(t, tc.expected, ok)
+			assert.Equal(t, tc.expectedCode, status.Code)
+			assert.Contains(t, status.Message, tc.expectedMessage)
+		})
+	}
 }
 
 // TestKrb5TokenAuthenticatorShouldAdvertiseCBTWhenBound asserts MS-KILE Section 3.2.5.2: a client supplying

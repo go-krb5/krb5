@@ -322,31 +322,32 @@ func TestS4U2SelfFallbackRefusesATicketSealedForAnotherUser(t *testing.T) {
 	assert.Contains(t, err.Error(), "bob")
 }
 
-func TestS4U2SelfRefusesAnUnconfirmedReplyWithoutALongTermKey(t *testing.T) {
+func TestS4U2SelfRefusesAnUnconfirmedReply(t *testing.T) {
 	t.Parallel()
 
-	kdc := newS4UKDC(t, func(_ int, req messages.TGSReq) []byte {
-		return marshalTGSRep(t, tgsRepNaming(t, req, s4uSessionKey(), alice(), req.ReqBody.SName, true))
-	})
-	cl := s4uClient(t, kdc.addr)
-	cl.Credentials = credentials.New(s4uService, s4uRealm)
+	testCases := []struct {
+		name string
+		have *credentials.Credentials
+	}{
+		{name: "WithoutALongTermKey", have: credentials.New(s4uService, s4uRealm)},
+		{name: "ItCannotDecrypt", have: credentials.New(s4uService, s4uRealm).WithPassword("not used")},
+	}
 
-	_, _, err := cl.S4U2Self(alice(), s4uRealm)
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "PA-S4U-X509-USER")
-}
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-func TestS4U2SelfRefusesAnUnconfirmedReplyItCannotDecrypt(t *testing.T) {
-	t.Parallel()
+			kdc := newS4UKDC(t, func(_ int, req messages.TGSReq) []byte {
+				return marshalTGSRep(t, tgsRepNaming(t, req, s4uSessionKey(), alice(), req.ReqBody.SName, true))
+			})
+			cl := s4uClient(t, kdc.addr)
+			cl.Credentials = tc.have
 
-	kdc := newS4UKDC(t, func(_ int, req messages.TGSReq) []byte {
-		return marshalTGSRep(t, tgsRepNaming(t, req, s4uSessionKey(), alice(), req.ReqBody.SName, true))
-	})
-	cl := s4uClient(t, kdc.addr)
-
-	_, _, err := cl.S4U2Self(alice(), s4uRealm)
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "PA-S4U-X509-USER")
+			_, _, err := cl.S4U2Self(alice(), s4uRealm)
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), "PA-S4U-X509-USER")
+		})
+	}
 }
 
 func TestS4U2SelfDoesNotFallBackFromAConfirmationForAnotherUser(t *testing.T) {

@@ -21,30 +21,55 @@ import (
 func TestPrincipalNameGetSalt(t *testing.T) {
 	t.Parallel()
 
-	pn := PrincipalName{
-		NameType:   1,
-		NameString: []string{"firststring", "secondstring"},
+	testCases := []struct {
+		name     string
+		have     PrincipalName
+		realm    string
+		expected string
+	}{
+		{
+			name:     "TwoComponents",
+			have:     PrincipalName{NameType: 1, NameString: []string{"firststring", "secondstring"}},
+			realm:    "TEST.GOKRB5",
+			expected: "TEST.GOKRB5firststringsecondstring",
+		},
+		{
+			name:     "UTF8Octets",
+			have:     NewPrincipalName(nametype.KRB_NT_PRINCIPAL, "jurišić"),
+			realm:    "ATHENA.MIT.EDU",
+			expected: "ATHENA.MIT.EDUjurišić",
+		},
 	}
-	assert.Equal(t, "TEST.GOKRB5firststringsecondstring", pn.GetSalt("TEST.GOKRB5"))
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, []byte(tc.expected), []byte(tc.have.GetSalt(tc.realm)))
+		})
+	}
 }
 
 func TestParseSPNString(t *testing.T) {
-	pn, realm := ParseSPNString("HTTP/www.example.com@REALM.COM")
-	assert.Equal(t, "REALM.COM", realm)
-	assert.Equal(t, nametype.KRB_NT_PRINCIPAL, pn.NameType)
-	assert.Equal(t, "HTTP", pn.NameString[0])
-	assert.Equal(t, "www.example.com", pn.NameString[1])
+	testCases := []struct {
+		name               string
+		have               string
+		expectedRealm      string
+		expectedComponents []string
+	}{
+		{name: "ServiceWithRealm", have: "HTTP/www.example.com@REALM.COM", expectedRealm: "REALM.COM", expectedComponents: []string{"HTTP", "www.example.com"}},
+		{name: "ServiceWithoutRealm", have: "HTTP/www.example.com", expectedRealm: "", expectedComponents: []string{"HTTP", "www.example.com"}},
+		{name: "HostWithRealm", have: "www.example.com@REALM.COM", expectedRealm: "REALM.COM", expectedComponents: []string{"www.example.com"}},
+	}
 
-	pn, realm = ParseSPNString("HTTP/www.example.com")
-	assert.Equal(t, "", realm)
-	assert.Equal(t, nametype.KRB_NT_PRINCIPAL, pn.NameType)
-	assert.Equal(t, "HTTP", pn.NameString[0])
-	assert.Equal(t, "www.example.com", pn.NameString[1])
-
-	pn, realm = ParseSPNString("www.example.com@REALM.COM")
-	assert.Equal(t, "REALM.COM", realm)
-	assert.Equal(t, nametype.KRB_NT_PRINCIPAL, pn.NameType)
-	assert.Equal(t, "www.example.com", pn.NameString[0])
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			pn, realm := ParseSPNString(tc.have)
+			assert.Equal(t, tc.expectedRealm, realm)
+			assert.Equal(t, nametype.KRB_NT_PRINCIPAL, pn.NameType)
+			assert.Equal(t, tc.expectedComponents, pn.NameString)
+		})
+	}
 }
 
 func TestPrincipalNameMarshalsUTF8ComponentsAsTheirOctets(t *testing.T) {
@@ -66,12 +91,4 @@ func TestPrincipalNameMarshalsUTF8ComponentsAsTheirOctets(t *testing.T) {
 	_, err = asn1.Unmarshal(b, &back, asn1.WithUnmarshalAllowTypeGeneralString(true))
 	require.NoError(t, err)
 	assert.Equal(t, pn, back)
-}
-
-func TestPrincipalNameGetSaltKeepsUTF8Octets(t *testing.T) {
-	t.Parallel()
-
-	pn := NewPrincipalName(nametype.KRB_NT_PRINCIPAL, "jurišić")
-
-	assert.Equal(t, []byte("ATHENA.MIT.EDUjurišić"), []byte(pn.GetSalt("ATHENA.MIT.EDU")))
 }

@@ -107,24 +107,38 @@ func TestSetPADataReplacesAnExistingEncTimestamp(t *testing.T) {
 	assert.Equal(t, 1, countPAData(req.PAData, patype.PA_REQ_ENC_PA_REP))
 }
 
-func TestLoginKeepsTheSaltTheKDCConfirmed(t *testing.T) {
+func TestLoginKeepsTheSaltThatDecryptedTheReply(t *testing.T) {
 	t.Parallel()
 
-	kdc := newASKDC(t, func(n int, req messages.ASReq) []byte {
-		if n == 1 {
-			return preAuthRequiredReply(t, kdcSalt)
-		}
+	testCases := []struct {
+		name string
+		have string
+	}{
+		{name: "SameSaltInTheError", have: kdcSalt},
+		{name: "OtherSaltInTheError", have: bogusSalt},
+	}
 
-		return asRepReply(t, req, kdcSalt)
-	})
-	cl := asClient(t, kdc.addr)
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	require.NoError(t, cl.Login())
-	require.NoError(t, cl.Login())
+			kdc := newASKDC(t, func(n int, req messages.ASReq) []byte {
+				if n == 1 {
+					return preAuthRequiredReply(t, tc.have)
+				}
 
-	reqs := kdc.seen()
-	require.Len(t, reqs, 3)
-	assert.NoError(t, decryptEncTimestamp(t, reqs[2], saltedKey(t)))
+				return asRepReply(t, req, kdcSalt)
+			})
+			cl := asClient(t, kdc.addr)
+
+			require.NoError(t, cl.Login())
+			require.NoError(t, cl.Login())
+
+			reqs := kdc.seen()
+			require.Len(t, reqs, 3)
+			assert.NoError(t, decryptEncTimestamp(t, reqs[2], saltedKey(t)))
+		})
+	}
 }
 
 func TestLoginDoesNotKeepASaltTheKDCDidNotConfirm(t *testing.T) {
@@ -148,26 +162,6 @@ func TestLoginDoesNotKeepASaltTheKDCDidNotConfirm(t *testing.T) {
 	reqs := kdc.seen()
 	require.Len(t, reqs, 3)
 	assert.NoError(t, decryptEncTimestamp(t, reqs[2], defaultSaltKey(t, cl)))
-}
-
-func TestLoginKeepsTheSaltThatDecryptedTheReplyRatherThanTheErrors(t *testing.T) {
-	t.Parallel()
-
-	kdc := newASKDC(t, func(n int, req messages.ASReq) []byte {
-		if n == 1 {
-			return preAuthRequiredReply(t, bogusSalt)
-		}
-
-		return asRepReply(t, req, kdcSalt)
-	})
-	cl := asClient(t, kdc.addr)
-
-	require.NoError(t, cl.Login())
-	require.NoError(t, cl.Login())
-
-	reqs := kdc.seen()
-	require.Len(t, reqs, 3)
-	assert.NoError(t, decryptEncTimestamp(t, reqs[2], saltedKey(t)))
 }
 
 func TestSetPADataUsesTheSaltInAPreAuthFailedError(t *testing.T) {

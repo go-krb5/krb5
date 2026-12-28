@@ -16,139 +16,126 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-func TestUnmarshalChallenge(t *testing.T) {
+func TestWrapTokenUnmarshal(t *testing.T) {
 	t.Parallel()
 
-	challenge, _ := hex.DecodeString(testChallengeFromAcceptor)
+	testCases := []struct {
+		name         string
+		have         string
+		fromAcceptor bool
+		expected     *WrapToken
+		expectedErr  string
+	}{
+		{name: "ChallengeFromTheAcceptor", have: testChallengeFromAcceptor, fromAcceptor: true, expected: getChallengeReference()},
+		{name: "ReplyFromTheInitiator", have: testChallengeReplyFromInitiator, fromAcceptor: false, expected: getResponseReference()},
+		{name: "ShouldRejectAChallengeNotExpectedFromTheAcceptor", have: testChallengeFromAcceptor, fromAcceptor: false, expected: &WrapToken{}, expectedErr: "unexpected acceptor flag is set: not expecting a token from the acceptor"},
+		{name: "ShouldRejectAReplyExpectedFromTheAcceptor", have: testChallengeReplyFromInitiator, fromAcceptor: true, expected: &WrapToken{}, expectedErr: "expected acceptor flag is not set: expecting a token from the acceptor, not the initiator"},
+	}
 
-	var wt WrapToken
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	err := wt.Unmarshal(challenge, true)
-	assert.Nil(t, err)
-	assert.Equal(t, getChallengeReference(), &wt)
+			b, err := hex.DecodeString(tc.have)
+			require.NoError(t, err)
+
+			var wt WrapToken
+
+			err = wt.Unmarshal(b, tc.fromAcceptor)
+
+			if tc.expectedErr != "" {
+				assert.EqualError(t, err, tc.expectedErr)
+			} else {
+				assert.NoError(t, err)
+			}
+
+			assert.Equal(t, tc.expected, &wt)
+		})
+	}
 }
 
-func TestUnmarshalFailureChallenge(t *testing.T) {
+func TestWrapTokenVerify(t *testing.T) {
 	t.Parallel()
 
-	challenge, _ := hex.DecodeString(testChallengeFromAcceptor)
+	wrongKeyVal, err := hex.DecodeString("14f9bde6b50ec508201a97f74c4effff")
+	require.NoError(t, err)
 
-	var wt WrapToken
-
-	err := wt.Unmarshal(challenge, false)
-	assert.NotNil(t, err)
-	assert.Nil(t, wt.Payload)
-	assert.Nil(t, wt.CheckSum)
-	assert.Equal(t, byte(0x00), wt.Flags)
-	assert.Equal(t, uint16(0), wt.EC)
-	assert.Equal(t, uint16(0), wt.RRC)
-	assert.Equal(t, uint64(0), wt.SndSeqNum)
-}
-
-func TestUnmarshalChallengeReply(t *testing.T) {
-	t.Parallel()
-
-	response, _ := hex.DecodeString(testChallengeReplyFromInitiator)
-
-	var wt WrapToken
-
-	err := wt.Unmarshal(response, false)
-	assert.Nil(t, err)
-	assert.Equal(t, getResponseReference(), &wt)
-}
-
-func TestUnmarshalFailureChallengeReply(t *testing.T) {
-	t.Parallel()
-
-	response, _ := hex.DecodeString(testChallengeReplyFromInitiator)
-
-	var wt WrapToken
-
-	err := wt.Unmarshal(response, true)
-	assert.NotNil(t, err)
-	assert.Nil(t, wt.Payload)
-	assert.Nil(t, wt.CheckSum)
-	assert.Equal(t, byte(0x00), wt.Flags)
-	assert.Equal(t, uint16(0), wt.EC)
-	assert.Equal(t, uint16(0), wt.RRC)
-	assert.Equal(t, uint64(0), wt.SndSeqNum)
-}
-
-func TestChallengeChecksumVerification(t *testing.T) {
-	t.Parallel()
-
-	challenge, _ := hex.DecodeString(testChallengeFromAcceptor)
-
-	var wt WrapToken
-	require.NoError(t, wt.Unmarshal(challenge, true))
-	challengeOk, cErr := wt.Verify(getSessionKey(), acceptorSeal)
-	assert.Nil(t, cErr)
-	assert.True(t, challengeOk)
-}
-
-func TestResponseChecksumVerification(t *testing.T) {
-	t.Parallel()
-
-	reply, _ := hex.DecodeString(testChallengeReplyFromInitiator)
-
-	var wt WrapToken
-	require.NoError(t, wt.Unmarshal(reply, false))
-	replyOk, rErr := wt.Verify(getSessionKey(), initiatorSeal)
-	assert.Nil(t, rErr)
-	assert.True(t, replyOk)
-}
-
-func TestChecksumVerificationFailure(t *testing.T) {
-	t.Parallel()
-
-	challenge, _ := hex.DecodeString(testChallengeFromAcceptor)
-
-	var wt WrapToken
-	require.NoError(t, wt.Unmarshal(challenge, true))
-
-	challengeOk, cErr := wt.Verify(getSessionKey(), initiatorSeal)
-	assert.NotNil(t, cErr)
-	assert.False(t, challengeOk)
-
-	wrongKeyVal, _ := hex.DecodeString("14f9bde6b50ec508201a97f74c4effff")
 	badKey := types.EncryptionKey{
 		KeyType:  sessionKeyType,
 		KeyValue: wrongKeyVal,
 	}
-	wrongKeyOk, wkErr := wt.Verify(badKey, acceptorSeal)
-	assert.NotNil(t, wkErr)
-	assert.False(t, wrongKeyOk)
+
+	testCases := []struct {
+		name         string
+		have         string
+		fromAcceptor bool
+		key          types.EncryptionKey
+		usage        uint32
+		expected     bool
+		expectedErr  string
+	}{
+		{name: "ChallengeFromTheAcceptor", have: testChallengeFromAcceptor, fromAcceptor: true, key: getSessionKey(), usage: acceptorSeal, expected: true},
+		{name: "ReplyFromTheInitiator", have: testChallengeReplyFromInitiator, fromAcceptor: false, key: getSessionKey(), usage: initiatorSeal, expected: true},
+		{name: "ShouldRejectAnotherKeyUsage", have: testChallengeFromAcceptor, fromAcceptor: true, key: getSessionKey(), usage: initiatorSeal, expectedErr: "checksum mismatch"},
+		{name: "ShouldRejectAnotherKey", have: testChallengeFromAcceptor, fromAcceptor: true, key: badKey, usage: acceptorSeal, expectedErr: "checksum mismatch"},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			b, err := hex.DecodeString(tc.have)
+			require.NoError(t, err)
+
+			var wt WrapToken
+
+			require.NoError(t, wt.Unmarshal(b, tc.fromAcceptor))
+
+			ok, err := wt.Verify(tc.key, tc.usage)
+
+			if tc.expectedErr != "" {
+				assert.ErrorContains(t, err, tc.expectedErr)
+			} else {
+				assert.NoError(t, err)
+			}
+
+			assert.Equal(t, tc.expected, ok)
+		})
+	}
 }
 
-func TestMarshalChallenge(t *testing.T) {
+func TestWrapTokenMarshal(t *testing.T) {
 	t.Parallel()
 
-	bytes, _ := getChallengeReference().Marshal()
-	assert.Equal(t, testChallengeFromAcceptor, hex.EncodeToString(bytes),
-		"Marshalling did not yield the expected result.")
-}
+	testCases := []struct {
+		name        string
+		have        *WrapToken
+		expected    string
+		expectedErr string
+	}{
+		{name: "ChallengeFromTheAcceptor", have: getChallengeReference(), expected: testChallengeFromAcceptor},
+		{name: "ReplyFromTheInitiator", have: getResponseReference(), expected: testChallengeReplyFromInitiator},
+		{name: "ShouldRejectAMissingChecksum", have: getResponseReferenceNoChkSum(), expectedErr: "checksum has not been set"},
+		{name: "ShouldRejectAMissingPayload", have: &WrapToken{EC: 12, CheckSum: getResponseReference().CheckSum}, expectedErr: "payload has not been set"},
+	}
 
-func TestMarshalChallengeReply(t *testing.T) {
-	t.Parallel()
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	bytes, _ := getResponseReference().Marshal()
-	assert.Equal(t, testChallengeReplyFromInitiator, hex.EncodeToString(bytes),
-		"Marshalling did not yield the expected result.")
-}
+			b, err := tc.have.Marshal()
 
-func TestMarshalFailures(t *testing.T) {
-	t.Parallel()
+			if tc.expectedErr != "" {
+				assert.EqualError(t, err, tc.expectedErr)
+				assert.Nil(t, b)
 
-	noChkSum := getResponseReferenceNoChkSum()
-	chkBytes, chkErr := noChkSum.Marshal()
-	assert.Nil(t, chkBytes)
-	assert.NotNil(t, chkErr)
+				return
+			}
 
-	noPayload := getResponseReference()
-	noPayload.Payload = nil
-	pldBytes, pldErr := noPayload.Marshal()
-	assert.Nil(t, pldBytes)
-	assert.NotNil(t, pldErr)
+			require.NoError(t, err)
+			assert.Equal(t, tc.expected, hex.EncodeToString(b))
+		})
+	}
 }
 
 func TestNewInitiatorTokenSignatureAndMarshalling(t *testing.T) {

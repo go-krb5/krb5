@@ -230,44 +230,46 @@ func TestSessionShouldRetainTheKDCSupportedEncryptionTypes(t *testing.T) {
 	assert.Equal(t, expected, s.supported())
 }
 
-func TestSessionTGTDoesNotRenewARenewedTGTWithMostOfItsLifetimeLeft(t *testing.T) {
+func TestSessionTGTRefreshesOnlyWhenItHasTo(t *testing.T) {
 	t.Parallel()
 
-	kdc := newCountingKDC(t)
-	now := time.Now().UTC()
+	testCases := []struct {
+		name            string
+		authTime        time.Duration
+		startTime       time.Duration
+		endTime         time.Duration
+		expectedRefresh bool
+		expectedErr     string
+	}{
+		// RFC 4120 Section 3.3.3.1: a renewed ticket keeps the original authtime.
+		{name: "RenewedWithMostOfItsLifetimeLeft", authTime: -72 * time.Hour, startTime: -time.Hour, endTime: 9 * time.Hour},
+		{name: "CloseToItsEndTime", authTime: -9 * time.Hour, startTime: -9 * time.Hour, endTime: 30 * time.Minute, expectedRefresh: true},
+		{name: "Expired", authTime: -11 * time.Hour, startTime: -11 * time.Hour, endTime: -time.Hour, expectedRefresh: true, expectedErr: "failed sending AS_REQ to KDC"},
+	}
 
-	// RFC 4120 Section 3.3.3.1: a renewed ticket keeps the original authtime.
-	cl := renewedSessionClient(t, kdc.addr, now.Add(-72*time.Hour), now.Add(-time.Hour), now.Add(9*time.Hour))
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	_, _, err := cl.sessionTGT(sessionTestRealm)
-	require.NoError(t, err)
-	assert.Zero(t, kdc.dials())
-}
+			kdc := newCountingKDC(t)
+			now := time.Now().UTC()
 
-func TestSessionTGTReturnsTheCurrentTGTWhenRefreshingFails(t *testing.T) {
-	t.Parallel()
+			cl := renewedSessionClient(t, kdc.addr, now.Add(tc.authTime), now.Add(tc.startTime), now.Add(tc.endTime))
 
-	kdc := newCountingKDC(t)
-	now := time.Now().UTC()
+			tgt, _, err := cl.sessionTGT(sessionTestRealm)
 
-	cl := renewedSessionClient(t, kdc.addr, now.Add(-9*time.Hour), now.Add(-9*time.Hour), now.Add(30*time.Minute))
+			assert.Equal(t, tc.expectedRefresh, kdc.dials() > 0)
 
-	tgt, _, err := cl.sessionTGT(sessionTestRealm)
-	require.NoError(t, err)
-	assert.Equal(t, sessionTestRealm, tgt.Realm)
-	assert.NotZero(t, kdc.dials(), "a TGT this close to its end time must still be refreshed")
-}
+			if tc.expectedErr != "" {
+				assert.ErrorContains(t, err, tc.expectedErr)
 
-func TestSessionTGTFailsWhenRefreshingAnExpiredTGTFails(t *testing.T) {
-	t.Parallel()
+				return
+			}
 
-	kdc := newCountingKDC(t)
-	now := time.Now().UTC()
-
-	cl := renewedSessionClient(t, kdc.addr, now.Add(-11*time.Hour), now.Add(-11*time.Hour), now.Add(-time.Hour))
-
-	_, _, err := cl.sessionTGT(sessionTestRealm)
-	assert.Error(t, err)
+			require.NoError(t, err)
+			assert.Equal(t, sessionTestRealm, tgt.Realm)
+		})
+	}
 }
 
 type countingKDC struct {

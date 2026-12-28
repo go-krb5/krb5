@@ -7,27 +7,32 @@ package krberror
 
 import (
 	"errors"
-	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 )
 
 func TestErrorf(t *testing.T) {
-	err := fmt.Errorf("an error")
+	err, krberr := errors.New("an error"), NewErrorf("another error", "some text")
 
-	var a Krberror
+	testCases := []struct {
+		name     string
+		have     error
+		format   string
+		args     []any
+		expected string
+	}{
+		{name: "Error", have: err, format: "some text", expected: "[Root cause: cause] cause: some text: an error"},
+		{name: "ErrorWithArguments", have: err, format: "arg1=%d arg2=%s", args: []any{123, "arg"}, expected: "[Root cause: cause] cause: arg1=123 arg2=arg: an error"},
+		{name: "Krberror", have: krberr, format: "some text", expected: "[Root cause: another error] cause: some text < another error: some text"},
+		{name: "KrberrorWithArguments", have: krberr, format: "arg1=%d arg2=%s", args: []any{123, "arg"}, expected: "[Root cause: another error] cause: arg1=123 arg2=arg < another error: some text"},
+	}
 
-	a = Errorf(err, "cause", "some text")
-	assert.Equal(t, "[Root cause: cause] cause: some text: an error", a.Error())
-	a = Errorf(err, "cause", "arg1=%d arg2=%s", 123, "arg")
-	assert.Equal(t, "[Root cause: cause] cause: arg1=123 arg2=arg: an error", a.Error())
-
-	err = NewErrorf("another error", "some text")
-	a = Errorf(err, "cause", "some text")
-	assert.Equal(t, "[Root cause: another error] cause: some text < another error: some text", a.Error())
-	a = Errorf(err, "cause", "arg1=%d arg2=%s", 123, "arg")
-	assert.Equal(t, "[Root cause: another error] cause: arg1=123 arg2=arg < another error: some text", a.Error())
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.expected, Errorf(tc.have, "cause", tc.format, tc.args...).Error())
+		})
+	}
 }
 
 func TestErrorfKeepsTheCause(t *testing.T) {

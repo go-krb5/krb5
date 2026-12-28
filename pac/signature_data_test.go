@@ -16,98 +16,69 @@ import (
 	"github.com/go-krb5/krb5/test/testdata"
 )
 
-func TestPACSignatureDataUnmarshalServerSignature(t *testing.T) {
+func TestPACSignatureDataUnmarshal(t *testing.T) {
 	t.Parallel()
 
-	b, err := hex.DecodeString(testdata.MarshaledPAC_Server_Signature)
-	require.NoError(t, err)
+	testCases := []struct {
+		name              string
+		have              string
+		expectedType      uint32
+		expectedSignature string
+		expectedZeroed    string
+	}{
+		{
+			name:              "ServerSignature",
+			have:              testdata.MarshaledPAC_Server_Signature,
+			expectedType:      uint32(chksumtype.HMAC_SHA1_96_AES256),
+			expectedSignature: "1e251d98d552be7df384f550",
+			expectedZeroed:    "10000000000000000000000000000000",
+		},
+		{
+			name:              "KDCSignature",
+			have:              testdata.MarshaledPAC_KDC_Signature,
+			expectedType:      chksumtype.KERB_CHECKSUM_HMAC_MD5_UNSIGNED,
+			expectedSignature: "340be28b48765d0519ee9346cf53d822",
+			expectedZeroed:    "76ffffff00000000000000000000000000000000",
+		},
+		{
+			name:              "CMACCamellia256Signature",
+			have:              "12000000b1cc961bcb5585abd8d5ae4a2f3f7fea",
+			expectedType:      uint32(chksumtype.CMAC_CAMELLIA256),
+			expectedSignature: "b1cc961bcb5585abd8d5ae4a2f3f7fea",
+			expectedZeroed:    "1200000000000000000000000000000000000000",
+		},
+		{
+			name:              "UnknownSignatureType",
+			have:              "ffffff7f0011223344556677",
+			expectedType:      0x7fffffff,
+			expectedSignature: "0011223344556677",
+			expectedZeroed:    "ffffff7f0000000000000000",
+		},
+		{
+			name:              "UnknownSignatureTypeOnly",
+			have:              "ffffff7f",
+			expectedType:      0x7fffffff,
+			expectedSignature: "",
+			expectedZeroed:    "ffffff7f",
+		},
+	}
 
-	var k SignatureData
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	bz, err := k.Unmarshal(b)
-	require.NoError(t, err)
+			b, err := hex.DecodeString(tc.have)
+			require.NoError(t, err)
 
-	sig, _ := hex.DecodeString("1e251d98d552be7df384f550")
-	zeroed, _ := hex.DecodeString("10000000000000000000000000000000")
+			var k SignatureData
 
-	assert.Equal(t, uint32(chksumtype.HMAC_SHA1_96_AES256), k.SignatureType)
-	assert.Equal(t, sig, k.Signature)
-	assert.Equal(t, uint16(0), k.RODCIdentifier)
-	assert.Equal(t, zeroed, bz)
-}
+			bz, err := k.Unmarshal(b)
+			require.NoError(t, err)
 
-func TestPACSignatureDataUnmarshalKDCSignature(t *testing.T) {
-	t.Parallel()
-
-	b, err := hex.DecodeString(testdata.MarshaledPAC_KDC_Signature)
-	require.NoError(t, err)
-
-	var k SignatureData
-
-	bz, err := k.Unmarshal(b)
-	require.NoError(t, err)
-
-	sig, _ := hex.DecodeString("340be28b48765d0519ee9346cf53d822")
-	zeroed, _ := hex.DecodeString("76ffffff00000000000000000000000000000000")
-
-	assert.Equal(t, chksumtype.KERB_CHECKSUM_HMAC_MD5_UNSIGNED, k.SignatureType)
-	assert.Equal(t, sig, k.Signature)
-	assert.Equal(t, uint16(0), k.RODCIdentifier)
-	assert.Equal(t, zeroed, bz)
-}
-
-func TestPACSignatureDataUnmarshalCMACCamellia256Signature(t *testing.T) {
-	t.Parallel()
-
-	b, err := hex.DecodeString("12000000b1cc961bcb5585abd8d5ae4a2f3f7fea")
-	require.NoError(t, err)
-
-	var k SignatureData
-
-	bz, err := k.Unmarshal(b)
-	require.NoError(t, err)
-
-	sig, _ := hex.DecodeString("b1cc961bcb5585abd8d5ae4a2f3f7fea")
-	zeroed, _ := hex.DecodeString("1200000000000000000000000000000000000000")
-
-	assert.Equal(t, uint32(chksumtype.CMAC_CAMELLIA256), k.SignatureType)
-	assert.Equal(t, sig, k.Signature)
-	assert.Equal(t, uint16(0), k.RODCIdentifier)
-	assert.Equal(t, zeroed, bz)
-}
-
-func TestPACSignatureDataUnmarshalUnknownSignatureType(t *testing.T) {
-	t.Parallel()
-
-	b, err := hex.DecodeString("ffffff7f0011223344556677")
-	require.NoError(t, err)
-
-	var k SignatureData
-
-	bz, err := k.Unmarshal(b)
-	require.NoError(t, err)
-
-	sig, _ := hex.DecodeString("0011223344556677")
-	zeroed, _ := hex.DecodeString("ffffff7f0000000000000000")
-
-	assert.Equal(t, uint32(0x7fffffff), k.SignatureType)
-	assert.Equal(t, sig, k.Signature)
-	assert.Equal(t, uint16(0), k.RODCIdentifier)
-	assert.Equal(t, zeroed, bz)
-}
-
-func TestPACSignatureDataUnmarshalUnknownTypeOnly(t *testing.T) {
-	t.Parallel()
-
-	b, err := hex.DecodeString("ffffff7f")
-	require.NoError(t, err)
-
-	var k SignatureData
-
-	bz, err := k.Unmarshal(b)
-	require.NoError(t, err)
-
-	assert.Equal(t, uint32(0x7fffffff), k.SignatureType)
-	assert.Empty(t, k.Signature)
-	assert.Equal(t, b, bz)
+			assert.Equal(t, tc.expectedType, k.SignatureType)
+			assert.Equal(t, tc.expectedSignature, hex.EncodeToString(k.Signature))
+			assert.Equal(t, uint16(0), k.RODCIdentifier)
+			assert.Equal(t, tc.expectedZeroed, hex.EncodeToString(bz))
+		})
+	}
 }

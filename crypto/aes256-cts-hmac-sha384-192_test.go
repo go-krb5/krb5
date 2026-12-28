@@ -60,20 +60,26 @@ func TestAes256CtsHmacSha384192DeriveKey(t *testing.T) {
 
 	e := &Aes256CtsHmacSha384192{}
 
-	k, err := e.DeriveKey(protocolBaseKey, common.GetUsageKc(testUsage))
-	require.NoError(t, err)
+	testCases := []struct {
+		name     string
+		have     []byte
+		expected string
+	}{
+		{name: "Kc", have: common.GetUsageKc(testUsage), expected: "ef5718be86cc84963d8bbb5031e9f5c4ba41f28faf69e73d"},
+		{name: "Ke", have: common.GetUsageKe(testUsage), expected: "56ab22bee63d82d7bc5227f6773f8ea7a5eb1c825160c38312980c442e5c7e49"},
+		{name: "Ki", have: common.GetUsageKi(testUsage), expected: "69b16514e3cd8e56b82010d5c73012b622c4d00ffc23ed1f"},
+	}
 
-	assert.Equal(t, "ef5718be86cc84963d8bbb5031e9f5c4ba41f28faf69e73d", hex.EncodeToString(k))
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	k, err = e.DeriveKey(protocolBaseKey, common.GetUsageKe(testUsage))
-	require.NoError(t, err)
+			k, err := e.DeriveKey(protocolBaseKey, tc.have)
+			require.NoError(t, err)
 
-	assert.Equal(t, "56ab22bee63d82d7bc5227f6773f8ea7a5eb1c825160c38312980c442e5c7e49", hex.EncodeToString(k))
-
-	k, err = e.DeriveKey(protocolBaseKey, common.GetUsageKi(testUsage))
-	require.NoError(t, err)
-
-	assert.Equal(t, "69b16514e3cd8e56b82010d5c73012b622c4d00ffc23ed1f", hex.EncodeToString(k))
+			assert.Equal(t, tc.expected, hex.EncodeToString(k))
+		})
+	}
 }
 
 func TestAes256CtsHmacSha384192Crypto(t *testing.T) {

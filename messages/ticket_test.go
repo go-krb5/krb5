@@ -21,6 +21,7 @@ import (
 	"github.com/go-krb5/krb5/iana/addrtype"
 	"github.com/go-krb5/krb5/iana/adtype"
 	"github.com/go-krb5/krb5/iana/nametype"
+	"github.com/go-krb5/krb5/iana/patype"
 	"github.com/go-krb5/krb5/iana/trtype"
 	"github.com/go-krb5/krb5/keytab"
 	"github.com/go-krb5/krb5/test/testdata"
@@ -30,84 +31,73 @@ import (
 func TestUnmarshalTicket(t *testing.T) {
 	t.Parallel()
 
-	var a Ticket
+	tt := testdataTime(t)
 
-	b, err := hex.DecodeString(testdata.MarshaledKRB5ticket)
-	require.NoError(t, err)
-
-	require.NoError(t, a.Unmarshal(b))
-
-	assert.Equal(t, iana.PVNO, a.TktVNO)
-	assert.Equal(t, testdata.TEST_REALM, a.Realm)
-	assert.Equal(t, nametype.KRB_NT_PRINCIPAL, a.SName.NameType)
-	assert.Equal(t, len(testdata.TEST_PRINCIPALNAME_NAMESTRING), len(a.SName.NameString))
-	assert.Equal(t, testdata.TEST_PRINCIPALNAME_NAMESTRING, a.SName.NameString)
-	assert.Equal(t, testdata.TEST_ETYPE, a.EncPart.EType)
-	assert.Equal(t, iana.PVNO, a.EncPart.KVNO)
-	assert.Equal(t, []byte(testdata.TEST_CIPHERTEXT), a.EncPart.Cipher)
-}
-
-func TestUnmarshalEncTicketPart(t *testing.T) {
-	t.Parallel()
-
-	var a EncTicketPart
-
-	b, err := hex.DecodeString(testdata.MarshaledKRB5enc_tkt_part)
-	require.NoError(t, err)
-
-	require.NoError(t, a.Unmarshal(b))
-
-	tt, err := time.Parse(testdata.TEST_TIME_FORMAT, testdata.TEST_TIME)
-	require.NoError(t, err)
-
-	assert.Equal(t, "fedcba98", hex.EncodeToString(a.Flags.Bytes))
-	assert.Equal(t, int32(1), a.Key.KeyType)
-	assert.Equal(t, []byte("12345678"), a.Key.KeyValue)
-	assert.Equal(t, testdata.TEST_REALM, a.CRealm)
-	assert.Equal(t, nametype.KRB_NT_PRINCIPAL, a.CName.NameType)
-	assert.Equal(t, testdata.TEST_PRINCIPALNAME_NAMESTRING, a.CName.NameString)
-	assert.Equal(t, trtype.DOMAIN_X500_COMPRESS, a.Transited.TRType)
-	assert.Equal(t, []byte("EDU,MIT.,ATHENA.,WASHINGTON.EDU,CS."), a.Transited.Contents)
-	assert.Equal(t, tt, a.AuthTime)
-	assert.Equal(t, tt, a.StartTime)
-	assert.Equal(t, tt, a.EndTime)
-	assert.Equal(t, tt, a.RenewTill)
-	assert.Equal(t, 2, len(a.CAddr))
-
-	for _, addr := range a.CAddr {
-		assert.Equal(t, addrtype.IPv4, addr.AddrType)
-		assert.Equal(t, "12d00023", hex.EncodeToString(addr.Address))
+	testCases := []struct {
+		name     string
+		have     string
+		message  unmarshaler
+		expected unmarshaler
+	}{
+		{
+			name:    "Ticket",
+			have:    testdata.MarshaledKRB5ticket,
+			message: &Ticket{},
+			expected: &Ticket{
+				TktVNO:  iana.PVNO,
+				Realm:   testdata.TEST_REALM,
+				SName:   testdataPrincipalName(),
+				EncPart: testdataEncryptedData(),
+			},
+		},
+		{
+			name:    "EncTicketPart",
+			have:    testdata.MarshaledKRB5enc_tkt_part,
+			message: &EncTicketPart{},
+			expected: &EncTicketPart{
+				Flags:     asn1.BitString{Bytes: []byte{0xfe, 0xdc, 0xba, 0x98}, BitLength: 32},
+				Key:       types.EncryptionKey{KeyType: 1, KeyValue: []byte("12345678")},
+				CRealm:    testdata.TEST_REALM,
+				CName:     testdataPrincipalName(),
+				Transited: TransitedEncoding{TRType: trtype.DOMAIN_X500_COMPRESS, Contents: []byte("EDU,MIT.,ATHENA.,WASHINGTON.EDU,CS.")},
+				AuthTime:  tt,
+				StartTime: tt,
+				EndTime:   tt,
+				RenewTill: tt,
+				CAddr:     types.HostAddresses{testdataHostAddress(), testdataHostAddress()},
+				AuthorizationData: types.AuthorizationData{
+					{ADType: adtype.ADIfRelevant, ADData: []byte(testdata.TEST_AUTHORIZATION_DATA_VALUE)},
+					{ADType: adtype.ADIfRelevant, ADData: []byte(testdata.TEST_AUTHORIZATION_DATA_VALUE)},
+				},
+			},
+		},
+		{
+			name:    "EncTicketPartOptionalsNULL",
+			have:    testdata.MarshaledKRB5enc_tkt_partOptionalsNULL,
+			message: &EncTicketPart{},
+			expected: &EncTicketPart{
+				Flags:     asn1.BitString{Bytes: []byte{0xfe, 0xdc, 0xba, 0x98}, BitLength: 32},
+				Key:       types.EncryptionKey{KeyType: 1, KeyValue: []byte("12345678")},
+				CRealm:    testdata.TEST_REALM,
+				CName:     testdataPrincipalName(),
+				Transited: TransitedEncoding{TRType: trtype.DOMAIN_X500_COMPRESS, Contents: []byte("EDU,MIT.,ATHENA.,WASHINGTON.EDU,CS.")},
+				AuthTime:  tt,
+				EndTime:   tt,
+			},
+		},
 	}
 
-	for _, ele := range a.AuthorizationData {
-		assert.Equal(t, adtype.ADIfRelevant, ele.ADType)
-		assert.Equal(t, []byte(testdata.TEST_AUTHORIZATION_DATA_VALUE), ele.ADData)
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			b, err := hex.DecodeString(tc.have)
+			require.NoError(t, err)
+
+			require.NoError(t, tc.message.Unmarshal(b))
+			assert.Equal(t, tc.expected, tc.message)
+		})
 	}
-}
-
-func TestUnmarshalEncTicketPartOptionalsNULL(t *testing.T) {
-	t.Parallel()
-
-	var a EncTicketPart
-
-	b, err := hex.DecodeString(testdata.MarshaledKRB5enc_tkt_partOptionalsNULL)
-	require.NoError(t, err)
-
-	require.NoError(t, a.Unmarshal(b))
-
-	tt, err := time.Parse(testdata.TEST_TIME_FORMAT, testdata.TEST_TIME)
-	require.NoError(t, err)
-
-	assert.Equal(t, "fedcba98", hex.EncodeToString(a.Flags.Bytes))
-	assert.Equal(t, int32(1), a.Key.KeyType)
-	assert.Equal(t, []byte("12345678"), a.Key.KeyValue)
-	assert.Equal(t, testdata.TEST_REALM, a.CRealm)
-	assert.Equal(t, nametype.KRB_NT_PRINCIPAL, a.CName.NameType)
-	assert.Equal(t, testdata.TEST_PRINCIPALNAME_NAMESTRING, a.CName.NameString)
-	assert.Equal(t, trtype.DOMAIN_X500_COMPRESS, a.Transited.TRType)
-	assert.Equal(t, []byte("EDU,MIT.,ATHENA.,WASHINGTON.EDU,CS."), a.Transited.Contents)
-	assert.Equal(t, tt, a.AuthTime)
-	assert.Equal(t, tt, a.EndTime)
 }
 
 func TestMarshalTicket(t *testing.T) {
@@ -174,30 +164,43 @@ func TestAuthorizationDataGetPACTypeGOKRB5TestData(t *testing.T) {
 	assert.NotNil(t, pac.ServerChecksum)
 }
 
-func TestGetPACTypeEmptyIfRelevant(t *testing.T) {
+func TestGetPACTypeWithoutAPAC(t *testing.T) {
 	t.Parallel()
 
 	empty, err := asn1.Marshal(types.AuthorizationData{},
 		asn1.WithMarshalSlicePreserveTypes(true), asn1.WithMarshalSliceAllowStrings(true))
 	require.NoError(t, err)
 
-	tkt := Ticket{
-		Realm: "TEST.GOKRB5",
-		DecryptedEncPart: EncTicketPart{
-			AuthorizationData: types.AuthorizationData{
-				{ADType: adtype.ADIfRelevant, ADData: empty},
-			},
-		},
+	testCases := []struct {
+		name   string
+		have   []byte
+		logger *log.Logger
+	}{
+		{name: "EmptyIfRelevant", have: empty, logger: log.New(bytes.NewBufferString(""), "", 0)},
+		{name: "MalformedIfRelevantWithNilLogger", have: []byte{0xFF, 0xFF, 0xFF}},
 	}
 
-	w := bytes.NewBufferString("")
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	require.NotPanics(t, func() {
-		isPAC, _, err := tkt.GetPACType(keytab.New(), nil, log.New(w, "", 0))
+			tkt := Ticket{
+				Realm: "TEST.GOKRB5",
+				DecryptedEncPart: EncTicketPart{
+					AuthorizationData: types.AuthorizationData{
+						{ADType: adtype.ADIfRelevant, ADData: tc.have},
+					},
+				},
+			}
 
-		assert.False(t, isPAC)
-		assert.NoError(t, err)
-	})
+			require.NotPanics(t, func() {
+				isPAC, _, err := tkt.GetPACType(keytab.New(), nil, tc.logger)
+
+				assert.False(t, isPAC)
+				assert.NoError(t, err)
+			})
+		})
+	}
 }
 
 func TestGetPACTypePACNotFirstInIfRelevant(t *testing.T) {
@@ -251,26 +254,6 @@ func TestGetPACTypePACNotFirstInIfRelevant(t *testing.T) {
 	assert.True(t, isPAC)
 	assert.NotNil(t, p.KerbValidationInfo)
 	assert.NotNil(t, p.ServerChecksum)
-}
-
-func TestGetPACTypeNilLogger(t *testing.T) {
-	t.Parallel()
-
-	tkt := Ticket{
-		Realm: "TEST.GOKRB5",
-		DecryptedEncPart: EncTicketPart{
-			AuthorizationData: types.AuthorizationData{
-				{ADType: adtype.ADIfRelevant, ADData: []byte{0xFF, 0xFF, 0xFF}},
-			},
-		},
-	}
-
-	require.NotPanics(t, func() {
-		isPAC, _, err := tkt.GetPACType(keytab.New(), nil, nil)
-
-		assert.False(t, isPAC)
-		assert.NoError(t, err)
-	})
 }
 
 func TestTicketWithUTF8NamesRoundTrips(t *testing.T) {
@@ -398,5 +381,42 @@ func testWireTicket() Ticket {
 		Realm:   testRealm,
 		SName:   types.PrincipalName{NameType: nametype.KRB_NT_SRV_INST, NameString: []string{"HTTP", "host.test.gokrb5"}},
 		EncPart: types.EncryptedData{EType: 18, KVNO: 1, Cipher: []byte{1, 2, 3, 4}},
+	}
+}
+
+func testdataTime(t *testing.T) time.Time {
+	t.Helper()
+
+	tt, err := time.Parse(testdata.TEST_TIME_FORMAT, testdata.TEST_TIME)
+	require.NoError(t, err)
+
+	return tt
+}
+
+func testdataTicket() Ticket {
+	return Ticket{
+		TktVNO:  iana.PVNO,
+		Realm:   testdata.TEST_REALM,
+		SName:   testdataPrincipalName(),
+		EncPart: testdataEncryptedData(),
+	}
+}
+
+func testdataPrincipalName() types.PrincipalName {
+	return types.PrincipalName{NameType: nametype.KRB_NT_PRINCIPAL, NameString: testdata.TEST_PRINCIPALNAME_NAMESTRING}
+}
+
+func testdataEncryptedData() types.EncryptedData {
+	return types.EncryptedData{EType: testdata.TEST_ETYPE, KVNO: iana.PVNO, Cipher: []byte(testdata.TEST_CIPHERTEXT)}
+}
+
+func testdataHostAddress() types.HostAddress {
+	return types.HostAddress{AddrType: addrtype.IPv4, Address: []byte{0x12, 0xd0, 0x00, 0x23}}
+}
+
+func testdataPAData() types.PADataSequence {
+	return types.PADataSequence{
+		{PADataType: patype.PA_SAM_RESPONSE, PADataValue: []byte(testdata.TEST_PADATA_VALUE)},
+		{PADataType: patype.PA_SAM_RESPONSE, PADataValue: []byte(testdata.TEST_PADATA_VALUE)},
 	}
 }

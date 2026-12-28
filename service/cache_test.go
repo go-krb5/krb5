@@ -74,29 +74,61 @@ func TestIsReplayIsAtomicUnderConcurrency(t *testing.T) {
 		"%d concurrent presentations of one authenticator were accepted as fresh; exactly one is correct", worst)
 }
 
-func TestIsReplayDistinguishesClientRealms(t *testing.T) {
+func TestIsReplayDistinguishesPrincipals(t *testing.T) {
 	t.Parallel()
 
-	c := newTestCache()
-	sname := types.NewPrincipalName(nametype.KRB_NT_SRV_INST, "HTTP/host.test.gokrb5")
-	ct := time.Now().UTC()
+	type presentation struct {
+		sname  string
+		srealm string
+		crealm string
+	}
 
-	assert.False(t, c.IsReplay(sname, testSRealm, testAuthenticator("collide", "REALM-A.GOKRB5", ct)))
-	assert.False(t, c.IsReplay(sname, testSRealm, testAuthenticator("collide", "REALM-B.GOKRB5", ct)),
-		"a different realm is a different principal, not a replay")
+	testCases := []struct {
+		name   string
+		cname  string
+		first  presentation
+		second presentation
+	}{
+		{
+			name:   "ClientRealms",
+			cname:  "collide",
+			first:  presentation{sname: "HTTP/host.test.gokrb5", srealm: testSRealm, crealm: "REALM-A.GOKRB5"},
+			second: presentation{sname: "HTTP/host.test.gokrb5", srealm: testSRealm, crealm: "REALM-B.GOKRB5"},
+		},
+		{
+			name:   "Services",
+			cname:  "evicteduser",
+			first:  presentation{sname: "HTTP/one.test.gokrb5", srealm: testSRealm, crealm: "TEST.GOKRB5"},
+			second: presentation{sname: "HTTP/two.test.gokrb5", srealm: testSRealm, crealm: "TEST.GOKRB5"},
+		},
+		{
+			// RFC 4120 Section 3.2.3: a server may be "registered in multiple realms, with different keys in each", so
+			// the same name in two realms is two service principals, not one.
+			name:   "ServiceRealms",
+			cname:  "crossrealmuser",
+			first:  presentation{sname: "HTTP/host.test.gokrb5", srealm: "REALM-A.GOKRB5", crealm: "TEST.GOKRB5"},
+			second: presentation{sname: "HTTP/host.test.gokrb5", srealm: "REALM-B.GOKRB5", crealm: "TEST.GOKRB5"},
+		},
+	}
 
-	assert.True(t, c.IsReplay(sname, testSRealm, testAuthenticator("collide", "REALM-A.GOKRB5", ct)))
-	assert.True(t, c.IsReplay(sname, testSRealm, testAuthenticator("collide", "REALM-B.GOKRB5", ct)))
-}
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-func TestIsReplayDistinguishesServices(t *testing.T) {
-	t.Parallel()
+			c := newTestCache()
+			ct := time.Now().UTC()
 
-	c := newTestCache()
-	a := testAuthenticator("testuser", "TEST.GOKRB5", time.Now().UTC())
+			isReplay := func(p presentation) bool {
+				return c.IsReplay(types.NewPrincipalName(nametype.KRB_NT_SRV_INST, p.sname), p.srealm, testAuthenticator(tc.cname, p.crealm, ct))
+			}
 
-	assert.False(t, c.IsReplay(types.NewPrincipalName(nametype.KRB_NT_SRV_INST, "HTTP/one.test.gokrb5"), testSRealm, a))
-	assert.False(t, c.IsReplay(types.NewPrincipalName(nametype.KRB_NT_SRV_INST, "HTTP/two.test.gokrb5"), testSRealm, a))
+			require.False(t, isReplay(tc.first), "the first presentation is not a replay")
+			require.False(t, isReplay(tc.second), "a different principal is a different presentation, not a replay")
+
+			assert.True(t, isReplay(tc.first), "the first entry must survive the second being recorded")
+			assert.True(t, isReplay(tc.second))
+		})
+	}
 }
 
 func TestClearOldEntriesShouldKeepWhatCanStillBeAccepted(t *testing.T) {
@@ -174,39 +206,6 @@ func TestClientKeyDoesNotCollideAcrossNameAndRealm(t *testing.T) {
 	b := clientKey(types.NewPrincipalName(nametype.KRB_NT_PRINCIPAL, "user"), "REALM-B.GOKRB5")
 
 	assert.NotEqual(t, a, b, "a name containing the separator must not collide with a name plus realm")
-}
-
-func TestIsReplayKeepsAnEntryWhenAnotherServiceIsPresented(t *testing.T) {
-	t.Parallel()
-
-	c := newTestCache()
-	a := testAuthenticator("evicteduser", "TEST.GOKRB5", time.Now().UTC())
-
-	one := types.NewPrincipalName(nametype.KRB_NT_SRV_INST, "HTTP/one.test.gokrb5")
-	two := types.NewPrincipalName(nametype.KRB_NT_SRV_INST, "HTTP/two.test.gokrb5")
-
-	require.False(t, c.IsReplay(one, testSRealm, a), "the first presentation is not a replay")
-	require.False(t, c.IsReplay(two, testSRealm, a), "a different service is a different presentation, not a replay")
-
-	assert.True(t, c.IsReplay(one, testSRealm, a), "the entry for the first service must survive the second being recorded")
-	assert.True(t, c.IsReplay(two, testSRealm, a))
-}
-
-func TestIsReplayDistinguishesServiceRealms(t *testing.T) {
-	t.Parallel()
-
-	c := newTestCache()
-	sname := types.NewPrincipalName(nametype.KRB_NT_SRV_INST, "HTTP/host.test.gokrb5")
-	a := testAuthenticator("crossrealmuser", "TEST.GOKRB5", time.Now().UTC())
-
-	// RFC 4120 Section 3.2.3: a server may be "registered in multiple realms, with different keys in each", so the
-	// same name in two realms is two service principals, not one.
-	require.False(t, c.IsReplay(sname, "REALM-A.GOKRB5", a))
-	assert.False(t, c.IsReplay(sname, "REALM-B.GOKRB5", a),
-		"the same service name in another realm is another principal, not a replay")
-
-	assert.True(t, c.IsReplay(sname, "REALM-A.GOKRB5", a))
-	assert.True(t, c.IsReplay(sname, "REALM-B.GOKRB5", a))
 }
 
 func TestIsReplayShouldRefuseTheTimeOfAnAuthenticatorRecordedWithoutAHash(t *testing.T) {

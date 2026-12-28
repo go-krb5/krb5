@@ -43,32 +43,33 @@ func TestUnmarshalAuthenticator(t *testing.T) {
 	}
 }
 
-func TestUnmarshalAuthenticatorOptionalsempty(t *testing.T) {
+func TestUnmarshalAuthenticatorWithoutOptionals(t *testing.T) {
 	t.Parallel()
-	a := unmarshalAuthenticatorTest(t, testdata.MarshaledKRB5authenticatorOptionalsEmpty)
-	tt, _ := time.Parse(testdata.TEST_TIME_FORMAT, testdata.TEST_TIME)
 
-	assert.Equal(t, iana.PVNO, a.AVNO)
-	assert.Equal(t, testdata.TEST_REALM, a.CRealm)
-	assert.Equal(t, nametype.KRB_NT_PRINCIPAL, a.CName.NameType)
-	assert.Equal(t, len(testdata.TEST_PRINCIPALNAME_NAMESTRING), len(a.CName.NameString))
-	assert.Equal(t, testdata.TEST_PRINCIPALNAME_NAMESTRING, a.CName.NameString)
-	assert.Equal(t, 123456, a.Cusec)
-	assert.Equal(t, tt, a.CTime)
-}
+	testCases := []struct {
+		name string
+		have string
+	}{
+		{name: "Empty", have: testdata.MarshaledKRB5authenticatorOptionalsEmpty},
+		{name: "NULL", have: testdata.MarshaledKRB5authenticatorOptionalsNULL},
+	}
 
-func TestUnmarshalAuthenticatorOptionalsNULL(t *testing.T) {
-	t.Parallel()
-	a := unmarshalAuthenticatorTest(t, testdata.MarshaledKRB5authenticatorOptionalsNULL)
-	tt, _ := time.Parse(testdata.TEST_TIME_FORMAT, testdata.TEST_TIME)
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	assert.Equal(t, iana.PVNO, a.AVNO)
-	assert.Equal(t, testdata.TEST_REALM, a.CRealm)
-	assert.Equal(t, nametype.KRB_NT_PRINCIPAL, a.CName.NameType)
-	assert.Equal(t, len(testdata.TEST_PRINCIPALNAME_NAMESTRING), len(a.CName.NameString))
-	assert.Equal(t, testdata.TEST_PRINCIPALNAME_NAMESTRING, a.CName.NameString)
-	assert.Equal(t, 123456, a.Cusec)
-	assert.Equal(t, tt, a.CTime)
+			a := unmarshalAuthenticatorTest(t, tc.have)
+			tt, _ := time.Parse(testdata.TEST_TIME_FORMAT, testdata.TEST_TIME)
+
+			assert.Equal(t, iana.PVNO, a.AVNO)
+			assert.Equal(t, testdata.TEST_REALM, a.CRealm)
+			assert.Equal(t, nametype.KRB_NT_PRINCIPAL, a.CName.NameType)
+			assert.Equal(t, len(testdata.TEST_PRINCIPALNAME_NAMESTRING), len(a.CName.NameString))
+			assert.Equal(t, testdata.TEST_PRINCIPALNAME_NAMESTRING, a.CName.NameString)
+			assert.Equal(t, 123456, a.Cusec)
+			assert.Equal(t, tt, a.CTime)
+		})
+	}
 }
 
 func TestMarshalAuthenticator(t *testing.T) {

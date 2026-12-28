@@ -94,71 +94,56 @@ func TestPreAuthETypeSkipsUnsupportedEntries(t *testing.T) {
 	assert.Equal(t, etypeID.AES256_CTS_HMAC_SHA1_96, et.GetETypeID())
 }
 
-func TestKeyShouldSaltWithTheClientsOwnPrincipalNotTheKRBErrors(t *testing.T) {
+func TestKeyShouldNotSaltWithThePrincipalOfTheKRBError(t *testing.T) {
 	t.Parallel()
 
-	// RFC 4120 Section 3.1: a KRB-ERROR is not integrity protected, so the principal and realm it names are the
-	// attacker's choice on any path where the error can be substituted. The default string-to-key salt must come
-	// from the identity the client is authenticating as.
-	pas, err := asn1.Marshal(types.PADataSequence{},
-		asn1.WithMarshalSlicePreserveTypes(true), asn1.WithMarshalSliceAllowStrings(true))
-	require.NoError(t, err)
-
-	krberr := messages.KRBError{
-		ErrorCode: errorcode.KDC_ERR_PREAUTH_REQUIRED,
-		CName:     types.NewPrincipalName(nametype.KRB_NT_PRINCIPAL, "attacker"),
-		CRealm:    attackerRealm,
-		EData:     pas,
+	testCases := []struct {
+		name         string
+		have         types.PADataSequence
+		expectedSalt string
+	}{
+		// RFC 4120 Section 3.1: a KRB-ERROR is not integrity protected, so the principal and realm it names are the
+		// attacker's choice on any path where the error can be substituted. The default string-to-key salt must come
+		// from the identity the client is authenticating as.
+		{name: "DefaultSalt", have: types.PADataSequence{}, expectedSalt: "TEST.GOKRB5testuser"},
+		// RFC 4120 Section 5.2.7.5: the salt in PA-ETYPE-INFO2 is what the KDC actually stretched the password with,
+		// so it is honoured even though it too arrives unauthenticated. Only the default is taken from the client.
+		{
+			name:         "ExplicitSalt",
+			have:         etypeInfo2PAData(t, types.ETypeInfo2{{EType: etypeID.AES256_CTS_HMAC_SHA1_96, Salt: "TEST.GOKRB5explicitsalt"}}),
+			expectedSalt: "TEST.GOKRB5explicitsalt",
+		},
 	}
 
-	cl := NewWithPassword("testuser", "TEST.GOKRB5", "passwordvalue", &config.Config{})
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	et, err := crypto.GetEType(etypeID.AES256_CTS_HMAC_SHA1_96)
-	require.NoError(t, err)
+			pas, err := asn1.Marshal(tc.have,
+				asn1.WithMarshalSlicePreserveTypes(true), asn1.WithMarshalSliceAllowStrings(true))
+			require.NoError(t, err)
 
-	key, _, err := cl.Key(et, 0, &krberr)
-	require.NoError(t, err)
+			krberr := messages.KRBError{
+				ErrorCode: errorcode.KDC_ERR_PREAUTH_REQUIRED,
+				CName:     types.NewPrincipalName(nametype.KRB_NT_PRINCIPAL, "attacker"),
+				CRealm:    attackerRealm,
+				EData:     pas,
+			}
 
-	expected, _, err := crypto.GetKeyFromPassword("passwordvalue", cl.Credentials.CName(), cl.Credentials.Domain(),
-		etypeID.AES256_CTS_HMAC_SHA1_96, types.PADataSequence{})
-	require.NoError(t, err)
+			cl := NewWithPassword("testuser", "TEST.GOKRB5", "passwordvalue", &config.Config{})
 
-	assert.Equal(t, expected.KeyValue, key.KeyValue)
-}
+			et, err := crypto.GetEType(etypeID.AES256_CTS_HMAC_SHA1_96)
+			require.NoError(t, err)
 
-func TestKeyShouldStillHonourTheExplicitSaltInTheKRBErrors(t *testing.T) {
-	t.Parallel()
+			key, _, err := cl.Key(et, 0, &krberr)
+			require.NoError(t, err)
 
-	// RFC 4120 Section 5.2.7.5: the salt in PA-ETYPE-INFO2 is what the KDC actually stretched the password with,
-	// so it is honoured even though it too arrives unauthenticated. Only the default is taken from the client.
-	info := types.ETypeInfo2{{EType: etypeID.AES256_CTS_HMAC_SHA1_96, Salt: "TEST.GOKRB5explicitsalt"}}
+			expected, err := et.StringToKey("passwordvalue", tc.expectedSalt, et.GetDefaultStringToKeyParams())
+			require.NoError(t, err)
 
-	v, err := asn1.Marshal(info, asn1.WithMarshalSlicePreserveTypes(true), asn1.WithMarshalSliceAllowStrings(true))
-	require.NoError(t, err)
-
-	pas, err := asn1.Marshal(types.PADataSequence{{PADataType: patype.PA_ETYPE_INFO2, PADataValue: v}},
-		asn1.WithMarshalSlicePreserveTypes(true), asn1.WithMarshalSliceAllowStrings(true))
-	require.NoError(t, err)
-
-	krberr := messages.KRBError{
-		ErrorCode: errorcode.KDC_ERR_PREAUTH_REQUIRED,
-		CName:     types.NewPrincipalName(nametype.KRB_NT_PRINCIPAL, "attacker"),
-		CRealm:    attackerRealm,
-		EData:     pas,
+			assert.Equal(t, expected, key.KeyValue)
+		})
 	}
-
-	cl := NewWithPassword("testuser", "TEST.GOKRB5", "passwordvalue", &config.Config{})
-
-	et, err := crypto.GetEType(etypeID.AES256_CTS_HMAC_SHA1_96)
-	require.NoError(t, err)
-
-	key, _, err := cl.Key(et, 0, &krberr)
-	require.NoError(t, err)
-
-	expected, err := et.StringToKey("passwordvalue", "TEST.GOKRB5explicitsalt", et.GetDefaultStringToKeyParams())
-	require.NoError(t, err)
-
-	assert.Equal(t, expected, key.KeyValue)
 }
 
 func TestKeyUsesTheSaltForTheRequestedEType(t *testing.T) {
@@ -184,43 +169,39 @@ func TestKeyUsesTheSaltForTheRequestedEType(t *testing.T) {
 	assert.Equal(t, expected, key.KeyValue)
 }
 
-func TestKeyDoesNotApplyAnotherETypesKeptSalt(t *testing.T) {
+func TestKeyUsesTheKeptSaltOnlyForItsEType(t *testing.T) {
 	t.Parallel()
 
-	cl := NewWithPassword("testuser", "TEST.GOKRB5", "passwordvalue", &config.Config{})
-	cl.settings.preAuthPAData.store(cl.Credentials.CName(), cl.Credentials.Domain(),
-		etypeInfo2PAData(t, types.ETypeInfo2{{EType: etypeID.AES256_CTS_HMAC_SHA1_96, Salt: aes256Salt}}))
+	testCases := []struct {
+		name         string
+		have         int32
+		keptSalt     string
+		expectedSalt string
+	}{
+		{name: "SameEType", have: etypeID.AES256_CTS_HMAC_SHA1_96, keptSalt: keptSalt, expectedSalt: keptSalt},
+		{name: "AnotherEType", have: etypeID.AES128_CTS_HMAC_SHA1_96, keptSalt: aes256Salt, expectedSalt: "TEST.GOKRB5testuser"},
+	}
 
-	aes128, err := crypto.GetEType(etypeID.AES128_CTS_HMAC_SHA1_96)
-	require.NoError(t, err)
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	key, _, err := cl.Key(aes128, 0, nil)
-	require.NoError(t, err)
+			cl := NewWithPassword("testuser", "TEST.GOKRB5", "passwordvalue", &config.Config{})
+			cl.settings.preAuthPAData.store(cl.Credentials.CName(), cl.Credentials.Domain(),
+				etypeInfo2PAData(t, types.ETypeInfo2{{EType: etypeID.AES256_CTS_HMAC_SHA1_96, Salt: tc.keptSalt}}))
 
-	expected, _, err := crypto.GetKeyFromPassword("passwordvalue", cl.Credentials.CName(), cl.Credentials.Domain(),
-		etypeID.AES128_CTS_HMAC_SHA1_96, types.PADataSequence{})
-	require.NoError(t, err)
+			et, err := crypto.GetEType(tc.have)
+			require.NoError(t, err)
 
-	assert.Equal(t, expected, key)
-}
+			key, _, err := cl.Key(et, 0, nil)
+			require.NoError(t, err)
 
-func TestKeyUsesTheKeptSalt(t *testing.T) {
-	t.Parallel()
+			expected, err := et.StringToKey("passwordvalue", tc.expectedSalt, et.GetDefaultStringToKeyParams())
+			require.NoError(t, err)
 
-	cl := NewWithPassword("testuser", "TEST.GOKRB5", "passwordvalue", &config.Config{})
-	cl.settings.preAuthPAData.store(cl.Credentials.CName(), cl.Credentials.Domain(),
-		etypeInfo2PAData(t, types.ETypeInfo2{{EType: etypeID.AES256_CTS_HMAC_SHA1_96, Salt: keptSalt}}))
-
-	et, err := crypto.GetEType(etypeID.AES256_CTS_HMAC_SHA1_96)
-	require.NoError(t, err)
-
-	key, _, err := cl.Key(et, 0, nil)
-	require.NoError(t, err)
-
-	expected, err := et.StringToKey("passwordvalue", keptSalt, et.GetDefaultStringToKeyParams())
-	require.NoError(t, err)
-
-	assert.Equal(t, expected, key.KeyValue)
+			assert.Equal(t, types.EncryptionKey{KeyType: tc.have, KeyValue: expected}, key)
+		})
+	}
 }
 
 func TestKeyDoesNotKeepTheSaltInAKRBError(t *testing.T) {

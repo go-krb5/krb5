@@ -72,39 +72,45 @@ func TestDecryptAuthenticatorShouldNotPanicOnAnEmptySName(t *testing.T) {
 	})
 }
 
-// TestNewAPReqShouldUseTheAPREQKeyUsageForATGT pins that the key usage follows the AP_REQ's position rather than
+// TestNewAPReqShouldUseTheKeyUsageOfItsPosition pins that the key usage follows the AP_REQ's position rather than
 // what its ticket names. RFC 4120 Section 7.5.1 assigns 11 to an AP-REQ authenticator, and the ticket presented in
 // one is a TGT whenever the exchange is the user-to-user authentication of Section 3.7.
-func TestNewAPReqShouldUseTheAPREQKeyUsageForATGT(t *testing.T) {
+func TestNewAPReqShouldUseTheKeyUsageOfItsPosition(t *testing.T) {
 	t.Parallel()
 
-	key := apReqTestKey()
-	tgt := Ticket{
-		Realm: testRealm,
-		SName: types.PrincipalName{NameType: nametype.KRB_NT_SRV_INST, NameString: []string{testKrbtgt, testRealm}},
+	testCases := []struct {
+		name     string
+		have     func(tkt Ticket, sessionKey types.EncryptionKey, auth types.Authenticator) (APReq, error)
+		sname    types.PrincipalName
+		expected uint32
+	}{
+		{
+			name:     "APReqWithATGT",
+			have:     NewAPReq,
+			sname:    types.PrincipalName{NameType: nametype.KRB_NT_SRV_INST, NameString: []string{testKrbtgt, testRealm}},
+			expected: keyusage.AP_REQ_AUTHENTICATOR,
+		},
+		{
+			name:     "PATGSReqWithAServiceTicket",
+			have:     newAPReqPATGSReq,
+			sname:    types.PrincipalName{NameType: nametype.KRB_NT_PRINCIPAL, NameString: []string{testHTTPService, testHTTPHost}},
+			expected: keyusage.TGS_REQ_PA_TGS_REQ_AP_REQ_AUTHENTICATOR,
+		},
 	}
 
-	apReq, err := NewAPReq(tgt, key, apReqTestAuthenticator(t))
-	require.NoError(t, err)
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	_, err = crypto.DecryptEncPart(apReq.EncryptedAuthenticator, key, keyusage.AP_REQ_AUTHENTICATOR)
-	require.NoError(t, err, "an AP-REQ authenticator takes key usage 11 whatever its ticket names")
-}
+			key := apReqTestKey()
 
-func TestNewAPReqPATGSReqShouldUseTheTGSREQKeyUsageForAServiceTicket(t *testing.T) {
-	t.Parallel()
+			apReq, err := tc.have(Ticket{Realm: testRealm, SName: tc.sname}, key, apReqTestAuthenticator(t))
+			require.NoError(t, err)
 
-	key := apReqTestKey()
-	svc := Ticket{
-		Realm: testRealm,
-		SName: types.PrincipalName{NameType: nametype.KRB_NT_PRINCIPAL, NameString: []string{testHTTPService, testHTTPHost}},
+			_, err = crypto.DecryptEncPart(apReq.EncryptedAuthenticator, key, tc.expected)
+			require.NoError(t, err, "the authenticator takes key usage %d whatever its ticket names", tc.expected)
+		})
 	}
-
-	apReq, err := newAPReqPATGSReq(svc, key, apReqTestAuthenticator(t))
-	require.NoError(t, err)
-
-	_, err = crypto.DecryptEncPart(apReq.EncryptedAuthenticator, key, keyusage.TGS_REQ_PA_TGS_REQ_AP_REQ_AUTHENTICATOR)
-	require.NoError(t, err, "a PA-TGS-REQ authenticator takes key usage 7 whatever its ticket names")
 }
 
 func TestNewAPReqShouldOmitTheKeyVersionOfTheAuthenticator(t *testing.T) {

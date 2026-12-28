@@ -74,27 +74,36 @@ func TestAPRepTokenIsUnreadableWithoutTheSessionKey(t *testing.T) {
 	assert.Error(t, err, "the AP-REP decrypted under a key that never saw this ticket")
 }
 
-func TestAPRepTokenRefusesAnUndecryptedTicket(t *testing.T) {
+func TestAPRepTokenRefusesATokenItCannotAnswer(t *testing.T) {
 	t.Parallel()
 
-	key := mutualSessionKey(0x44)
-	mt, _ := verifiedAPREQ(t, key)
-	mt.APReq.Ticket.DecryptedEncPart.Key = types.EncryptionKey{}
+	testCases := []struct {
+		name       string
+		tokID      string
+		sessionKey types.EncryptionKey
+		expected   string
+	}{
+		{name: "UndecryptedTicket", tokID: TOK_ID_KRB_AP_REQ, expected: "session key"},
+		{name: "NotAnAPREQ", tokID: TOK_ID_KRB_AP_REP, sessionKey: mutualSessionKey(0x55), expected: "AP-REQ"},
+		{name: "UnsupportedEnctype", tokID: TOK_ID_KRB_AP_REQ, sessionKey: types.EncryptionKey{KeyType: 9999, KeyValue: make([]byte, 32)}, expected: "encrypt"},
+	}
 
-	_, err := mt.APRepToken()
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "session key")
-}
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-func TestAPRepTokenRefusesATokenThatIsNotAnAPREQ(t *testing.T) {
-	t.Parallel()
+			tokID, err := hex.DecodeString(tc.tokID)
+			require.NoError(t, err)
 
-	mt, _ := verifiedAPREQ(t, mutualSessionKey(0x55))
-	mt.tokID, _ = hex.DecodeString(TOK_ID_KRB_AP_REP)
+			mt, _ := verifiedAPREQ(t, mutualSessionKey(0x55))
+			mt.tokID = tokID
+			mt.APReq.Ticket.DecryptedEncPart.Key = tc.sessionKey
 
-	_, err := mt.APRepToken()
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "AP-REQ")
+			_, err = mt.APRepToken()
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), tc.expected)
+		})
+	}
 }
 
 func TestKRB5TokenMarshalsAnAPRep(t *testing.T) {
@@ -119,35 +128,72 @@ func TestKRB5TokenMarshalsAnAPRep(t *testing.T) {
 	assert.Equal(t, msgtype.KRB_AP_REP, back.APRep.MsgType)
 }
 
-func TestResponseTokenCarriesTheAPRep(t *testing.T) {
+func TestResponseTokenCarriesAnAPRepOnlyWhenTheAPREQAsks(t *testing.T) {
 	t.Parallel()
 
-	key := mutualSessionKey(0x77)
-	mt, _ := verifiedAPREQ(t, key)
+	verified, _ := verifiedAPREQ(t, mutualSessionKey(0x77))
 
-	st := &SPNEGOToken{Init: true, NegTokenInit: NegTokenInit{mechToken: mt}}
+	testCases := []struct {
+		name     string
+		have     NegTokenInit
+		expected bool
+	}{
+		{name: "Asked", have: NegTokenInit{mechToken: verified}, expected: true},
+		{name: "NotAsked", have: NegTokenInit{mechToken: mutualAPREQ(t, false, false)}, expected: false},
+		{
+			name:     "AskedWithReqFlagsWithoutMutual",
+			have:     NegTokenInit{ReqFlags: asn1.BitString{Bytes: []byte{0x80}, BitLength: 8}, mechToken: mutualAPREQ(t, true, true)},
+			expected: true,
+		},
+		{
+			name:     "NotAskedWithReqFlagsWithMutual",
+			have:     NegTokenInit{ReqFlags: asn1.BitString{Bytes: []byte{0x40}, BitLength: 8}, mechToken: mutualAPREQ(t, false, false)},
+			expected: false,
+		},
+	}
 
-	b, err := st.ResponseToken()
-	require.NoError(t, err)
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	var resp NegTokenResp
+			b, err := (&SPNEGOToken{Init: true, NegTokenInit: tc.have}).ResponseToken()
+			require.NoError(t, err)
 
-	require.NoError(t, resp.Unmarshal(b))
-	assert.Equal(t, asn1.Enumerated(NegStateAcceptCompleted), resp.NegState)
-	assert.True(t, resp.SupportedMech.Equal(gssapi.OIDKRB5.OID()))
-	assert.NotEmpty(t, resp.ResponseToken, "the negotiation completed with no proof of who the acceptor is")
+			var resp NegTokenResp
+
+			require.NoError(t, resp.Unmarshal(b))
+			assert.Equal(t, asn1.Enumerated(NegStateAcceptCompleted), resp.NegState)
+			assert.True(t, resp.SupportedMech.Equal(gssapi.OIDKRB5.OID()))
+			assert.Equal(t, tc.expected, len(resp.ResponseToken) > 0, "an AP-REP must be sent exactly when the AP-REQ asked for one")
+		})
+	}
 }
 
-func TestResponseTokenRefusesWhatIsNotAnInitiatorsToken(t *testing.T) {
+func TestResponseTokenRefusesAnUnanswerableToken(t *testing.T) {
 	t.Parallel()
 
-	_, err := (&SPNEGOToken{Resp: true}).ResponseToken()
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "initiator")
+	undecrypted, _ := verifiedAPREQ(t, mutualSessionKey(0x13))
+	undecrypted.APReq.Ticket.DecryptedEncPart.Key = types.EncryptionKey{}
 
-	_, err = (&SPNEGOToken{Init: true}).ResponseToken()
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "mech token")
+	testCases := []struct {
+		name     string
+		have     *SPNEGOToken
+		expected string
+	}{
+		{name: "NotAnInitiatorsToken", have: &SPNEGOToken{Resp: true}, expected: "initiator"},
+		{name: "WithoutAMechToken", have: &SPNEGOToken{Init: true}, expected: "mech token"},
+		{name: "UndecryptedTicket", have: &SPNEGOToken{Init: true, NegTokenInit: NegTokenInit{mechToken: undecrypted}}, expected: "session key"},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			_, err := tc.have.ResponseToken()
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), tc.expected)
+		})
+	}
 }
 
 func TestMutualRoundTrip(t *testing.T) {
@@ -176,56 +222,31 @@ func TestVerifyMutualRefusesAReplyToAnotherExchange(t *testing.T) {
 	reply, err := (&SPNEGOToken{Init: true, NegTokenInit: NegTokenInit{mechToken: mt}}).ResponseToken()
 	require.NoError(t, err)
 
-	other := auth
-	other.CTime = auth.CTime.Add(-time.Minute)
+	testCases := []struct {
+		name     string
+		key      types.EncryptionKey
+		ctime    time.Time
+		cusec    int
+		expected string
+	}{
+		{name: "AnotherCTime", key: key, ctime: auth.CTime.Add(-time.Minute), cusec: auth.Cusec, expected: "another one"},
+		{name: "AnotherCusec", key: key, ctime: auth.CTime, cusec: auth.Cusec + 1, expected: "another one"},
+		{name: "AnotherSessionKey", key: mutualSessionKey(0xbb), ctime: auth.CTime, cusec: auth.Cusec, expected: "session key"},
+	}
 
-	err = initiatorOf(key, other).VerifyMutual(reply)
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "another one")
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	other = auth
-	other.Cusec = auth.Cusec + 1
+			other := auth
+			other.CTime = tc.ctime
+			other.Cusec = tc.cusec
 
-	require.Error(t, initiatorOf(key, other).VerifyMutual(reply))
-}
-
-func TestVerifyMutualRefusesAReplyFromAnImpostor(t *testing.T) {
-	t.Parallel()
-
-	key := mutualSessionKey(0xaa)
-	mt, _ := verifiedAPREQ(t, key)
-
-	reply, err := (&SPNEGOToken{Init: true, NegTokenInit: NegTokenInit{mechToken: mt}}).ResponseToken()
-	require.NoError(t, err)
-
-	err = initiator(mutualSessionKey(0xbb), mt).VerifyMutual(reply)
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "session key")
-}
-
-func TestVerifyMutualRefusesAnEmptyOrRejectedReply(t *testing.T) {
-	t.Parallel()
-
-	key := mutualSessionKey(0xcc)
-	_, auth := verifiedAPREQ(t, key)
-
-	bare := NegTokenResp{NegState: asn1.Enumerated(NegStateAcceptCompleted), SupportedMech: gssapi.OIDKRB5.OID()}
-
-	b, err := bare.Marshal()
-	require.NoError(t, err)
-
-	err = initiatorOf(key, auth).VerifyMutual(b)
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "no AP-REP")
-
-	rejected := NegTokenResp{NegState: asn1.Enumerated(NegStateReject)}
-
-	b, err = rejected.Marshal()
-	require.NoError(t, err)
-
-	err = initiatorOf(key, auth).VerifyMutual(b)
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "rejected")
+			err := initiatorOf(tc.key, other).VerifyMutual(reply)
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), tc.expected)
+		})
+	}
 }
 
 func TestVerifyMutualRefusesWithoutAnInitiatedContext(t *testing.T) {
@@ -258,49 +279,6 @@ func TestMutualRequestedReadsTheAPREQ(t *testing.T) {
 			assert.Equal(t, tc.expected, mutualRequested(mutualAPREQ(t, tc.option, tc.flagged)))
 		})
 	}
-}
-
-func TestMutualRequestedIgnoresReqFlags(t *testing.T) {
-	t.Parallel()
-
-	clear := asn1.BitString{Bytes: []byte{0x80}, BitLength: 8}
-	set := asn1.BitString{Bytes: []byte{0x40}, BitLength: 8}
-
-	asking := &SPNEGOToken{Init: true, NegTokenInit: NegTokenInit{ReqFlags: clear, mechToken: mutualAPREQ(t, true, true)}}
-
-	b, err := asking.ResponseToken()
-	require.NoError(t, err)
-
-	var resp NegTokenResp
-
-	require.NoError(t, resp.Unmarshal(b))
-	assert.NotEmpty(t, resp.ResponseToken, "an AP_REQ that asked was denied its AP_REP by a field RFC 4178 forbids reading")
-
-	silent := &SPNEGOToken{Init: true, NegTokenInit: NegTokenInit{ReqFlags: set, mechToken: mutualAPREQ(t, false, false)}}
-
-	b, err = silent.ResponseToken()
-	require.NoError(t, err)
-
-	resp = NegTokenResp{}
-
-	require.NoError(t, resp.Unmarshal(b))
-	assert.Empty(t, resp.ResponseToken, "an AP_REQ that did not ask was answered on the strength of that same field")
-}
-
-func TestResponseTokenWithoutARequestCompletesWithoutAnAPRep(t *testing.T) {
-	t.Parallel()
-
-	st := &SPNEGOToken{Init: true, NegTokenInit: NegTokenInit{mechToken: mutualAPREQ(t, false, false)}}
-
-	b, err := st.ResponseToken()
-	require.NoError(t, err)
-
-	var resp NegTokenResp
-
-	require.NoError(t, resp.Unmarshal(b))
-	assert.Equal(t, asn1.Enumerated(NegStateAcceptCompleted), resp.NegState)
-	assert.True(t, resp.SupportedMech.Equal(gssapi.OIDKRB5.OID()))
-	assert.Empty(t, resp.ResponseToken)
 }
 
 func TestNewAPReqKeepsThePlaintextAuthenticatorOffTheWire(t *testing.T) {
@@ -344,7 +322,7 @@ func TestNewNegTokenInitKRB5KeepsTheMechToken(t *testing.T) {
 	assert.False(t, mt.APReq.Authenticator.CTime.IsZero())
 }
 
-func TestVerifyMutualRefusesMalformedReplies(t *testing.T) {
+func TestVerifyMutualRefusesAReplyWithoutAValidAPRep(t *testing.T) {
 	t.Parallel()
 
 	key := mutualSessionKey(0x12)
@@ -359,95 +337,51 @@ func TestVerifyMutualRefusesMalformedReplies(t *testing.T) {
 	apReqBytes, err := notAReply.Marshal()
 	require.NoError(t, err)
 
+	ed, err := crypto.GetEncryptedData([]byte("this is not an EncAPRepPart"), key, keyusage.AP_REP_ENCPART, 0)
+	require.NoError(t, err)
+
+	rubbish := KRB5Token{
+		OID:   mt.OID,
+		APRep: messages.APRep{PVNO: iana.PVNO, MsgType: msgtype.KRB_AP_REP, EncPart: ed},
+	}
+	rubbish.tokID, _ = hex.DecodeString(TOK_ID_KRB_AP_REP)
+
+	rubbishBytes, err := rubbish.Marshal()
+	require.NoError(t, err)
+
 	wrap := func(t *testing.T, inner []byte) []byte {
 		t.Helper()
 
-		resp := NegTokenResp{
+		return negTokenRespBytes(t, NegTokenResp{
 			NegState:      asn1.Enumerated(NegStateAcceptCompleted),
 			SupportedMech: gssapi.OIDKRB5.OID(),
 			ResponseToken: inner,
-		}
-
-		b, err := resp.Marshal()
-		require.NoError(t, err)
-
-		return b
+		})
 	}
 
 	testCases := []struct {
 		name     string
-		reply    []byte
+		have     []byte
 		expected string
 	}{
-		{"not a NegTokenResp at all", []byte{0x30, 0x00, 0xff}, "NegTokenResp"},
-		{"a response token that is not a KRB5 token", wrap(t, []byte("garbage")), "KRB5 token"},
-		{"a KRB5 token that is an AP-REQ", wrap(t, apReqBytes), "not an AP-REP"},
-		{"an AP-REP whose ciphertext is rubbish", wrap(t, corruptCipher(t, apRep)), "session key"},
+		{name: "NotANegTokenResp", have: []byte{0x30, 0x00, 0xff}, expected: "NegTokenResp"},
+		{name: "WithoutAResponseToken", have: wrap(t, nil), expected: "no AP-REP"},
+		{name: "Rejected", have: negTokenRespBytes(t, NegTokenResp{NegState: asn1.Enumerated(NegStateReject)}), expected: "rejected"},
+		{name: "ResponseTokenThatIsNotAKRB5Token", have: wrap(t, []byte("garbage")), expected: "KRB5 token"},
+		{name: "KRB5TokenThatIsAnAPREQ", have: wrap(t, apReqBytes), expected: "not an AP-REP"},
+		{name: "APRepWithACorruptCiphertext", have: wrap(t, corruptCipher(t, apRep)), expected: "session key"},
+		{name: "APRepThatDecryptsToRubbish", have: wrap(t, rubbishBytes), expected: "malformed"},
 	}
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			err := initiatorOf(key, auth).VerifyMutual(tc.reply)
+			err := initiatorOf(key, auth).VerifyMutual(tc.have)
 			require.Error(t, err)
 			assert.Contains(t, err.Error(), tc.expected)
 		})
 	}
-}
-
-func TestResponseTokenSurfacesAnUnanswerableToken(t *testing.T) {
-	t.Parallel()
-
-	mt, _ := verifiedAPREQ(t, mutualSessionKey(0x13))
-	mt.APReq.Ticket.DecryptedEncPart.Key = types.EncryptionKey{}
-
-	_, err := (&SPNEGOToken{Init: true, NegTokenInit: NegTokenInit{mechToken: mt}}).ResponseToken()
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "session key")
-}
-
-func TestAPRepTokenRefusesAnUnsupportedEnctype(t *testing.T) {
-	t.Parallel()
-
-	mt, _ := verifiedAPREQ(t, mutualSessionKey(0x14))
-	mt.APReq.Ticket.DecryptedEncPart.Key = types.EncryptionKey{KeyType: 9999, KeyValue: make([]byte, 32)}
-
-	_, err := mt.APRepToken()
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "encrypt")
-}
-
-func TestVerifyMutualRefusesAReplyThatDecryptsToRubbish(t *testing.T) {
-	t.Parallel()
-
-	key := mutualSessionKey(0x15)
-	mt, auth := verifiedAPREQ(t, key)
-
-	ed, err := crypto.GetEncryptedData([]byte("this is not an EncAPRepPart"), key, keyusage.AP_REP_ENCPART, 0)
-	require.NoError(t, err)
-
-	rep := KRB5Token{
-		OID:   mt.OID,
-		APRep: messages.APRep{PVNO: iana.PVNO, MsgType: msgtype.KRB_AP_REP, EncPart: ed},
-	}
-	rep.tokID, _ = hex.DecodeString(TOK_ID_KRB_AP_REP)
-
-	inner, err := rep.Marshal()
-	require.NoError(t, err)
-
-	resp := NegTokenResp{
-		NegState:      asn1.Enumerated(NegStateAcceptCompleted),
-		SupportedMech: gssapi.OIDKRB5.OID(),
-		ResponseToken: inner,
-	}
-
-	b, err := resp.Marshal()
-	require.NoError(t, err)
-
-	err = initiatorOf(key, auth).VerifyMutual(b)
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "malformed")
 }
 
 func TestMutualAuthenticationOptionDecidesTheAPRep(t *testing.T) {

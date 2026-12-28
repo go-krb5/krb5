@@ -20,72 +20,40 @@ import (
 	"github.com/go-krb5/krb5/iana/etypeID"
 )
 
-func TestProfileTreatsOnlyWholeLinesAsComments(t *testing.T) {
-	t.Parallel()
-
-	c, err := NewFromString("[libdefaults]\n  # default_realm = COMMENTED.OUT\n  ; default_realm = COMMENTED.OUT\n  default_keytab_name = FILE:/etc/a#b;c\n  default_realm = TEST.GOKRB5\n")
-	require.NoError(t, err)
-
-	assert.Equal(t, "TEST.GOKRB5", c.LibDefaults.DefaultRealm)
-	assert.Equal(t, "FILE:/etc/a#b;c", c.LibDefaults.DefaultKeytabName)
-}
-
-func TestProfileIgnoresLinesBeforeTheFirstSection(t *testing.T) {
-	t.Parallel()
-
-	c, err := NewFromString("default_realm = IGNORED\nnot a relation at all\n[libdefaults]\n default_realm = TEST.GOKRB5\n")
-	require.NoError(t, err)
-
-	assert.Equal(t, "TEST.GOKRB5", c.LibDefaults.DefaultRealm)
-}
-
-func TestProfileUsesTheFirstValueOfARelation(t *testing.T) {
-	t.Parallel()
-
-	c, err := NewFromString("[libdefaults]\n default_realm = FIRST.GOKRB5\n forwardable = true\n[realms]\n[libdefaults]\n default_realm = SECOND.GOKRB5\n forwardable = false\n")
-	require.NoError(t, err)
-
-	assert.Equal(t, "FIRST.GOKRB5", c.LibDefaults.DefaultRealm)
-	assert.True(t, c.LibDefaults.Forwardable)
-}
-
-func TestProfileMergesARealmThatAppearsTwice(t *testing.T) {
-	t.Parallel()
-
-	c, err := NewFromString("[realms]\n TEST.GOKRB5 = {\n  kdc = kdc1.test.gokrb5\n }\n[domain_realm]\n[realms]\n TEST.GOKRB5 = {\n  kdc = kdc2.test.gokrb5\n }\n")
-	require.NoError(t, err)
-
-	require.Len(t, c.Realms, 1)
-	assert.Equal(t, []string{nestedRealmKDC, secondRealmKDC}, c.Realms[0].KDC)
-}
-
-func TestProfileHonoursFinalMarkers(t *testing.T) {
+func TestProfileReadsRelations(t *testing.T) {
 	t.Parallel()
 
 	testCases := []struct {
-		name string
-		conf string
-		kdcs []string
+		name                string
+		have                string
+		expectedRealm       string
+		expectedKeytab      string
+		expectedForwardable bool
 	}{
 		{
-			"Relation",
-			"[realms]\n TEST.GOKRB5 = {\n  kdc* = kdc1.test.gokrb5\n  kdc = kdc2.test.gokrb5\n }\n",
-			[]string{nestedRealmKDC},
+			name:           "OnlyWholeLinesAreComments",
+			have:           "[libdefaults]\n  # default_realm = COMMENTED.OUT\n  ; default_realm = COMMENTED.OUT\n  default_keytab_name = FILE:/etc/a#b;c\n  default_realm = TEST.GOKRB5\n",
+			expectedRealm:  "TEST.GOKRB5",
+			expectedKeytab: "FILE:/etc/a#b;c",
 		},
 		{
-			"SubsectionTag",
-			"[realms]\n TEST.GOKRB5* = {\n  kdc = kdc1.test.gokrb5\n }\n TEST.GOKRB5 = {\n  kdc = kdc2.test.gokrb5\n }\n",
-			[]string{nestedRealmKDC},
+			name:           "LinesBeforeTheFirstSectionAreIgnored",
+			have:           "default_realm = IGNORED\nnot a relation at all\n[libdefaults]\n default_realm = TEST.GOKRB5\n",
+			expectedRealm:  "TEST.GOKRB5",
+			expectedKeytab: "/etc/krb5.keytab",
 		},
 		{
-			"SubsectionBrace",
-			"[realms]\n TEST.GOKRB5 = {\n  kdc = kdc1.test.gokrb5\n }*\n TEST.GOKRB5 = {\n  kdc = kdc2.test.gokrb5\n }\n",
-			[]string{nestedRealmKDC},
+			name:                "TheFirstValueIsUsed",
+			have:                "[libdefaults]\n default_realm = FIRST.GOKRB5\n forwardable = true\n[realms]\n[libdefaults]\n default_realm = SECOND.GOKRB5\n forwardable = false\n",
+			expectedRealm:       "FIRST.GOKRB5",
+			expectedKeytab:      "/etc/krb5.keytab",
+			expectedForwardable: true,
 		},
 		{
-			"Section",
-			"[realms]*\n TEST.GOKRB5 = {\n  kdc = kdc1.test.gokrb5\n }\n[realms]\n TEST.GOKRB5 = {\n  kdc = kdc2.test.gokrb5\n }\n",
-			[]string{nestedRealmKDC},
+			name:           "QuotedValues",
+			have:           "[libdefaults]\n default_realm = \"  TEST.GOKRB5  \" trailing text\n default_keytab_name = \"a\\tb\\\\c\\\"d\"\n",
+			expectedRealm:  "  TEST.GOKRB5  ",
+			expectedKeytab: "a\tb\\c\"d",
 		},
 	}
 
@@ -93,33 +61,67 @@ func TestProfileHonoursFinalMarkers(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			c, err := NewFromString(tc.conf)
+			c, err := NewFromString(tc.have)
 			require.NoError(t, err)
 
-			require.Len(t, c.Realms, 1)
-			assert.Equal(t, tc.kdcs, c.Realms[0].KDC)
+			assert.Equal(t, tc.expectedRealm, c.LibDefaults.DefaultRealm)
+			assert.Equal(t, tc.expectedKeytab, c.LibDefaults.DefaultKeytabName)
+			assert.Equal(t, tc.expectedForwardable, c.LibDefaults.Forwardable)
 		})
 	}
 }
 
-func TestProfileReadsQuotedValues(t *testing.T) {
+func TestProfileReadsTheKDCsOfARealm(t *testing.T) {
 	t.Parallel()
 
-	c, err := NewFromString("[libdefaults]\n default_realm = \"  TEST.GOKRB5  \" trailing text\n default_keytab_name = \"a\\tb\\\\c\\\"d\"\n")
-	require.NoError(t, err)
+	testCases := []struct {
+		name     string
+		have     string
+		expected []string
+	}{
+		{
+			name:     "RealmThatAppearsTwice",
+			have:     "[realms]\n TEST.GOKRB5 = {\n  kdc = kdc1.test.gokrb5\n }\n[domain_realm]\n[realms]\n TEST.GOKRB5 = {\n  kdc = kdc2.test.gokrb5\n }\n",
+			expected: []string{nestedRealmKDC, secondRealmKDC},
+		},
+		{
+			name:     "OpeningBraceOnTheNextLine",
+			have:     "[realms]\n TEST.GOKRB5 =\n {\n  kdc = kdc1.test.gokrb5\n }\n",
+			expected: []string{nestedRealmKDC},
+		},
+		{
+			name:     "FinalRelation",
+			have:     "[realms]\n TEST.GOKRB5 = {\n  kdc* = kdc1.test.gokrb5\n  kdc = kdc2.test.gokrb5\n }\n",
+			expected: []string{nestedRealmKDC},
+		},
+		{
+			name:     "FinalSubsectionTag",
+			have:     "[realms]\n TEST.GOKRB5* = {\n  kdc = kdc1.test.gokrb5\n }\n TEST.GOKRB5 = {\n  kdc = kdc2.test.gokrb5\n }\n",
+			expected: []string{nestedRealmKDC},
+		},
+		{
+			name:     "FinalSubsectionBrace",
+			have:     "[realms]\n TEST.GOKRB5 = {\n  kdc = kdc1.test.gokrb5\n }*\n TEST.GOKRB5 = {\n  kdc = kdc2.test.gokrb5\n }\n",
+			expected: []string{nestedRealmKDC},
+		},
+		{
+			name:     "FinalSection",
+			have:     "[realms]*\n TEST.GOKRB5 = {\n  kdc = kdc1.test.gokrb5\n }\n[realms]\n TEST.GOKRB5 = {\n  kdc = kdc2.test.gokrb5\n }\n",
+			expected: []string{nestedRealmKDC},
+		},
+	}
 
-	assert.Equal(t, "  TEST.GOKRB5  ", c.LibDefaults.DefaultRealm)
-	assert.Equal(t, "a\tb\\c\"d", c.LibDefaults.DefaultKeytabName)
-}
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-func TestProfileReadsAnOpeningBraceOnTheNextLine(t *testing.T) {
-	t.Parallel()
+			c, err := NewFromString(tc.have)
+			require.NoError(t, err)
 
-	c, err := NewFromString("[realms]\n TEST.GOKRB5 =\n {\n  kdc = kdc1.test.gokrb5\n }\n")
-	require.NoError(t, err)
-
-	require.Len(t, c.Realms, 1)
-	assert.Equal(t, []string{nestedRealmKDC}, c.Realms[0].KDC)
+			require.Len(t, c.Realms, 1)
+			assert.Equal(t, tc.expected, c.Realms[0].KDC)
+		})
+	}
 }
 
 func TestProfileRefusesInvalidSyntax(t *testing.T) {

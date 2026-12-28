@@ -49,30 +49,38 @@ func TestBasicAuthenticatorAcceptsATicketIssuedToTheUser(t *testing.T) {
 	assert.Equal(t, basicRealm, i.Domain())
 }
 
-func TestBasicAuthenticatorRefusesATicketIssuedToSomeoneElse(t *testing.T) {
+func TestBasicAuthenticatorRefusesATicket(t *testing.T) {
 	t.Parallel()
 
-	kt := basicServiceKeytab(t)
-	now := time.Now().UTC()
+	testCases := []struct {
+		name     string
+		username string
+		cname    string
+		start    time.Duration
+		end      time.Duration
+		replayed bool
+		expected string
+	}{
+		{name: "IssuedToSomeoneElse", username: "administrator", cname: "attacker", end: time.Hour, expected: "CName in response does not match what was requested"},
+		{name: "WithAnotherSessionKey", username: basicUser, cname: basicUser, end: time.Hour, replayed: true, expected: "the session key of the service ticket is not the one the KDC replied with"},
+		{name: "Expired", username: basicUser, cname: basicUser, start: -73 * time.Hour, end: -72 * time.Hour, expected: "KRB_AP_ERR_TKT_EXPIRED"},
+	}
 
-	i, ok, err := basicAuthenticate(t, kt, "administrator", basicTicket{cname: "attacker", start: now, end: now.Add(time.Hour), service: kt})
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	assert.Error(t, err)
-	assert.False(t, ok)
-	assert.Nil(t, i)
-}
+			kt := basicServiceKeytab(t)
+			now := time.Now().UTC()
 
-func TestBasicAuthenticatorRefusesATicketWithAnotherSessionKey(t *testing.T) {
-	t.Parallel()
+			i, ok, err := basicAuthenticate(t, kt, tc.username,
+				basicTicket{cname: tc.cname, start: now.Add(tc.start), end: now.Add(tc.end), service: kt, replayed: tc.replayed})
 
-	kt := basicServiceKeytab(t)
-	now := time.Now().UTC()
-
-	i, ok, err := basicAuthenticate(t, kt, basicUser, basicTicket{cname: basicUser, start: now, end: now.Add(time.Hour), service: kt, replayed: true})
-
-	assert.ErrorContains(t, err, "the session key of the service ticket is not the one the KDC replied with")
-	assert.False(t, ok)
-	assert.Nil(t, i)
+			assert.ErrorContains(t, err, tc.expected)
+			assert.False(t, ok)
+			assert.Nil(t, i)
+		})
+	}
 }
 
 // RFC 4120 Section 2.7.
@@ -116,19 +124,6 @@ func TestBasicAuthenticatorChecksTheRealmsTransited(t *testing.T) {
 			assert.Nil(t, i)
 		})
 	}
-}
-
-func TestBasicAuthenticatorRefusesAnExpiredTicket(t *testing.T) {
-	t.Parallel()
-
-	kt := basicServiceKeytab(t)
-	now := time.Now().UTC()
-
-	i, ok, err := basicAuthenticate(t, kt, basicUser, basicTicket{cname: basicUser, start: now.Add(-73 * time.Hour), end: now.Add(-72 * time.Hour), service: kt})
-
-	assert.Error(t, err)
-	assert.False(t, ok)
-	assert.Nil(t, i)
 }
 
 func TestBasicAuthenticatorLeavesNoRenewalGoroutineBehind(t *testing.T) {

@@ -22,52 +22,56 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-func TestAcceptSecContextSelectsKerberosWhenItIsNotTheFirstMechanism(t *testing.T) {
-	t.Parallel()
-
-	kt := testKeytab(t)
-
-	init := NegTokenInit{
-		MechTypes:      []asn1.ObjectIdentifier{oidNTLMSSP, gssapi.OIDKRB5.OID()},
-		MechTokenBytes: []byte("NTLMSSP\x00\x01\x00\x00\x00"),
-	}
-
-	ok, _, status := SPNEGOService(kt).AcceptSecContext(spnegoInitToken(t, init))
-
-	assert.False(t, ok)
-	assert.Equal(t, gssapi.StatusContinueNeeded, status.Code, "message was %q", status.Message)
-}
-
-func TestAcceptSecContextStillRejectsAListWithoutKerberos(t *testing.T) {
-	t.Parallel()
-
-	kt := testKeytab(t)
-
-	init := NegTokenInit{
-		MechTypes:      []asn1.ObjectIdentifier{oidNTLMSSP},
-		MechTokenBytes: []byte("NTLMSSP\x00\x01\x00\x00\x00"),
-	}
-
-	ok, _, status := SPNEGOService(kt).AcceptSecContext(spnegoInitToken(t, init))
-
-	assert.False(t, ok)
-	assert.Equal(t, gssapi.StatusBadMech, status.Code)
-}
-
-func TestAcceptSecContextStillAcceptsTheOptimisticKerberosToken(t *testing.T) {
+func TestAcceptSecContextSelectsKerberosFromTheMechanismList(t *testing.T) {
 	t.Parallel()
 
 	mtb, _, kt := krb5MechToken(t)
 
-	init := NegTokenInit{
-		MechTypes:      []asn1.ObjectIdentifier{gssapi.OIDKRB5.OID()},
-		MechTokenBytes: mtb,
+	testCases := []struct {
+		name         string
+		have         NegTokenInit
+		expected     bool
+		expectedCode int
+	}{
+		{
+			name: "NotTheFirstMechanism",
+			have: NegTokenInit{
+				MechTypes:      []asn1.ObjectIdentifier{oidNTLMSSP, gssapi.OIDKRB5.OID()},
+				MechTokenBytes: []byte("NTLMSSP\x00\x01\x00\x00\x00"),
+			},
+			expected:     false,
+			expectedCode: gssapi.StatusContinueNeeded,
+		},
+		{
+			name: "NotInTheList",
+			have: NegTokenInit{
+				MechTypes:      []asn1.ObjectIdentifier{oidNTLMSSP},
+				MechTokenBytes: []byte("NTLMSSP\x00\x01\x00\x00\x00"),
+			},
+			expected:     false,
+			expectedCode: gssapi.StatusBadMech,
+		},
+		{
+			name: "WithAnOptimisticToken",
+			have: NegTokenInit{
+				MechTypes:      []asn1.ObjectIdentifier{gssapi.OIDKRB5.OID()},
+				MechTokenBytes: mtb,
+			},
+			expected:     true,
+			expectedCode: gssapi.StatusComplete,
+		},
 	}
 
-	ok, _, status := SPNEGOService(kt).AcceptSecContext(spnegoInitToken(t, init))
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	assert.True(t, ok, "status was %d: %s", status.Code, status.Message)
-	assert.Equal(t, gssapi.StatusComplete, status.Code)
+			ok, _, status := SPNEGOService(kt).AcceptSecContext(spnegoInitToken(t, tc.have))
+
+			assert.Equal(t, tc.expected, ok)
+			assert.Equal(t, tc.expectedCode, status.Code, "message was %q", status.Message)
+		})
+	}
 }
 
 func TestMechListMICPayloadIsTheUntaggedMechTypeList(t *testing.T) {
@@ -112,41 +116,36 @@ func TestMechListMICPayloadPrefersTheOctetsReceived(t *testing.T) {
 	assert.Equal(t, raw, payload)
 }
 
-func TestNegTokenInitVerifiesACorrectMechListMIC(t *testing.T) {
+func TestNegTokenInitVerifiesTheMechListMIC(t *testing.T) {
 	t.Parallel()
 
-	init, kt, _ := negTokenInitWithMIC(t)
+	testCases := []struct {
+		name         string
+		added        []asn1.ObjectIdentifier
+		corruption   byte
+		expected     bool
+		expectedCode int
+	}{
+		{name: "Correct", expected: true, expectedCode: gssapi.StatusComplete},
+		{name: "Incorrect", corruption: 0xff, expected: false, expectedCode: gssapi.StatusDefectiveToken},
+		{name: "OverADifferentList", added: []asn1.ObjectIdentifier{oidNTLMSSP}, expected: false, expectedCode: gssapi.StatusDefectiveToken},
+	}
 
-	ok, _, status := SPNEGOService(kt).AcceptSecContext(spnegoInitToken(t, init))
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	assert.True(t, ok, "status was %d: %s", status.Code, status.Message)
-	assert.Equal(t, gssapi.StatusComplete, status.Code)
-}
+			init, kt, _ := negTokenInitWithMIC(t)
 
-func TestNegTokenInitRejectsAnIncorrectMechListMIC(t *testing.T) {
-	t.Parallel()
+			init.MechTypes = append(init.MechTypes, tc.added...)
+			init.MechListMIC[len(init.MechListMIC)-1] ^= tc.corruption
 
-	init, kt, _ := negTokenInitWithMIC(t)
+			ok, _, status := SPNEGOService(kt).AcceptSecContext(spnegoInitToken(t, init))
 
-	init.MechListMIC[len(init.MechListMIC)-1] ^= 0xff
-
-	ok, _, status := SPNEGOService(kt).AcceptSecContext(spnegoInitToken(t, init))
-
-	assert.False(t, ok)
-	assert.Equal(t, gssapi.StatusDefectiveToken, status.Code)
-}
-
-func TestNegTokenInitRejectsAMechListMICOverADifferentList(t *testing.T) {
-	t.Parallel()
-
-	init, kt, _ := negTokenInitWithMIC(t)
-
-	init.MechTypes = append(init.MechTypes, oidNTLMSSP)
-
-	ok, _, status := SPNEGOService(kt).AcceptSecContext(spnegoInitToken(t, init))
-
-	assert.False(t, ok)
-	assert.Equal(t, gssapi.StatusDefectiveToken, status.Code)
+			assert.Equal(t, tc.expected, ok)
+			assert.Equal(t, tc.expectedCode, status.Code, "message was %q", status.Message)
+		})
+	}
 }
 
 func TestAcceptorReturnsAMechListMIC(t *testing.T) {
@@ -187,36 +186,33 @@ func TestAcceptorReturnsNoMechListMICWhenTheInitiatorSentNone(t *testing.T) {
 func TestNegTokenRespVerifiesAMechListMICAgainstTheRetainedList(t *testing.T) {
 	t.Parallel()
 
-	s, mechs, key, mtb := negotiationInProgress(t)
+	testCases := []struct {
+		name         string
+		have         []asn1.ObjectIdentifier
+		expected     bool
+		expectedCode int
+	}{
+		{name: "OverTheRetainedList", have: []asn1.ObjectIdentifier{oidNTLMSSP, gssapi.OIDKRB5.OID()}, expected: true, expectedCode: gssapi.StatusComplete},
+		{name: "OverADifferentList", have: []asn1.ObjectIdentifier{gssapi.OIDKRB5.OID()}, expected: false, expectedCode: gssapi.StatusDefectiveToken},
+	}
 
-	mic := mechListMICOver(t, mechs, key, false)
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	ok, _, status := s.AcceptSecContext(spnegoRespToken(t, NegTokenResp{
-		NegState:      asn1.Enumerated(NegStateAcceptIncomplete),
-		ResponseToken: mtb,
-		MechListMIC:   mic,
-	}))
+			s, key, mtb := negotiationInProgress(t)
 
-	assert.True(t, ok, "status was %d: %s", status.Code, status.Message)
-	assert.Equal(t, gssapi.StatusComplete, status.Code)
-	assert.NotEmpty(t, s.MechListMIC(), "the acceptor owes a mechListMIC in reply")
-}
+			ok, _, status := s.AcceptSecContext(spnegoRespToken(t, NegTokenResp{
+				NegState:      asn1.Enumerated(NegStateAcceptIncomplete),
+				ResponseToken: mtb,
+				MechListMIC:   mechListMICOver(t, tc.have, key, false),
+			}))
 
-func TestNegTokenRespRejectsAMechListMICOverADifferentList(t *testing.T) {
-	t.Parallel()
-
-	s, _, key, mtb := negotiationInProgress(t)
-
-	mic := mechListMICOver(t, []asn1.ObjectIdentifier{gssapi.OIDKRB5.OID()}, key, false)
-
-	ok, _, status := s.AcceptSecContext(spnegoRespToken(t, NegTokenResp{
-		NegState:      asn1.Enumerated(NegStateAcceptIncomplete),
-		ResponseToken: mtb,
-		MechListMIC:   mic,
-	}))
-
-	assert.False(t, ok)
-	assert.Equal(t, gssapi.StatusDefectiveToken, status.Code)
+			assert.Equal(t, tc.expected, ok)
+			assert.Equal(t, tc.expectedCode, status.Code, "message was %q", status.Message)
+			assert.Equal(t, tc.expected, len(s.MechListMIC()) > 0, "the acceptor owes a mechListMIC in reply to one it verified")
+		})
+	}
 }
 
 func TestNegTokenRespRejectsAMechListMICWithoutTheList(t *testing.T) {
@@ -237,21 +233,19 @@ func TestNegTokenRespRejectsAMechListMICWithoutTheList(t *testing.T) {
 	assert.Contains(t, status.Message, "did not retain")
 }
 
-func negotiationInProgress(t *testing.T) (*SPNEGO, []asn1.ObjectIdentifier, types.EncryptionKey, []byte) {
+func negotiationInProgress(t *testing.T) (*SPNEGO, types.EncryptionKey, []byte) {
 	t.Helper()
 
 	mtb, key, kt := krb5MechToken(t)
-	mechs := []asn1.ObjectIdentifier{oidNTLMSSP, gssapi.OIDKRB5.OID()}
-
 	s := SPNEGOService(kt)
 
 	_, _, status := s.AcceptSecContext(spnegoInitToken(t, NegTokenInit{
-		MechTypes:      mechs,
+		MechTypes:      []asn1.ObjectIdentifier{oidNTLMSSP, gssapi.OIDKRB5.OID()},
 		MechTokenBytes: []byte("NTLMSSP\x00\x01\x00\x00\x00"),
 	}))
 	require.Equal(t, gssapi.StatusContinueNeeded, status.Code, "message was %q", status.Message)
 
-	return s, mechs, key, mtb
+	return s, key, mtb
 }
 
 func mechListMICOver(t *testing.T, mechs []asn1.ObjectIdentifier, key types.EncryptionKey, fromAcceptor bool) []byte {

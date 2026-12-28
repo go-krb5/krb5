@@ -23,18 +23,35 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-func TestVerifyAPREQShouldRefuseAnAddressedTicketWithoutAClientAddress(t *testing.T) {
+func TestVerifyAPREQShouldRefuseAnAddressedTicket(t *testing.T) {
 	t.Parallel()
 
-	req, kt := interopAPReq(t, func(etp *messages.EncTicketPart) {
-		etp.CAddr = types.HostAddresses{types.HostAddressFromNetIP([]byte{192, 0, 2, 1})}
-	})
+	h, err := types.GetHostAddress("198.51.100.7:1234")
+	require.NoError(t, err)
 
-	ok, creds, err := VerifyAPREQ(req, NewSettings(kt))
-	assert.False(t, ok)
-	assert.Nil(t, creds)
-	require.Error(t, err)
-	assert.Equal(t, errorcode.KRB_AP_ERR_BADADDR, err.(messages.KRBError).ErrorCode)
+	testCases := []struct {
+		name string
+		have []func(*Settings)
+	}{
+		{name: "WithoutAClientAddress"},
+		{name: "WithAnotherClientAddressWhenIgnoring", have: []func(*Settings){ClientAddress(h), IgnoreTicketAddressesWithoutClientAddress(true)}},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			req, kt := interopAPReq(t, func(etp *messages.EncTicketPart) {
+				etp.CAddr = types.HostAddresses{types.HostAddressFromNetIP([]byte{192, 0, 2, 1})}
+			})
+
+			ok, creds, err := VerifyAPREQ(req, NewSettings(kt, tc.have...))
+			assert.False(t, ok)
+			assert.Nil(t, creds)
+			require.Error(t, err)
+			assert.Equal(t, errorcode.KRB_AP_ERR_BADADDR, err.(messages.KRBError).ErrorCode)
+		})
+	}
 }
 
 func TestVerifyAPREQShouldIgnoreTicketAddressesWithoutAClientAddressWhenSet(t *testing.T) {
@@ -49,23 +66,6 @@ func TestVerifyAPREQShouldIgnoreTicketAddressesWithoutAClientAddressWhenSet(t *t
 	assert.True(t, ok)
 	require.NotNil(t, creds)
 	assert.True(t, creds.Authenticated())
-}
-
-func TestVerifyAPREQShouldStillCheckTicketAddressesAgainstAKnownClientAddressWhenIgnoring(t *testing.T) {
-	t.Parallel()
-
-	req, kt := interopAPReq(t, func(etp *messages.EncTicketPart) {
-		etp.CAddr = types.HostAddresses{types.HostAddressFromNetIP([]byte{192, 0, 2, 1})}
-	})
-
-	h, err := types.GetHostAddress("198.51.100.7:1234")
-	require.NoError(t, err)
-
-	ok, creds, err := VerifyAPREQ(req, NewSettings(kt, ClientAddress(h), IgnoreTicketAddressesWithoutClientAddress(true)))
-	assert.False(t, ok)
-	assert.Nil(t, creds)
-	require.Error(t, err)
-	assert.Equal(t, errorcode.KRB_AP_ERR_BADADDR, err.(messages.KRBError).ErrorCode)
 }
 
 func TestVerifyAPREQShouldReturnNoCredentialsWithAnError(t *testing.T) {

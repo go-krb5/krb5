@@ -6,6 +6,7 @@ package gssapi
 
 import (
 	"bytes"
+	"crypto"
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/sha256"
@@ -84,32 +85,34 @@ func TestTLSServerEndPointHashShouldRejectAlgorithmsWithoutASingleHash(t *testin
 func TestNewChannelBindingTLSServerEndPointShouldPrefixAndHashTheCertificate(t *testing.T) {
 	t.Parallel()
 
-	cert := testChannelBindingCertificate(t, x509.SHA256WithRSA)
+	testCases := []struct {
+		name     string
+		have     x509.SignatureAlgorithm
+		expected crypto.Hash
+	}{
+		{name: "SHA256WithRSA", have: x509.SHA256WithRSA, expected: crypto.SHA256},
+		{name: "SHA384WithRSA", have: x509.SHA384WithRSA, expected: crypto.SHA384},
+	}
 
-	cb, err := NewChannelBindingTLSServerEndPoint(cert)
-	require.NoError(t, err)
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	sum := sha256.Sum256(cert.Raw)
-	expected := append([]byte("tls-server-end-point:"), sum[:]...)
+			cert := testChannelBindingCertificate(t, tc.have)
 
-	assert.Equal(t, expected, cb.ApplicationData)
-	assert.Equal(t, AddressTypeUnspecified, cb.InitiatorAddrType)
-	assert.Equal(t, AddressTypeUnspecified, cb.AcceptorAddrType)
-	assert.Nil(t, cb.InitiatorAddress)
-	assert.Nil(t, cb.AcceptorAddress)
-}
+			cb, err := NewChannelBindingTLSServerEndPoint(cert)
+			require.NoError(t, err)
 
-func TestNewChannelBindingTLSServerEndPointShouldUseSHA384ForSHA384Certificates(t *testing.T) {
-	t.Parallel()
+			h := tc.expected.New()
+			h.Write(cert.Raw)
 
-	cert := testChannelBindingCertificate(t, x509.SHA384WithRSA)
-
-	cb, err := NewChannelBindingTLSServerEndPoint(cert)
-	require.NoError(t, err)
-
-	sum := sha512.Sum384(cert.Raw)
-
-	assert.True(t, bytes.HasSuffix(cb.ApplicationData, sum[:]))
+			assert.Equal(t, h.Sum([]byte("tls-server-end-point:")), cb.ApplicationData)
+			assert.Equal(t, AddressTypeUnspecified, cb.InitiatorAddrType)
+			assert.Equal(t, AddressTypeUnspecified, cb.AcceptorAddrType)
+			assert.Nil(t, cb.InitiatorAddress)
+			assert.Nil(t, cb.AcceptorAddress)
+		})
+	}
 }
 
 func TestNewChannelBindingTLSServerEndPointShouldRejectNilCertificate(t *testing.T) {
@@ -119,30 +122,37 @@ func TestNewChannelBindingTLSServerEndPointShouldRejectNilCertificate(t *testing
 	require.EqualError(t, err, "no certificate provided")
 }
 
-func TestNewChannelBindingTLSServerEndPointFromStateShouldRejectMissingInput(t *testing.T) {
+func TestChannelBindingTLSConstructorsShouldAgreeAcrossPeers(t *testing.T) {
 	t.Parallel()
 
-	_, err := NewChannelBindingTLSServerEndPointFromState(nil)
-	require.EqualError(t, err, "no TLS connection state provided")
+	testCases := []struct {
+		name           string
+		have           func(state *tls.ConnectionState) (*ChannelBinding, error)
+		version        uint16
+		expectedPrefix string
+		expectedLen    int
+	}{
+		{name: "ExporterOnTLS13", have: NewChannelBindingTLSExporter, version: tls.VersionTLS13, expectedPrefix: "tls-exporter:", expectedLen: 32},
+		{name: "UniqueOnTLS12", have: NewChannelBindingTLSUnique, version: tls.VersionTLS12, expectedPrefix: "tls-unique:", expectedLen: 12},
+	}
 
-	_, err = NewChannelBindingTLSServerEndPointFromState(&tls.ConnectionState{})
-	require.EqualError(t, err, "TLS connection state contains no peer certificates")
-}
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-func TestNewChannelBindingTLSExporterShouldAgreeAcrossPeers(t *testing.T) {
-	t.Parallel()
+			cs, ss := testChannelBindingTLSStates(t, tc.version)
 
-	cs, ss := testChannelBindingTLSStates(t, tls.VersionTLS13)
+			c, err := tc.have(&cs)
+			require.NoError(t, err)
 
-	c, err := NewChannelBindingTLSExporter(&cs)
-	require.NoError(t, err)
+			s, err := tc.have(&ss)
+			require.NoError(t, err)
 
-	s, err := NewChannelBindingTLSExporter(&ss)
-	require.NoError(t, err)
-
-	assert.Equal(t, c.ApplicationData, s.ApplicationData)
-	assert.True(t, bytes.HasPrefix(c.ApplicationData, []byte("tls-exporter:")))
-	assert.Len(t, c.ApplicationData, len("tls-exporter:")+32)
+			assert.Equal(t, c.ApplicationData, s.ApplicationData)
+			assert.True(t, bytes.HasPrefix(c.ApplicationData, []byte(tc.expectedPrefix)))
+			assert.Len(t, c.ApplicationData, len(tc.expectedPrefix)+tc.expectedLen)
+		})
+	}
 }
 
 // TestNewChannelBindingTLSExporterShouldUseZeroLengthContextPerRFC9266 pins the choice of exporter context. The
@@ -173,21 +183,6 @@ func TestNewChannelBindingTLSExporterShouldUseZeroLengthContextPerRFC9266(t *tes
 	assert.NotEqual(t, append([]byte("tls-exporter:"), nilContext...), c.ApplicationData)
 }
 
-func TestNewChannelBindingTLSUniqueShouldAgreeAcrossPeersOnTLS12(t *testing.T) {
-	t.Parallel()
-
-	cs, ss := testChannelBindingTLSStates(t, tls.VersionTLS12)
-
-	c, err := NewChannelBindingTLSUnique(&cs)
-	require.NoError(t, err)
-
-	s, err := NewChannelBindingTLSUnique(&ss)
-	require.NoError(t, err)
-
-	assert.Equal(t, c.ApplicationData, s.ApplicationData)
-	assert.True(t, bytes.HasPrefix(c.ApplicationData, []byte("tls-unique:")))
-}
-
 func TestNewChannelBindingTLSUniqueShouldRejectTLS13(t *testing.T) {
 	t.Parallel()
 
@@ -197,14 +192,29 @@ func TestNewChannelBindingTLSUniqueShouldRejectTLS13(t *testing.T) {
 	require.ErrorIs(t, err, ErrChannelBindingUndefined)
 }
 
-func TestChannelBindingTLSConstructorsShouldRejectNilState(t *testing.T) {
+func TestChannelBindingTLSConstructorsShouldRejectMissingState(t *testing.T) {
 	t.Parallel()
 
-	_, err := NewChannelBindingTLSExporter(nil)
-	require.EqualError(t, err, "no TLS connection state provided")
+	testCases := []struct {
+		name     string
+		have     func(state *tls.ConnectionState) (*ChannelBinding, error)
+		state    *tls.ConnectionState
+		expected string
+	}{
+		{name: "ExporterWithoutState", have: NewChannelBindingTLSExporter, expected: "no TLS connection state provided"},
+		{name: "UniqueWithoutState", have: NewChannelBindingTLSUnique, expected: "no TLS connection state provided"},
+		{name: "ServerEndPointWithoutState", have: NewChannelBindingTLSServerEndPointFromState, expected: "no TLS connection state provided"},
+		{name: "ServerEndPointWithoutPeerCertificates", have: NewChannelBindingTLSServerEndPointFromState, state: &tls.ConnectionState{}, expected: "TLS connection state contains no peer certificates"},
+	}
 
-	_, err = NewChannelBindingTLSUnique(nil)
-	require.EqualError(t, err, "no TLS connection state provided")
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			_, err := tc.have(tc.state)
+			require.EqualError(t, err, tc.expected)
+		})
+	}
 }
 
 func testChannelBindingCertificate(t *testing.T, alg x509.SignatureAlgorithm) *x509.Certificate {

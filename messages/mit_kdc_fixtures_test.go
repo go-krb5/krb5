@@ -291,9 +291,13 @@ func withoutPAData(pas types.PADataSequence, paType int32) (out types.PADataSequ
 	return out
 }
 
-type marshaler interface {
-	Marshal() ([]byte, error)
+type unmarshaler interface {
 	Unmarshal(b []byte) error
+}
+
+type marshaler interface {
+	unmarshaler
+	Marshal() ([]byte, error)
 }
 
 func mitKDCMessage(t *testing.T, b []byte) (m marshaler) {

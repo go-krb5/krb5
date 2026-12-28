@@ -13,6 +13,7 @@ import (
 
 	"github.com/go-krb5/krb5/crypto"
 	"github.com/go-krb5/krb5/crypto/common"
+	"github.com/go-krb5/krb5/crypto/etype"
 	"github.com/go-krb5/krb5/crypto/rfc8009"
 )
 
@@ -163,14 +164,15 @@ func TestDeriveKey(t *testing.T) {
 	}
 }
 
-func TestEncryptDecryptAES128(t *testing.T) {
+func TestEncryptDecrypt(t *testing.T) {
 	t.Parallel()
 
-	protocolBaseKey, _ := hex.DecodeString("3705d96080c17728a0e800eab6e0d23c")
 	testUsage := uint32(2)
 
 	testCases := []struct {
 		name       string
+		etype      etype.EType
+		key        string
 		plaintext  string
 		confounder string
 		ke         string
@@ -180,7 +182,9 @@ func TestEncryptDecryptAES128(t *testing.T) {
 		ciphertext string
 	}{
 		{
-			name:       "Empty plaintext",
+			name:       "AES128EmptyPlaintext",
+			etype:      &crypto.Aes128CtsHmacSha256128{},
+			key:        "3705d96080c17728a0e800eab6e0d23c",
 			plaintext:  "",
 			confounder: "7e5895eaf2672435bad817f545a37148",
 			ke:         "9b197dd1e8c5609d6e67c3e37c62c72e",
@@ -190,7 +194,9 @@ func TestEncryptDecryptAES128(t *testing.T) {
 			ciphertext: "ef85fb890bb8472f4dab20394dca781dad877eda39d50c870c0d5a0a8e48c718",
 		},
 		{
-			name:       "Length less than block size",
+			name:       "AES128LengthLessThanBlockSize",
+			etype:      &crypto.Aes128CtsHmacSha256128{},
+			key:        "3705d96080c17728a0e800eab6e0d23c",
 			plaintext:  "000102030405",
 			confounder: "7bca285e2fd4130fb55b1a5c83bc5b24",
 			ke:         "9b197dd1e8c5609d6e67c3e37c62c72e",
@@ -200,7 +206,9 @@ func TestEncryptDecryptAES128(t *testing.T) {
 			ciphertext: "84d7f30754ed987bab0bf3506beb09cfb55402cef7e6877ce99e247e52d16ed4421dfdf8976c",
 		},
 		{
-			name:       "Length equals block size",
+			name:       "AES128LengthEqualsBlockSize",
+			etype:      &crypto.Aes128CtsHmacSha256128{},
+			key:        "3705d96080c17728a0e800eab6e0d23c",
 			plaintext:  "000102030405060708090a0b0c0d0e0f",
 			confounder: "56ab21713ff62c0a1457200f6fa9948f",
 			ke:         "9b197dd1e8c5609d6e67c3e37c62c72e",
@@ -210,7 +218,9 @@ func TestEncryptDecryptAES128(t *testing.T) {
 			ciphertext: "3517d640f50ddc8ad3628722b3569d2ae07493fa8263254080ea65c1008e8fc295fb4852e7d83e1e7c48c37eebe6b0d3",
 		},
 		{
-			name:       "Length greater than block size",
+			name:       "AES128LengthGreaterThanBlockSize",
+			etype:      &crypto.Aes128CtsHmacSha256128{},
+			key:        "3705d96080c17728a0e800eab6e0d23c",
 			plaintext:  "000102030405060708090a0b0c0d0e0f1011121314",
 			confounder: "a7a4e29a4728ce10664fb64e49ad3fac",
 			ke:         "9b197dd1e8c5609d6e67c3e37c62c72e",
@@ -219,70 +229,10 @@ func TestEncryptDecryptAES128(t *testing.T) {
 			hmacOutput: "86b39a413c2f92ca9b8334a287ffcbfc",
 			ciphertext: "720f73b18d9859cd6ccb4346115cd336c70f58edc0c4437c5573544c31c813bce1e6d072c186b39a413c2f92ca9b8334a287ffcbfc",
 		},
-	}
-
-	var e crypto.Aes128CtsHmacSha256128
-
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
-			plaintext, _ := hex.DecodeString(tc.plaintext)
-			confounder, _ := hex.DecodeString(tc.confounder)
-			ke, _ := hex.DecodeString(tc.ke)
-			aesOutput, _ := hex.DecodeString(tc.aesOutput)
-			ciphertext, _ := hex.DecodeString(tc.ciphertext)
-
-			confPlaintext := append(confounder, plaintext...)
-
-			_, encryptedData, err := e.EncryptData(ke, confPlaintext)
-			require.NoError(t, err)
-
-			assert.Equal(t, tc.aesOutput, hex.EncodeToString(encryptedData))
-
-			decryptedData, err := e.DecryptData(ke, aesOutput)
-			require.NoError(t, err)
-
-			decryptedPlaintext := decryptedData[e.GetConfounderByteSize():]
-			assert.Equal(t, tc.plaintext, hex.EncodeToString(decryptedPlaintext))
-
-			assert.True(t, e.VerifyIntegrity(protocolBaseKey, ciphertext, ciphertext, testUsage), "Integrity verification failed")
-
-			_, encryptedMessage, err := e.EncryptMessage(protocolBaseKey, plaintext, testUsage)
-			require.NoError(t, err)
-
-			decryptedMessage, err := e.DecryptMessage(protocolBaseKey, encryptedMessage, testUsage)
-			require.NoError(t, err)
-
-			assert.Equal(t, plaintext, decryptedMessage)
-
-			ivz := make([]byte, e.GetConfounderByteSize())
-			integrityInput := append(ivz, aesOutput...)
-
-			mac, err := common.GetIntegrityHash(integrityInput, protocolBaseKey, testUsage, e)
-			require.NoError(t, err)
-
-			assert.Equal(t, tc.hmacOutput, hex.EncodeToString(mac))
-		})
-	}
-}
-
-func TestEncryptDecryptAES256(t *testing.T) {
-	t.Parallel()
-
-	protocolBaseKey, _ := hex.DecodeString("6d404d37faf79f9df0d33568d320669800eb4836472ea8a026d16b7182460c52")
-	testUsage := uint32(2)
-
-	testCases := []struct {
-		name       string
-		plaintext  string
-		confounder string
-		ke         string
-		ki         string
-		aesOutput  string
-		hmacOutput string
-		ciphertext string
-	}{
 		{
-			name:       "Empty plaintext",
+			name:       "AES256EmptyPlaintext",
+			etype:      &crypto.Aes256CtsHmacSha384192{},
+			key:        "6d404d37faf79f9df0d33568d320669800eb4836472ea8a026d16b7182460c52",
 			plaintext:  "",
 			confounder: "f764e9fa15c276478b2c7d0c4e5f58e4",
 			ke:         "56ab22bee63d82d7bc5227f6773f8ea7a5eb1c825160c38312980c442e5c7e49",
@@ -292,7 +242,9 @@ func TestEncryptDecryptAES256(t *testing.T) {
 			ciphertext: "41f53fa5bfe7026d91faf9be959195a058707273a96a40f0a01960621ac612748b9bbfbe7eb4ce3c",
 		},
 		{
-			name:       "Length less than block size",
+			name:       "AES256LengthLessThanBlockSize",
+			etype:      &crypto.Aes256CtsHmacSha384192{},
+			key:        "6d404d37faf79f9df0d33568d320669800eb4836472ea8a026d16b7182460c52",
 			plaintext:  "000102030405",
 			confounder: "b80d3251c1f6471494256ffe712d0b9a",
 			ke:         "56ab22bee63d82d7bc5227f6773f8ea7a5eb1c825160c38312980c442e5c7e49",
@@ -302,7 +254,9 @@ func TestEncryptDecryptAES256(t *testing.T) {
 			ciphertext: "4ed7b37c2bcac8f74f23c1cf07e62bc7b75fb3f637b9f559c7f664f69eab7b6092237526ea0d1f61cb20d69d10f2",
 		},
 		{
-			name:       "Length equals block size",
+			name:       "AES256LengthEqualsBlockSize",
+			etype:      &crypto.Aes256CtsHmacSha384192{},
+			key:        "6d404d37faf79f9df0d33568d320669800eb4836472ea8a026d16b7182460c52",
 			plaintext:  "000102030405060708090a0b0c0d0e0f",
 			confounder: "53bf8a0d105265d4e276428624ce5e63",
 			ke:         "56ab22bee63d82d7bc5227f6773f8ea7a5eb1c825160c38312980c442e5c7e49",
@@ -312,7 +266,9 @@ func TestEncryptDecryptAES256(t *testing.T) {
 			ciphertext: "bc47ffec7998eb91e8115cf8d19dac4bbbe2e163e87dd37f49beca92027764f68cf51f14d798c2273f35df574d1f932e40c4ff255b36a266",
 		},
 		{
-			name:       "Length greater than block size",
+			name:       "AES256LengthGreaterThanBlockSize",
+			etype:      &crypto.Aes256CtsHmacSha384192{},
+			key:        "6d404d37faf79f9df0d33568d320669800eb4836472ea8a026d16b7182460c52",
 			plaintext:  "000102030405060708090a0b0c0d0e0f1011121314",
 			confounder: "763e65367e864f02f55153c7e3b58af1",
 			ke:         "56ab22bee63d82d7bc5227f6773f8ea7a5eb1c825160c38312980c442e5c7e49",
@@ -322,8 +278,6 @@ func TestEncryptDecryptAES256(t *testing.T) {
 			ciphertext: "40013e2df58e8751957d2878bcd2d6fe101ccfd556cb1eae79db3c3ee86429f2b2a602ac86fef6ecb647d6295fae077a1feb517508d2c16b4192e01f62",
 		},
 	}
-
-	var e crypto.Aes256CtsHmacSha384192
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -342,33 +296,36 @@ func TestEncryptDecryptAES256(t *testing.T) {
 			ciphertext, err := hex.DecodeString(tc.ciphertext)
 			require.NoError(t, err)
 
+			protocolBaseKey, err := hex.DecodeString(tc.key)
+			require.NoError(t, err)
+
 			confPlaintext := append(confounder, plaintext...)
 
-			_, encryptedData, err := e.EncryptData(ke, confPlaintext)
+			_, encryptedData, err := tc.etype.EncryptData(ke, confPlaintext)
 			require.NoError(t, err)
 
 			assert.Equal(t, tc.aesOutput, hex.EncodeToString(encryptedData))
 
-			decryptedData, err := e.DecryptData(ke, aesOutput)
+			decryptedData, err := tc.etype.DecryptData(ke, aesOutput)
 			require.NoError(t, err)
 
-			decryptedPlaintext := decryptedData[e.GetConfounderByteSize():]
+			decryptedPlaintext := decryptedData[tc.etype.GetConfounderByteSize():]
 			assert.Equal(t, tc.plaintext, hex.EncodeToString(decryptedPlaintext))
 
-			assert.True(t, e.VerifyIntegrity(protocolBaseKey, ciphertext, ciphertext, testUsage), "Integrity verification failed")
+			assert.True(t, tc.etype.VerifyIntegrity(protocolBaseKey, ciphertext, ciphertext, testUsage), "Integrity verification failed")
 
-			_, encryptedMessage, err := e.EncryptMessage(protocolBaseKey, plaintext, testUsage)
+			_, encryptedMessage, err := tc.etype.EncryptMessage(protocolBaseKey, plaintext, testUsage)
 			require.NoError(t, err)
 
-			decryptedMessage, err := e.DecryptMessage(protocolBaseKey, encryptedMessage, testUsage)
+			decryptedMessage, err := tc.etype.DecryptMessage(protocolBaseKey, encryptedMessage, testUsage)
 			require.NoError(t, err)
 
 			assert.Equal(t, plaintext, decryptedMessage)
 
-			ivz := make([]byte, e.GetConfounderByteSize())
+			ivz := make([]byte, tc.etype.GetConfounderByteSize())
 			integrityInput := append(ivz, aesOutput...)
 
-			mac, err := common.GetIntegrityHash(integrityInput, protocolBaseKey, testUsage, e)
+			mac, err := common.GetIntegrityHash(integrityInput, protocolBaseKey, testUsage, tc.etype)
 			require.NoError(t, err)
 
 			assert.Equal(t, tc.hmacOutput, hex.EncodeToString(mac))
@@ -376,161 +333,150 @@ func TestEncryptDecryptAES256(t *testing.T) {
 	}
 }
 
-func TestChecksumAES128(t *testing.T) {
-	t.Parallel()
-
-	protocolBaseKey, _ := hex.DecodeString("3705d96080c17728a0e800eab6e0d23c")
-	testUsage := uint32(2)
-
-	plaintext, _ := hex.DecodeString("000102030405060708090a0b0c0d0e0f1011121314")
-	expectedChecksum := "d78367186643d67b411cba9139fc1dee"
-
-	var e crypto.Aes128CtsHmacSha256128
-
-	checksum, err := e.GetChecksumHash(protocolBaseKey, plaintext, testUsage)
-	require.NoError(t, err)
-
-	assert.Equal(t, expectedChecksum, hex.EncodeToString(checksum))
-}
-
-func TestChecksumAES256(t *testing.T) {
-	t.Parallel()
-
-	protocolBaseKey, _ := hex.DecodeString("6d404d37faf79f9df0d33568d3206698" +
-		"00eb4836472ea8a026d16b7182460c52")
-	testUsage := uint32(2)
-
-	plaintext, _ := hex.DecodeString("000102030405060708090a0b0c0d0e0f1011121314")
-	expectedChecksum := "45ee791567eefca37f4ac1e0222de80d43c3bfa06699672a"
-
-	var e crypto.Aes256CtsHmacSha384192
-
-	checksum, err := e.GetChecksumHash(protocolBaseKey, plaintext, testUsage)
-	require.NoError(t, err)
-
-	assert.Equal(t, expectedChecksum, hex.EncodeToString(checksum))
-}
-
-func TestEncryptDataInvalidKeySizeAES128(t *testing.T) {
+func TestGetChecksumHash(t *testing.T) {
 	t.Parallel()
 
 	testCases := []struct {
-		name          string
-		wrongKeySize  int
-		plaintext     string
-		expectedError string
+		name     string
+		etype    etype.EType
+		key      string
+		have     string
+		expected string
 	}{
 		{
-			name:          "AES128 with wrong key size",
-			wrongKeySize:  24,
-			plaintext:     "test data",
-			expectedError: "incorrect keysize: expected: 16 actual: 24",
+			name:     "AES128",
+			etype:    &crypto.Aes128CtsHmacSha256128{},
+			key:      "3705d96080c17728a0e800eab6e0d23c",
+			have:     "000102030405060708090a0b0c0d0e0f1011121314",
+			expected: "d78367186643d67b411cba9139fc1dee",
 		},
 		{
-			name:          "AES128 with too small key",
-			wrongKeySize:  8,
-			plaintext:     "test data",
-			expectedError: "incorrect keysize: expected: 16 actual: 8",
+			name:     "AES256",
+			etype:    &crypto.Aes256CtsHmacSha384192{},
+			key:      "6d404d37faf79f9df0d33568d320669800eb4836472ea8a026d16b7182460c52",
+			have:     "000102030405060708090a0b0c0d0e0f1011121314",
+			expected: "45ee791567eefca37f4ac1e0222de80d43c3bfa06699672a",
 		},
 	}
 
-	var e crypto.Aes128CtsHmacSha256128
-
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			wrongKey := make([]byte, tc.wrongKeySize)
-			plaintext := []byte(tc.plaintext)
+			t.Parallel()
 
-			_, _, err := e.EncryptData(wrongKey, plaintext)
+			key, err := hex.DecodeString(tc.key)
+			require.NoError(t, err)
 
-			assert.Error(t, err)
-			assert.Contains(t, err.Error(), tc.expectedError, "Error message not as expected")
+			plaintext, err := hex.DecodeString(tc.have)
+			require.NoError(t, err)
+
+			checksum, err := tc.etype.GetChecksumHash(key, plaintext, 2)
+			require.NoError(t, err)
+
+			assert.Equal(t, tc.expected, hex.EncodeToString(checksum))
 		})
 	}
 }
 
-func TestEncryptDataInvalidKeySizeAES256(t *testing.T) {
+func TestEncryptDataInvalidKeySize(t *testing.T) {
 	t.Parallel()
 
 	testCases := []struct {
-		name          string
-		wrongKeySize  int
-		plaintext     string
-		expectedError string
+		name         string
+		etype        etype.EType
+		wrongKeySize int
+		plaintext    string
+		expectedErr  string
 	}{
 		{
-			name:          "AES256 with wrong key size",
-			wrongKeySize:  16,
-			plaintext:     "test data",
-			expectedError: "incorrect keysize: expected: 32 actual: 16",
+			name:         "AES128WrongKeySize",
+			etype:        &crypto.Aes128CtsHmacSha256128{},
+			wrongKeySize: 24,
+			plaintext:    "test data",
+			expectedErr:  "incorrect keysize: expected: 16 actual: 24",
 		},
 		{
-			name:          "AES256 with too large key",
-			wrongKeySize:  64,
-			plaintext:     "test data",
-			expectedError: "incorrect keysize: expected: 32 actual: 64",
+			name:         "AES128TooSmallKey",
+			etype:        &crypto.Aes128CtsHmacSha256128{},
+			wrongKeySize: 8,
+			plaintext:    "test data",
+			expectedErr:  "incorrect keysize: expected: 16 actual: 8",
+		},
+		{
+			name:         "AES256WrongKeySize",
+			etype:        &crypto.Aes256CtsHmacSha384192{},
+			wrongKeySize: 16,
+			plaintext:    "test data",
+			expectedErr:  "incorrect keysize: expected: 32 actual: 16",
+		},
+		{
+			name:         "AES256TooLargeKey",
+			etype:        &crypto.Aes256CtsHmacSha384192{},
+			wrongKeySize: 64,
+			plaintext:    "test data",
+			expectedErr:  "incorrect keysize: expected: 32 actual: 64",
 		},
 	}
 
-	var e crypto.Aes256CtsHmacSha384192
-
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			wrongKey := make([]byte, tc.wrongKeySize)
-			plaintext := []byte(tc.plaintext)
-
-			_, _, err := e.EncryptData(wrongKey, plaintext)
-
-			assert.Error(t, err)
-			assert.Contains(t, err.Error(), tc.expectedError, "Error message not as expected")
+			_, _, err := tc.etype.EncryptData(make([]byte, tc.wrongKeySize), []byte(tc.plaintext))
+			assert.ErrorContains(t, err, tc.expectedErr)
 		})
 	}
 }
 
-func TestEncryptMessageInvalidKeySizeAES128(t *testing.T) {
-	t.Parallel()
-
+func TestEncryptMessageShouldRejectInvalidInput(t *testing.T) {
 	var e crypto.Aes128CtsHmacSha256128
 
-	wrongKey := make([]byte, 24)
-	plaintext := []byte("test data")
-	testUsage := uint32(2)
+	testCases := []struct {
+		name        string
+		keySize     int
+		message     string
+		usage       uint32
+		expectedErr string
+	}{
+		{name: "InvalidKeySize", keySize: 24, message: "test data", usage: 2, expectedErr: "incorrect keysize"},
+		// RFC 4120 Section 7.5.1 assigns no key usage number zero. It previously reported a key size problem,
+		// which was the symptom of skipping derivation rather than the reason for the refusal.
+		{name: "ZeroUsage", keySize: 16, message: "test", usage: 0, expectedErr: "key usage 0 is not assigned"},
+	}
 
-	_, _, err := e.EncryptMessage(wrongKey, plaintext, testUsage)
-
-	assert.Error(t, err)
-	assert.Contains(t, err.Error(), "incorrect keysize", "Error message should mention keysize")
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			_, _, err := e.EncryptMessage(make([]byte, tc.keySize), []byte(tc.message), tc.usage)
+			assert.ErrorContains(t, err, tc.expectedErr)
+		})
+	}
 }
 
-func TestDecryptMessageInvalidKeySizeAES128(t *testing.T) {
+func TestDecryptMessageShouldRejectInvalidInput(t *testing.T) {
 	t.Parallel()
 
-	var e crypto.Aes128CtsHmacSha256128
+	testCases := []struct {
+		name           string
+		etype          etype.EType
+		keySize        int
+		ciphertextSize int
+		expectedErr    string
+	}{
+		{name: "AES128InvalidKeySize", etype: &crypto.Aes128CtsHmacSha256128{}, keySize: 24, ciphertextSize: 32, expectedErr: "integrity verification failed"},
+		{name: "AES128EmptyCiphertext", etype: &crypto.Aes128CtsHmacSha256128{}, keySize: 16, ciphertextSize: 0, expectedErr: "ciphertext is too short to be an encrypted message"},
+		{name: "AES128OneOctetCiphertext", etype: &crypto.Aes128CtsHmacSha256128{}, keySize: 16, ciphertextSize: 1, expectedErr: "ciphertext is too short to be an encrypted message"},
+		{name: "AES128SixOctetsCiphertext", etype: &crypto.Aes128CtsHmacSha256128{}, keySize: 16, ciphertextSize: 6, expectedErr: "ciphertext is too short to be an encrypted message"},
+		{name: "AES128TwelveOctetsCiphertext", etype: &crypto.Aes128CtsHmacSha256128{}, keySize: 16, ciphertextSize: 12, expectedErr: "ciphertext is too short to be an encrypted message"},
+		{name: "AES128TwentySevenOctetsCiphertext", etype: &crypto.Aes128CtsHmacSha256128{}, keySize: 16, ciphertextSize: 27, expectedErr: "ciphertext is too short to be an encrypted message"},
+	}
 
-	wrongKey := make([]byte, 24)
-	fakeCiphertext := make([]byte, 32)
-	testUsage := uint32(2)
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	_, err := e.DecryptMessage(wrongKey, fakeCiphertext, testUsage)
-
-	assert.Error(t, err)
-	assert.Contains(t, err.Error(), "integrity verification failed",
-		"Gets integrity error before keysize check")
-}
-
-func TestEncryptMessageZeroUsage(t *testing.T) {
-	var e crypto.Aes128CtsHmacSha256128
-
-	key := make([]byte, 16)
-	message := []byte("test")
-	zeroUsage := uint32(0)
-
-	_, _, err := e.EncryptMessage(key, message, zeroUsage)
-
-	// RFC 4120 Section 7.5.1 assigns no key usage number zero. It previously reported a key size problem,
-	// which was the symptom of skipping derivation rather than the reason for the refusal.
-	assert.Error(t, err)
-	assert.Contains(t, err.Error(), "key usage 0 is not assigned")
+			assert.NotPanics(t, func() {
+				_, err := rfc8009.DecryptMessage(make([]byte, tc.keySize), make([]byte, tc.ciphertextSize), 2, tc.etype)
+				assert.ErrorContains(t, err, tc.expectedErr)
+			})
+		})
+	}
 }
 
 func TestDecryptDataInvalidKeySizeAES128(t *testing.T) {
@@ -568,23 +514,6 @@ func TestDecryptDataInvalidKeySizeAES128(t *testing.T) {
 			require.Error(t, err)
 			assert.Contains(t, err.Error(), tc.expectedError)
 		})
-	}
-}
-
-func TestDecryptMessageShouldRejectAShortCiphertext(t *testing.T) {
-	t.Parallel()
-
-	var e crypto.Aes128CtsHmacSha256128
-
-	key := make([]byte, 16)
-
-	for _, size := range []int{0, 1, 6, 12, 27} {
-		assert.NotPanics(t, func() {
-			_, err := rfc8009.DecryptMessage(key, make([]byte, size), 2, &e)
-
-			require.Error(t, err)
-			assert.Contains(t, err.Error(), "ciphertext is too short to be an encrypted message")
-		}, "a %d byte ciphertext must be an error, not a panic", size)
 	}
 }
 

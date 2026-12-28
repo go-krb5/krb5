@@ -9,7 +9,6 @@ import (
 	"bytes"
 	"encoding/binary"
 	"encoding/hex"
-	"errors"
 	"testing"
 	"time"
 
@@ -85,203 +84,142 @@ func TestVerifyAPREQ(t *testing.T) {
 	assert.Equal(t, cl.Credentials.CName(), creds.CName())
 }
 
-func TestVerifyAPREQWithPrincipalOverride(t *testing.T) {
+func TestVerifyAPREQShouldRefuse(t *testing.T) {
 	t.Parallel()
 
-	cl := getClient(t)
-	sname := types.PrincipalName{
-		NameType:   nametype.KRB_NT_PRINCIPAL,
-		NameString: []string{"HTTP", "host.test.gokrb5"},
+	testCases := []struct {
+		name         string
+		ticketFlags  []int
+		ticketStart  time.Duration
+		ticketEnd    time.Duration
+		cname        string
+		crealm       string
+		clockOffset  time.Duration
+		settings     []func(*Settings)
+		expected     string
+		expectedCode int32
+	}{
+		{
+			name:      "PrincipalOverrideWithoutAKey",
+			ticketEnd: 24 * time.Hour,
+			cname:     "testuser1",
+			crealm:    "TEST.GOKRB5",
+			settings:  []func(*Settings){KeytabPrincipal("foo")},
+			expected:  "[Root cause: Decrypting_Error] Decrypting_Error: error decrypting encpart of service ticket provided: KRB Error: (45) KRB_AP_ERR_NOKEY Service key not available - Could not get key from keytab: matching key not found in keytab. Looking for \"foo\" realm: TEST.GOKRB5 kvno: 1 etype: 18",
+		},
+		{
+			name:         "AuthenticatorWithAnotherCName",
+			ticketEnd:    24 * time.Hour,
+			cname:        "BADMATCH",
+			crealm:       "TEST.GOKRB5",
+			expected:     "KRB Error: (36) KRB_AP_ERR_BADMATCH Ticket and authenticator don't match - CName in Authenticator does not match that in service ticket",
+			expectedCode: errorcode.KRB_AP_ERR_BADMATCH,
+		},
+		{
+			// A client cannot claim an arbitrary realm by placing it in the authenticator, which it seals itself, while
+			// presenting a ticket issued to it in its own realm. See RFC 4120 section 3.2.3 and
+			// https://github.com/jcmturner/gokrb5/issues/577.
+			name:         "AuthenticatorWithAnotherCRealm",
+			ticketEnd:    24 * time.Hour,
+			cname:        "testuser1",
+			crealm:       "ELEVATED.GOKRB5",
+			expected:     "KRB Error: (36) KRB_AP_ERR_BADMATCH Ticket and authenticator don't match - CRealm in Authenticator does not match that in service ticket",
+			expectedCode: errorcode.KRB_AP_ERR_BADMATCH,
+		},
+		{
+			name:         "LargeClockSkew",
+			ticketEnd:    24 * time.Hour,
+			cname:        "testuser1",
+			crealm:       "TEST.GOKRB5",
+			clockOffset:  -10 * time.Minute,
+			expected:     "KRB Error: (37) KRB_AP_ERR_SKEW Clock skew too great - clock skew with client too large. greater than 5m0s seconds",
+			expectedCode: errorcode.KRB_AP_ERR_SKEW,
+		},
+		{
+			name:         "FutureTicket",
+			ticketStart:  60 * time.Minute,
+			ticketEnd:    24 * time.Hour,
+			cname:        "testuser1",
+			crealm:       "TEST.GOKRB5",
+			expected:     "KRB Error: (33) KRB_AP_ERR_TKT_NYV Ticket not yet valid - service ticket provided is not yet valid",
+			expectedCode: errorcode.KRB_AP_ERR_TKT_NYV,
+		},
+		{
+			name:         "InvalidTicket",
+			ticketFlags:  []int{flags.Invalid},
+			ticketEnd:    24 * time.Hour,
+			cname:        "testuser1",
+			crealm:       "TEST.GOKRB5",
+			expected:     "KRB Error: (33) KRB_AP_ERR_TKT_NYV Ticket not yet valid - service ticket provided is not yet valid",
+			expectedCode: errorcode.KRB_AP_ERR_TKT_NYV,
+		},
+		{
+			name:         "ExpiredTicket",
+			ticketEnd:    -30 * time.Minute,
+			cname:        "testuser1",
+			crealm:       "TEST.GOKRB5",
+			expected:     "KRB Error: (32) KRB_AP_ERR_TKT_EXPIRED Ticket expired - service ticket provided has expired",
+			expectedCode: errorcode.KRB_AP_ERR_TKT_EXPIRED,
+		},
 	}
-	b, _ := hex.DecodeString(testdata.HTTP_KEYTAB)
-	kt := keytab.New()
-	require.NoError(t, kt.Unmarshal(b))
 
-	st := time.Now().UTC()
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	tkt, sessionKey, err := messages.NewTicket(cl.Credentials.CName(), cl.Credentials.Domain(),
-		sname, "TEST.GOKRB5",
-		types.NewKrbFlags(),
-		kt,
-		18,
-		1,
-		st,
-		st,
-		st.Add(time.Duration(24)*time.Hour),
-		st.Add(time.Duration(48)*time.Hour),
-	)
+			cl := getClient(t)
+			sname := types.PrincipalName{
+				NameType:   nametype.KRB_NT_PRINCIPAL,
+				NameString: []string{"HTTP", "host.test.gokrb5"},
+			}
 
-	require.NoError(t, err)
+			b, err := hex.DecodeString(testdata.HTTP_KEYTAB)
+			require.NoError(t, err)
 
-	apReq, err := messages.NewAPReq(
-		tkt,
-		sessionKey,
-		newTestAuthenticator(t, *cl.Credentials),
-	)
-	require.NoError(t, err)
+			kt := keytab.New()
+			require.NoError(t, kt.Unmarshal(b))
 
-	h, _ := types.GetHostAddress("127.0.0.1:1234")
-	s := NewSettings(kt, ClientAddress(h), KeytabPrincipal("foo"))
+			st := time.Now().UTC()
 
-	ok, _, err := VerifyAPREQ(&apReq, s)
-	require.EqualError(t, err, "[Root cause: Decrypting_Error] Decrypting_Error: error decrypting encpart of service ticket provided: KRB Error: (45) KRB_AP_ERR_NOKEY Service key not available - Could not get key from keytab: matching key not found in keytab. Looking for \"foo\" realm: TEST.GOKRB5 kvno: 1 etype: 18")
-	require.False(t, ok)
-}
+			f := types.NewKrbFlags()
+			for _, flag := range tc.ticketFlags {
+				types.SetFlag(&f, flag)
+			}
 
-func TestVerifyAPREQKRBAPERRBADMATCH(t *testing.T) {
-	t.Parallel()
+			tkt, sessionKey, err := messages.NewTicket(cl.Credentials.CName(), cl.Credentials.Domain(),
+				sname, "TEST.GOKRB5",
+				f,
+				kt,
+				18,
+				1,
+				st,
+				st.Add(tc.ticketStart),
+				st.Add(tc.ticketEnd),
+				st.Add(48*time.Hour),
+			)
+			require.NoError(t, err)
 
-	cl := getClient(t)
-	sname := types.PrincipalName{
-		NameType:   nametype.KRB_NT_PRINCIPAL,
-		NameString: []string{"HTTP", "host.test.gokrb5"},
+			a := newTestAuthenticator(t, *cl.Credentials)
+			a.CName = types.NewPrincipalName(nametype.KRB_NT_PRINCIPAL, tc.cname)
+			a.CRealm = tc.crealm
+			a.CTime = a.CTime.Add(tc.clockOffset)
+
+			apReq, err := messages.NewAPReq(tkt, sessionKey, a)
+			require.NoError(t, err)
+
+			h, err := types.GetHostAddress("127.0.0.1:1234")
+			require.NoError(t, err)
+
+			ok, _, err := VerifyAPREQ(&apReq, NewSettings(kt, append([]func(*Settings){ClientAddress(h)}, tc.settings...)...))
+			require.False(t, ok)
+			require.EqualError(t, err, tc.expected)
+
+			if tc.expectedCode != 0 {
+				require.IsType(t, messages.KRBError{}, err)
+				assert.Equal(t, tc.expectedCode, err.(messages.KRBError).ErrorCode)
+			}
+		})
 	}
-	b, _ := hex.DecodeString(testdata.HTTP_KEYTAB)
-	kt := keytab.New()
-	require.NoError(t, kt.Unmarshal(b))
-
-	st := time.Now().UTC()
-
-	tkt, sessionKey, err := messages.NewTicket(cl.Credentials.CName(), cl.Credentials.Domain(),
-		sname, "TEST.GOKRB5",
-		types.NewKrbFlags(),
-		kt,
-		18,
-		1,
-		st,
-		st,
-		st.Add(time.Duration(24)*time.Hour),
-		st.Add(time.Duration(48)*time.Hour),
-	)
-	require.NoError(t, err)
-
-	a := newTestAuthenticator(t, *cl.Credentials)
-	a.CName = types.PrincipalName{
-		NameType:   nametype.KRB_NT_PRINCIPAL,
-		NameString: []string{"BADMATCH"},
-	}
-
-	APReq, err := messages.NewAPReq(
-		tkt,
-		sessionKey,
-		a,
-	)
-	require.NoError(t, err)
-
-	h, _ := types.GetHostAddress("127.0.0.1:1234")
-	s := NewSettings(kt, ClientAddress(h))
-
-	ok, _, err := VerifyAPREQ(&APReq, s)
-	require.EqualError(t, err, "KRB Error: (36) KRB_AP_ERR_BADMATCH Ticket and authenticator don't match - CName in Authenticator does not match that in service ticket")
-	require.False(t, ok)
-
-	krberr, ok := errors.AsType[messages.KRBError](err)
-	require.True(t, ok, "%v", err)
-	assert.Equal(t, errorcode.KRB_AP_ERR_BADMATCH, krberr.ErrorCode)
-}
-
-// TestVerifyAPREQKRBAPERRBADMATCHCRealm asserts that a client cannot claim an arbitrary realm by placing it in the
-// authenticator, which it seals itself, while presenting a ticket issued to it in its own realm. See RFC 4120 section
-// 3.2.3 and https://github.com/jcmturner/gokrb5/issues/577.
-func TestVerifyAPREQKRBAPERRBADMATCHCRealm(t *testing.T) {
-	t.Parallel()
-
-	cl := getClient(t)
-	sname := types.PrincipalName{
-		NameType:   nametype.KRB_NT_PRINCIPAL,
-		NameString: []string{"HTTP", "host.test.gokrb5"},
-	}
-	b, _ := hex.DecodeString(testdata.HTTP_KEYTAB)
-	kt := keytab.New()
-	require.NoError(t, kt.Unmarshal(b))
-
-	st := time.Now().UTC()
-
-	tkt, sessionKey, err := messages.NewTicket(cl.Credentials.CName(), cl.Credentials.Domain(),
-		sname, "TEST.GOKRB5",
-		types.NewKrbFlags(),
-		kt,
-		18,
-		1,
-		st,
-		st,
-		st.Add(time.Duration(24)*time.Hour),
-		st.Add(time.Duration(48)*time.Hour),
-	)
-	require.NoError(t, err)
-
-	a := newTestAuthenticator(t, *cl.Credentials)
-	a.CRealm = "ELEVATED.GOKRB5"
-
-	APReq, err := messages.NewAPReq(
-		tkt,
-		sessionKey,
-		a,
-	)
-	require.NoError(t, err)
-
-	h, _ := types.GetHostAddress("127.0.0.1:1234")
-	s := NewSettings(kt, ClientAddress(h))
-
-	ok, _, err := VerifyAPREQ(&APReq, s)
-	require.EqualError(t, err, "KRB Error: (36) KRB_AP_ERR_BADMATCH Ticket and authenticator don't match - CRealm in Authenticator does not match that in service ticket")
-	require.False(t, ok)
-
-	require.IsType(t, messages.KRBError{}, err)
-	assert.Equal(t, errorcode.KRB_AP_ERR_BADMATCH, err.(messages.KRBError).ErrorCode)
-}
-
-func TestVerifyAPREQLargeClockSkew(t *testing.T) {
-	t.Parallel()
-
-	cl := getClient(t)
-	sname := types.PrincipalName{
-		NameType:   nametype.KRB_NT_PRINCIPAL,
-		NameString: []string{"HTTP", "host.test.gokrb5"},
-	}
-	b, _ := hex.DecodeString(testdata.HTTP_KEYTAB)
-	kt := keytab.New()
-	require.NoError(t, kt.Unmarshal(b))
-
-	st := time.Now().UTC()
-
-	tkt, sessionKey, err := messages.NewTicket(cl.Credentials.CName(), cl.Credentials.Domain(),
-		sname, "TEST.GOKRB5",
-		types.NewKrbFlags(),
-		kt,
-		18,
-		1,
-		st,
-		st,
-		st.Add(time.Duration(24)*time.Hour),
-		st.Add(time.Duration(48)*time.Hour),
-	)
-
-	require.NoError(t, err)
-
-	a := newTestAuthenticator(t, *cl.Credentials)
-	a.CTime = a.CTime.Add(time.Duration(-10) * time.Minute)
-
-	APReq, err := messages.NewAPReq(
-		tkt,
-		sessionKey,
-		a,
-	)
-
-	require.NoError(t, err)
-
-	h, err := types.GetHostAddress("127.0.0.1:1234")
-	require.NoError(t, err)
-
-	s := NewSettings(kt, ClientAddress(h))
-
-	ok, _, err := VerifyAPREQ(&APReq, s)
-	require.False(t, ok)
-	require.EqualError(t, err, "KRB Error: (37) KRB_AP_ERR_SKEW Clock skew too great - clock skew with client too large. greater than 5m0s seconds")
-
-	krberr, ok := errors.AsType[messages.KRBError](err)
-	require.True(t, ok, "%v", err)
-	assert.Equal(t, errorcode.KRB_AP_ERR_SKEW, krberr.ErrorCode)
 }
 
 func TestVerifyAPREQReplay(t *testing.T) {
@@ -329,146 +267,6 @@ func TestVerifyAPREQReplay(t *testing.T) {
 
 	assert.IsType(t, messages.KRBError{}, err)
 	assert.Equal(t, errorcode.KRB_AP_ERR_REPEAT, err.(messages.KRBError).ErrorCode)
-}
-
-func TestVerifyAPREQFutureTicket(t *testing.T) {
-	t.Parallel()
-
-	cl := getClient(t)
-	sname := types.PrincipalName{
-		NameType:   nametype.KRB_NT_PRINCIPAL,
-		NameString: []string{"HTTP", "host.test.gokrb5"},
-	}
-	b, _ := hex.DecodeString(testdata.HTTP_KEYTAB)
-	kt := keytab.New()
-	require.NoError(t, kt.Unmarshal(b))
-
-	st := time.Now().UTC()
-
-	tkt, sessionKey, err := messages.NewTicket(cl.Credentials.CName(), cl.Credentials.Domain(),
-		sname, "TEST.GOKRB5",
-		types.NewKrbFlags(),
-		kt,
-		18,
-		1,
-		st,
-		st.Add(time.Duration(60)*time.Minute),
-		st.Add(time.Duration(24)*time.Hour),
-		st.Add(time.Duration(48)*time.Hour),
-	)
-	require.NoError(t, err)
-
-	a := newTestAuthenticator(t, *cl.Credentials)
-
-	APReq, err := messages.NewAPReq(
-		tkt,
-		sessionKey,
-		a,
-	)
-	require.NoError(t, err)
-
-	h, _ := types.GetHostAddress("127.0.0.1:1234")
-	s := NewSettings(kt, ClientAddress(h))
-
-	ok, _, err := VerifyAPREQ(&APReq, s)
-	require.False(t, ok)
-	require.EqualError(t, err, "KRB Error: (33) KRB_AP_ERR_TKT_NYV Ticket not yet valid - service ticket provided is not yet valid")
-
-	krberr, ok := errors.AsType[messages.KRBError](err)
-	require.True(t, ok, "%v", err)
-	assert.Equal(t, errorcode.KRB_AP_ERR_TKT_NYV, krberr.ErrorCode)
-}
-
-func TestVerifyAPREQInvalidTicket(t *testing.T) {
-	t.Parallel()
-
-	cl := getClient(t)
-	sname := types.PrincipalName{
-		NameType:   nametype.KRB_NT_PRINCIPAL,
-		NameString: []string{"HTTP", "host.test.gokrb5"},
-	}
-	b, _ := hex.DecodeString(testdata.HTTP_KEYTAB)
-	kt := keytab.New()
-	require.NoError(t, kt.Unmarshal(b))
-
-	st := time.Now().UTC()
-	f := types.NewKrbFlags()
-	types.SetFlag(&f, flags.Invalid)
-
-	tkt, sessionKey, err := messages.NewTicket(cl.Credentials.CName(), cl.Credentials.Domain(),
-		sname, "TEST.GOKRB5",
-		f,
-		kt,
-		18,
-		1,
-		st,
-		st,
-		st.Add(time.Duration(24)*time.Hour),
-		st.Add(time.Duration(48)*time.Hour),
-	)
-	require.NoError(t, err)
-
-	APReq, err := messages.NewAPReq(
-		tkt,
-		sessionKey,
-		newTestAuthenticator(t, *cl.Credentials),
-	)
-	require.NoError(t, err)
-
-	h, _ := types.GetHostAddress("127.0.0.1:1234")
-	s := NewSettings(kt, ClientAddress(h))
-
-	ok, _, err := VerifyAPREQ(&APReq, s)
-	require.False(t, ok)
-	require.EqualError(t, err, "KRB Error: (33) KRB_AP_ERR_TKT_NYV Ticket not yet valid - service ticket provided is not yet valid")
-
-	krberr, ok := errors.AsType[messages.KRBError](err)
-	require.True(t, ok, "%v", err)
-	assert.Equal(t, errorcode.KRB_AP_ERR_TKT_NYV, krberr.ErrorCode)
-}
-
-func TestVerifyAPREQExpiredTicket(t *testing.T) {
-	t.Parallel()
-
-	cl := getClient(t)
-	sname := types.PrincipalName{
-		NameType:   nametype.KRB_NT_PRINCIPAL,
-		NameString: []string{"HTTP", "host.test.gokrb5"},
-	}
-	b, _ := hex.DecodeString(testdata.HTTP_KEYTAB)
-	kt := keytab.New()
-	require.NoError(t, kt.Unmarshal(b))
-
-	st := time.Now().UTC()
-
-	tkt, sessionKey, err := messages.NewTicket(cl.Credentials.CName(), cl.Credentials.Domain(),
-		sname, "TEST.GOKRB5",
-		types.NewKrbFlags(),
-		kt,
-		18,
-		1,
-		st,
-		st,
-		st.Add(time.Duration(-30)*time.Minute),
-		st.Add(time.Duration(48)*time.Hour),
-	)
-	require.NoError(t, err)
-
-	a := newTestAuthenticator(t, *cl.Credentials)
-
-	APReq, err := messages.NewAPReq(tkt, sessionKey, a)
-	require.NoError(t, err)
-
-	h, _ := types.GetHostAddress("127.0.0.1:1234")
-	s := NewSettings(kt, ClientAddress(h))
-
-	ok, _, err := VerifyAPREQ(&APReq, s)
-	require.False(t, ok)
-	require.EqualError(t, err, "KRB Error: (32) KRB_AP_ERR_TKT_EXPIRED Ticket expired - service ticket provided has expired")
-
-	krberr, ok := errors.AsType[messages.KRBError](err)
-	require.True(t, ok, "%v", err)
-	assert.Equal(t, errorcode.KRB_AP_ERR_TKT_EXPIRED, krberr.ErrorCode)
 }
 
 func TestVerifyAPREQWithChannelBindingConfigured(t *testing.T) {
@@ -573,73 +371,54 @@ func TestVerifyChannelBindingShouldAcceptAMatchingBinding(t *testing.T) {
 	require.NoError(t, verifyChannelBinding(testAPReqWithChecksum(chksumtype.GSSAPI, testGSSAPIChecksum(cb)), cb))
 }
 
-func TestVerifyChannelBindingShouldRejectAMismatchedBinding(t *testing.T) {
+func TestVerifyChannelBindingShouldReject(t *testing.T) {
 	t.Parallel()
 
 	sent := &gssapi.ChannelBinding{ApplicationData: []byte("tls-server-end-point:sent")}
-	expected := &gssapi.ChannelBinding{ApplicationData: []byte("tls-server-end-point:want")}
+	required := &gssapi.ChannelBinding{ApplicationData: []byte("tls-server-end-point:want")}
 
-	err := verifyChannelBinding(testAPReqWithChecksum(chksumtype.GSSAPI, testGSSAPIChecksum(sent)), expected)
-	require.ErrorIs(t, err, ErrBadChannelBinding)
-	assert.Contains(t, err.Error(), "channel binding mismatch")
-}
-
-// TestVerifyChannelBindingShouldRejectAnUnboundRequest asserts that configuring a requirement actually requires it:
-// an initiator that sent the sixteen zero bytes meaning "no channel bindings" must be rejected.
-//
-// The checksum is built with a nil binding rather than as 24 zero bytes because an unbound initiator still writes
-// Lgth, which RFC 4121 Section 4.1.1 fixes at 16 as the width of the Bnd field regardless of whether any bindings
-// were supplied. Only Bnd itself goes to zero. A wholly zeroed checksum would be rejected for its Lgth before the
-// comparison this test is about was ever reached.
-func TestVerifyChannelBindingShouldRejectAnUnboundRequest(t *testing.T) {
-	t.Parallel()
-
-	expected := &gssapi.ChannelBinding{ApplicationData: []byte("tls-server-end-point:want")}
-
-	cksum := testGSSAPIChecksum(nil)
-	require.Equal(t, uint32(16), binary.LittleEndian.Uint32(cksum[:4]))
-	require.Equal(t, make([]byte, 16), cksum[4:20])
-
-	err := verifyChannelBinding(testAPReqWithChecksum(chksumtype.GSSAPI, cksum), expected)
-	require.ErrorIs(t, err, ErrBadChannelBinding)
-	assert.Contains(t, err.Error(), "channel binding mismatch")
-}
-
-func TestVerifyChannelBindingShouldRejectAMalformedChecksum(t *testing.T) {
-	t.Parallel()
-
-	expected := &gssapi.ChannelBinding{ApplicationData: []byte("tls-server-end-point:want")}
+	unbound := testGSSAPIChecksum(nil)
+	require.Equal(t, uint32(16), binary.LittleEndian.Uint32(unbound[:4]))
+	require.Equal(t, make([]byte, 16), unbound[4:20])
 
 	// lgthChecksum builds an otherwise well formed checksum whose four octet Lgth field declares the width given
 	// rather than the 16 RFC 4121 Section 4.1.1 fixes.
 	lgthChecksum := func(lgth uint32) []byte {
-		c := testGSSAPIChecksum(expected)
+		c := testGSSAPIChecksum(required)
 		binary.LittleEndian.PutUint32(c[:4], lgth)
 
 		return c
 	}
 
 	testCases := []struct {
-		name        string
-		cksumType   int32
-		checksum    []byte
-		expectedMsg string
+		name     string
+		have     *messages.APReq
+		expected string
 	}{
-		{"WrongType", chksumtype.HMAC_SHA1_96_AES256, make([]byte, 24), expectedMsgNoGSSAPIChecksum},
-		{"TooShort", chksumtype.GSSAPI, make([]byte, 23), expectedMsgNoGSSAPIChecksum},
-		{"Empty", chksumtype.GSSAPI, nil, expectedMsgNoGSSAPIChecksum},
-		{"ZeroLgth", chksumtype.GSSAPI, lgthChecksum(0), "declares a Bnd length of 0 rather than 16"},
-		{"ShortLgth", chksumtype.GSSAPI, lgthChecksum(8), "declares a Bnd length of 8 rather than 16"},
-		{"LongLgth", chksumtype.GSSAPI, lgthChecksum(32), "declares a Bnd length of 32 rather than 16"},
+		{name: "MismatchedBinding", have: testAPReqWithChecksum(chksumtype.GSSAPI, testGSSAPIChecksum(sent)), expected: "channel binding mismatch"},
+		{
+			// The checksum is built with a nil binding rather than as 24 zero bytes because an unbound initiator still
+			// writes Lgth, which RFC 4121 Section 4.1.1 fixes at 16 as the width of the Bnd field regardless of whether
+			// any bindings were supplied. Only Bnd itself goes to zero. A wholly zeroed checksum would be rejected for
+			// its Lgth before the comparison this case is about was ever reached.
+			name: "UnboundRequest", have: testAPReqWithChecksum(chksumtype.GSSAPI, unbound), expected: "channel binding mismatch",
+		},
+		{name: "AdvertisedButUnboundRequest", have: testAPReqAdvertisingCBT(t, nil), expected: "channel binding mismatch"},
+		{name: "WrongType", have: testAPReqWithChecksum(chksumtype.HMAC_SHA1_96_AES256, make([]byte, 24)), expected: expectedMsgNoGSSAPIChecksum},
+		{name: "TooShort", have: testAPReqWithChecksum(chksumtype.GSSAPI, make([]byte, 23)), expected: expectedMsgNoGSSAPIChecksum},
+		{name: "Empty", have: testAPReqWithChecksum(chksumtype.GSSAPI, nil), expected: expectedMsgNoGSSAPIChecksum},
+		{name: "ZeroLgth", have: testAPReqWithChecksum(chksumtype.GSSAPI, lgthChecksum(0)), expected: "declares a Bnd length of 0 rather than 16"},
+		{name: "ShortLgth", have: testAPReqWithChecksum(chksumtype.GSSAPI, lgthChecksum(8)), expected: "declares a Bnd length of 8 rather than 16"},
+		{name: "LongLgth", have: testAPReqWithChecksum(chksumtype.GSSAPI, lgthChecksum(32)), expected: "declares a Bnd length of 32 rather than 16"},
 	}
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			err := verifyChannelBinding(testAPReqWithChecksum(tc.cksumType, tc.checksum), expected)
+			err := verifyChannelBinding(tc.have, required)
 			require.ErrorIs(t, err, ErrBadChannelBinding)
-			assert.Contains(t, err.Error(), tc.expectedMsg)
+			assert.Contains(t, err.Error(), tc.expected)
 		})
 	}
 }
@@ -658,63 +437,66 @@ func TestSettingsRequireChannelBindingShouldRoundTrip(t *testing.T) {
 	assert.Same(t, cb, NewSettings(nil, RequireChannelBinding(cb)).RequireChannelBinding())
 }
 
-// TestExtractDelegatedCredentialShouldDecryptWithTheSessionKey asserts the key RFC 4121 Section 4.1.1 mandates:
-// "The EncryptedData field of the KRB_CRED message MUST be encrypted in the session key of the ticket used to
-// authenticate the context."
-func TestExtractDelegatedCredentialShouldDecryptWithTheSessionKey(t *testing.T) {
+func TestExtractDelegatedCredentialShouldDecrypt(t *testing.T) {
 	t.Parallel()
 
 	key := types.EncryptionKey{KeyType: 18, KeyValue: bytes.Repeat([]byte{0x0B}, 32)}
 	cname := types.PrincipalName{NameType: nametype.KRB_NT_PRINCIPAL, NameString: []string{"testuser1"}}
 
-	creds := credentials.NewFromPrincipalName(cname, "TEST.GOKRB5")
+	testCases := []struct {
+		name   string
+		subkey types.EncryptionKey
+	}{
+		{
+			// The key RFC 4121 Section 4.1.1 mandates: "The EncryptedData field of the KRB_CRED message MUST be
+			// encrypted in the session key of the ticket used to authenticate the context."
+			name: "WithTheSessionKey",
+		},
+		{name: "WithTheSubkey", subkey: types.EncryptionKey{KeyType: 18, KeyValue: bytes.Repeat([]byte{0x0F}, 32)}},
+	}
 
-	require.NoError(t, extractDelegatedCredential(testDelegatedAPReq(t, cname, "TEST.GOKRB5", key, types.EncryptionKey{}), creds))
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	cc, ok := creds.DelegatedCredentials()
-	require.True(t, ok)
-	assert.Equal(t, cname, cc.GetClientPrincipalName())
-	require.Len(t, cc.Credentials, 1)
+			creds := credentials.NewFromPrincipalName(cname, "TEST.GOKRB5")
+
+			require.NoError(t, extractDelegatedCredential(testDelegatedAPReq(t, cname, "TEST.GOKRB5", key, tc.subkey), creds))
+
+			cc, ok := creds.DelegatedCredentials()
+			require.True(t, ok)
+			assert.Equal(t, cname, cc.GetClientPrincipalName())
+			require.Len(t, cc.Credentials, 1)
+		})
+	}
 }
 
-func TestExtractDelegatedCredentialShouldFallBackToTheSubkey(t *testing.T) {
+func TestExtractDelegatedCredentialShouldIgnore(t *testing.T) {
 	t.Parallel()
 
-	key := types.EncryptionKey{KeyType: 18, KeyValue: bytes.Repeat([]byte{0x0B}, 32)}
-	subkey := types.EncryptionKey{KeyType: 18, KeyValue: bytes.Repeat([]byte{0x0F}, 32)}
-	cname := types.PrincipalName{NameType: nametype.KRB_NT_PRINCIPAL, NameString: []string{"testuser1"}}
+	uninterpretable := testGSSAPIChecksum(nil)
+	binary.LittleEndian.PutUint32(uninterpretable[:4], 8)
 
-	creds := credentials.NewFromPrincipalName(cname, "TEST.GOKRB5")
+	testCases := []struct {
+		name string
+		have []byte
+	}{
+		{name: "RequestWithoutDelegation", have: testGSSAPIChecksum(nil)},
+		{name: "UninterpretableChecksum", have: uninterpretable},
+	}
 
-	require.NoError(t, extractDelegatedCredential(testDelegatedAPReq(t, cname, "TEST.GOKRB5", key, subkey), creds))
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	_, ok := creds.DelegatedCredentials()
-	assert.True(t, ok)
-}
+			creds := credentials.New("testuser1", "TEST.GOKRB5")
 
-func TestExtractDelegatedCredentialShouldIgnoreARequestWithoutDelegation(t *testing.T) {
-	t.Parallel()
+			require.NoError(t, extractDelegatedCredential(testAPReqWithChecksum(chksumtype.GSSAPI, tc.have), creds))
 
-	creds := credentials.New("testuser1", "TEST.GOKRB5")
-
-	require.NoError(t, extractDelegatedCredential(testAPReqWithChecksum(chksumtype.GSSAPI, testGSSAPIChecksum(nil)), creds))
-
-	_, ok := creds.DelegatedCredentials()
-	assert.False(t, ok)
-}
-
-func TestExtractDelegatedCredentialShouldIgnoreAnUninterpretableChecksum(t *testing.T) {
-	t.Parallel()
-
-	cksum := testGSSAPIChecksum(nil)
-	binary.LittleEndian.PutUint32(cksum[:4], 8)
-
-	creds := credentials.New("testuser1", "TEST.GOKRB5")
-
-	require.NoError(t, extractDelegatedCredential(testAPReqWithChecksum(chksumtype.GSSAPI, cksum), creds))
-
-	_, ok := creds.DelegatedCredentials()
-	assert.False(t, ok)
+			_, ok := creds.DelegatedCredentials()
+			assert.False(t, ok)
+		})
+	}
 }
 
 func TestExtractDelegatedCredentialShouldRejectABrokenDelegation(t *testing.T) {
@@ -865,17 +647,6 @@ func TestVerifyChannelBindingSupportShouldRejectOnlyWhenBothConditionsHold(t *te
 			}
 		})
 	}
-}
-
-func TestVerifyChannelBindingShouldStillRefuseAnAdvertisedButUnboundRequest(t *testing.T) {
-	t.Parallel()
-
-	expected := &gssapi.ChannelBinding{ApplicationData: []byte("tls-server-end-point:want")}
-
-	err := verifyChannelBinding(testAPReqAdvertisingCBT(t, nil), expected)
-
-	require.ErrorIs(t, err, ErrBadChannelBinding)
-	assert.Contains(t, err.Error(), "channel binding mismatch")
 }
 
 func TestSettingsRequireChannelBindingSupportShouldDefaultToFalse(t *testing.T) {

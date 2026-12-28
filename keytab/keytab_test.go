@@ -105,26 +105,44 @@ func TestLoad(t *testing.T) {
 }
 
 func TestReadBytes(t *testing.T) {
-	var endian binary.ByteOrder = binary.BigEndian
+	testCases := []struct {
+		name     string
+		have     int
+		expected string
+	}{
+		{name: "PastTheEnd", have: 1, expected: "keytab is 0 bytes, cannot read 1 at offset 0"},
+		{name: "NegativeSize", have: -1, expected: "-1 cannot be less than zero"},
+	}
 
-	p := 0
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			var endian binary.ByteOrder = binary.BigEndian
 
-	var err error
+			p := 0
 
-	_, err = readBytes(nil, &p, 1, &endian)
-	assert.EqualError(t, err, "keytab is 0 bytes, cannot read 1 at offset 0")
-
-	_, err = readBytes(nil, &p, -1, &endian)
-	assert.EqualError(t, err, "-1 cannot be less than zero")
+			_, err := readBytes(nil, &p, tc.have, &endian)
+			assert.EqualError(t, err, tc.expected)
+		})
+	}
 }
 
 func TestUnmarshalPotentialPanics(t *testing.T) {
-	kt := New()
+	testCases := []struct {
+		name     string
+		have     []byte
+		expected string
+	}{
+		{name: "Nil", have: nil, expected: "byte array is less than 2 bytes: 0"},
+		{name: "Empty", have: []byte{}, expected: "byte array is less than 2 bytes: 0"},
+		{name: "OtherFirstByte", have: []byte{4}, expected: "byte array is less than 2 bytes: 1"},
+		{name: "FirstByteOnly", have: []byte{5}, expected: "byte array is less than 2 bytes: 1"},
+	}
 
-	assert.EqualError(t, kt.Unmarshal(nil), "byte array is less than 2 bytes: 0")
-	assert.EqualError(t, kt.Unmarshal([]byte{}), "byte array is less than 2 bytes: 0")
-	assert.EqualError(t, kt.Unmarshal([]byte{4}), "byte array is less than 2 bytes: 1")
-	assert.EqualError(t, kt.Unmarshal([]byte{5}), "byte array is less than 2 bytes: 1")
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.EqualError(t, New().Unmarshal(tc.have), tc.expected)
+		})
+	}
 }
 
 func TestBadKeytabs(t *testing.T) {

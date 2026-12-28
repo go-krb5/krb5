@@ -8,7 +8,6 @@ package messages
 import (
 	"encoding/hex"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -25,56 +24,59 @@ import (
 func TestUnmarshalKRBPriv(t *testing.T) {
 	t.Parallel()
 
-	var a KRBPriv
+	tt := testdataTime(t)
 
-	b, err := hex.DecodeString(testdata.MarshaledKRB5priv)
-	require.NoError(t, err)
+	testCases := []struct {
+		name     string
+		have     string
+		message  unmarshaler
+		expected unmarshaler
+	}{
+		{
+			name:    "KRBPriv",
+			have:    testdata.MarshaledKRB5priv,
+			message: &KRBPriv{},
+			expected: &KRBPriv{
+				PVNO:    iana.PVNO,
+				MsgType: msgtype.KRB_PRIV,
+				EncPart: testdataEncryptedData(),
+			},
+		},
+		{
+			name:    "EncKrbPrivPart",
+			have:    testdata.MarshaledKRB5enc_priv_part,
+			message: &EncKrbPrivPart{},
+			expected: &EncKrbPrivPart{
+				UserData:       []byte("krb5data"),
+				Timestamp:      tt,
+				Usec:           123456,
+				SequenceNumber: 17,
+				SAddress:       testdataHostAddress(),
+				RAddress:       testdataHostAddress(),
+			},
+		},
+		{
+			name:    "EncKrbPrivPartOptionalsNULL",
+			have:    testdata.MarshaledKRB5enc_priv_partOptionalsNULL,
+			message: &EncKrbPrivPart{},
+			expected: &EncKrbPrivPart{
+				UserData: []byte("krb5data"),
+				SAddress: testdataHostAddress(),
+			},
+		},
+	}
 
-	require.NoError(t, a.Unmarshal(b))
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	assert.Equal(t, iana.PVNO, a.PVNO)
-	assert.Equal(t, msgtype.KRB_PRIV, a.MsgType)
-	assert.Equal(t, iana.PVNO, a.EncPart.KVNO)
-	assert.Equal(t, testdata.TEST_ETYPE, a.EncPart.EType)
-	assert.Equal(t, []byte(testdata.TEST_CIPHERTEXT), a.EncPart.Cipher)
-}
+			b, err := hex.DecodeString(tc.have)
+			require.NoError(t, err)
 
-func TestUnmarshalEncPrivPart(t *testing.T) {
-	t.Parallel()
-
-	var a EncKrbPrivPart
-
-	b, err := hex.DecodeString(testdata.MarshaledKRB5enc_priv_part)
-	require.NoError(t, err)
-
-	require.NoError(t, a.Unmarshal(b))
-
-	tt, err := time.Parse(testdata.TEST_TIME_FORMAT, testdata.TEST_TIME)
-	require.NoError(t, err)
-
-	assert.Equal(t, "krb5data", string(a.UserData))
-	assert.Equal(t, tt, a.Timestamp)
-	assert.Equal(t, 123456, a.Usec)
-	assert.Equal(t, int64(17), a.SequenceNumber)
-	assert.Equal(t, addrtype.IPv4, a.SAddress.AddrType)
-	assert.Equal(t, "12d00023", hex.EncodeToString(a.SAddress.Address))
-	assert.Equal(t, addrtype.IPv4, a.RAddress.AddrType)
-	assert.Equal(t, "12d00023", hex.EncodeToString(a.RAddress.Address))
-}
-
-func TestUnmarshalEncPrivPartOptionalsNULL(t *testing.T) {
-	t.Parallel()
-
-	var a EncKrbPrivPart
-
-	b, err := hex.DecodeString(testdata.MarshaledKRB5enc_priv_partOptionalsNULL)
-	require.NoError(t, err)
-
-	require.NoError(t, a.Unmarshal(b))
-
-	assert.Equal(t, "krb5data", string(a.UserData))
-	assert.Equal(t, addrtype.IPv4, a.SAddress.AddrType)
-	assert.Equal(t, "12d00023", hex.EncodeToString(a.SAddress.Address))
+			require.NoError(t, tc.message.Unmarshal(b))
+			assert.Equal(t, tc.expected, tc.message)
+		})
+	}
 }
 
 func TestMarshalKRBPriv(t *testing.T) {

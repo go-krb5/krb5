@@ -86,27 +86,42 @@ func TestClientSuccessfulLoginPassword(t *testing.T) {
 	}
 }
 
-func TestClientSuccessfulLoginTCPOnly(t *testing.T) {
+func TestClientSuccessfulLogin(t *testing.T) {
 	test.Integration(t)
 
-	b, err := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
-	require.NoError(t, err)
-
-	kt := keytab.New()
-	require.NoError(t, kt.Unmarshal(b))
-
-	c, _ := config.NewFromString(testdata.KRB5_CONF)
-
-	addr := os.Getenv("TEST_KDC_ADDR")
-	if addr == "" {
-		addr = testdata.KDC_IP_TEST_GOKRB5
+	testCases := []struct {
+		name               string
+		username           string
+		keytab             string
+		udpPreferenceLimit int
+	}{
+		{name: "TCPOnly", username: "testuser1", keytab: testdata.KEYTAB_TESTUSER1_TEST_GOKRB5, udpPreferenceLimit: 1},
+		{name: "UserRequiringPreAuth", username: "testuser2", keytab: testdata.KEYTAB_TESTUSER2_TEST_GOKRB5, udpPreferenceLimit: 1465},
+		{name: "UserRequiringPreAuthTCPOnly", username: "testuser2", keytab: testdata.KEYTAB_TESTUSER2_TEST_GOKRB5, udpPreferenceLimit: 1},
 	}
 
-	c.Realms[0].KDC = []string{addr + ":" + testdata.KDC_PORT_TEST_GOKRB5}
-	c.LibDefaults.UDPPreferenceLimit = 1
-	cl := client.NewWithKeytab("testuser1", "TEST.GOKRB5", kt, c)
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			b, err := hex.DecodeString(tc.keytab)
+			require.NoError(t, err)
 
-	require.NoError(t, cl.Login())
+			kt := keytab.New()
+			require.NoError(t, kt.Unmarshal(b))
+
+			c, _ := config.NewFromString(testdata.KRB5_CONF)
+
+			addr := os.Getenv("TEST_KDC_ADDR")
+			if addr == "" {
+				addr = testdata.KDC_IP_TEST_GOKRB5
+			}
+
+			c.Realms[0].KDC = []string{addr + ":" + testdata.KDC_PORT_TEST_GOKRB5}
+			c.LibDefaults.UDPPreferenceLimit = tc.udpPreferenceLimit
+			cl := client.NewWithKeytab(tc.username, "TEST.GOKRB5", kt, c)
+
+			require.NoError(t, cl.Login())
+		})
+	}
 }
 
 func TestClientASExchangeTGSExchangeEncTypesKeytab(t *testing.T) {
@@ -208,52 +223,7 @@ func TestClientFailedLogin(t *testing.T) {
 	c.Realms[0].KDC = []string{addr + ":" + testdata.KDC_PORT_TEST_GOKRB5}
 	cl := client.NewWithKeytab("testuser1", "TEST.GOKRB5", kt, c)
 
-	require.NoError(t, cl.Login())
-}
-
-func TestClientSuccessfulLoginUserRequiringPreAuth(t *testing.T) {
-	test.Integration(t)
-
-	b, err := hex.DecodeString(testdata.KEYTAB_TESTUSER2_TEST_GOKRB5)
-	require.NoError(t, err)
-
-	kt := keytab.New()
-	require.NoError(t, kt.Unmarshal(b))
-
-	c, _ := config.NewFromString(testdata.KRB5_CONF)
-
-	addr := os.Getenv("TEST_KDC_ADDR")
-	if addr == "" {
-		addr = testdata.KDC_IP_TEST_GOKRB5
-	}
-
-	c.Realms[0].KDC = []string{addr + ":" + testdata.KDC_PORT_TEST_GOKRB5}
-	cl := client.NewWithKeytab("testuser2", "TEST.GOKRB5", kt, c)
-
-	require.NoError(t, cl.Login())
-}
-
-func TestClientSuccessfulLoginUserRequiringPreAuthTCPOnly(t *testing.T) {
-	test.Integration(t)
-
-	b, err := hex.DecodeString(testdata.KEYTAB_TESTUSER2_TEST_GOKRB5)
-	require.NoError(t, err)
-
-	kt := keytab.New()
-	require.NoError(t, kt.Unmarshal(b))
-
-	c, _ := config.NewFromString(testdata.KRB5_CONF)
-
-	addr := os.Getenv("TEST_KDC_ADDR")
-	if addr == "" {
-		addr = testdata.KDC_IP_TEST_GOKRB5
-	}
-
-	c.Realms[0].KDC = []string{addr + ":" + testdata.KDC_PORT_TEST_GOKRB5}
-	c.LibDefaults.UDPPreferenceLimit = 1
-	cl := client.NewWithKeytab("testuser2", "TEST.GOKRB5", kt, c)
-
-	require.NoError(t, cl.Login())
+	require.Error(t, cl.Login())
 }
 
 func TestClientNetworkTimeout(t *testing.T) {
@@ -269,7 +239,7 @@ func TestClientNetworkTimeout(t *testing.T) {
 	c.Realms[0].KDC = []string{testdata.KDC_IP_TEST_GOKRB5_BADADDR + ":88"}
 	cl := client.NewWithKeytab("testuser1", "TEST.GOKRB5", kt, c)
 
-	require.NoError(t, cl.Login())
+	require.Error(t, cl.Login())
 }
 
 func TestClientNetworkTryNextKDC(t *testing.T) {
@@ -303,68 +273,48 @@ func TestClientNetworkTryNextKDC(t *testing.T) {
 func TestClientGetServiceTicket(t *testing.T) {
 	test.Integration(t)
 
-	b, err := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
-	require.NoError(t, err)
-
-	kt := keytab.New()
-	require.NoError(t, kt.Unmarshal(b))
-
-	c, _ := config.NewFromString(testdata.KRB5_CONF)
-
-	addr := os.Getenv("TEST_KDC_ADDR")
-	if addr == "" {
-		addr = testdata.KDC_IP_TEST_GOKRB5
+	testCases := []struct {
+		name         string
+		canonicalize bool
+	}{
+		{name: "WithoutCanonicalize", canonicalize: false},
+		{name: "WithCanonicalize", canonicalize: true},
 	}
 
-	c.Realms[0].KDC = []string{addr + ":" + testdata.KDC_PORT_TEST_GOKRB5}
-	cl := client.NewWithKeytab("testuser1", "TEST.GOKRB5", kt, c)
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			b, err := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
+			require.NoError(t, err)
 
-	require.NoError(t, cl.Login())
+			kt := keytab.New()
+			require.NoError(t, kt.Unmarshal(b))
 
-	tkt, key, err := cl.GetServiceTicket(spn)
-	require.NoError(t, err)
+			c, _ := config.NewFromString(testdata.KRB5_CONF)
 
-	assert.Equal(t, spn, tkt.SName.PrincipalNameString())
-	assert.Equal(t, int32(18), key.KeyType)
+			addr := os.Getenv("TEST_KDC_ADDR")
+			if addr == "" {
+				addr = testdata.KDC_IP_TEST_GOKRB5
+			}
 
-	tkt2, key2, err := cl.GetServiceTicket(spn)
-	require.NoError(t, err)
+			c.Realms[0].KDC = []string{addr + ":" + testdata.KDC_PORT_TEST_GOKRB5}
+			c.LibDefaults.Canonicalize = tc.canonicalize
+			cl := client.NewWithKeytab("testuser1", "TEST.GOKRB5", kt, c)
 
-	assert.Equal(t, tkt.EncPart.Cipher, tkt2.EncPart.Cipher)
-	assert.Equal(t, key.KeyValue, key2.KeyValue)
-}
+			require.NoError(t, cl.Login())
 
-func TestClientGetServiceTicketCanonicalizeTrue(t *testing.T) {
-	test.Integration(t)
+			tkt, key, err := cl.GetServiceTicket(spn)
+			require.NoError(t, err)
 
-	b, _ := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
-	kt := keytab.New()
-	require.NoError(t, kt.Unmarshal(b))
+			assert.Equal(t, spn, tkt.SName.PrincipalNameString())
+			assert.Equal(t, int32(18), key.KeyType)
 
-	c, _ := config.NewFromString(testdata.KRB5_CONF)
-	c.LibDefaults.Canonicalize = true
+			tkt2, key2, err := cl.GetServiceTicket(spn)
+			require.NoError(t, err)
 
-	addr := os.Getenv("TEST_KDC_ADDR")
-	if addr == "" {
-		addr = testdata.KDC_IP_TEST_GOKRB5
+			assert.Equal(t, tkt.EncPart.Cipher, tkt2.EncPart.Cipher)
+			assert.Equal(t, key.KeyValue, key2.KeyValue)
+		})
 	}
-
-	c.Realms[0].KDC = []string{addr + ":" + testdata.KDC_PORT_TEST_GOKRB5}
-	cl := client.NewWithKeytab("testuser1", "TEST.GOKRB5", kt, c)
-
-	require.NoError(t, cl.Login())
-
-	tkt, key, err := cl.GetServiceTicket(spn)
-	require.NoError(t, err)
-
-	assert.Equal(t, spn, tkt.SName.PrincipalNameString())
-	assert.Equal(t, int32(18), key.KeyType)
-
-	tkt2, key2, err := cl.GetServiceTicket(spn)
-	require.NoError(t, err)
-
-	assert.Equal(t, tkt.EncPart.Cipher, tkt2.EncPart.Cipher)
-	assert.Equal(t, key.KeyValue, key2.KeyValue)
 }
 
 func TestClientGetServiceTicketInvalidSPN(t *testing.T) {

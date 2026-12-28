@@ -43,29 +43,31 @@ func TestSetRequestSPNDoesNotConsultDNSWhenCanonicalizationIsDisabled(t *testing
 }
 
 func TestSetRequestSPNCanonicalizesWhenEnabled(t *testing.T) {
-	asked := stubCNAME(t, "canonical.test.gokrb5.")
+	testCases := []struct {
+		name         string
+		have         string
+		expected     string
+		expectedHost string
+	}{
+		{name: "ShouldUseTheCanonicalName", have: "canonical.test.gokrb5.", expected: "HTTP/canonical.test.gokrb5", expectedHost: "canonical.test.gokrb5"},
+		{name: "ShouldKeepTheHostWhenTheLookupFails", have: "", expected: "HTTP/host.test.gokrb5", expectedHost: "host.test.gokrb5"},
+	}
 
-	r, err := http.NewRequest(http.MethodGet, "http://host.test.gokrb5/path", nil)
-	require.NoError(t, err)
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			asked := stubCNAME(t, tc.have)
 
-	pn, err := setRequestSPN(r, true)
-	require.NoError(t, err)
+			r, err := http.NewRequest(http.MethodGet, "http://host.test.gokrb5/path", nil)
+			require.NoError(t, err)
 
-	assert.Equal(t, []string{"host.test.gokrb5"}, *asked)
-	assert.Equal(t, "HTTP/canonical.test.gokrb5", pn.PrincipalNameString())
-	assert.Equal(t, "canonical.test.gokrb5", r.Host)
-}
+			pn, err := setRequestSPN(r, true)
+			require.NoError(t, err)
 
-func TestSetRequestSPNKeepsTheHostWhenTheLookupFails(t *testing.T) {
-	stubCNAME(t, "")
-
-	r, err := http.NewRequest(http.MethodGet, "http://host.test.gokrb5/path", nil)
-	require.NoError(t, err)
-
-	pn, err := setRequestSPN(r, true)
-	require.NoError(t, err)
-
-	assert.Equal(t, "HTTP/host.test.gokrb5", pn.PrincipalNameString())
+			assert.Equal(t, []string{"host.test.gokrb5"}, *asked)
+			assert.Equal(t, tc.expected, pn.PrincipalNameString())
+			assert.Equal(t, tc.expectedHost, r.Host)
+		})
+	}
 }
 
 func TestCanonicalizeHostnameFollowsTheClientConfiguration(t *testing.T) {

@@ -93,19 +93,24 @@ func TestAcceptorSubkeyIsOnlyAssertedForTheAESEncryptionTypes(t *testing.T) {
 	t.Parallel()
 
 	testCases := []struct {
-		etype    int32
+		name     string
+		have     int32
 		expected bool
 	}{
-		{etypeID.DES3_CBC_SHA1_KD, false},
-		{etypeID.RC4_HMAC, false},
-		{etypeID.AES128_CTS_HMAC_SHA1_96, true},
-		{etypeID.AES256_CTS_HMAC_SHA1_96, true},
-		{etypeID.AES128_CTS_HMAC_SHA256_128, true},
-		{etypeID.AES256_CTS_HMAC_SHA384_192, true},
+		{name: "DES3CBCSHA1KD", have: etypeID.DES3_CBC_SHA1_KD, expected: false},
+		{name: "RC4HMAC", have: etypeID.RC4_HMAC, expected: false},
+		{name: "AES128CTSHMACSHA196", have: etypeID.AES128_CTS_HMAC_SHA1_96, expected: true},
+		{name: "AES256CTSHMACSHA196", have: etypeID.AES256_CTS_HMAC_SHA1_96, expected: true},
+		{name: "AES128CTSHMACSHA256128", have: etypeID.AES128_CTS_HMAC_SHA256_128, expected: true},
+		{name: "AES256CTSHMACSHA384192", have: etypeID.AES256_CTS_HMAC_SHA384_192, expected: true},
 	}
 
 	for _, tc := range testCases {
-		assert.Equal(t, tc.expected, acceptorSubkeyEType(tc.etype), tc.etype)
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tc.expected, acceptorSubkeyEType(tc.have))
+		})
 	}
 }
 

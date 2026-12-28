@@ -14,6 +14,7 @@ import (
 
 	"github.com/go-krb5/krb5/crypto"
 	"github.com/go-krb5/krb5/crypto/common"
+	"github.com/go-krb5/krb5/crypto/etype"
 	"github.com/go-krb5/krb5/crypto/rfc3962"
 )
 
@@ -312,20 +313,35 @@ func TestEncryptDataInvalidKeySize(t *testing.T) {
 	}
 }
 
-func TestDecryptMessageIntegrityVerificationFail(t *testing.T) {
+func TestDecryptMessageShouldRejectInvalidInput(t *testing.T) {
 	t.Parallel()
 
-	var e crypto.Aes128CtsHmacSha96
+	testCases := []struct {
+		name           string
+		etype          etype.EType
+		keySize        int
+		ciphertextSize int
+		expectedErr    string
+	}{
+		{name: "AES128IntegrityVerificationFailure", etype: &crypto.Aes128CtsHmacSha96{}, keySize: 16, ciphertextSize: 32, expectedErr: "integrity verification failed"},
+		{name: "AES128InvalidKeySize", etype: &crypto.Aes128CtsHmacSha96{}, keySize: 24, ciphertextSize: 32, expectedErr: "incorrect keysize"},
+		{name: "AES256EmptyCiphertext", etype: &crypto.Aes256CtsHmacSha96{}, keySize: 32, ciphertextSize: 0, expectedErr: "ciphertext is too short to be an encrypted message"},
+		{name: "AES256OneOctetCiphertext", etype: &crypto.Aes256CtsHmacSha96{}, keySize: 32, ciphertextSize: 1, expectedErr: "ciphertext is too short to be an encrypted message"},
+		{name: "AES256SixOctetsCiphertext", etype: &crypto.Aes256CtsHmacSha96{}, keySize: 32, ciphertextSize: 6, expectedErr: "ciphertext is too short to be an encrypted message"},
+		{name: "AES256TwelveOctetsCiphertext", etype: &crypto.Aes256CtsHmacSha96{}, keySize: 32, ciphertextSize: 12, expectedErr: "ciphertext is too short to be an encrypted message"},
+		{name: "AES256TwentySevenOctetsCiphertext", etype: &crypto.Aes256CtsHmacSha96{}, keySize: 32, ciphertextSize: 27, expectedErr: "ciphertext is too short to be an encrypted message"},
+	}
 
-	key := make([]byte, 16)
-	fakeCiphertext := make([]byte, 32)
-	testUsage := uint32(2)
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	_, err := rfc3962.DecryptMessage(key, fakeCiphertext, testUsage, &e)
-
-	assert.Error(t, err)
-	assert.Contains(t, err.Error(), "integrity verification failed",
-		"Error message should mention integrity verification failure")
+			assert.NotPanics(t, func() {
+				_, err := rfc3962.DecryptMessage(make([]byte, tc.keySize), make([]byte, tc.ciphertextSize), 2, tc.etype)
+				assert.ErrorContains(t, err, tc.expectedErr)
+			})
+		})
+	}
 }
 
 func TestEncryptMessageInvalidKeySizeAES128(t *testing.T) {
@@ -341,39 +357,6 @@ func TestEncryptMessageInvalidKeySizeAES128(t *testing.T) {
 
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "incorrect keysize", "Error message should mention keysize")
-}
-
-func TestDecryptMessageInvalidKeySizeAES128(t *testing.T) {
-	t.Parallel()
-
-	var e crypto.Aes128CtsHmacSha96
-
-	wrongKey := make([]byte, 24)
-	fakeCiphertext := make([]byte, 32)
-	testUsage := uint32(2)
-
-	_, err := e.DecryptMessage(wrongKey, fakeCiphertext, testUsage)
-
-	assert.Error(t, err)
-	assert.Contains(t, err.Error(), "incorrect keysize",
-		"Gets integrity error before keysize check")
-}
-
-func TestDecryptMessageShouldRejectAShortCiphertext(t *testing.T) {
-	t.Parallel()
-
-	var e crypto.Aes256CtsHmacSha96
-
-	key := make([]byte, 32)
-
-	for _, size := range []int{0, 1, 6, 12, 27} {
-		assert.NotPanics(t, func() {
-			_, err := rfc3962.DecryptMessage(key, make([]byte, size), 2, &e)
-
-			require.Error(t, err)
-			assert.Contains(t, err.Error(), "ciphertext is too short to be an encrypted message")
-		}, "a %d byte ciphertext must be an error, not a panic", size)
-	}
 }
 
 func decodeHex(s string) string {

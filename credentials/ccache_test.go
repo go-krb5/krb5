@@ -142,16 +142,27 @@ func TestCCacheUnmarshalRejectsMalformedData(t *testing.T) {
 
 	testCases := []struct {
 		name string
-		b    []byte
+		have []byte
 	}{
-		{"Empty", []byte{}},
-		{"FirstByteOnly", valid[:1]},
-		{"VersionByteOnly", valid[:2]},
-		{"TruncatedHeaderLength", valid[:3]},
-		{"TruncatedHeaderField", valid[:6]},
-		{"TruncatedDefaultPrincipal", valid[:20]},
-		{"TruncatedMidCredential", valid[:len(valid)/2]},
-		{"TruncatedOneByteShort", valid[:len(valid)-1]},
+		{name: "Empty", have: []byte{}},
+		{name: "FirstByteOnly", have: valid[:1]},
+		{name: "VersionByteOnly", have: valid[:2]},
+		{name: "TruncatedHeaderLength", have: valid[:3]},
+		{name: "TruncatedHeaderField", have: valid[:6]},
+		{name: "TruncatedDefaultPrincipal", have: valid[:20]},
+		{name: "TruncatedMidCredential", have: valid[:len(valid)/2]},
+		{name: "TruncatedOneByteShort", have: valid[:len(valid)-1]},
+		{
+			name: "NegativeLength",
+			have: []byte{
+				0x05, 0x04,
+				0x00, 0x00,
+				0x00, 0x00, 0x00, 0x01,
+				0x00, 0x00, 0x00, 0x01,
+				0xFF, 0xFF, 0xFF, 0xFF,
+				0x41,
+			},
+		},
 	}
 
 	for _, tc := range testCases {
@@ -161,29 +172,10 @@ func TestCCacheUnmarshalRejectsMalformedData(t *testing.T) {
 			var c CCache
 
 			require.NotPanics(t, func() {
-				assert.Error(t, c.Unmarshal(tc.b))
+				assert.Error(t, c.Unmarshal(tc.have))
 			})
 		})
 	}
-}
-
-func TestCCacheUnmarshalRejectsNegativeLength(t *testing.T) {
-	t.Parallel()
-
-	b := []byte{
-		0x05, 0x04,
-		0x00, 0x00,
-		0x00, 0x00, 0x00, 0x01,
-		0x00, 0x00, 0x00, 0x01,
-		0xFF, 0xFF, 0xFF, 0xFF,
-		0x41,
-	}
-
-	var c CCache
-
-	require.NotPanics(t, func() {
-		assert.Error(t, c.Unmarshal(b))
-	})
 }
 
 func TestCCacheUnmarshalRejectsImplausibleCounts(t *testing.T) {

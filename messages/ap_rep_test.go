@@ -8,7 +8,6 @@ package messages
 import (
 	"encoding/hex"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -16,106 +15,91 @@ import (
 	"github.com/go-krb5/krb5/iana"
 	"github.com/go-krb5/krb5/iana/msgtype"
 	"github.com/go-krb5/krb5/test/testdata"
+	"github.com/go-krb5/krb5/types"
 )
 
 func TestUnmarshalAPRep(t *testing.T) {
 	t.Parallel()
 
-	var a APRep
+	tt := testdataTime(t)
 
-	b, err := hex.DecodeString(testdata.MarshaledKRB5ap_rep)
-	require.NoError(t, err)
+	testCases := []struct {
+		name     string
+		have     string
+		message  unmarshaler
+		expected unmarshaler
+	}{
+		{
+			name:    "APRep",
+			have:    testdata.MarshaledKRB5ap_rep,
+			message: &APRep{},
+			expected: &APRep{
+				PVNO:    iana.PVNO,
+				MsgType: msgtype.KRB_AP_REP,
+				EncPart: testdataEncryptedData(),
+			},
+		},
+		{
+			name:    "EncAPRepPart",
+			have:    testdata.MarshaledKRB5ap_rep_enc_part,
+			message: &EncAPRepPart{},
+			expected: &EncAPRepPart{
+				CTime:          tt,
+				Cusec:          123456,
+				Subkey:         types.EncryptionKey{KeyType: 1, KeyValue: []byte("12345678")},
+				SequenceNumber: 17,
+			},
+		},
+		{
+			name:    "EncAPRepPartOptionalsNULL",
+			have:    testdata.MarshaledKRB5ap_rep_enc_partOptionalsNULL,
+			message: &EncAPRepPart{},
+			expected: &EncAPRepPart{
+				CTime: tt,
+				Cusec: 123456,
+			},
+		},
+	}
 
-	require.NoError(t, a.Unmarshal(b))
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	assert.Equal(t, iana.PVNO, a.PVNO)
-	assert.Equal(t, msgtype.KRB_AP_REP, a.MsgType)
-	assert.Equal(t, testdata.TEST_ETYPE, a.EncPart.EType)
-	assert.Equal(t, iana.PVNO, a.EncPart.KVNO)
-	assert.Equal(t, []byte(testdata.TEST_CIPHERTEXT), a.EncPart.Cipher)
-}
+			b, err := hex.DecodeString(tc.have)
+			require.NoError(t, err)
 
-func TestUnmarshalEncAPRepPart(t *testing.T) {
-	t.Parallel()
-
-	var a EncAPRepPart
-
-	b, err := hex.DecodeString(testdata.MarshaledKRB5ap_rep_enc_part)
-	require.NoError(t, err)
-
-	require.NoError(t, a.Unmarshal(b))
-
-	tt, err := time.Parse(testdata.TEST_TIME_FORMAT, testdata.TEST_TIME)
-	require.NoError(t, err)
-
-	assert.Equal(t, tt, a.CTime)
-	assert.Equal(t, 123456, a.Cusec)
-	assert.Equal(t, int32(1), a.Subkey.KeyType)
-	assert.Equal(t, []byte("12345678"), a.Subkey.KeyValue)
-	assert.Equal(t, int64(17), a.SequenceNumber)
-}
-
-func TestUnmarshalEncAPRepPartOptionalsNULL(t *testing.T) {
-	t.Parallel()
-
-	var a EncAPRepPart
-
-	b, err := hex.DecodeString(testdata.MarshaledKRB5ap_rep_enc_partOptionalsNULL)
-	require.NoError(t, err)
-
-	require.NoError(t, a.Unmarshal(b))
-
-	tt, err := time.Parse(testdata.TEST_TIME_FORMAT, testdata.TEST_TIME)
-	require.NoError(t, err)
-
-	assert.Equal(t, tt, a.CTime)
-	assert.Equal(t, 123456, a.Cusec)
+			require.NoError(t, tc.message.Unmarshal(b))
+			assert.Equal(t, tc.expected, tc.message)
+		})
+	}
 }
 
 func TestMarshalAPRep(t *testing.T) {
 	t.Parallel()
 
-	var a APRep
+	testCases := []struct {
+		name    string
+		have    string
+		message marshaler
+	}{
+		{name: "APRep", have: testdata.MarshaledKRB5ap_rep, message: &APRep{}},
+		{name: "EncAPRepPart", have: testdata.MarshaledKRB5ap_rep_enc_part, message: &EncAPRepPart{}},
+		{name: "EncAPRepPartOptionalsNULL", have: testdata.MarshaledKRB5ap_rep_enc_partOptionalsNULL, message: &EncAPRepPart{}},
+	}
 
-	b, err := hex.DecodeString(testdata.MarshaledKRB5ap_rep)
-	require.NoError(t, err)
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	require.NoError(t, a.Unmarshal(b))
+			b, err := hex.DecodeString(tc.have)
+			require.NoError(t, err)
 
-	b2, err := a.Marshal()
-	require.NoError(t, err)
+			require.NoError(t, tc.message.Unmarshal(b))
 
-	assert.Equal(t, b, b2)
-}
+			mb, err := tc.message.Marshal()
+			require.NoError(t, err)
 
-func TestMarshalEncAPRepPart(t *testing.T) {
-	t.Parallel()
-
-	var a EncAPRepPart
-
-	b, err := hex.DecodeString(testdata.MarshaledKRB5ap_rep_enc_part)
-	require.NoError(t, err)
-
-	require.NoError(t, a.Unmarshal(b))
-
-	b2, err := a.Marshal()
-	require.NoError(t, err)
-
-	assert.Equal(t, b, b2)
-}
-
-func TestMarshalEncAPRepPartOptionalsNULL(t *testing.T) {
-	t.Parallel()
-
-	var a EncAPRepPart
-
-	b, err := hex.DecodeString(testdata.MarshaledKRB5ap_rep_enc_partOptionalsNULL)
-	require.NoError(t, err)
-
-	require.NoError(t, a.Unmarshal(b))
-
-	b2, err := a.Marshal()
-	require.NoError(t, err)
-
-	assert.Equal(t, b, b2)
+			assert.Equal(t, b, mb)
+		})
+	}
 }

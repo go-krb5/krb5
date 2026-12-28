@@ -42,12 +42,33 @@ func TestUnmarshalSPNEGOInit(t *testing.T) {
 	assert.NotZero(t, len(s.NegTokenInit.MechTokenBytes))
 }
 
-func TestUnMarshalSPNEGOEmpty(t *testing.T) {
-	sp := new(SPNEGOToken)
+func TestUnmarshalSPNEGOShouldRefuse(t *testing.T) {
+	testCases := []struct {
+		name     string
+		have     []byte
+		expected string
+	}{
+		{name: "Nil", have: nil, expected: "provided byte array is empty"},
+		{name: "Empty", have: []byte{}, expected: "provided byte array is empty"},
+		{name: "Truncated", have: []byte{1}, expected: "not a valid SPNEGO token: asn1: syntax error: truncated tag or length"},
+		{
+			name: "InitWithEmptyMechTypes",
+			have: []byte{
+				0x60, 0x10,
+				0x06, 0x06, 0x2b, 0x06, 0x01, 0x05, 0x05, 0x02,
+				0xa0, 0x06, 0x30, 0x04, 0xa0, 0x02, 0x30, 0x00,
+			},
+			expected: "NegTokenInit does not contain any mechanism types",
+		},
+	}
 
-	assert.EqualError(t, sp.Unmarshal(nil), "provided byte array is empty")
-	assert.EqualError(t, sp.Unmarshal([]byte{}), "provided byte array is empty")
-	assert.EqualError(t, sp.Unmarshal([]byte{1}), "not a valid SPNEGO token: asn1: syntax error: truncated tag or length")
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			var s SPNEGOToken
+
+			assert.EqualError(t, s.Unmarshal(tc.have), tc.expected)
+		})
+	}
 }
 
 func TestUnmarshalSPNEGORespTarg(t *testing.T) {
@@ -66,36 +87,34 @@ func TestUnmarshalSPNEGORespTarg(t *testing.T) {
 	assert.Equal(t, asn1.ObjectIdentifier{1, 2, 840, 113554, 1, 2, 2}, s.NegTokenResp.SupportedMech)
 }
 
-func TestMarshalSPNEGOInit(t *testing.T) {
+func TestMarshalSPNEGO(t *testing.T) {
 	t.Parallel()
 
-	b, err := hex.DecodeString(testGSSAPIInit)
-	require.NoError(t, err)
+	testCases := []struct {
+		name string
+		have string
+	}{
+		{name: "Init", have: testGSSAPIInit},
+		{name: "RespTarg", have: testGSSAPIResp},
+	}
 
-	var s SPNEGOToken
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	require.NoError(t, s.Unmarshal(b))
+			b, err := hex.DecodeString(tc.have)
+			require.NoError(t, err)
 
-	mb, err := s.Marshal()
-	require.NoError(t, err)
+			var s SPNEGOToken
 
-	assert.Equal(t, b, mb)
-}
+			require.NoError(t, s.Unmarshal(b))
 
-func TestMarshalSPNEGORespTarg(t *testing.T) {
-	t.Parallel()
+			mb, err := s.Marshal()
+			require.NoError(t, err)
 
-	b, err := hex.DecodeString(testGSSAPIResp)
-	require.NoError(t, err)
-
-	var s SPNEGOToken
-
-	require.NoError(t, s.Unmarshal(b))
-
-	mb, err := s.Marshal()
-	require.NoError(t, err)
-
-	assert.Equal(t, b, mb)
+			assert.Equal(t, b, mb)
+		})
+	}
 }
 
 func TestSPNEGOClientShouldRetainTokenOptions(t *testing.T) {
@@ -116,20 +135,6 @@ func TestSPNEGOClientShouldDefaultToNoTokenOptions(t *testing.T) {
 
 	assert.Empty(t, s.tokenOptions)
 	assert.Nil(t, newKRB5TokenOptions(s.tokenOptions...).channelBinding)
-}
-
-func TestUnmarshalSPNEGOInitEmptyMechTypes(t *testing.T) {
-	t.Parallel()
-
-	b := []byte{
-		0x60, 0x10,
-		0x06, 0x06, 0x2b, 0x06, 0x01, 0x05, 0x05, 0x02,
-		0xa0, 0x06, 0x30, 0x04, 0xa0, 0x02, 0x30, 0x00,
-	}
-
-	var s SPNEGOToken
-
-	assert.EqualError(t, s.Unmarshal(b), "NegTokenInit does not contain any mechanism types")
 }
 
 func TestAcceptSecContextInitWithNoMechTypes(t *testing.T) {

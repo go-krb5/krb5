@@ -296,36 +296,35 @@ func TestDES3DecryptDataInvalidKeySize(t *testing.T) {
 	assert.Contains(t, err.Error(), "incorrect keysize", "Error message should mention keysize")
 }
 
-func TestDES3DecryptMessageInvalidCiphertextSize(t *testing.T) {
-	t.Parallel()
-
-	var e crypto.Des3CbcSha1Kd
-
-	key := make([]byte, 24)
-	fakeCiphertext := make([]byte, 48)
-	testUsage := uint32(2)
-
-	_, err := rfc3961.DES3DecryptMessage(key, fakeCiphertext, testUsage, &e)
-
-	assert.Error(t, err)
-	assert.Contains(t, err.Error(), "ciphertext is not a multiple of the block size",
-		"Error message should mention invalid ciphertext size")
-}
-
-func TestDES3DecryptMessageShouldRejectAShortCiphertext(t *testing.T) {
+func TestDES3DecryptMessageShouldRejectAnInvalidCiphertextSize(t *testing.T) {
 	t.Parallel()
 
 	var e crypto.Des3CbcSha1Kd
 
 	key := make([]byte, 24)
 
-	for _, size := range []int{0, 1, 6, 20, 27} {
-		assert.NotPanics(t, func() {
-			_, err := rfc3961.DES3DecryptMessage(key, make([]byte, size), 2, &e)
+	testCases := []struct {
+		name        string
+		have        int
+		expectedErr string
+	}{
+		{name: "Empty", have: 0, expectedErr: "ciphertext is too short to be an encrypted message"},
+		{name: "OneOctet", have: 1, expectedErr: "ciphertext is too short to be an encrypted message"},
+		{name: "SixOctets", have: 6, expectedErr: "ciphertext is too short to be an encrypted message"},
+		{name: "TwentyOctets", have: 20, expectedErr: "ciphertext is too short to be an encrypted message"},
+		{name: "TwentySevenOctets", have: 27, expectedErr: "ciphertext is too short to be an encrypted message"},
+		{name: "NotAMultipleOfTheBlockSize", have: 48, expectedErr: "ciphertext is not a multiple of the block size"},
+	}
 
-			require.Error(t, err)
-			assert.Contains(t, err.Error(), "ciphertext is too short to be an encrypted message")
-		}, "a %d byte ciphertext must be an error, not a panic", size)
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.NotPanics(t, func() {
+				_, err := rfc3961.DES3DecryptMessage(key, make([]byte, tc.have), 2, &e)
+				assert.ErrorContains(t, err, tc.expectedErr)
+			})
+		})
 	}
 }
 

@@ -16,64 +16,63 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestSendTCPRoundTrip(t *testing.T) {
+func TestDialSendTCPRoundTrip(t *testing.T) {
 	t.Parallel()
 
-	kdcs := tcpKDC(t, func(req []byte) []byte { return framed(append([]byte("reply to "), req...)) })
+	testCases := []struct {
+		name string
+		have Dialer
+	}{
+		{name: "NetDialer", have: &net.Dialer{Timeout: time.Second}},
+		{name: "CustomDialer", have: wrappingDialer{}},
+	}
 
-	rb, err := dialSendTCP(&net.Dialer{Timeout: time.Second}, kdcs, []byte("request"))
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	require.NoError(t, err)
-	assert.Equal(t, "reply to request", string(rb))
+			kdcs := tcpKDC(t, func(req []byte) []byte { return framed(append([]byte("reply to "), req...)) })
+
+			require.NotPanics(t, func() {
+				rb, err := dialSendTCP(tc.have, kdcs, []byte("request"))
+
+				require.NoError(t, err)
+				assert.Equal(t, "reply to request", string(rb))
+			})
+		})
+	}
 }
 
-func TestSendTCPRejectsAnOversizedLengthPrefix(t *testing.T) {
-	const declared = 512 << 20
+func TestSendTCPRejectsAnInvalidLengthPrefix(t *testing.T) {
+	testCases := []struct {
+		name string
+		have []byte
+	}{
+		{name: "Oversized", have: binary.BigEndian.AppendUint32(nil, 512<<20)},
+		// RFC 4120 Section 7.2.2: "The high bit of the length is reserved for future expansion and MUST currently be
+		// set to zero." RFC 5021 defines what a set bit means, which this library does not implement, so a reply
+		// carrying one is refused rather than read as a two gigabyte length.
+		{name: "ReservedHighBit", have: append(binary.BigEndian.AppendUint32(nil, 0x80000004), []byte("body")...)},
+	}
 
-	kdcs := tcpKDC(t, func([]byte) []byte {
-		hb := make([]byte, 4)
-		binary.BigEndian.PutUint32(hb, declared)
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			kdcs := tcpKDC(t, func([]byte) []byte { return tc.have })
 
-		return hb
-	})
+			var before, after runtime.MemStats
 
-	var before, after runtime.MemStats
+			runtime.GC()
+			runtime.ReadMemStats(&before)
 
-	runtime.GC()
-	runtime.ReadMemStats(&before)
+			_, err := dialSendTCP(&net.Dialer{Timeout: time.Second}, kdcs, []byte("request"))
 
-	_, err := dialSendTCP(&net.Dialer{Timeout: time.Second}, kdcs, []byte("request"))
+			runtime.ReadMemStats(&after)
 
-	runtime.ReadMemStats(&after)
-
-	assert.Error(t, err)
-	assert.Less(t, after.TotalAlloc-before.TotalAlloc, uint64(allocationCeiling),
-		"the declared length was allocated before it was validated")
-}
-
-func TestSendTCPRejectsAReservedHighBitInTheLengthPrefix(t *testing.T) {
-	// RFC 4120 Section 7.2.2: "The high bit of the length is reserved for future expansion and MUST currently be
-	// set to zero." RFC 5021 defines what a set bit means, which this library does not implement, so a reply
-	// carrying one is refused rather than read as a two gigabyte length.
-	kdcs := tcpKDC(t, func([]byte) []byte {
-		hb := make([]byte, 4)
-		binary.BigEndian.PutUint32(hb, 0x80000004)
-
-		return append(hb, []byte("body")...)
-	})
-
-	var before, after runtime.MemStats
-
-	runtime.GC()
-	runtime.ReadMemStats(&before)
-
-	_, err := dialSendTCP(&net.Dialer{Timeout: time.Second}, kdcs, []byte("request"))
-
-	runtime.ReadMemStats(&after)
-
-	assert.Error(t, err)
-	assert.Less(t, after.TotalAlloc-before.TotalAlloc, uint64(allocationCeiling),
-		"a length with the reserved high bit set was allocated as a two gigabyte reply")
+			assert.Error(t, err)
+			assert.Less(t, after.TotalAlloc-before.TotalAlloc, uint64(allocationCeiling),
+				"the declared length was allocated before it was validated")
+		})
+	}
 }
 
 func TestSendTCPReadsALengthPrefixSplitAcrossSegments(t *testing.T) {
@@ -117,19 +116,6 @@ func TestSendTCPReadsALengthPrefixSplitAcrossSegments(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, "a reply split across two segments", string(rb))
-}
-
-func TestDialSendTCPAcceptsACustomDialer(t *testing.T) {
-	t.Parallel()
-
-	kdcs := tcpKDC(t, func(req []byte) []byte { return framed(append([]byte("reply to "), req...)) })
-
-	require.NotPanics(t, func() {
-		rb, err := dialSendTCP(wrappingDialer{}, kdcs, []byte("request"))
-
-		require.NoError(t, err)
-		assert.Equal(t, "reply to request", string(rb))
-	})
 }
 
 func TestDialSendUDPAcceptsACustomDialerAndLargeReplies(t *testing.T) {
