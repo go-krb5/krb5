@@ -6,10 +6,12 @@ package interop
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/binary"
 	"fmt"
 	"io"
 	"net"
+	"os"
 	"os/exec"
 	"slices"
 	"strings"
@@ -139,8 +141,9 @@ func start(t *testing.T, i implementation) *peer {
 func run(t *testing.T, i implementation, options ...string) *peer {
 	t.Helper()
 
-	args := append([]string{"run", "-d", "--label", "go-krb5-interop", "--add-host", "web.interop.test:host-gateway"}, options...)
-	p := &peer{implementation: i, id: docker(t, append(args, "go-krb5-interop-"+i.name)...)}
+	images := cmp.Or(os.Getenv("INTEROP_IMAGES"), "go-krb5-interop")
+	args := append([]string{"run", "-d", "--label", images, "--add-host", "web.interop.test:host-gateway"}, options...)
+	p := &peer{implementation: i, id: docker(t, append(args, images+"-"+i.name)...)}
 	t.Cleanup(func() { docker(t, "rm", "-f", p.id) })
 
 	require.Eventually(t, func() bool {
@@ -157,7 +160,7 @@ func docker(t *testing.T, args ...string) string {
 
 	var stderr bytes.Buffer
 
-	cmd := exec.Command("docker", args...)
+	cmd := exec.Command("docker", args...) //nolint:gosec // The arguments are those of the tests.
 	cmd.Stderr = &stderr
 
 	out, err := cmd.Output()
