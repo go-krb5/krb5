@@ -4,20 +4,25 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-# Runs a Samba Active Directory domain controller for INTEROP.TEST. The clients in the container are those of MIT krb5.
+# Runs a Samba Active Directory domain controller for INTEROP.TEST, or for the realm in REALM. The clients in the
+# container are those of MIT krb5.
 set -eu
 
 ip=$(hostname -i)
+realm=${REALM:-INTEROP.TEST}
+name=${realm%%.*}
+domain=$(echo "$realm" | tr '[:upper:]' '[:lower:]')
+base=DC=${domain%%.*},DC=${domain#*.}
 mkdir -p /var/krb5
 rm -f /etc/samba/smb.conf
 
 # The extended attributes are kept in a file, since containers can't set those of the security namespace.
-samba-tool domain provision --realm=INTEROP.TEST --domain=INTEROP --server-role=dc --dns-backend=NONE \
+samba-tool domain provision --realm="$realm" --domain="$name" --server-role=dc --dns-backend=NONE \
   --adminpass=Passw0rd-admin --host-name=dc --host-ip="$ip" --option="posix:eadb=/var/lib/samba/private/eadb.tdb" >/dev/null 2>&1
 
 cat > /etc/krb5.conf <<EOF
 [libdefaults]
- default_realm = INTEROP.TEST
+ default_realm = $realm
  dns_lookup_kdc = false
  dns_lookup_realm = false
  dns_canonicalize_hostname = false
@@ -25,13 +30,13 @@ cat > /etc/krb5.conf <<EOF
  forwardable = true
  allow_rc4 = true
 [realms]
- INTEROP.TEST = {
+ $realm = {
   kdc = $ip:88
   admin_server = $ip
   kpasswd_server = $ip:464
  }
 [domain_realm]
- .interop.test = INTEROP.TEST
+ .$domain = $realm
 EOF
 
 t() { samba-tool "$@" >/dev/null; }
@@ -43,30 +48,30 @@ done
 t user setexpiry --noexpiry web
 t user setpassword expired --newpassword=Passw0rd-expired --must-change-at-next-login
 
-t spn add HTTP/web.interop.test web
-t spn add cifs/file.interop.test user
+t spn add HTTP/"web.$domain" web
+t spn add cifs/"file.$domain" user
 t delegation for-any-protocol web on
-t delegation add-service web cifs/file.interop.test
+t delegation add-service web cifs/"file.$domain"
 
 # All encryption types that the domain controller has, where the default for services leaves out AES.
 cat > /tmp/mod.ldif <<EOF
-dn: CN=plain,CN=Users,DC=interop,DC=test
+dn: CN=plain,CN=Users,$base
 changetype: modify
 replace: userAccountControl
 userAccountControl: 4194816
 
-dn: CN=web,CN=Users,DC=interop,DC=test
+dn: CN=web,CN=Users,$base
 changetype: modify
 replace: msDS-SupportedEncryptionTypes
 msDS-SupportedEncryptionTypes: 28
 
-dn: CN=web,CN=Users,DC=interop,DC=test
+dn: CN=web,CN=Users,$base
 changetype: modify
 replace: userAccountControl
 userAccountControl: 17367552
 EOF
 ldbmodify -H /var/lib/samba/private/sam.ldb /tmp/mod.ldif >/dev/null
-t domain exportkeytab /var/krb5/service.keytab --principal=HTTP/web.interop.test
+t domain exportkeytab /var/krb5/service.keytab --principal=HTTP/"web.$domain"
 t domain exportkeytab /var/krb5/user.keytab --principal=user
 cp /var/krb5/service.keytab /etc/krb5.keytab
 

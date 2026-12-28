@@ -17,12 +17,12 @@ tested. The pages mark each **spec violation**, with a link to the section of th
 | ------------------------- | -------- | ----- | --------------------------- | -------------------- | --------------------------- |
 | [MIT krb5](mit.md)        | 1.22.3   | Yes   | Yes                         | Yes, with LDAP[^1]   | Yes                         |
 | [Heimdal](heimdal.md)     | 7.8.0    | Yes   | Yes, but only over UDP      | Yes                  | Not tried                   |
-| [Samba](samba.md)         | 4.22.11  | Yes   | Yes                         | Yes                  | Yes, with MIT krb5, for its users[^2] |
+| [Samba](samba.md)         | 4.22.11  | Yes   | Yes                         | Yes                  | Yes, with Samba, and with MIT krb5[^2] |
 | [Apache Kerby](kerby.md)  | 2.1.2    | Yes   | It has no service for them  | It doesn't have it   | Not tried                   |
 | [Kerberos.NET](kerberosnet.md) | 4.6.168 | Yes, over TCP | It has no service for them | It doesn't have it | Not tried               |
 
 [^1]: S4U2Proxy needs the LDAP database of MIT krb5. With its other database only S4U2Self works.
-[^2]: Users of Samba can use services of the MIT realm, but not the other way around.
+[^2]: With MIT krb5, users of Samba can use services of the MIT realm, but not the other way around.
 
 With each of them, the client logged in with every encryption type that both have, with a password and with a keytab, over UDP and TCP,
 and then got a service ticket. It asked for renewable tickets and for canonicalization, and used a credential cache that the other
@@ -138,5 +138,6 @@ Use that address in the `krb5.conf` of your program:
 ## Not tried yet
 
 - Microsoft Active Directory. Samba behaves much like it, but isn't the same.
+- Trusts between other implementations than MIT krb5 and Samba, and those that lead through more than two domains of Samba.
 - FAST ([RFC 6113](https://datatracker.ietf.org/doc/html/rfc6113)) and PKINIT ([RFC 4556](https://datatracker.ietf.org/doc/html/rfc4556)), which this library doesn't implement.
 - Referrals of a client to its own realm. MIT krb5 refuses to set them up, so only the tests of `client` have them.
