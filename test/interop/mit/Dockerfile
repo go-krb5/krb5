@@ -9,5 +9,5 @@ FROM go-krb5-interop-mit-base
 COPY peer/gsspeer.c /src/
 RUN gcc -Wall -Werror -o /usr/local/bin/gsspeer /src/gsspeer.c $(krb5-config --cflags --libs gssapi)
 
-COPY mit/start.sh /start.sh
+COPY mit/start.sh mit/partner.sh /
 ENTRYPOINT ["/start.sh"]

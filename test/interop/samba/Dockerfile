@@ -12,5 +12,6 @@ RUN apt-get update \
 COPY peer/gsspeer.c /src/
 RUN gcc -Wall -Werror -o /usr/local/bin/gsspeer /src/gsspeer.c $(krb5-config --cflags --libs gssapi)
 
+COPY samba/trust.py /usr/local/bin/trust
 COPY samba/start.sh /start.sh
 ENTRYPOINT ["/start.sh"]

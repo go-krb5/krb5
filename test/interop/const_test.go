@@ -20,6 +20,9 @@ const (
 	proxied          = "cifs/file.interop.test"
 	hostname         = "HTTP@web.interop.test"
 
+	partnerRealm   = "PARTNER.TEST"
+	partnerService = "HTTP/web.partner.test"
+
 	aes256     = "aes256-cts-hmac-sha1-96"
 	aes128     = "aes128-cts-hmac-sha1-96"
 	aes256sha2 = "aes256-cts-hmac-sha384-192"
@@ -43,7 +46,7 @@ var (
 		{name: "mit", etypes: everyEType, kdc: true, passwords: true, ccache: true, aliases: true, transited: true, s4u2self: true},
 		{name: "mit-ldap", etypes: everyEType, kdc: true, passwords: true, ccache: true, aliases: true, transited: true, s4u2self: true, s4u2proxy: true},
 		{name: "heimdal", etypes: everyEType, kdc: true, passwords: true, ccache: true, aliases: true, s4u2self: true, s4u2proxy: true, passwordOverUDP: true, startsAtZero: true, longMIC: true},
-		{name: "samba", etypes: []string{aes256, aes128, rc4}, kdc: true, passwords: true, ccache: true, s4u2self: true, s4u2proxy: true, pac: true},
+		{name: "samba", etypes: []string{aes256, aes128, rc4}, kdc: true, passwords: true, ccache: true, s4u2self: true, s4u2proxy: true, pac: true, trusts: true},
 		{
 			name: "kerby", refusal: "KRB_AP_ERR_BAD_INTEGRITY", changesRenewal: true, withoutUserToUser: true, withoutForwarded: true, etypes: []string{aes256, aes128, des3, rc4}, kdc: true, ccache: true, withoutDelegation: true, withoutLegacyMessages: true, withoutCache: true, withoutChannelBinding: true, reports: servicePrincipal + "@" + realm + "||hello",
 			initiator:     []spnego.KRB5TokenOption{spnego.AcceptAPRepUnderSubkey(), spnego.AcceptorSequenceFromInitiator()},
