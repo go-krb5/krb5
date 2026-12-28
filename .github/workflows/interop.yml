@@ -40,6 +40,10 @@ jobs:
             implementation: 'java'
           - name: 'Apache httpd and curl'
             implementation: 'httpd'
+          - name: 'OpenLDAP'
+            implementation: 'openldap'
+          - name: 'PostgreSQL'
+            implementation: 'postgresql'
       fail-fast: false
     # The pull request has run these. The merge queue skips the steps rather than the job, as these checks are
     # required, and a matrix that is skipped doesn't report them by their names.

@@ -152,10 +152,7 @@ func (p *peer) web() *http.Client {
 func (p *peer) serve(t *testing.T, secure bool, settings ...func(*service.Settings)) string {
 	t.Helper()
 
-	gateway := docker(t, "inspect", "-f", "{{range .NetworkSettings.Networks}}{{.Gateway}}{{end}}", p.id)
-
-	listener, err := new(net.ListenConfig).Listen(t.Context(), "tcp", net.JoinHostPort(gateway, "0"))
-	require.NoError(t, err)
+	listener, address := p.listen(t)
 
 	server := httptest.NewUnstartedServer(nil)
 	require.NoError(t, server.Listener.Close())
@@ -181,7 +178,7 @@ func (p *peer) serve(t *testing.T, secure bool, settings ...func(*service.Settin
 
 	server.Config.Handler = spnego.SPNEGOKRB5Authenticate(http.HandlerFunc(echo), p.keytab(t, "service"), settings...)
 
-	return fmt.Sprintf("%s://web.interop.test:%d/", scheme, listener.Addr().(*net.TCPAddr).Port)
+	return scheme + "://" + address + "/"
 }
 
 func echo(w http.ResponseWriter, r *http.Request) {

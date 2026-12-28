@@ -153,7 +153,7 @@ kadmind
 # The tests limit the encryption types of the clients in this copy, which the KDC doesn't read.
 cp $dir/krb5.conf /etc/krb5.conf
 cp $dir/service.keytab /etc/krb5.keytab
-[ ! -x /web.sh ] || /web.sh
+[ ! -x /service.sh ] || /service.sh
 klist -V
 echo ready
 exec sleep infinity
