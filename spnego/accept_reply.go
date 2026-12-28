@@ -5,6 +5,7 @@
 package spnego
 
 import (
+	"crypto/hmac"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -132,6 +133,12 @@ func acceptorAPRep(mt *KRB5Token) ([]byte, error) {
 }
 
 func mutualRequested(mt *KRB5Token) bool {
+	// Interoperability with Apache Kerby when allowed, not RFC 4120 Section 3.2.4, which has the client ask for the reply:
+	// https://www.rfc-editor.org/rfc/rfc4120#section-3.2.4
+	if mt.settings != nil && mt.settings.AnswerWithoutMutualRequest() {
+		return true
+	}
+
 	if types.IsFlagSet(&mt.APReq.APOptions, flags.APOptionMutualRequired) {
 		return true
 	}
@@ -168,34 +175,14 @@ func (s *SPNEGO) VerifyMutual(b []byte) error {
 		return errors.New("spnego: this context never initiated, so there is no reply to check")
 	}
 
-	var resp NegTokenResp
-	if err := resp.Unmarshal(b); err != nil {
-		return fmt.Errorf("spnego: the acceptor's reply is not a NegTokenResp: %w", err)
-	}
-
-	if NegState(resp.NegState) == NegStateReject {
-		return errors.New("spnego: the acceptor rejected the negotiation")
-	}
-
-	if len(resp.ResponseToken) == 0 {
-		return errors.New("spnego: the acceptor sent no AP-REP, so it has not proved who it is")
-	}
-
-	var mt KRB5Token
-	if err := mt.Unmarshal(resp.ResponseToken); err != nil {
-		return fmt.Errorf("spnego: the acceptor's response token is not a KRB5 token: %w", err)
-	}
-
-	if hex.EncodeToString(mt.tokID) != TOK_ID_KRB_AP_REP {
-		return errors.New("spnego: the acceptor's response token is not an AP-REP")
-	}
-
-	// ASVS v5.0.0-9.1.1: The integrity of the reply is verified, which shows that the service has the session key.
-	plain, err := crypto.DecryptEncPart(mt.APRep.EncPart, s.sessionKey, keyusage.AP_REP_ENCPART)
+	rep, err := s.acceptorReply(b)
 	if err != nil {
-		// This is the load-bearing failure: anything that did not hold the service key could not
-		// have produced something that decrypts under the session key inside the ticket.
-		return fmt.Errorf("spnego: the AP-REP does not decrypt under this exchange's session key: %w", err)
+		return err
+	}
+
+	plain, err := s.decryptAPRep(rep)
+	if err != nil {
+		return err
 	}
 
 	var enc messages.EncAPRepPart
@@ -217,5 +204,66 @@ func (s *SPNEGO) VerifyMutual(b []byte) error {
 	// Section 4.2.6 seeds the sequence numbers of the acceptor's tokens from the one it sends here.
 	s.acceptorSubkey, s.acceptorSeqNum, s.acceptorReplied = enc.Subkey, enc.SequenceNumber, true
 
+	// Interoperability with Apache Kerby when allowed, not RFC 4121 Section 4.2.2, which has the messages flagged when the
+	// acceptor sends a subkey: https://www.rfc-editor.org/rfc/rfc4121#section-4.2.2
+	if newKRB5TokenOptions(s.tokenOptions...).apRepUnderSubkey && hmac.Equal(enc.Subkey.KeyValue, s.initiatorSubkey.KeyValue) {
+		s.acceptorSubkey = types.EncryptionKey{}
+	}
+
 	return nil
+}
+
+func (s *SPNEGO) acceptorReply(b []byte) (rep messages.APRep, err error) {
+	// Interoperability with Kerberos.NET when allowed, not RFC 4121 Section 4.1, which has all tokens framed:
+	// https://www.rfc-editor.org/rfc/rfc4121#section-4.1
+	if newKRB5TokenOptions(s.tokenOptions...).unframedAPRep {
+		if err = rep.Unmarshal(b); err == nil {
+			return rep, nil
+		}
+	}
+
+	var resp NegTokenResp
+	if err = resp.Unmarshal(b); err != nil {
+		return rep, fmt.Errorf("spnego: the acceptor's reply is not a NegTokenResp: %w", err)
+	}
+
+	if NegState(resp.NegState) == NegStateReject {
+		return rep, errors.New("spnego: the acceptor rejected the negotiation")
+	}
+
+	if len(resp.ResponseToken) == 0 {
+		return rep, errors.New("spnego: the acceptor sent no AP-REP, so it has not proved who it is")
+	}
+
+	var mt KRB5Token
+	if err = mt.Unmarshal(resp.ResponseToken); err != nil {
+		return rep, fmt.Errorf("spnego: the acceptor's response token is not a KRB5 token: %w", err)
+	}
+
+	if hex.EncodeToString(mt.tokID) != TOK_ID_KRB_AP_REP {
+		return rep, errors.New("spnego: the acceptor's response token is not an AP-REP")
+	}
+
+	return mt.APRep, nil
+}
+
+// ASVS v5.0.0-9.1.1: The integrity of the reply is verified, which shows that the service has the session key. The subkey
+// shows the same, as it was sent encrypted with the session key.
+func (s *SPNEGO) decryptAPRep(rep messages.APRep) ([]byte, error) {
+	plain, err := crypto.DecryptEncPart(rep.EncPart, s.sessionKey, keyusage.AP_REP_ENCPART)
+	if err == nil {
+		return plain, nil
+	}
+
+	// Interoperability with Apache Kerby when allowed, not RFC 4120 Section 3.2.5, which says that "for encrypting the
+	// KRB_AP_REP message, the sub-session key is not used": https://www.rfc-editor.org/rfc/rfc4120#section-3.2.5
+	if newKRB5TokenOptions(s.tokenOptions...).apRepUnderSubkey {
+		if plain, suberr := crypto.DecryptEncPart(rep.EncPart, s.initiatorSubkey, keyusage.AP_REP_ENCPART); suberr == nil {
+			return plain, nil
+		}
+	}
+
+	// This is the load-bearing failure: anything that did not hold the service key could not
+	// have produced something that decrypts under the session key inside the ticket.
+	return nil, fmt.Errorf("spnego: the AP-REP does not decrypt under this exchange's session key: %w", err)
 }

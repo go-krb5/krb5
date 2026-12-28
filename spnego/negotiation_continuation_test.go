@@ -84,7 +84,7 @@ func continuationToken(t *testing.T) ([]byte, *keytab.Keytab) {
 		now, now, now.Add(time.Hour), now.Add(2*time.Hour))
 	require.NoError(t, err)
 
-	auth, err := types.NewAuthenticator("TEST.GOKRB5", cname)
+	auth, err := krb5TokenAuthenticator(nil, "TEST.GOKRB5", cname, tkt, sessionKey, nil, nil)
 	require.NoError(t, err)
 
 	apreq, err := messages.NewAPReq(tkt, sessionKey, auth)

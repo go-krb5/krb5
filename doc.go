@@ -99,6 +99,8 @@ These settings give up part of that. An audit should look for each of them:
     instead.
   - service.AcceptPACWithoutLogonInfo and pac.AllowMissingLogonInfo (2.2.1). Tickets of MIT krb5 need the first when the
     PAC is decoded. service.DecodePAC(false) avoids it, and then nothing in the PAC is verified or used (6.8.2).
+  - service.AcceptMissingGSSAPIChecksum (2.2.1). Such a client has no channel binding, but one that is required is still
+    checked.
   - IgnoreTicketAddressesWithoutClientAddress in service and messages (8.2.4).
   - service.MaxClockSkew and clockskew, with more than 5 minutes (9.2.1).
 

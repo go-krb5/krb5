@@ -270,6 +270,10 @@ change will be elaborated on in time):
   signs messages with an `rc4-hmac` key. The checksum of RFC 4757 Section 7.2 doesn't cover the sequence number, so
   these messages could be replayed. Negotiate the confidentiality layer, or use `gssapi.AllowReplayableIntegrity` for
   peers that only offer the integrity layer.
+- `spnego.KRB5Token.Verify`, and so `spnego.SPNEGOKRB5Authenticate`, refuse a token whose authenticator doesn't carry the
+  checksum of the GSS-API with `KRB_AP_ERR_INAPP_CKSUM`, as RFC 4121 Section 4.1.1 requires the checksum and its type.
+  Apache Kerby, some SMB clients and old versions of Samba don't send it. Use `service.AcceptMissingGSSAPIChecksum` for
+  them. `service.VerifyAPREQ` isn't affected.
 
 ### Renamed
 

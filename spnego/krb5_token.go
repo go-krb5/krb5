@@ -22,6 +22,7 @@ import (
 	"github.com/go-krb5/krb5/crypto"
 	"github.com/go-krb5/krb5/gssapi"
 	"github.com/go-krb5/krb5/iana/chksumtype"
+	"github.com/go-krb5/krb5/iana/errorcode"
 	"github.com/go-krb5/krb5/iana/etypeID"
 	"github.com/go-krb5/krb5/iana/flags"
 	"github.com/go-krb5/krb5/iana/msgtype"
@@ -187,6 +188,10 @@ func (m *KRB5Token) Verify() (bool, gssapi.Status) {
 			return false, gssapi.Status{Code: gssapi.StatusDefectiveCredential, Message: "KRB5_AP_REQ token not valid"}
 		}
 
+		if err = m.verifyChecksumType(); err != nil {
+			return false, gssapi.Status{Code: gssapi.StatusDefectiveToken, Message: err.Error()}
+		}
+
 		m.context = context.Background()
 		m.context = context.WithValue(m.context, CTXKey, creds)
 
@@ -210,6 +215,21 @@ func (m *KRB5Token) Verify() (bool, gssapi.Status) {
 	}
 
 	return false, gssapi.Status{Code: gssapi.StatusDefectiveToken, Message: "unknown TOK_ID in KRB5 token"}
+}
+
+// ASVS v5.0.0-2.2.1: The checksum has to be there, as it says what the client asks for.
+func (m *KRB5Token) verifyChecksumType() error {
+	// Interoperability with Apache Kerby when allowed, not RFC 4121 Section 4.1.1, which requires the checksum:
+	// https://www.rfc-editor.org/rfc/rfc4121#section-4.1.1
+	if m.settings != nil && m.settings.AcceptMissingGSSAPIChecksum() {
+		return nil
+	}
+
+	if cksum := m.APReq.Authenticator.Cksum; cksum.CksumType != chksumtype.GSSAPI || len(cksum.Checksum) < gssapi.ChecksumMinLen {
+		return messages.NewKRBError(m.APReq.Ticket.SName, m.APReq.Ticket.Realm, errorcode.KRB_AP_ERR_INAPP_CKSUM, "authenticator does not contain a GSSAPI checksum")
+	}
+
+	return nil
 }
 
 // IsAPReq tests if the MechToken contains an AP_REQ.
@@ -236,10 +256,14 @@ func (m *KRB5Token) Context() context.Context {
 type KRB5TokenOption func(*krb5TokenOptions)
 
 type krb5TokenOptions struct {
-	channelBinding *gssapi.ChannelBinding
-	delegation     bool
-	mutual         bool
-	onBehalfOf     *client.Impersonation
+	channelBinding                *gssapi.ChannelBinding
+	delegation                    bool
+	mutual                        bool
+	onBehalfOf                    *client.Impersonation
+	subkey                        bool
+	apRepUnderSubkey              bool
+	acceptorSequenceFromInitiator bool
+	unframedAPRep                 bool
 }
 
 // ChannelBinding configures the GSS-API channel binding to bind the AP_REQ to. The hash of the binding is carried in
@@ -312,6 +336,69 @@ func OnBehalfOf(imp client.Impersonation) KRB5TokenOption {
 	}
 }
 
+// InitiatorSubkey sends a new random key in the authenticator, which protects the messages of this context instead of the
+// session key of the ticket unless the acceptor sends one of its own. None is sent unless this is given.
+//
+// Both behaviours meet the specification. RFC 4121 Section 2 says "if the initiator asserts a subkey in the AP-REQ message,
+// the base key is this subkey; if the initiator does not assert a subkey, the base key is the session key in the service
+// ticket", https://www.rfc-editor.org/rfc/rfc4121#section-2
+//
+// ASVS v5.0.0-11.3.4: With a key that is new for every context, the sequence numbers of one aren't used with the key of
+// another.
+func InitiatorSubkey() KRB5TokenOption {
+	return func(o *krb5TokenOptions) {
+		o.subkey = true
+	}
+}
+
+// AcceptAPRepUnderSubkey makes [SPNEGO.VerifyMutual] accept an AP-REP that is encrypted with the subkey of the initiator. It
+// includes InitiatorSubkey. Unless it is given, only one that is encrypted with the session key of the ticket is accepted.
+//
+// This is an interoperability option, not part of the specification. RFC 4120 Section 3.2.5 says that "for encrypting the
+// KRB_AP_REP message, the sub-session key is not used, even if it is present in the Authentication",
+// https://www.rfc-editor.org/rfc/rfc4120#section-3.2.5
+//
+// Apache Kerby encrypts it with the subkey, and fails if there is none. It also sends the subkey back, but its messages
+// don't have the flag AcceptorSubkey of RFC 4121 Section 4.2.2, https://www.rfc-editor.org/rfc/rfc4121#section-4.2.2, so
+// one that is the same as the initiator's isn't taken for one of the acceptor. The acceptor is authenticated all the same: the
+// subkey is sent encrypted with the session key, which only the acceptor can get from the ticket.
+func AcceptAPRepUnderSubkey() KRB5TokenOption {
+	return func(o *krb5TokenOptions) {
+		o.subkey, o.apRepUnderSubkey = true, true
+	}
+}
+
+// AcceptorSequenceFromInitiator makes [SPNEGO.NewSecurityLayerSession] expect the messages of the acceptor to start from the
+// sequence number of the initiator. Unless it is given, they have to start from the one in the AP-REP.
+//
+// This is an interoperability option, not part of the specification. RFC 4120 Section 5.5.1 says "when included in
+// the AP-REP message, the initial sequence number is that for messages from the server to the client",
+// https://www.rfc-editor.org/rfc/rfc4120#section-5.5.1
+//
+// Apache Kerby sends 0 there, and starts from the number of the initiator. With RC4-HMAC both ends then encrypt with the same
+// keystream, so gssapi.ErrSharedKeystream is returned unless gssapi.AllowSharedKeystream is given.
+func AcceptorSequenceFromInitiator() KRB5TokenOption {
+	return func(o *krb5TokenOptions) {
+		o.acceptorSequenceFromInitiator = true
+	}
+}
+
+// AcceptUnframedAPRep makes [SPNEGO.VerifyMutual] accept an AP-REP on its own, without the framing of the GSS-API and of
+// SPNEGO. Unless it is given, such a reply is refused.
+//
+// This is an interoperability option, not part of the specification. RFC 4121 Section 4.1 says that "all context
+// establishment tokens emitted by the Kerberos Version 5 GSS-API mechanism SHALL have the framing",
+// https://www.rfc-editor.org/rfc/rfc4121#section-4.1, and RFC 4178 Section 4.2 has the acceptor answer with a NegTokenResp,
+// https://www.rfc-editor.org/rfc/rfc4178#section-4.2
+//
+// Kerberos.NET gives services the AP-REP in this form. It is verified like any other, but the mechanisms that were
+// negotiated can't be, as there is no mechListMIC.
+func AcceptUnframedAPRep() KRB5TokenOption {
+	return func(o *krb5TokenOptions) {
+		o.unframedAPRep = true
+	}
+}
+
 func newKRB5TokenOptions(opts ...KRB5TokenOption) *krb5TokenOptions {
 	o := new(krb5TokenOptions)
 
@@ -372,6 +459,12 @@ func NewKRB5TokenAPREQ(cl *client.Client, tkt messages.Ticket, sessionKey types.
 	auth, err := krb5TokenAuthenticator(cl, crealm, cname, tkt, sessionKey, flagsGSSAPI, opt.channelBinding)
 	if err != nil {
 		return m, err
+	}
+
+	if opt.subkey {
+		if auth.SubKey, err = randomKey(sessionKey.KeyType); err != nil {
+			return m, fmt.Errorf("spnego: generate the initiator subkey: %w", err)
+		}
 	}
 
 	APReq, err := messages.NewAPReq(
@@ -584,20 +677,29 @@ func (m *KRB5Token) assertedSubkey() (types.EncryptionKey, error) {
 		return types.EncryptionKey{}, nil
 	}
 
-	e, err := crypto.GetEType(base.KeyType)
+	subkey, err := randomKey(base.KeyType)
 	if err != nil {
 		return types.EncryptionKey{}, fmt.Errorf("spnego: generate the acceptor subkey: %w", err)
+	}
+
+	m.acceptorSubkey = subkey
+
+	return m.acceptorSubkey, nil
+}
+
+func randomKey(etypeID int32) (types.EncryptionKey, error) {
+	e, err := crypto.GetEType(etypeID)
+	if err != nil {
+		return types.EncryptionKey{}, err
 	}
 
 	seed := make([]byte, e.GetKeySeedBitLength()/8)
 	// ASVS v5.0.0-11.5.1, v5.0.0-11.6.1: The key is from a CSPRNG and has the full length of its type.
 	if _, err = rand.Read(seed); err != nil {
-		return types.EncryptionKey{}, fmt.Errorf("spnego: generate the acceptor subkey: %w", err)
+		return types.EncryptionKey{}, err
 	}
 
-	m.acceptorSubkey = types.EncryptionKey{KeyType: base.KeyType, KeyValue: e.RandomToKey(seed)}
-
-	return m.acceptorSubkey, nil
+	return types.EncryptionKey{KeyType: etypeID, KeyValue: e.RandomToKey(seed)}, nil
 }
 
 func acceptorSubkeyEType(id int32) bool {
