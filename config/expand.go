@@ -14,8 +14,6 @@ import (
 	"strings"
 )
 
-var errUnresolvableToken = errors.New("the token names an MIT krb5 installation directory")
-
 // ExpandPath expands the parameters MIT krb5 expands in the relations of krb5.conf that name files, such as
 // default_ccache_name and default_keytab_name: %{TEMP}, %{uid}, %{euid}, %{USERID}, %{null} and %{username}. An
 // unknown parameter or one missing its closing brace is an error, as it is for MIT krb5. %{LIBDIR}, %{BINDIR} and

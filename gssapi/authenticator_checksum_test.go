@@ -13,8 +13,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestAuthenticatorChecksumMarshalShouldProduce24OctetsWithoutDelegation pins the default path: the checksum an
-// initiator that is not delegating emits must be byte for byte what it was before delegation existed.
 func TestAuthenticatorChecksumMarshalShouldProduce24OctetsWithoutDelegation(t *testing.T) {
 	t.Parallel()
 
@@ -50,35 +48,39 @@ func TestAuthenticatorChecksumMarshalShouldAppendDelegation(t *testing.T) {
 	assert.Equal(t, deleg, b[28:])
 }
 
-// TestAuthenticatorChecksumMarshalShouldRefuseTheFlagWithoutTheField pins the defect this type exists to make
-// unrepresentable: a 28 octet checksum claiming a delegation with all its delegation fields zeroed. MIT rejects
-// that with GSS_S_FAILURE on reading DlgOpt as 0.
-func TestAuthenticatorChecksumMarshalShouldRefuseTheFlagWithoutTheField(t *testing.T) {
+func TestAuthenticatorChecksumMarshalShouldRefuseAnInvalidDelegation(t *testing.T) {
 	t.Parallel()
 
-	c := &AuthenticatorChecksum{Flags: ContextFlagInteg | ContextFlagDeleg}
+	testCases := []struct {
+		name     string
+		have     AuthenticatorChecksum
+		expected error
+	}{
+		{name: "FlagWithoutTheField", have: AuthenticatorChecksum{Flags: ContextFlagInteg | ContextFlagDeleg}, expected: ErrDelegationMissing},
+		{name: "FlagWithoutTheFieldAfterMasking", have: AuthenticatorChecksum{Flags: ContextFlagDeleg | ContextFlagAnon}, expected: ErrDelegationMissing},
+		{name: "Oversize", have: AuthenticatorChecksum{Deleg: bytes.Repeat([]byte{0xAA}, ChecksumMaxDelegLen+1)}, expected: ErrDelegationTooLarge},
+	}
 
-	b, err := c.Marshal()
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	require.ErrorIs(t, err, ErrDelegationMissing)
-	assert.Nil(t, b)
+			b, err := tc.have.Marshal()
+
+			require.ErrorIs(t, err, tc.expected)
+			assert.Nil(t, b)
+		})
+	}
 }
 
-// TestAuthenticatorChecksumMarshalShouldRefuseAnOversizeDelegation asserts the MIT interoperability bound. MIT's
-// init_sec_context.c rejects credmsg.length+28 > KRB5_INT16_MAX, so a KRB_CRED larger than 32739 octets is one no
-// MIT acceptor is prepared to read even though the two octet Dlgth field could express it.
-func TestAuthenticatorChecksumMarshalShouldRefuseAnOversizeDelegation(t *testing.T) {
+func TestAuthenticatorChecksumMarshalShouldAcceptTheLargestDelegation(t *testing.T) {
 	t.Parallel()
 
-	atLimit := &AuthenticatorChecksum{Deleg: bytes.Repeat([]byte{0xAA}, ChecksumMaxDelegLen)}
-	b, err := atLimit.Marshal()
+	c := &AuthenticatorChecksum{Deleg: bytes.Repeat([]byte{0xAA}, ChecksumMaxDelegLen)}
+
+	b, err := c.Marshal()
 	require.NoError(t, err, "the largest interoperable Deleg must still marshal")
 	assert.Len(t, b, 28+ChecksumMaxDelegLen)
-
-	over := &AuthenticatorChecksum{Deleg: bytes.Repeat([]byte{0xAA}, ChecksumMaxDelegLen+1)}
-	b, err = over.Marshal()
-	require.ErrorIs(t, err, ErrDelegationTooLarge)
-	assert.Nil(t, b)
 }
 
 // TestAuthenticatorChecksumExtsShouldFollowWhicheverFieldIsLast asserts the placement RFC 4121 Section 4.1.1 gives
@@ -88,24 +90,31 @@ func TestAuthenticatorChecksumExtsShouldFollowWhicheverFieldIsLast(t *testing.T)
 
 	exts := []byte{0xDE, 0xAD, 0xBE, 0xEF}
 
-	without := &AuthenticatorChecksum{Exts: exts}
-	b, err := without.Marshal()
-	require.NoError(t, err)
-	require.Len(t, b, 24+len(exts))
-	assert.Equal(t, exts, b[24:])
+	testCases := []struct {
+		name           string
+		have           AuthenticatorChecksum
+		expectedOffset int
+	}{
+		{name: "WithoutDelegation", have: AuthenticatorChecksum{Exts: exts}, expectedOffset: 24},
+		{name: "WithDelegation", have: AuthenticatorChecksum{Deleg: []byte("cred"), Exts: exts}, expectedOffset: 32},
+	}
 
-	with := &AuthenticatorChecksum{Deleg: []byte("cred"), Exts: exts}
-	b, err = with.Marshal()
-	require.NoError(t, err)
-	require.Len(t, b, 28+4+len(exts))
-	assert.Equal(t, exts, b[32:])
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			b, err := tc.have.Marshal()
+			require.NoError(t, err)
+			require.Len(t, b, tc.expectedOffset+len(exts))
+			assert.Equal(t, exts, b[tc.expectedOffset:])
+		})
+	}
 }
 
-// TestAuthenticatorChecksumShouldRoundTrip covers both regimes through Marshal then Unmarshal.
 func TestAuthenticatorChecksumShouldRoundTrip(t *testing.T) {
 	t.Parallel()
 
-	for _, tc := range []struct {
+	testCases := []struct {
 		name string
 		in   AuthenticatorChecksum
 	}{
@@ -113,7 +122,9 @@ func TestAuthenticatorChecksumShouldRoundTrip(t *testing.T) {
 		{"WithDelegation", AuthenticatorChecksum{Bnd: [16]byte{4, 5, 6}, Flags: ContextFlagConf, Deleg: []byte("cred")}},
 		{"WithExts", AuthenticatorChecksum{Flags: ContextFlagConf, Exts: []byte{9, 9}}},
 		{"WithBoth", AuthenticatorChecksum{Flags: ContextFlagConf, Deleg: []byte("cred"), Exts: []byte{9, 9}}},
-	} {
+	}
+
+	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
@@ -131,19 +142,18 @@ func TestAuthenticatorChecksumShouldRoundTrip(t *testing.T) {
 	}
 }
 
-// TestAuthenticatorChecksumUnmarshalShouldTolerateAShortChecksum asserts the leniency that keeps this parser from
-// rejecting AP_REQs that succeed today. VerifyAPREQ now parses unconditionally to discover whether delegation is
-// claimed, parsing more often must not reject more often.
 func TestAuthenticatorChecksumUnmarshalShouldTolerateAShortChecksum(t *testing.T) {
 	t.Parallel()
 
-	for _, tc := range []struct {
+	testCases := []struct {
 		name string
 		in   []byte
 	}{
 		{"Empty", nil},
 		{"OneOctetShort", make([]byte, 23)},
-	} {
+	}
+
+	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
@@ -156,9 +166,6 @@ func TestAuthenticatorChecksumUnmarshalShouldTolerateAShortChecksum(t *testing.T
 	}
 }
 
-// TestAuthenticatorChecksumUnmarshalShouldRejectAnUnsupportedLgth asserts the parser reports a layout it cannot
-// interpret rather than reading fixed offsets anyway. Lgth is the width of Bnd, so any value other than 16 moves
-// Flags and everything after it.
 func TestAuthenticatorChecksumUnmarshalShouldRejectAnUnsupportedLgth(t *testing.T) {
 	t.Parallel()
 
@@ -177,12 +184,9 @@ func TestAuthenticatorChecksumUnmarshalShouldRejectAnUnsupportedLgth(t *testing.
 	assert.False(t, c.Delegated(), "the struct is left zeroed when the layout cannot be interpreted")
 }
 
-// TestAuthenticatorChecksumUnmarshalShouldRejectMalformedDelegation asserts that once a checksum claims delegation,
-// strictness applies. A checksum that says it carries a credential and then does not is defective.
 func TestAuthenticatorChecksumUnmarshalShouldRejectMalformedDelegation(t *testing.T) {
 	t.Parallel()
 
-	// delegChecksum builds a well formed delegating checksum, then applies mutate to it.
 	delegChecksum := func(mutate func([]byte)) []byte {
 		c := &AuthenticatorChecksum{Deleg: []byte("cred")}
 		b, err := c.Marshal()
@@ -192,27 +196,29 @@ func TestAuthenticatorChecksumUnmarshalShouldRejectMalformedDelegation(t *testin
 		return b
 	}
 
-	for _, tc := range []struct {
-		name    string
-		in      []byte
-		wantMsg string
+	testCases := []struct {
+		name        string
+		in          []byte
+		expectedMsg string
 	}{
 		{
-			name:    "TruncatedBeforeDlgth",
-			in:      delegChecksum(func(b []byte) {})[:26],
-			wantMsg: "too short to carry the delegation fields",
+			name:        "TruncatedBeforeDlgth",
+			in:          delegChecksum(func(b []byte) {})[:26],
+			expectedMsg: "too short to carry the delegation fields",
 		},
 		{
-			name:    "WrongDlgOpt",
-			in:      delegChecksum(func(b []byte) { binary.LittleEndian.PutUint16(b[24:26], 2) }),
-			wantMsg: "delegation option identifier 2 rather than 1",
+			name:        "WrongDlgOpt",
+			in:          delegChecksum(func(b []byte) { binary.LittleEndian.PutUint16(b[24:26], 2) }),
+			expectedMsg: "delegation option identifier 2 rather than 1",
 		},
 		{
-			name:    "DlgthPastTheEnd",
-			in:      delegChecksum(func(b []byte) { binary.LittleEndian.PutUint16(b[26:28], 4096) }),
-			wantMsg: "declares a Deleg length of 4096",
+			name:        "DlgthPastTheEnd",
+			in:          delegChecksum(func(b []byte) { binary.LittleEndian.PutUint16(b[26:28], 4096) }),
+			expectedMsg: "declares a Deleg length of 4096",
 		},
-	} {
+	}
+
+	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
@@ -221,77 +227,48 @@ func TestAuthenticatorChecksumUnmarshalShouldRejectMalformedDelegation(t *testin
 			err := c.Unmarshal(tc.in)
 
 			require.ErrorIs(t, err, ErrDelegationMalformed)
-			assert.Contains(t, err.Error(), tc.wantMsg)
+			assert.Contains(t, err.Error(), tc.expectedMsg)
 		})
 	}
 }
 
-// TestAuthenticatorChecksumMarshalShouldClearUndefinedFlags asserts the sender obligation of RFC 4121 Section
+// TestAuthenticatorChecksumMarshalShouldMaskTheFlags asserts the sender obligation of RFC 4121 Section
 // 4.1.1.1: "Undefined flag values MUST be cleared by the sender, and unknown flags MUST be ignored by the
 // receiver." Before this mask existed, ContextFlagAnon and any high bit a caller passed reached the wire.
-func TestAuthenticatorChecksumMarshalShouldClearUndefinedFlags(t *testing.T) {
+//
+// The mask must not break Windows or MIT either. RFC 4121 Section 4.1.1.1 reserves flag values 4096 to 524288 "for
+// use with legacy vendor-specific extensions to this mechanism", and that is where the RFC 4757 Section 7.1 flags
+// MS-KILE sets in this field live: GSS_C_DCE_STYLE 0x1000, GSS_C_IDENTIFY_FLAG 0x2000 and GSS_C_EXTENDED_ERROR_FLAG
+// 0x4000, plus MIT's GSS_C_DELEG_POLICY_FLAG 0x8000. Clearing those would be a conformance fix that broke
+// interoperation.
+func TestAuthenticatorChecksumMarshalShouldMaskTheFlags(t *testing.T) {
 	t.Parallel()
 
-	c := &AuthenticatorChecksum{
-		Flags: ContextFlagInteg | ContextFlagConf | ContextFlagAnon | 0x00000100 | 0x80000000,
+	testCases := []struct {
+		name     string
+		have     uint32
+		expected uint32
+	}{
+		{name: "ShouldClearAnonTransAndTheUndefinedHighBit", have: ContextFlagInteg | ContextFlagConf | ContextFlagAnon | 0x00000100 | 0x80000000, expected: ContextFlagInteg | ContextFlagConf},
+		{name: "ShouldClearTheBitAboveTheReservedRange", have: ContextFlagInteg | 1<<20, expected: ContextFlagInteg},
+		{name: "ShouldPreserveGSSCDCEStyle", have: ContextFlagInteg | 0x1000, expected: ContextFlagInteg | 0x1000},
+		{name: "ShouldPreserveGSSCIdentify", have: ContextFlagInteg | 0x2000, expected: ContextFlagInteg | 0x2000},
+		{name: "ShouldPreserveGSSCExtendedError", have: ContextFlagInteg | 0x4000, expected: ContextFlagInteg | 0x4000},
+		{name: "ShouldPreserveGSSCDelegPolicy", have: ContextFlagInteg | 0x8000, expected: ContextFlagInteg | 0x8000},
+		{name: "ShouldPreserveReservedRangeLowBit", have: ContextFlagInteg | 1<<12, expected: ContextFlagInteg | 1<<12},
+		{name: "ShouldPreserveReservedRangeHighBit", have: ContextFlagInteg | 1<<19, expected: ContextFlagInteg | 1<<19},
 	}
 
-	b, err := c.Marshal()
-	require.NoError(t, err)
-
-	assert.Equal(t, uint32(ContextFlagInteg|ContextFlagConf), binary.LittleEndian.Uint32(b[20:24]),
-		"ContextFlagAnon, GSS_C_TRANS_FLAG and the undefined high bit must all be cleared")
-}
-
-// TestAuthenticatorChecksumMarshalShouldPreserveTheVendorFlagRange asserts the mask does not break Windows or MIT.
-// RFC 4121 Section 4.1.1.1 reserves flag values 4096 to 524288 "for use with legacy vendor-specific extensions to
-// this mechanism", and that is where the RFC 4757 Section 7.1 flags MS-KILE sets in this field live:
-// GSS_C_DCE_STYLE 0x1000, GSS_C_IDENTIFY_FLAG 0x2000 and GSS_C_EXTENDED_ERROR_FLAG 0x4000, plus MIT's
-// GSS_C_DELEG_POLICY_FLAG 0x8000. Clearing those would be a conformance fix that broke interoperation.
-func TestAuthenticatorChecksumMarshalShouldPreserveTheVendorFlagRange(t *testing.T) {
-	t.Parallel()
-
-	for _, tc := range []struct {
-		name string
-		flag uint32
-	}{
-		{"GSSCDCEStyle", 0x1000},
-		{"GSSCIdentify", 0x2000},
-		{"GSSCExtendedError", 0x4000},
-		{"GSSCDelegPolicy", 0x8000},
-		{"ReservedRangeLowBit", 1 << 12},
-		{"ReservedRangeHighBit", 1 << 19},
-	} {
+	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			c := &AuthenticatorChecksum{Flags: ContextFlagInteg | tc.flag}
+			c := &AuthenticatorChecksum{Flags: tc.have}
 
 			b, err := c.Marshal()
 			require.NoError(t, err)
 
-			assert.Equal(t, ContextFlagInteg|tc.flag, binary.LittleEndian.Uint32(b[20:24]))
+			assert.Equal(t, tc.expected, binary.LittleEndian.Uint32(b[20:24]))
 		})
 	}
-
-	// The bit immediately above the reserved range is not vendor space and must go.
-	c := &AuthenticatorChecksum{Flags: ContextFlagInteg | (1 << 20)}
-
-	b, err := c.Marshal()
-	require.NoError(t, err)
-	assert.Equal(t, uint32(ContextFlagInteg), binary.LittleEndian.Uint32(b[20:24]))
-}
-
-// TestAuthenticatorChecksumMarshalShouldStillRefuseDelegationAfterMasking asserts the mask does not defeat the
-// flag-without-field guard: ContextFlagDeleg survives the mask, so a caller setting it with an empty Deleg is
-// still refused rather than quietly emitting a 24 octet checksum.
-func TestAuthenticatorChecksumMarshalShouldStillRefuseDelegationAfterMasking(t *testing.T) {
-	t.Parallel()
-
-	c := &AuthenticatorChecksum{Flags: ContextFlagDeleg | ContextFlagAnon}
-
-	b, err := c.Marshal()
-
-	require.ErrorIs(t, err, ErrDelegationMissing)
-	assert.Nil(t, b)
 }

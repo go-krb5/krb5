@@ -12,6 +12,7 @@ import (
 	"bytes"
 	"fmt"
 	"net"
+	"slices"
 	"strings"
 
 	"github.com/go-krb5/krb5/iana/addrtype"
@@ -140,7 +141,6 @@ func LocalHostAddresses() (ha HostAddresses, err error) {
 	return ha, nil
 }
 
-// permittedHostAddress reports whether RFC 4120 Section 7.1 lets the address appear in a message.
 func permittedHostAddress(ip net.IP) bool {
 	if ip.IsLoopback() || ip.IsUnspecified() {
 		return false
@@ -183,11 +183,8 @@ func HostAddressesEqual(h, a []HostAddress) bool {
 	for _, e := range a {
 		var found bool
 
-		for _, i := range h {
-			if e.Equal(i) {
-				found = true
-				break
-			}
+		if slices.ContainsFunc(h, e.Equal) {
+			found = true
 		}
 
 		if !found {

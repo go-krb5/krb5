@@ -50,12 +50,6 @@ func NewAPReq(tkt Ticket, sessionKey types.EncryptionKey, auth types.Authenticat
 	return newAPReq(tkt, sessionKey, auth, keyusage.AP_REQ_AUTHENTICATOR)
 }
 
-// newAPReqPATGSReq generates the KRB_AP_REQ a TGS-REQ carries as its PA-TGS-REQ pre-authentication data.
-//
-// RFC 4120 Section 7.5.1 assigns key usage 7 to the "TGS-REQ PA-TGS-REQ padata AP-REQ Authenticator", which is a
-// property of where the AP_REQ sits and not of what its ticket names. The ticket is a TGT whenever a new service
-// ticket is being obtained, but it is the service ticket itself when one is being renewed, and both take usage 7.
-//
 // ASVS v5.0.0-9.2.2: An authenticator for the KDC has another key usage than one for a service, so neither is accepted
 // as the other.
 func newAPReqPATGSReq(tkt Ticket, sessionKey types.EncryptionKey, auth types.Authenticator) (APReq, error) {
@@ -82,7 +76,6 @@ func newAPReq(tkt Ticket, sessionKey types.EncryptionKey, auth types.Authenticat
 	return a, nil
 }
 
-// encryptAuthenticator encrypts the authenticator with the key usage its AP_REQ's position calls for.
 func encryptAuthenticator(a types.Authenticator, sessionKey types.EncryptionKey, usage int) (types.EncryptedData, error) {
 	var ed types.EncryptedData
 

@@ -3,7 +3,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// Package etype provides the Kerberos Encryption Type interface.
 package etype
 
 import "hash"

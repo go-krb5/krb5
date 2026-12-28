@@ -17,11 +17,6 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-// ErrProtocolTransitionUnconfirmed is returned by TGSRep.VerifyProtocolTransition when the KDC's reply carries no
-// PA-S4U-X509-USER, as it will from a KDC that does not implement MS-SFU Section 2.2.2. Callers match against it with
-// errors.Is to fall back to another proof that the ticket is in the name requested.
-var ErrProtocolTransitionUnconfirmed = errors.New("the KDC did not return a PA-S4U-X509-USER, so the ticket cannot be shown to be in the name requested")
-
 // S4UUserID is the user-id of the PA-S4U-X509-USER pre-authentication data of MS-SFU Section 2.2.2.
 //
 //	S4UUserID ::= SEQUENCE {
@@ -207,8 +202,6 @@ func (p *PAS4UX509User) verifyEcho(sessionKey types.EncryptionKey) error {
 
 	return nil
 }
-
-const s4uOptionUseReplyKeyUsage = 2
 
 func s4uUserIDChecksum(id S4UUserID, key types.EncryptionKey, usage uint32) (types.Checksum, error) {
 	et, err := crypto.GetEType(key.KeyType)

@@ -86,28 +86,32 @@ func TestTGSRepVerifyProtocolTransitionRefusesAReplyWithoutTheEcho(t *testing.T)
 	assert.ErrorIs(t, rep.VerifyProtocolTransition(req, key), ErrProtocolTransitionUnconfirmed)
 }
 
-func TestTGSRepVerifyProtocolTransitionRefusesAnEchoForAnotherUser(t *testing.T) {
+func TestTGSRepVerifyProtocolTransitionRefusesAnEchoOfAnotherUserID(t *testing.T) {
 	t.Parallel()
 
-	req, _, key := protocolTransition(t)
+	req, user, key := protocolTransition(t)
 
-	rep := TGSRep{KDCRepFields{PAData: types.PADataSequence{kdcEcho(t, req, key, keyusage.PA_S4U_X509_USER_REPLY, func(id *S4UUserID) {
-		id.CName = types.NewPrincipalName(nametype.KRB_NT_PRINCIPAL, "bob")
-	})}}}
+	testCases := []struct {
+		name  string
+		cname types.PrincipalName
+		nonce int
+	}{
+		{name: "AnotherUser", cname: types.NewPrincipalName(nametype.KRB_NT_PRINCIPAL, "bob"), nonce: req.ReqBody.Nonce},
+		{name: "AnotherRequest", cname: user, nonce: req.ReqBody.Nonce + 1},
+	}
 
-	assert.Error(t, rep.VerifyProtocolTransition(req, key))
-}
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-func TestTGSRepVerifyProtocolTransitionRefusesAnEchoForAnotherRequest(t *testing.T) {
-	t.Parallel()
+			rep := TGSRep{KDCRepFields{PAData: types.PADataSequence{kdcEcho(t, req, key, keyusage.PA_S4U_X509_USER_REPLY, func(id *S4UUserID) {
+				id.CName = tc.cname
+				id.Nonce = tc.nonce
+			})}}}
 
-	req, _, key := protocolTransition(t)
-
-	rep := TGSRep{KDCRepFields{PAData: types.PADataSequence{kdcEcho(t, req, key, keyusage.PA_S4U_X509_USER_REPLY, func(id *S4UUserID) {
-		id.Nonce++
-	})}}}
-
-	assert.Error(t, rep.VerifyProtocolTransition(req, key))
+			assert.Error(t, rep.VerifyProtocolTransition(req, key))
+		})
+	}
 }
 
 func TestTGSRepVerifyProtocolTransitionRefusesAnEchoWithABadChecksum(t *testing.T) {
@@ -179,7 +183,7 @@ func requestPAS4UX509User(t *testing.T, req TGSReq) PAS4UX509User {
 		}
 	}
 
-	t.Fatal("the request carries no PA-S4U-X509-USER")
+	require.Fail(t, "the request carries no PA-S4U-X509-USER")
 
 	return PAS4UX509User{}
 }

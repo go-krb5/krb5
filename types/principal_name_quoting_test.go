@@ -96,55 +96,6 @@ func TestNewPrincipalNameShouldUnquoteComponents(t *testing.T) {
 	}
 }
 
-type quotingTestCase struct {
-	in         string
-	components []string
-	realm      string
-	nameType   int32
-	canonical  bool
-}
-
-const (
-	quotingRealm    = "KRBTEST.COM"
-	quotingUser     = "user"
-	quotingA        = "a"
-	quotingUnpaired = `a\`
-	quotingQuotedX  = `a\x`
-	quotingHost     = "host.example.com"
-	quotingTGS      = "krbtgt"
-	quotingWellKnow = "WELLKNOWN"
-)
-
-func quotingTestCases() []quotingTestCase {
-	const (
-		p  = nametype.KRB_NT_PRINCIPAL
-		at = "@" + quotingRealm
-	)
-
-	return []quotingTestCase{
-		{quotingUser, []string{quotingUser}, "", p, false},
-		{quotingUser + at, []string{quotingUser}, quotingRealm, p, true},
-		{"host/" + quotingHost + at, []string{"host", quotingHost}, quotingRealm, p, true},
-		{"a/b/c" + at, []string{quotingA, "b", "c"}, quotingRealm, p, true},
-		{`a\/b` + at, []string{"a/b"}, quotingRealm, p, true},
-		{`a\@b` + at, []string{"a@b"}, quotingRealm, p, true},
-		{`a\\b` + at, []string{`a\b`}, quotingRealm, p, true},
-		{`a\nb\tc\bd\0e` + at, []string{"a\nb\tc\bd\x00e"}, quotingRealm, p, true},
-		{quotingQuotedX, []string{"ax"}, "", p, false},
-		{at, []string{""}, quotingRealm, p, true},
-		{"", []string{""}, "", p, false},
-		{quotingUser + "@", []string{quotingUser}, "", p, true},
-		{"/" + quotingUser + at, []string{"", quotingUser}, quotingRealm, p, true},
-		{"a//b", []string{quotingA, "", "b"}, "", p, false},
-		{quotingUser + `@REALM\@AT`, []string{quotingUser}, "REALM@AT", p, false},
-		{"üser" + at, []string{"üser"}, quotingRealm, p, true},
-		{quotingTGS + "/" + quotingRealm + at, []string{quotingTGS, quotingRealm}, quotingRealm, nametype.KRB_NT_SRV_INST, true},
-		{quotingTGS + at, []string{quotingTGS}, quotingRealm, p, true},
-		{quotingWellKnow + "/ANONYMOUS@WELLKNOWN:ANONYMOUS", []string{quotingWellKnow, "ANONYMOUS"}, "WELLKNOWN:ANONYMOUS", nametype.KRB_NT_WELLKNOWN, true},
-		{quotingWellKnow + at, []string{quotingWellKnow}, quotingRealm, p, true},
-	}
-}
-
 func TestPrincipalNameStringWithRealmShouldQuoteTheRealm(t *testing.T) {
 	t.Parallel()
 
@@ -177,5 +128,43 @@ func TestPrincipalNameStringWithRealmShouldQuoteTheRealm(t *testing.T) {
 		require.NoError(t, err, s)
 		assert.Equal(t, tc.components, parsed.NameString, s)
 		assert.Equal(t, tc.realm, realm, s)
+	}
+}
+
+type quotingTestCase struct {
+	in         string
+	components []string
+	realm      string
+	nameType   int32
+	canonical  bool
+}
+
+func quotingTestCases() []quotingTestCase {
+	const (
+		p  = nametype.KRB_NT_PRINCIPAL
+		at = "@" + quotingRealm
+	)
+
+	return []quotingTestCase{
+		{quotingUser, []string{quotingUser}, "", p, false},
+		{quotingUser + at, []string{quotingUser}, quotingRealm, p, true},
+		{"host/" + quotingHost + at, []string{"host", quotingHost}, quotingRealm, p, true},
+		{"a/b/c" + at, []string{quotingA, "b", "c"}, quotingRealm, p, true},
+		{`a\/b` + at, []string{"a/b"}, quotingRealm, p, true},
+		{`a\@b` + at, []string{"a@b"}, quotingRealm, p, true},
+		{`a\\b` + at, []string{`a\b`}, quotingRealm, p, true},
+		{`a\nb\tc\bd\0e` + at, []string{"a\nb\tc\bd\x00e"}, quotingRealm, p, true},
+		{quotingQuotedX, []string{"ax"}, "", p, false},
+		{at, []string{""}, quotingRealm, p, true},
+		{"", []string{""}, "", p, false},
+		{quotingUser + "@", []string{quotingUser}, "", p, true},
+		{"/" + quotingUser + at, []string{"", quotingUser}, quotingRealm, p, true},
+		{"a//b", []string{quotingA, "", "b"}, "", p, false},
+		{quotingUser + `@REALM\@AT`, []string{quotingUser}, "REALM@AT", p, false},
+		{"üser" + at, []string{"üser"}, quotingRealm, p, true},
+		{quotingTGS + "/" + quotingRealm + at, []string{quotingTGS, quotingRealm}, quotingRealm, nametype.KRB_NT_SRV_INST, true},
+		{quotingTGS + at, []string{quotingTGS}, quotingRealm, p, true},
+		{quotingWellKnow + "/ANONYMOUS@WELLKNOWN:ANONYMOUS", []string{quotingWellKnow, "ANONYMOUS"}, "WELLKNOWN:ANONYMOUS", nametype.KRB_NT_WELLKNOWN, true},
+		{quotingWellKnow + at, []string{quotingWellKnow}, quotingRealm, p, true},
 	}
 }

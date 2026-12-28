@@ -25,7 +25,7 @@ func TestImplementsInterface(t *testing.T) {
 	assert.Implements(t, i, u)
 }
 
-func TestCredentials_Marshal(t *testing.T) {
+func TestCredentialsMarshal(t *testing.T) {
 	var cred Credentials
 
 	b, err := cred.Marshal()
@@ -36,8 +36,6 @@ func TestCredentials_Marshal(t *testing.T) {
 	require.NoError(t, credum.Unmarshal(b))
 }
 
-// TestDelegatedCredentialsShouldRoundTrip asserts the accessor pair an acceptor uses to hand a forwarded TGT to
-// application code.
 func TestDelegatedCredentialsShouldRoundTrip(t *testing.T) {
 	t.Parallel()
 
@@ -47,12 +45,12 @@ func TestDelegatedCredentialsShouldRoundTrip(t *testing.T) {
 	assert.Nil(t, cc)
 	assert.False(t, ok, "credentials with no delegation must report none")
 
-	want := NewV4CCache()
-	c.SetDelegatedCredentials(want)
+	expected := NewV4CCache()
+	c.SetDelegatedCredentials(expected)
 
 	cc, ok = c.DelegatedCredentials()
 	require.True(t, ok)
-	assert.Same(t, want, cc)
+	assert.Same(t, expected, cc)
 }
 
 func TestMarshalWithDelegatedCredentials(t *testing.T) {
@@ -89,11 +87,6 @@ func TestMarshalLeavesOutTheDelegatedSessionKey(t *testing.T) {
 
 	assert.False(t, bytes.Contains(b, delegatedKey()))
 }
-
-const (
-	delegatingUser  = "delegating-user"
-	delegatingRealm = "TEST.GOKRB5"
-)
 
 func delegatedKey() []byte {
 	return bytes.Repeat([]byte{0xd5}, 32)

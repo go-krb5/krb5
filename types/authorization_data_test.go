@@ -35,7 +35,7 @@ func TestUnmarshalAuthorizationData(t *testing.T) {
 	}
 }
 
-func TestUnmarshalAuthorizationData_kdcissued(t *testing.T) {
+func TestUnmarshalAuthorizationDataKdcissued(t *testing.T) {
 	t.Parallel()
 
 	var a ADKDCIssued

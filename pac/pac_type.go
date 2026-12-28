@@ -9,7 +9,6 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"io"
 	"log"
 
 	"github.com/go-krb5/x/rpc/mstypes"
@@ -17,27 +16,6 @@ import (
 	"github.com/go-krb5/krb5/crypto"
 	"github.com/go-krb5/krb5/iana/keyusage"
 	"github.com/go-krb5/krb5/types"
-)
-
-const (
-	infoTypeKerbValidationInfo     uint32 = 1
-	infoTypeCredentials            uint32 = 2
-	infoTypePACServerSignatureData uint32 = 6
-	infoTypePACKDCSignatureData    uint32 = 7
-	infoTypePACClientInfo          uint32 = 10
-	infoTypeS4UDelegationInfo      uint32 = 11
-	infoTypeUPNDNSInfo             uint32 = 12
-	infoTypePACClientClaimsInfo    uint32 = 13
-	infoTypePACDeviceInfo          uint32 = 14
-	infoTypePACDeviceClaimsInfo    uint32 = 15
-)
-
-const (
-	// pacHeaderLen is the width of the cBuffers and Version fields that precede the info buffer descriptors.
-	pacHeaderLen = 8
-
-	// infoBufferLen is the width of one info buffer descriptor on the wire: ULType, CBBufferSize and Offset.
-	infoBufferLen = 16
 )
 
 // PACType implements: https://msdn.microsoft.com/en-us/library/cc237950.aspx
@@ -66,9 +44,6 @@ type InfoBuffer struct {
 	Offset       uint64 // A 64-bit unsigned integer in little-endian format that contains the offset to the beginning of the buffer, in bytes, from the beginning of the PACTYPE structure. The data offset MUST be a multiple of eight. The following sections specify the format of each type of element.
 }
 
-// bounds returns the start and end offsets of the buffer within a PACTYPE structure of n bytes, and reports
-// whether the buffer lies within it.
-//
 // ASVS v5.0.0-1.4.1, v5.0.0-1.4.2: A buffer has to lie within the data, and the check cannot overflow.
 func (i InfoBuffer) bounds(n int) (start, end int, ok bool) {
 	if n < 0 || i.Offset > uint64(n) || uint64(i.CBBufferSize) > uint64(n)-i.Offset {
@@ -78,7 +53,6 @@ func (i InfoBuffer) bounds(n int) (start, end int, ok bool) {
 	return int(i.Offset), int(i.Offset) + int(i.CBBufferSize), true
 }
 
-// outsideErr describes a buffer whose offset and size do not lie within the PAC.
 func (i InfoBuffer) outsideErr(n, index int) error {
 	return fmt.Errorf("PAC info buffer %d of type %d lies outside the PAC: offset %d, size %d, PAC is %d bytes",
 		index, i.ULType, i.Offset, i.CBBufferSize, n)
@@ -137,13 +111,6 @@ func (pac *PACType) Unmarshal(b []byte) (err error) {
 
 	return nil
 }
-
-// discardLogger stands in for a nil *log.Logger. Writing to a nil one dereferences its mutex and panics rather
-// than discarding, and callers reach here holding whatever service.Settings.Logger returned, which is nil unless
-// a logger was configured.
-//
-// DEFAULT MISS ASVS v5.0.0-16.3.4: Failures should be logged. Without a logger these messages are discarded.
-var discardLogger = log.New(io.Discard, "", 0)
 
 // ProcessOption configures ProcessPACInfoBuffers.
 type ProcessOption func(*processOptions)

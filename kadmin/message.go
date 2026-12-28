@@ -15,19 +15,6 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-// Protocol version numbers for the kpasswd request message.
-const (
-	// VersionChangePassword is the protocol version number of the original Kerberos change password protocol. The
-	// KRB_PRIV user data of such a request is the new password in the clear and the KDC changes the password of the
-	// principal that the AP_REQ ticket was issued to.
-	VersionChangePassword uint16 = 0x0001
-
-	// VersionSetPassword is the protocol version number of the set password protocol defined by RFC 3244. The
-	// KRB_PRIV user data of such a request is a marshaled ChangePasswdData and the KDC sets the password of the
-	// principal named by its targname, which requires the requestor to be authorized to administer that principal.
-	VersionSetPassword uint16 = 0xff80
-)
-
 // Request message for changing or setting a password.
 type Request struct {
 	// Version is the protocol version number of the request, which selects the operation the KDC performs. It must
@@ -96,13 +83,6 @@ func (m *Request) Marshal() (b []byte, err error) {
 	return b, nil
 }
 
-// replyHeaderLen is the width of the fixed part of a kpasswd reply: the message length, the protocol version
-// number and the AP-REP length, each a two octet big-endian integer. RFC 3244 Section 2.
-const replyHeaderLen = 6
-
-// resultCodeLen is the width of the result code that begins the user data of a kpasswd reply. RFC 3244 Section 2.
-const resultCodeLen = 2
-
 // Unmarshal a byte slice into a Reply.
 func (m *Reply) Unmarshal(b []byte) error {
 	// ASVS v5.0.0-1.4.1: The untrusted reply is checked to be long enough before its header is read.
@@ -158,11 +138,6 @@ func (m *Reply) Unmarshal(b []byte) error {
 	return nil
 }
 
-// parseResponse splits the result code from the message that follows it in a kpasswd reply's user data.
-//
-// A caller must not treat an unreadable response as a successful one: KRB5_KPASSWD_SUCCESS is zero, so defaulting
-// the code would report a password change that never happened as having succeeded.
-//
 // ASVS v5.0.0-16.5.3: A reply without a result code is an error rather than a success.
 func parseResponse(b []byte) (c uint16, s string, err error) {
 	if len(b) < resultCodeLen {

@@ -3,14 +3,12 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// Package service provides server side integrations for Kerberos authentication.
 package service
 
 import (
 	"crypto/sha256"
 	"fmt"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	"github.com/go-krb5/krb5/types"
@@ -25,25 +23,12 @@ type Cache struct {
 	mux sync.RWMutex
 }
 
-// clientEntries holds entries of client details sent to the service.
 type clientEntries struct {
 	replayMap map[replayKey]replayCacheEntry
 	seqNumber int64
 	subKey    types.EncryptionKey
 }
 
-// replayKey identifies one presentation of an authenticator to one service.
-//
-// RFC 4120 Section 3.2.3 has the cache "store at least the server name, along with the client name, time, and
-// microsecond fields from the recently-seen authenticators, and if a matching tuple is found, the KRB_AP_ERR_REPEAT
-// error is returned". The client name and realm choose the clientEntries this is looked up in; the rest of that
-// tuple is here.
-//
-// The server name and realm are part of the key rather than of the value. The same section requires that losing
-// track of a presentation reject rather than admit; "If a server loses track of authenticators presented within
-// the allowable clock skew, it MUST reject all requests until the clock skew interval has passed"; and a value can
-// be displaced by the next presentation under a different server name where a key cannot.
-//
 // ASVS v5.0.0-6.8.3: A ticket cannot be replayed to a service. These are the fields that RFC 4120 has a replay
 // identified by.
 type replayKey struct {
@@ -52,32 +37,19 @@ type replayKey struct {
 	sRealm string
 }
 
-// authenticatorHash tells apart authenticators that share a replayKey. The zero value stands for an authenticator whose
-// ciphertext was not given to the cache.
 type authenticatorHash [sha256.Size]byte
 
-// newAuthenticatorHash hashes the ciphertext an authenticator arrived in.
-//
-// The ciphertext must already have been decrypted and its integrity verified. Only then can nobody without the session
-// key present the same authenticator under another ciphertext, and so under another hash. The encryption type and key
-// version that accompany the ciphertext have no such protection and are left out.
 func newAuthenticatorHash(ed types.EncryptedData) authenticatorHash {
 	// ASVS v5.0.0-11.4.1, v5.0.0-11.4.3: The hash is an approved one that is collision resistant.
 	return sha256.Sum256(ed.Cipher)
 }
 
-// Cache entry tracking when a presentation was last added, so that ClearOldEntries can retire it, and the hashes of the
-// authenticators presented under its replayKey. More than one is rare, so only the first is held in the entry itself.
-//
-// The hashes are part of the value rather than of the key because the cache is shared by services that tell
-// authenticators with the same time apart and services that do not, and each must see what the other recorded.
 type replayCacheEntry struct {
 	presentedTime time.Time
 	hash          authenticatorHash
 	others        map[authenticatorHash]struct{}
 }
 
-// has reports whether the entry holds h.
 func (e replayCacheEntry) has(h authenticatorHash) bool {
 	if e.hash == h {
 		return true
@@ -88,17 +60,12 @@ func (e replayCacheEntry) has(h authenticatorHash) bool {
 	return ok
 }
 
-// clientKey identifies the client an entry belongs to.
 func clientKey(cname types.PrincipalName, crealm string) string {
 	// ASVS v5.0.0-6.8.1: A client is identified with its realm, and the quotes prevent two clients from having the same
 	// key.
 	return fmt.Sprintf("%q@%q", cname.PrincipalNameString(), crealm)
 }
 
-// newReplayKey identifies the presentation of the authenticator to the service named by sname in srealm.
-//
-// The name is compared by its components only, as PrincipalName.Equal does, because RFC 4120 Section 6.2 makes the
-// name type insignificant when comparing principal names.
 func newReplayKey(sname types.PrincipalName, srealm string, a types.Authenticator) replayKey {
 	return replayKey{
 		cTime:  a.CTime.Add(time.Duration(a.Cusec) * time.Microsecond).UTC(),
@@ -107,35 +74,12 @@ func newReplayKey(sname types.PrincipalName, srealm string, a types.Authenticato
 	}
 }
 
-// getClientEntries returns the entries held for a client. The caller must hold at least the read lock.
 func (c *Cache) getClientEntries(cname types.PrincipalName, crealm string) (clientEntries, bool) {
 	ce, ok := c.entries[clientKey(cname, crealm)]
 
 	return ce, ok
 }
 
-var (
-	// MISS ASVS v5.0.0-6.8.3: An assertion should only be used once. The cache is in the memory of one process, so a
-	// replay to another instance, or after a restart, isn't detected within the clock skew.
-	//
-	// MISS ASVS v5.0.0-15.2.2: The cache has no limit. A client with a valid ticket can make it grow by authenticating
-	// often, until entries expire.
-	replayCache     Cache
-	once            sync.Once
-	janitorInterval atomic.Int64
-)
-
-// defaultJanitorInterval is the interval used when a caller asks for a non-positive one. It matches the floor
-// Settings.MaxClockSkew applies, because an entry has to outlive the skew it is protecting against.
-const defaultJanitorInterval = 5 * time.Minute
-
-// setJanitorInterval raises the janitor's interval to d and returns the interval now in force.
-//
-// A non-positive d is floored: zero would turn the janitor into a busy loop taking the cache's write lock and
-// retiring every entry the moment it was recorded, which is no replay protection at all. The interval only ever
-// grows, because the cache is a process-wide singleton and an entry must outlive the clock skew of every service
-// sharing it; letting a service with a narrower skew shorten it would retire presentations that are still
-// replayable against a service with a wider one.
 func setJanitorInterval(d time.Duration) time.Duration {
 	// ASVS v5.0.0-2.2.1: An interval that would disable the protection is replaced.
 	if d <= 0 {
@@ -197,7 +141,6 @@ func (c *Cache) AddEntry(sname types.PrincipalName, srealm string, a types.Authe
 	c.addEntry(sname, srealm, a, authenticatorHash{})
 }
 
-// addEntry records an authenticator against its client. The caller must hold the write lock.
 func (c *Cache) addEntry(sname types.PrincipalName, srealm string, a types.Authenticator, h authenticatorHash) {
 	ce, ok := c.getClientEntries(a.CName, a.CRealm)
 	if !ok {
@@ -272,13 +215,6 @@ func (c *Cache) IsReplay(sname types.PrincipalName, srealm string, a types.Authe
 	return c.isReplay(sname, srealm, a, authenticatorHash{}, false)
 }
 
-// isReplay is IsReplay for an authenticator whose ciphertext hashes to h. When distinct is true an authenticator is
-// only a replay of one with the same hash, or of one with the same time that was recorded without a hash, since
-// nothing shows that to be a different authenticator.
-//
-// An authenticator seen for the first time is recorded even when it is refused for having the time of another, so
-// that it cannot be captured and then presented to a service that does tell them apart.
-//
 // ASVS v5.0.0-6.8.3: An authenticator is only accepted once.
 func (c *Cache) isReplay(sname types.PrincipalName, srealm string, a types.Authenticator, h authenticatorHash, distinct bool) bool {
 	k := newReplayKey(sname, srealm, a)

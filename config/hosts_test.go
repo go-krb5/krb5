@@ -16,8 +16,7 @@ import (
 	"github.com/go-krb5/krb5/test/testdata"
 )
 
-// TestConfig_GetKDCsUsesConfiguredKDC is meant to cover the fix for https://github.com/jcmturner/gokrb5/issues/332,
-func TestConfig_GetKDCsUsesConfiguredKDC(t *testing.T) {
+func TestConfigGetKDCsUsesConfiguredKDC(t *testing.T) {
 	t.Parallel()
 
 	krb5ConfWithKDCAndDNSLookupKDC := `
@@ -45,7 +44,6 @@ func TestResolveKDC(t *testing.T) {
 	c, err := NewFromString(testdata.KRB5_CONF)
 	require.NoError(t, err)
 
-	// KDCs when they're not provided and we should be looking them up.
 	c.LibDefaults.DNSLookupKDC = true
 	c.Realms = make([]Realm, 0)
 
@@ -104,7 +102,7 @@ func TestResolveKDCNoDNS(t *testing.T) {
 	}
 }
 
-func TestConfig_GetKDCsShouldNotReorderTheConfiguredKDCs(t *testing.T) {
+func TestConfigGetKDCsShouldNotReorderTheConfiguredKDCs(t *testing.T) {
 	t.Parallel()
 
 	c, err := NewFromString(multiKDCConf)
@@ -120,7 +118,7 @@ func TestConfig_GetKDCsShouldNotReorderTheConfiguredKDCs(t *testing.T) {
 	assert.Equal(t, before, c.Realms[0].KDC, "the returned order is randomised per call, the configuration is not")
 }
 
-func TestConfig_GetKpasswdServersShouldNotReorderTheConfiguredServers(t *testing.T) {
+func TestConfigGetKpasswdServersShouldNotReorderTheConfiguredServers(t *testing.T) {
 	t.Parallel()
 
 	c, err := NewFromString(multiKDCConf)
@@ -136,7 +134,7 @@ func TestConfig_GetKpasswdServersShouldNotReorderTheConfiguredServers(t *testing
 	assert.Equal(t, before, c.Realms[0].KPasswdServer)
 }
 
-func TestConfig_GetKDCsShouldBeSafeForConcurrentUse(t *testing.T) {
+func TestConfigGetKDCsShouldBeSafeForConcurrentUse(t *testing.T) {
 	t.Parallel()
 
 	c, err := NewFromString(multiKDCConf)
@@ -145,38 +143,16 @@ func TestConfig_GetKDCsShouldBeSafeForConcurrentUse(t *testing.T) {
 	var wg sync.WaitGroup
 
 	for range 8 {
-		wg.Add(1)
-
-		go func() {
-			defer wg.Done()
-
+		wg.Go(func() {
 			for range 20 {
 				if _, _, err := c.GetKDCs("TEST.GOKRB5", true); err != nil {
 					panic(err)
 				}
 			}
-		}()
+		})
 	}
 
 	wg.Wait()
 
 	assert.Len(t, c.Realms[0].KDC, 4)
 }
-
-// multiKDCConf names four KDCs and four kpasswd servers so a shuffle has something to permute.
-const multiKDCConf = `
-[libdefaults]
- default_realm = TEST.GOKRB5
-
-[realms]
- TEST.GOKRB5 = {
-  kdc = kdc1.test.gokrb5:88
-  kdc = kdc2.test.gokrb5:88
-  kdc = kdc3.test.gokrb5:88
-  kdc = kdc4.test.gokrb5:88
-  kpasswd_server = kpasswd1.test.gokrb5:464
-  kpasswd_server = kpasswd2.test.gokrb5:464
-  kpasswd_server = kpasswd3.test.gokrb5:464
-  kpasswd_server = kpasswd4.test.gokrb5:464
- }
-`

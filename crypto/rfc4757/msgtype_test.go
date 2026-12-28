@@ -25,10 +25,10 @@ import (
 func TestUsageToMSMsgTypeShouldFollowRFC4757Table(t *testing.T) {
 	t.Parallel()
 
-	for _, tc := range []struct {
-		name  string
-		usage uint32
-		want  uint32
+	testCases := []struct {
+		name     string
+		usage    uint32
+		expected uint32
 	}{
 		{"AsReqPaEncTimestamp", 1, 1},
 		{"AsRepTicket", 2, 2},
@@ -45,14 +45,16 @@ func TestUsageToMSMsgTypeShouldFollowRFC4757Table(t *testing.T) {
 		{"KrbPrivEncPart", 13, 13},
 		{"KrbCredEncPart", 14, 14},
 		{"KrbSafeCksum", 15, 15},
-	} {
+	}
+
+	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
 			tb := UsageToMSMsgType(tc.usage)
 
 			require.Len(t, tb, 4, "T is a four octet field")
-			assert.Equal(t, tc.want, binary.LittleEndian.Uint32(tb))
+			assert.Equal(t, tc.expected, binary.LittleEndian.Uint32(tb))
 		})
 	}
 }
@@ -68,8 +70,6 @@ func TestUsageToMSMsgTypeShouldFollowRFC4757Table(t *testing.T) {
 func TestUsageToMSMsgTypeShouldEncodeLittleEndianNotVarint(t *testing.T) {
 	t.Parallel()
 
-	// Below the varint continuation-bit boundary the two encodings coincide, so a T in RFC 4757's range cannot
-	// distinguish them.
 	for _, usage := range []uint32{1, 15, 127} {
 		varint := make([]byte, 4)
 		binary.PutUvarint(varint, uint64(usage))
@@ -78,8 +78,6 @@ func TestUsageToMSMsgTypeShouldEncodeLittleEndianNotVarint(t *testing.T) {
 			"below 128 the little-endian and varint encodings agree, so real T values cannot detect the difference")
 	}
 
-	// At and above 128 a varint sets the continuation bit and spills into the second octet, which is not a
-	// little-endian uint32 any longer.
 	varint := make([]byte, 4)
 	binary.PutUvarint(varint, 128)
 	require.Equal(t, []byte{0x80, 0x01, 0x00, 0x00}, varint, "a varint of 128 spills into the second octet")
@@ -101,20 +99,22 @@ func TestUsageToMSMsgTypeShouldEncodeLittleEndianNotVarint(t *testing.T) {
 func TestUsageToMSMsgTypeGSSAPIUsages(t *testing.T) {
 	t.Parallel()
 
-	for _, tc := range []struct {
-		name  string
-		usage uint32
-		want  uint32
+	testCases := []struct {
+		name     string
+		usage    uint32
+		expected uint32
 	}{
 		{"AcceptorSeal", keyusage.GSSAPI_ACCEPTOR_SEAL, 22},
 		{"AcceptorSign", keyusage.GSSAPI_ACCEPTOR_SIGN, 13},
 		{"InitiatorSeal", keyusage.GSSAPI_INITIATOR_SEAL, 24},
 		{"InitiatorSign", keyusage.GSSAPI_INITIATOR_SIGN, 25},
-	} {
+	}
+
+	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			assert.Equal(t, tc.want, binary.LittleEndian.Uint32(UsageToMSMsgType(tc.usage)))
+			assert.Equal(t, tc.expected, binary.LittleEndian.Uint32(UsageToMSMsgType(tc.usage)))
 		})
 	}
 }

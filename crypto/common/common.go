@@ -3,7 +3,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// Package common provides encryption methods common across encryption types.
 package common
 
 import (
@@ -16,13 +15,6 @@ import (
 
 	"github.com/go-krb5/krb5/crypto/etype"
 )
-
-// MaxS2KIterations bounds the PBKDF2 iteration count that string-to-key will accept from a string-to-key
-// parameter.
-//
-// ASVS v5.0.0-2.4.1, v5.0.0-15.2.2: Resource demanding work is limited, as the KDC chooses the count and could
-// otherwise ask for 2^32 iterations. The limit leaves room for the 600,000 or more that ASVS v5.0.0-11.4.4 asks for.
-const MaxS2KIterations = 5000000
 
 // ZeroPad pads bytes with zeros to nearest multiple of message size m.
 func ZeroPad(b []byte, m int) ([]byte, error) {
@@ -86,7 +78,7 @@ func PKCS7Unpad(b []byte, m int) ([]byte, error) {
 		return nil, errors.New("padded data not valid: Data may not have been padded")
 	}
 
-	for i := 0; i < n; i++ {
+	for i := range n {
 		if b[len(b)-n+i] != c {
 			return nil, errors.New("padded data not valid")
 		}

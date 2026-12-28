@@ -3,7 +3,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// Package client provides a client library and methods for Kerberos 5 authentication.
 package client
 
 import (
@@ -336,7 +335,6 @@ func (cl *Client) AffirmLogin() (err error) {
 	return nil
 }
 
-// realmLogin obtains or renews a TGT and establishes a session for the realm specified.
 func (cl *Client) realmLogin(realm string) (err error) {
 	if realm == cl.principal().realm {
 		if err = cl.Login(); err != nil {
@@ -411,11 +409,8 @@ func (cl *Client) Diagnostics(w io.Writer) error {
 		for _, et := range cl.Config.LibDefaults.DefaultTktEnctypeIDs {
 			var etInKt bool
 
-			for _, val := range loginRealmEncTypes {
-				if val == et {
-					etInKt = true
-					break
-				}
+			if slices.Contains(loginRealmEncTypes, et) {
+				etInKt = true
 			}
 
 			if !etInKt {

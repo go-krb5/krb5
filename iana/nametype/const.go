@@ -1,0 +1,39 @@
+// SPDX-FileCopyrightText: 2017 Jonathan Turner and the gokrb5 contributors
+// SPDX-FileCopyrightText: 2025 The go-krb5 Authors
+//
+// SPDX-License-Identifier: Apache-2.0
+
+package nametype
+
+// Kerberos name type IDs.
+const (
+	// Name type not known.
+	KRB_NT_UNKNOWN int32 = 0
+
+	// Just the name of the principal as in DCE,  or for users.
+	KRB_NT_PRINCIPAL int32 = 1
+
+	// Service and other unique instance (krbtgt).
+	KRB_NT_SRV_INST int32 = 2
+
+	// Service with host name as instance (telnet, rcommands).
+	KRB_NT_SRV_HST int32 = 3
+
+	// Service with host as remaining components.
+	KRB_NT_SRV_XHST int32 = 4
+
+	// Unique ID.
+	KRB_NT_UID int32 = 5
+
+	// Encoded X.509 Distinguished name [RFC2253].
+	KRB_NT_X500_PRINCIPAL int32 = 6
+
+	// Name in form of SMTP email name (e.g., user@example.com).
+	KRB_NT_SMTP_NAME int32 = 7
+
+	// Enterprise name; may be mapped to principal name.
+	KRB_NT_ENTERPRISE int32 = 10
+
+	// Well-known principal name, such as WELLKNOWN/ANONYMOUS; RFC 6111 Section 3.1.
+	KRB_NT_WELLKNOWN int32 = 11
+)

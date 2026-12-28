@@ -8,7 +8,8 @@ package client
 import (
 	"encoding/json"
 	"errors"
-	"sort"
+	"maps"
+	"slices"
 	"sync"
 	"time"
 
@@ -60,7 +61,6 @@ func NewCache() *Cache {
 	}
 }
 
-// getEntry returns a cache entry that matches the SPN.
 func (c *Cache) getEntry(spn string) (CacheEntry, bool) {
 	c.mux.RLock()
 	defer c.mux.RUnlock()
@@ -75,12 +75,7 @@ func (c *Cache) JSON() (string, error) {
 	c.mux.RLock()
 	defer c.mux.RUnlock()
 
-	keys := make([]string, 0, len(c.Entries))
-	for k := range c.Entries {
-		keys = append(keys, k)
-	}
-
-	sort.Strings(keys)
+	keys := slices.Sorted(maps.Keys(c.Entries))
 
 	es := make([]CacheEntry, len(keys))
 
@@ -96,7 +91,6 @@ func (c *Cache) JSON() (string, error) {
 	return string(b), nil
 }
 
-// addEntry adds a ticket to the cache.
 func (c *Cache) addEntry(tkt messages.Ticket, authTime, startTime, endTime, renewTill time.Time, sessionKey types.EncryptionKey, supported types.SupportedETypes, ticketFlags asn1.BitString) CacheEntry {
 	spn := tkt.SName.PrincipalNameString()
 
@@ -119,8 +113,6 @@ func (c *Cache) addEntry(tkt messages.Ticket, authTime, startTime, endTime, rene
 	return c.Entries[spn]
 }
 
-// clear deletes all the cache entries.
-//
 // ASVS v5.0.0-7.4.1, v5.0.0-14.2.2: Cached tickets and their keys are removed when the client is destroyed.
 func (c *Cache) clear() {
 	c.mux.Lock()
@@ -167,8 +159,6 @@ func (cl *Client) GetCachedTicket(spn string) (messages.Ticket, types.Encryption
 	return tkt, key, false
 }
 
-// renewTicket renews a cache entry ticket.
-// To renew from outside the client package use GetCachedTicket.
 func (cl *Client) renewTicket(e CacheEntry) (CacheEntry, error) {
 	spn := e.Ticket.SName
 

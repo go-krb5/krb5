@@ -41,19 +41,36 @@ func TestSecurityLayerSessionRequiresAnInitiatedContext(t *testing.T) {
 	assert.EqualError(t, err, "spnego: this context never initiated, so there is no established context to protect messages with")
 }
 
-func TestSecurityLayerSessionWithoutAnAPRepUsesTheSessionKey(t *testing.T) {
+func TestSecurityLayerSessionWithoutAnAPRep(t *testing.T) {
 	t.Parallel()
 
-	key := mutualSessionKey(0x51)
-	mt, auth := verifiedAPREQ(t, key)
+	key, subkey := mutualSessionKey(0x55), mutualSessionKey(0x56)
 
-	session, err := initiator(key, mt).NewSecurityLayerSession(gssapi.SecurityLayerConfidentiality, 0)
-	require.NoError(t, err)
+	testCases := []struct {
+		name     string
+		have     types.EncryptionKey
+		expected types.EncryptionKey
+	}{
+		{name: "ShouldUseTheSessionKey", expected: key},
+		{name: "ShouldUseTheInitiatorSubkey", have: subkey, expected: subkey},
+	}
 
-	seq := seqNum(auth.SeqNumber)
-	acceptor := acceptorSession(t, gssapi.SecurityLayerConfidentiality, key, false, seq, seq)
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	assertSessionsInteroperate(t, session, acceptor)
+			mt, auth := verifiedAPREQ(t, key)
+			mt.APReq.Authenticator.SubKey = tc.have
+
+			session, err := initiator(key, mt).NewSecurityLayerSession(gssapi.SecurityLayerConfidentiality, 0)
+			require.NoError(t, err)
+
+			seq := seqNum(auth.SeqNumber)
+			acceptor := acceptorSession(t, gssapi.SecurityLayerConfidentiality, tc.expected, false, seq, seq)
+
+			assertSessionsInteroperate(t, session, acceptor)
+		})
+	}
 }
 
 func TestSecurityLayerSessionUsesTheAcceptorSubkey(t *testing.T) {
@@ -133,22 +150,6 @@ func TestSecurityLayerSessionReadsASignedAPRepSequenceNumber(t *testing.T) {
 	assertSessionsInteroperate(t, session, acceptor)
 }
 
-func TestSecurityLayerSessionUsesTheInitiatorSubkey(t *testing.T) {
-	t.Parallel()
-
-	key, subkey := mutualSessionKey(0x55), mutualSessionKey(0x56)
-	mt, auth := verifiedAPREQ(t, key)
-	mt.APReq.Authenticator.SubKey = subkey
-
-	session, err := initiator(key, mt).NewSecurityLayerSession(gssapi.SecurityLayerConfidentiality, 0)
-	require.NoError(t, err)
-
-	seq := seqNum(auth.SeqNumber)
-	acceptor := acceptorSession(t, gssapi.SecurityLayerConfidentiality, subkey, false, seq, seq)
-
-	assertSessionsInteroperate(t, session, acceptor)
-}
-
 func TestClientSecurityLayerSessionRequiresAnEstablishedContext(t *testing.T) {
 	t.Parallel()
 
@@ -181,9 +182,9 @@ func TestClientSecurityLayerSessionUsesTheAcceptorSubkey(t *testing.T) {
 	session, err := c.NewSecurityLayerSession(gssapi.SecurityLayerConfidentiality, 0, gssapi.RotateTrailer())
 	require.NoError(t, err)
 
-	got, err := session.Unwrap(body)
+	actual, err := session.Unwrap(body)
 	require.NoError(t, err)
-	assert.Equal(t, []byte("served"), got)
+	assert.Equal(t, []byte("served"), actual)
 
 	assertSessionsInteroperate(t, session, served())
 }
@@ -279,16 +280,16 @@ func assertSessionsInteroperate(t *testing.T, initiator, acceptor *gssapi.Securi
 		token, err := initiator.Wrap(message)
 		require.NoError(t, err)
 
-		got, err := acceptor.Unwrap(token)
+		actual, err := acceptor.Unwrap(token)
 		require.NoError(t, err)
-		assert.Equal(t, message, got)
+		assert.Equal(t, message, actual)
 
 		reply, err := acceptor.Wrap(message)
 		require.NoError(t, err)
 
-		got, err = initiator.Unwrap(reply)
+		actual, err = initiator.Unwrap(reply)
 		require.NoError(t, err)
-		assert.Equal(t, message, got)
+		assert.Equal(t, message, actual)
 	}
 }
 

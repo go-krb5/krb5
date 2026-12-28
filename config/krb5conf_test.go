@@ -8,6 +8,7 @@ package config
 import (
 	"bufio"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -19,609 +20,68 @@ import (
 	"github.com/go-krb5/krb5/iana/etypeID"
 )
 
-const (
-	krb5Conf = `
-[logging]
- default = FILE:/var/log/kerberos/krb5libs.log
- kdc = FILE:/var/log/kerberos/krb5kdc.log
- admin_server = FILE:/var/log/kerberos/kadmind.log
-
-[libdefaults]
- default_realm = TEST.GOKRB5
- dns_lookup_realm = false
-
- dns_lookup_kdc = false
- #dns_lookup_kdc = true
- ;dns_lookup_kdc = true
-#dns_lookup_kdc = true
-;dns_lookup_kdc = true
- ticket_lifetime = 10h
- forwardable = yes
- default_keytab_name = FILE:/etc/krb5.keytab
-
- default_client_keytab_name = FILE:/home/krb5/client.keytab
- default_tkt_enctypes = aes256-cts-hmac-sha1-96 aes128-cts-hmac-sha1-96
-
-
-[realms]
- TEST.GOKRB5 = {
-  kdc = 10.80.88.88:88
-  kdc = assume.port.num
-  kdc = some.other.port:1234
-
-  kdc* = 10.80.88.88
-  kdc = 10.1.2.3.4:88
-
-  admin_server = 10.80.88.88:749
-  default_domain = test.gokrb5
- }
- EXAMPLE.COM = {
-        kdc = kerberos.example.com
-        kdc = kerberos-1.example.com
-        admin_server = kerberos.example.com
-        auth_to_local = RULE:[1:$1@$0](.*@EXAMPLE.COM)s/.*//
- }
- lowercase.org = {
-  kdc = kerberos.lowercase.org
-  admin_server = kerberos.lowercase.org
- }
-
-
-[domain_realm]
- .test.gokrb5 = TEST.GOKRB5
-
- test.gokrb5 = TEST.GOKRB5
-
-  .example.com = EXAMPLE.COM
- hostname1.example.com = EXAMPLE.COM
- hostname2.example.com = TEST.GOKRB5
- .testlowercase.org = lowercase.org
-
-
-[appdefaults]
- pam = {
-   debug = false
-
-   ticket_lifetime = 36000
-
-   renew_lifetime = 36000
-   forwardable = true
-   krb4_convert = false
- }
-`
-	krb5ConfJson = `{
-  "LibDefaults": {
-    "AllowWeakCrypto": false,
-    "Canonicalize": false,
-    "CCacheType": 4,
-    "Clockskew": 300000000000,
-    "DefaultCCacheName": "FILE:/tmp/krb5cc_test",
-    "DefaultClientKeytabName": "FILE:/home/krb5/client.keytab",
-    "DefaultKeytabName": "FILE:/etc/krb5.keytab",
-    "DefaultRealm": "TEST.GOKRB5",
-    "DefaultTGSEnctypes": [
-      "aes256-cts-hmac-sha1-96",
-      "aes128-cts-hmac-sha1-96",
-      "aes256-cts-hmac-sha384-192",
-      "aes128-cts-hmac-sha256-128",
-      "des3-cbc-sha1",
-      "arcfour-hmac",
-      "camellia128-cts-cmac",
-      "camellia256-cts-cmac"
-    ],
-    "DefaultTktEnctypes": [
-      "aes256-cts-hmac-sha1-96",
-      "aes128-cts-hmac-sha1-96"
-    ],
-    "DefaultTGSEnctypeIDs": [
-      18,
-      17,
-      20,
-      19
-    ],
-    "DefaultTktEnctypeIDs": [
-      18,
-      17
-    ],
-    "DNSCanonicalizeHostname": true,
-    "DNSCanonicalizeHostnameFallback": false,
-    "DNSLookupKDC": false,
-    "DNSLookupRealm": false,
-    "ExtraAddresses": null,
-    "Forwardable": true,
-    "IgnoreAcceptorHostname": false,
-    "K5LoginAuthoritative": true,
-    "K5LoginDirectory": "/home/test",
-    "KCMSocket": "/var/run/.heim_org.h5l.kcm-socket",
-    "KDCDefaultOptions": {
-      "Bytes": "AAAAEA==",
-      "BitLength": 32
-    },
-    "KDCTimeSync": 1,
-    "NoAddresses": true,
-    "PermittedEnctypes": [
-      "aes256-cts-hmac-sha1-96",
-      "aes128-cts-hmac-sha1-96",
-      "aes256-cts-hmac-sha384-192",
-      "aes128-cts-hmac-sha256-128",
-      "des3-cbc-sha1",
-      "arcfour-hmac",
-      "camellia128-cts-cmac",
-      "camellia256-cts-cmac"
-    ],
-    "PermittedEnctypeIDs": [
-      18,
-      17,
-      20,
-      19
-    ],
-    "PreferredPreauthTypes": [
-      17,
-      16,
-      15,
-      14
-    ],
-    "Proxiable": false,
-    "RDNS": true,
-    "RealmTryDomains": -1,
-    "RenewLifetime": 0,
-    "SafeChecksumType": 8,
-    "TicketLifetime": 36000000000000,
-    "UDPPreferenceLimit": 1465,
-    "VerifyAPReqNofail": false
-  },
-  "Realms": [
-    {
-      "Realm": "TEST.GOKRB5",
-      "AdminServer": [
-        "10.80.88.88:749"
-      ],
-      "DefaultDomain": "test.gokrb5",
-      "KDC": [
-        "10.80.88.88:88",
-        "assume.port.num:88",
-        "some.other.port:1234",
-        "10.80.88.88:88"
-      ],
-      "KPasswdServer": [
-        "10.80.88.88:464"
-      ],
-      "MasterKDC": null
-    },
-    {
-      "Realm": "EXAMPLE.COM",
-      "AdminServer": [
-        "kerberos.example.com"
-      ],
-      "DefaultDomain": "",
-      "KDC": [
-        "kerberos.example.com:88",
-        "kerberos-1.example.com:88"
-      ],
-      "KPasswdServer": [
-        "kerberos.example.com:464"
-      ],
-      "MasterKDC": null
-    },
-    {
-      "Realm": "lowercase.org",
-      "AdminServer": [
-        "kerberos.lowercase.org"
-      ],
-      "DefaultDomain": "",
-      "KDC": [
-        "kerberos.lowercase.org:88"
-      ],
-      "KPasswdServer": [
-        "kerberos.lowercase.org:464"
-      ],
-      "MasterKDC": null
-    }
-  ],
-  "DomainRealm": {
-    ".example.com": "EXAMPLE.COM",
-    ".test.gokrb5": "TEST.GOKRB5",
-    ".testlowercase.org": "lowercase.org",
-    "hostname1.example.com": "EXAMPLE.COM",
-    "hostname2.example.com": "TEST.GOKRB5",
-    "test.gokrb5": "TEST.GOKRB5"
-  }
-}`
-	krb5Conf2 = `
-[logging]
- default = FILE:/var/log/kerberos/krb5libs.log
- kdc = FILE:/var/log/kerberos/krb5kdc.log
- admin_server = FILE:/var/log/kerberos/kadmind.log
-
-[libdefaults]
- noaddresses = true
- default_realm = TEST.GOKRB5
- dns_lookup_realm = false
-
- dns_lookup_kdc = false
- #dns_lookup_kdc = true
- ;dns_lookup_kdc = true
-#dns_lookup_kdc = true
-;dns_lookup_kdc = true
- ticket_lifetime = 10h
- forwardable = yes
- default_keytab_name = FILE:/etc/krb5.keytab
-
- default_client_keytab_name = FILE:/home/krb5/client.keytab
- default_tkt_enctypes = aes256-cts-hmac-sha1-96 aes128-cts-hmac-sha1-96
-
-[domain_realm]
- .test.gokrb5 = TEST.GOKRB5
-
- test.gokrb5 = TEST.GOKRB5
-
-[appdefaults]
- pam = {
-   debug = false
-
-   ticket_lifetime = 36000
-
-   renew_lifetime = 36000
-   forwardable = true
-   krb4_convert = false
- }
- [realms]
- TEST.GOKRB5 = {
-  kdc = 10.80.88.88:88
-  kdc = assume.port.num
-  kdc = some.other.port:1234
-
-  kdc* = 10.80.88.88
-  kdc = 10.1.2.3.4:88
-
-  admin_server = 10.80.88.88:749
-  default_domain = test.gokrb5
- }
- EXAMPLE.COM = {
-        kdc = kerberos.example.com
-        kdc = kerberos-1.example.com
-        admin_server = kerberos.example.com
- }
-`
-	krb5ConfNoBlankLines = `
-[logging]
- default = FILE:/var/log/kerberos/krb5libs.log
- kdc = FILE:/var/log/kerberos/krb5kdc.log
- admin_server = FILE:/var/log/kerberos/kadmind.log
-[libdefaults]
- default_realm = TEST.GOKRB5
- dns_lookup_realm = false
- dns_lookup_kdc = false
- #dns_lookup_kdc = true
- ;dns_lookup_kdc = true
-#dns_lookup_kdc = true
-;dns_lookup_kdc = true
- ticket_lifetime = 10h
- forwardable = yes
- default_keytab_name = FILE:/etc/krb5.keytab
- default_client_keytab_name = FILE:/home/krb5/client.keytab
- default_tkt_enctypes = aes256-cts-hmac-sha1-96 aes128-cts-hmac-sha1-96
-[realms]
- TEST.GOKRB5 = {
-  kdc = 10.80.88.88:88
-  kdc = assume.port.num
-  kdc = some.other.port:1234
-  kdc* = 10.80.88.88
-  kdc = 10.1.2.3.4:88
-  admin_server = 10.80.88.88:749
-  default_domain = test.gokrb5
- }
- EXAMPLE.COM = {
-        kdc = kerberos.example.com
-        kdc = kerberos-1.example.com
-        admin_server = kerberos.example.com
-        auth_to_local = RULE:[1:$1@$0](.*@EXAMPLE.COM)s/.*//
- }
-[domain_realm]
- .test.gokrb5 = TEST.GOKRB5
- test.gokrb5 = TEST.GOKRB5
-`
-	krb5ConfTabs = `
-[logging]
-	default = FILE:/var/log/kerberos/krb5libs.log
-	kdc = FILE:/var/log/kerberos/krb5kdc.log
-	admin_server = FILE:/var/log/kerberos/kadmind.log
-
-[libdefaults]
-	default_realm = TEST.GOKRB5
-	dns_lookup_realm = false
-
-	dns_lookup_kdc = false
-	#dns_lookup_kdc = true
-	;dns_lookup_kdc = true
-	#dns_lookup_kdc = true
-	;dns_lookup_kdc = true
-	ticket_lifetime = 10h
-	forwardable = yes
-	default_keytab_name = FILE:/etc/krb5.keytab
-
-	default_client_keytab_name = FILE:/home/krb5/client.keytab
-	default_tkt_enctypes = aes256-cts-hmac-sha1-96 aes128-cts-hmac-sha1-96
-
-
-[realms]
-	TEST.GOKRB5 = {
-		kdc = 10.80.88.88:88
-		kdc = assume.port.num
-		kdc = some.other.port:1234
-
-		kdc* = 10.80.88.88
-		kdc = 10.1.2.3.4:88
-
-		admin_server = 10.80.88.88:749
-		default_domain = test.gokrb5
-	}
-	EXAMPLE.COM = {
-		kdc = kerberos.example.com
-		kdc = kerberos-1.example.com
-		admin_server = kerberos.example.com
-		auth_to_local = RULE:[1:$1@$0](.*@EXAMPLE.COM)s/.*//
-	}
-
-
-[domain_realm]
-	.test.gokrb5 = TEST.GOKRB5
-
-	test.gokrb5 = TEST.GOKRB5
-
-	.example.com = EXAMPLE.COM
-	hostname1.example.com = EXAMPLE.COM
-	hostname2.example.com = TEST.GOKRB5
-
-
-[appdefaults]
-	pam = {
-	debug = false
-
-	ticket_lifetime = 36000
-
-	renew_lifetime = 36000
-	forwardable = true
-	krb4_convert = false
-}`
-
-	krb5ConfV4Lines = `
-[logging]
- default = FILE:/var/log/kerberos/krb5libs.log
- kdc = FILE:/var/log/kerberos/krb5kdc.log
- admin_server = FILE:/var/log/kerberos/kadmind.log
-
-[libdefaults]
- default_realm = TEST.GOKRB5
- dns_lookup_realm = false
-
- dns_lookup_kdc = false
- #dns_lookup_kdc = true
- ;dns_lookup_kdc = true
-#dns_lookup_kdc = true
-;dns_lookup_kdc = true
- ticket_lifetime = 10h
- forwardable = yes
- default_keytab_name = FILE:/etc/krb5.keytab
-
- default_client_keytab_name = FILE:/home/krb5/client.keytab
- default_tkt_enctypes = aes256-cts-hmac-sha1-96 aes128-cts-hmac-sha1-96
-
-
-[realms]
- TEST.GOKRB5 = {
-  kdc = 10.80.88.88:88
-  kdc = assume.port.num
-  kdc = some.other.port:1234
-
-  kdc* = 10.80.88.88
-  kdc = 10.1.2.3.4:88
-
-  admin_server = 10.80.88.88:749
-  default_domain = test.gokrb5
-    v4_name_convert = {
-     host = {
-        rcmd = host
-     }
-   }
- }
- EXAMPLE.COM = {
-        kdc = kerberos.example.com
-        kdc = kerberos-1.example.com
-        admin_server = kerberos.example.com
-        auth_to_local = RULE:[1:$1@$0](.*@EXAMPLE.COM)s/.*//
- }
-
-
-[domain_realm]
- .test.gokrb5 = TEST.GOKRB5
-
- test.gokrb5 = TEST.GOKRB5
-
-  .example.com = EXAMPLE.COM
- hostname1.example.com = EXAMPLE.COM
- hostname2.example.com = TEST.GOKRB5
-
-
-[appdefaults]
- pam = {
-   debug = false
-
-   ticket_lifetime = 36000
-
-   renew_lifetime = 36000
-   forwardable = true
-   krb4_convert = false
- }
-`
-)
-
 func TestLoad(t *testing.T) {
 	t.Parallel()
 
-	cf, _ := os.CreateTemp(os.TempDir(), "TEST-krb5-krb5.conf")
-	defer os.Remove(cf.Name())
-
-	_, err := cf.WriteString(krb5Conf)
-	require.NoError(t, err)
-
-	c, err := Load(cf.Name())
-	require.NoError(t, err)
-
-	assert.Equal(t, "TEST.GOKRB5", c.LibDefaults.DefaultRealm)
-	assert.Equal(t, false, c.LibDefaults.DNSLookupRealm)
-	assert.Equal(t, false, c.LibDefaults.DNSLookupKDC)
-	assert.Equal(t, time.Duration(10)*time.Hour, c.LibDefaults.TicketLifetime)
-	assert.Equal(t, true, c.LibDefaults.Forwardable)
-	assert.Equal(t, "FILE:/etc/krb5.keytab", c.LibDefaults.DefaultKeytabName)
-	assert.Equal(t, "FILE:/home/krb5/client.keytab", c.LibDefaults.DefaultClientKeytabName)
-	assert.Equal(t, []string{"aes256-cts-hmac-sha1-96", "aes128-cts-hmac-sha1-96"}, c.LibDefaults.DefaultTktEnctypes)
-
-	assert.Equal(t, 3, len(c.Realms))
-	assert.Equal(t, "TEST.GOKRB5", c.Realms[0].Realm)
-	assert.Equal(t, []string{"10.80.88.88:749"}, c.Realms[0].AdminServer)
-	assert.Equal(t, []string{"10.80.88.88:464"}, c.Realms[0].KPasswdServer)
-	assert.Equal(t, "test.gokrb5", c.Realms[0].DefaultDomain)
-	assert.Equal(t, []string{"10.80.88.88:88", "assume.port.num:88", "some.other.port:1234", "10.80.88.88:88"}, c.Realms[0].KDC)
-	assert.Equal(t, []string{"kerberos.example.com:88", "kerberos-1.example.com:88"}, c.Realms[1].KDC)
-	assert.Equal(t, []string{"kerberos.example.com"}, c.Realms[1].AdminServer)
-
-	assert.Equal(t, "TEST.GOKRB5", c.DomainRealm[".test.gokrb5"])
-	assert.Equal(t, "TEST.GOKRB5", c.DomainRealm["test.gokrb5"])
-}
-
-func TestLoadWithV4Lines(t *testing.T) {
-	t.Parallel()
-
-	cf, _ := os.CreateTemp(os.TempDir(), "TEST-krb5-krb5.conf")
-	defer os.Remove(cf.Name())
-
-	_, err := cf.WriteString(krb5ConfV4Lines)
-	require.NoError(t, err)
-
-	c, err := Load(cf.Name())
-	require.EqualError(t, err, "v4 configurations are not supported")
-
-	if _, ok := err.(UnsupportedDirective); !ok {
-		t.Fatalf("error should be of type UnsupportedDirective: %v", err)
+	testCases := []struct {
+		name           string
+		have           string
+		expectedRealms int
+		expectedErr    string
+	}{
+		{name: "Complete", have: krb5Conf, expectedRealms: 3},
+		{name: "V4Lines", have: krb5ConfV4Lines, expectedRealms: 2, expectedErr: "v4 configurations are not supported"},
+		{name: "RealmsAfterAppDefaults", have: krb5Conf2, expectedRealms: 2},
+		{name: "NoBlankLines", have: krb5ConfNoBlankLines, expectedRealms: 2},
+		{name: "Tabs", have: krb5ConfTabs, expectedRealms: 2},
 	}
 
-	assert.Equal(t, "TEST.GOKRB5", c.LibDefaults.DefaultRealm)
-	assert.Equal(t, false, c.LibDefaults.DNSLookupRealm)
-	assert.Equal(t, false, c.LibDefaults.DNSLookupKDC)
-	assert.Equal(t, time.Duration(10)*time.Hour, c.LibDefaults.TicketLifetime)
-	assert.Equal(t, true, c.LibDefaults.Forwardable)
-	assert.Equal(t, "FILE:/etc/krb5.keytab", c.LibDefaults.DefaultKeytabName)
-	assert.Equal(t, "FILE:/home/krb5/client.keytab", c.LibDefaults.DefaultClientKeytabName)
-	assert.Equal(t, []string{"aes256-cts-hmac-sha1-96", "aes128-cts-hmac-sha1-96"}, c.LibDefaults.DefaultTktEnctypes)
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	assert.Equal(t, 2, len(c.Realms))
-	assert.Equal(t, "TEST.GOKRB5", c.Realms[0].Realm)
-	assert.Equal(t, []string{"10.80.88.88:749"}, c.Realms[0].AdminServer)
-	assert.Equal(t, []string{"10.80.88.88:464"}, c.Realms[0].KPasswdServer)
-	assert.Equal(t, "test.gokrb5", c.Realms[0].DefaultDomain)
-	assert.Equal(t, []string{"10.80.88.88:88", "assume.port.num:88", "some.other.port:1234", "10.80.88.88:88"}, c.Realms[0].KDC)
-	assert.Equal(t, []string{"kerberos.example.com:88", "kerberos-1.example.com:88"}, c.Realms[1].KDC)
-	assert.Equal(t, []string{"kerberos.example.com"}, c.Realms[1].AdminServer)
+			path := filepath.Join(t.TempDir(), "krb5.conf")
+			require.NoError(t, os.WriteFile(path, []byte(tc.have), 0o600))
 
-	assert.Equal(t, "TEST.GOKRB5", c.DomainRealm[".test.gokrb5"])
-	assert.Equal(t, "TEST.GOKRB5", c.DomainRealm["test.gokrb5"])
+			c, err := Load(path)
+			fromString, errFromString := NewFromString(tc.have)
+
+			if tc.expectedErr == "" {
+				require.NoError(t, err)
+				require.NoError(t, errFromString)
+			} else {
+				require.EqualError(t, err, tc.expectedErr)
+				require.ErrorAs(t, err, new(UnsupportedDirective))
+				require.EqualError(t, errFromString, tc.expectedErr)
+			}
+
+			assert.Equal(t, c, fromString)
+
+			assert.Equal(t, "TEST.GOKRB5", c.LibDefaults.DefaultRealm)
+			assert.Equal(t, false, c.LibDefaults.DNSLookupRealm)
+			assert.Equal(t, false, c.LibDefaults.DNSLookupKDC)
+			assert.Equal(t, time.Duration(10)*time.Hour, c.LibDefaults.TicketLifetime)
+			assert.Equal(t, true, c.LibDefaults.Forwardable)
+			assert.Equal(t, "FILE:/etc/krb5.keytab", c.LibDefaults.DefaultKeytabName)
+			assert.Equal(t, "FILE:/home/krb5/client.keytab", c.LibDefaults.DefaultClientKeytabName)
+			assert.Equal(t, []string{"aes256-cts-hmac-sha1-96", "aes128-cts-hmac-sha1-96"}, c.LibDefaults.DefaultTktEnctypes)
+
+			assert.Equal(t, tc.expectedRealms, len(c.Realms))
+			assert.Equal(t, "TEST.GOKRB5", c.Realms[0].Realm)
+			assert.Equal(t, []string{"10.80.88.88:749"}, c.Realms[0].AdminServer)
+			assert.Equal(t, []string{"10.80.88.88:464"}, c.Realms[0].KPasswdServer)
+			assert.Equal(t, "test.gokrb5", c.Realms[0].DefaultDomain)
+			assert.Equal(t, []string{"10.80.88.88:88", "assume.port.num:88", "some.other.port:1234", "10.80.88.88:88"}, c.Realms[0].KDC)
+			assert.Equal(t, []string{"kerberos.example.com:88", "kerberos-1.example.com:88"}, c.Realms[1].KDC)
+			assert.Equal(t, []string{"kerberos.example.com"}, c.Realms[1].AdminServer)
+
+			assert.Equal(t, "TEST.GOKRB5", c.DomainRealm[".test.gokrb5"])
+			assert.Equal(t, "TEST.GOKRB5", c.DomainRealm["test.gokrb5"])
+			assert.True(t, c.LibDefaults.NoAddresses)
+		})
+	}
 }
 
-func TestLoad2(t *testing.T) {
-	t.Parallel()
-
-	c, err := NewFromString(krb5Conf2)
-	require.NoError(t, err)
-
-	assert.Equal(t, "TEST.GOKRB5", c.LibDefaults.DefaultRealm)
-	assert.Equal(t, false, c.LibDefaults.DNSLookupRealm)
-	assert.Equal(t, false, c.LibDefaults.DNSLookupKDC)
-	assert.Equal(t, time.Duration(10)*time.Hour, c.LibDefaults.TicketLifetime)
-	assert.Equal(t, true, c.LibDefaults.Forwardable)
-	assert.Equal(t, "FILE:/etc/krb5.keytab", c.LibDefaults.DefaultKeytabName)
-	assert.Equal(t, "FILE:/home/krb5/client.keytab", c.LibDefaults.DefaultClientKeytabName)
-	assert.Equal(t, []string{"aes256-cts-hmac-sha1-96", "aes128-cts-hmac-sha1-96"}, c.LibDefaults.DefaultTktEnctypes)
-
-	assert.Equal(t, 2, len(c.Realms))
-	assert.Equal(t, "TEST.GOKRB5", c.Realms[0].Realm)
-	assert.Equal(t, []string{"10.80.88.88:749"}, c.Realms[0].AdminServer)
-	assert.Equal(t, []string{"10.80.88.88:464"}, c.Realms[0].KPasswdServer)
-	assert.Equal(t, "test.gokrb5", c.Realms[0].DefaultDomain)
-	assert.Equal(t, []string{"10.80.88.88:88", "assume.port.num:88", "some.other.port:1234", "10.80.88.88:88"}, c.Realms[0].KDC)
-	assert.Equal(t, []string{"kerberos.example.com:88", "kerberos-1.example.com:88"}, c.Realms[1].KDC)
-	assert.Equal(t, []string{"kerberos.example.com"}, c.Realms[1].AdminServer)
-
-	assert.Equal(t, "TEST.GOKRB5", c.DomainRealm[".test.gokrb5"])
-	assert.Equal(t, "TEST.GOKRB5", c.DomainRealm["test.gokrb5"])
-	assert.True(t, c.LibDefaults.NoAddresses)
-}
-
-func TestLoadNoBlankLines(t *testing.T) {
-	t.Parallel()
-
-	c, err := NewFromString(krb5ConfNoBlankLines)
-	require.NoError(t, err)
-
-	assert.Equal(t, "TEST.GOKRB5", c.LibDefaults.DefaultRealm)
-	assert.Equal(t, false, c.LibDefaults.DNSLookupRealm)
-	assert.Equal(t, false, c.LibDefaults.DNSLookupKDC)
-	assert.Equal(t, time.Duration(10)*time.Hour, c.LibDefaults.TicketLifetime)
-	assert.Equal(t, true, c.LibDefaults.Forwardable)
-	assert.Equal(t, "FILE:/etc/krb5.keytab", c.LibDefaults.DefaultKeytabName)
-	assert.Equal(t, "FILE:/home/krb5/client.keytab", c.LibDefaults.DefaultClientKeytabName)
-	assert.Equal(t, []string{"aes256-cts-hmac-sha1-96", "aes128-cts-hmac-sha1-96"}, c.LibDefaults.DefaultTktEnctypes)
-
-	assert.Equal(t, 2, len(c.Realms))
-	assert.Equal(t, "TEST.GOKRB5", c.Realms[0].Realm)
-	assert.Equal(t, []string{"10.80.88.88:749"}, c.Realms[0].AdminServer)
-	assert.Equal(t, []string{"10.80.88.88:464"}, c.Realms[0].KPasswdServer)
-	assert.Equal(t, "test.gokrb5", c.Realms[0].DefaultDomain)
-	assert.Equal(t, []string{"10.80.88.88:88", "assume.port.num:88", "some.other.port:1234", "10.80.88.88:88"}, c.Realms[0].KDC)
-	assert.Equal(t, []string{"kerberos.example.com:88", "kerberos-1.example.com:88"}, c.Realms[1].KDC)
-	assert.Equal(t, []string{"kerberos.example.com"}, c.Realms[1].AdminServer)
-
-	assert.Equal(t, "TEST.GOKRB5", c.DomainRealm[".test.gokrb5"])
-	assert.Equal(t, "TEST.GOKRB5", c.DomainRealm["test.gokrb5"])
-}
-
-func TestLoadTabs(t *testing.T) {
-	t.Parallel()
-
-	cf, _ := os.CreateTemp(os.TempDir(), "TEST-krb5-krb5.conf")
-	defer os.Remove(cf.Name())
-
-	_, err := cf.WriteString(krb5ConfTabs)
-	require.NoError(t, err)
-
-	c, err := Load(cf.Name())
-	require.NoError(t, err)
-
-	assert.Equal(t, "TEST.GOKRB5", c.LibDefaults.DefaultRealm)
-	assert.Equal(t, false, c.LibDefaults.DNSLookupRealm)
-	assert.Equal(t, false, c.LibDefaults.DNSLookupKDC)
-	assert.Equal(t, time.Duration(10)*time.Hour, c.LibDefaults.TicketLifetime)
-	assert.Equal(t, true, c.LibDefaults.Forwardable)
-	assert.Equal(t, "FILE:/etc/krb5.keytab", c.LibDefaults.DefaultKeytabName)
-	assert.Equal(t, "FILE:/home/krb5/client.keytab", c.LibDefaults.DefaultClientKeytabName)
-	assert.Equal(t, []string{"aes256-cts-hmac-sha1-96", "aes128-cts-hmac-sha1-96"}, c.LibDefaults.DefaultTktEnctypes)
-
-	assert.Equal(t, 2, len(c.Realms))
-	assert.Equal(t, "TEST.GOKRB5", c.Realms[0].Realm)
-	assert.Equal(t, []string{"10.80.88.88:749"}, c.Realms[0].AdminServer)
-	assert.Equal(t, []string{"10.80.88.88:464"}, c.Realms[0].KPasswdServer)
-	assert.Equal(t, "test.gokrb5", c.Realms[0].DefaultDomain)
-	assert.Equal(t, []string{"10.80.88.88:88", "assume.port.num:88", "some.other.port:1234", "10.80.88.88:88"}, c.Realms[0].KDC)
-	assert.Equal(t, []string{"kerberos.example.com:88", "kerberos-1.example.com:88"}, c.Realms[1].KDC)
-	assert.Equal(t, []string{"kerberos.example.com"}, c.Realms[1].AdminServer)
-
-	assert.Equal(t, "TEST.GOKRB5", c.DomainRealm[".test.gokrb5"])
-	assert.Equal(t, "TEST.GOKRB5", c.DomainRealm["test.gokrb5"])
-}
-
-// TestPasrseDuration ensures duration parsing works as expected.
-//
-// See Also: https://web.mit.edu/kerberos/krb5-latest/doc/basic/date_format.html#duration.
 func TestParseDuration(t *testing.T) {
 	t.Parallel()
 
@@ -655,9 +115,9 @@ func TestResolveRealm(t *testing.T) {
 	c, err := NewFromString(krb5Conf)
 	require.NoError(t, err)
 
-	tests := []struct {
+	testCases := []struct {
 		domainName string
-		want       string
+		expected   string
 	}{
 		{"unknown.com", ""},
 		{"hostname1.example.com", "EXAMPLE.COM"},
@@ -666,10 +126,10 @@ func TestResolveRealm(t *testing.T) {
 		{".test.gokrb5", "TEST.GOKRB5"},
 		{"foo.testlowercase.org", "lowercase.org"},
 	}
-	for _, tt := range tests {
-		t.Run(tt.domainName, func(t *testing.T) {
-			have := c.ResolveRealm(tt.domainName)
-			assert.Equal(t, tt.want, have)
+	for _, tc := range testCases {
+		t.Run(tc.domainName, func(t *testing.T) {
+			have := c.ResolveRealm(tc.domainName)
+			assert.Equal(t, tc.expected, have)
 		})
 	}
 }
@@ -691,11 +151,7 @@ func TestJSON(t *testing.T) {
 	t.Log(j)
 }
 
-// TestParseETypesShouldFollowCryptoRegistry asserts the crypto registry, not a list fixed at compile time, decides
-// which encryption types reach the KDC. An application that unregisters one must not have it advertised, and one that
-// registers an additional implementation must be able to name it in krb5.conf.
 func TestParseETypesShouldFollowCryptoRegistry(t *testing.T) {
-	// The registry is process wide so this test cannot run in parallel with anything that reads it.
 	t.Run("ShouldExcludeUnregistered", func(t *testing.T) {
 		crypto.DeleteEType(etypeID.AES128_CTS_HMAC_SHA1_96)
 
@@ -718,11 +174,6 @@ func TestParseETypesShouldFollowCryptoRegistry(t *testing.T) {
 		assert.Equal(t, []int32{etypeID.CAMELLIA256_CTS_CMAC}, have)
 	})
 
-	t.Run("ShouldExcludeDeprecatedByDefault", func(t *testing.T) {
-		have := parseETypes([]string{"aes256-cts-hmac-sha1-96", "des3-cbc-sha1-kd", "arcfour-hmac-md5"}, false)
-		assert.Equal(t, []int32{etypeID.AES256_CTS_HMAC_SHA1_96}, have)
-	})
-
 	t.Run("ShouldExcludeWeakUnlessAllowed", func(t *testing.T) {
 		require.NoError(t, crypto.AddEType(etypeID.DES_CBC_MD5, &crypto.Aes256CtsHmacSha96{}))
 
@@ -735,15 +186,33 @@ func TestParseETypesShouldFollowCryptoRegistry(t *testing.T) {
 		assert.Empty(t, parseETypes([]string{"DES-CBC-MD5"}, false))
 		assert.Equal(t, []int32{etypeID.DES_CBC_MD5}, parseETypes([]string{"DES-CBC-MD5"}, true))
 	})
+}
 
-	t.Run("ShouldMatchNameCaseInsensitively", func(t *testing.T) {
-		have := parseETypes([]string{"AES256-CTS-HMAC-SHA1-96", "Aes128-Cts"}, false)
-		assert.Equal(t, []int32{etypeID.AES256_CTS_HMAC_SHA1_96, etypeID.AES128_CTS_HMAC_SHA1_96}, have)
-	})
+func TestParseETypes(t *testing.T) {
+	testCases := []struct {
+		name      string
+		have      []string
+		allowWeak bool
+		expected  []int32
+	}{
+		{
+			name:     "ShouldExcludeDeprecatedByDefault",
+			have:     []string{"aes256-cts-hmac-sha1-96", "des3-cbc-sha1-kd", "arcfour-hmac-md5"},
+			expected: []int32{etypeID.AES256_CTS_HMAC_SHA1_96},
+		},
+		{
+			name:     "ShouldMatchNameCaseInsensitively",
+			have:     []string{"AES256-CTS-HMAC-SHA1-96", "Aes128-Cts"},
+			expected: []int32{etypeID.AES256_CTS_HMAC_SHA1_96, etypeID.AES128_CTS_HMAC_SHA1_96},
+		},
+		{name: "ShouldExcludeUnknownName", have: []string{"not-an-enctype"}, allowWeak: true},
+	}
 
-	t.Run("ShouldExcludeUnknownName", func(t *testing.T) {
-		assert.Empty(t, parseETypes([]string{"not-an-enctype"}, true))
-	})
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.expected, parseETypes(tc.have, tc.allowWeak))
+		})
+	}
 }
 
 func TestDefaultEnctypesIncludeRFC8009(t *testing.T) {
@@ -751,14 +220,16 @@ func TestDefaultEnctypesIncludeRFC8009(t *testing.T) {
 
 	c := New()
 
-	for _, l := range []struct {
+	testCases := []struct {
 		name string
 		ids  []int32
 	}{
 		{"default_tkt_enctypes", c.LibDefaults.DefaultTktEnctypeIDs},
 		{"default_tgs_enctypes", c.LibDefaults.DefaultTGSEnctypeIDs},
 		{"permitted_enctypes", c.LibDefaults.PermittedEnctypeIDs},
-	} {
+	}
+
+	for _, l := range testCases {
 		assert.Contains(t, l.ids, etypeID.AES256_CTS_HMAC_SHA384_192, l.name)
 		assert.Contains(t, l.ids, etypeID.AES128_CTS_HMAC_SHA256_128, l.name)
 		assert.Contains(t, l.ids, etypeID.AES256_CTS_HMAC_SHA1_96, l.name)
@@ -814,26 +285,40 @@ func TestParsePreferredPreauthTypes(t *testing.T) {
 	}
 }
 
-func TestParsePreferredPreauthTypesRejectsANonNumericEntry(t *testing.T) {
+func TestParsePreferredPreauthTypesRejectsAnInvalidList(t *testing.T) {
 	t.Parallel()
 
-	_, err := NewFromString("[libdefaults]\n default_realm = TEST.GOKRB5\n preferred_preauth_types = 17, pkinit\n")
-	assert.Error(t, err)
-}
+	testCases := []struct {
+		name string
+		have string
+	}{
+		{name: "NonNumericEntry", have: "17, pkinit"},
+		{name: "OnlyAComma", have: ","},
+		{name: "OnlyACommaAndSpaces", have: " , "},
+		{name: "EmptyQuotes", have: `""`},
+	}
 
-func TestParsePreferredPreauthTypesRejectsAnEmptyList(t *testing.T) {
-	t.Parallel()
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	for _, value := range []string{",", " , ", `""`} {
-		_, err := NewFromString("[libdefaults]\n default_realm = TEST.GOKRB5\n preferred_preauth_types = " + value + "\n")
-		assert.Error(t, err, "value %q", value)
+			_, err := NewFromString("[libdefaults]\n default_realm = TEST.GOKRB5\n preferred_preauth_types = " + tc.have + "\n")
+			assert.Error(t, err)
+		})
 	}
 }
 
-func TestParseRealmsIgnoresANestedSubsection(t *testing.T) {
+func TestParseRealmsIgnoresNestedSubsections(t *testing.T) {
 	t.Parallel()
 
-	conf := `[realms]
+	testCases := []struct {
+		name                string
+		have                string
+		expectedAdminServer []string
+	}{
+		{
+			name: "InARealm",
+			have: `[realms]
  TEST.GOKRB5 = {
   kdc = kdc1.test.gokrb5
   unknown = {
@@ -842,25 +327,12 @@ func TestParseRealmsIgnoresANestedSubsection(t *testing.T) {
   }
   admin_server = kadmin.test.gokrb5
  }
-`
-
-	var (
-		c   *Config
-		err error
-	)
-
-	require.NotPanics(t, func() { c, err = NewFromString(conf) })
-	require.NoError(t, err)
-	require.Len(t, c.Realms, 1)
-
-	assert.Equal(t, []string{nestedRealmKDC}, c.Realms[0].KDC)
-	assert.Equal(t, []string{"kadmin.test.gokrb5"}, c.Realms[0].AdminServer)
-}
-
-func TestParseRealmsIgnoresASubsectionNestedInAnother(t *testing.T) {
-	t.Parallel()
-
-	conf := `[realms]
+`,
+			expectedAdminServer: []string{"kadmin.test.gokrb5"},
+		},
+		{
+			name: "InAnotherSubsection",
+			have: `[realms]
  TEST.GOKRB5 = {
   outer = {
    inner = {
@@ -870,24 +342,11 @@ func TestParseRealmsIgnoresASubsectionNestedInAnother(t *testing.T) {
   }
   kdc = kdc1.test.gokrb5
  }
-`
-
-	var (
-		c   *Config
-		err error
-	)
-
-	require.NotPanics(t, func() { c, err = NewFromString(conf) })
-	require.NoError(t, err)
-	require.Len(t, c.Realms, 1)
-
-	assert.Equal(t, []string{nestedRealmKDC}, c.Realms[0].KDC)
-}
-
-func TestParseRealmsClosesOneSubsectionPerLine(t *testing.T) {
-	t.Parallel()
-
-	conf := `[realms]
+`,
+		},
+		{
+			name: "ClosingOnePerLine",
+			have: `[realms]
  TEST.GOKRB5 = {
   kdc = kdc1.test.gokrb5
   unknown = {
@@ -897,19 +356,28 @@ func TestParseRealmsClosesOneSubsectionPerLine(t *testing.T) {
   empty = { }
   kdc = kdc.other.gokrb5
  }
-`
+`,
+		},
+	}
 
-	var (
-		c   *Config
-		err error
-	)
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	require.NotPanics(t, func() { c, err = NewFromString(conf) })
-	require.NoError(t, err)
-	require.Len(t, c.Realms, 1)
+			var (
+				c   *Config
+				err error
+			)
 
-	assert.Equal(t, "TEST.GOKRB5", c.Realms[0].Realm)
-	assert.Equal(t, []string{nestedRealmKDC}, c.Realms[0].KDC)
+			require.NotPanics(t, func() { c, err = NewFromString(tc.have) })
+			require.NoError(t, err)
+			require.Len(t, c.Realms, 1)
+
+			assert.Equal(t, "TEST.GOKRB5", c.Realms[0].Realm)
+			assert.Equal(t, []string{nestedRealmKDC}, c.Realms[0].KDC)
+			assert.Equal(t, tc.expectedAdminServer, c.Realms[0].AdminServer)
+		})
+	}
 }
 
 func TestParseRealmsRefusesAnUnmatchedClosingBrace(t *testing.T) {
@@ -931,5 +399,3 @@ func TestParseRealmsReadsARealmOnOneLineAsARelation(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, c.Realms)
 }
-
-const nestedRealmKDC = "kdc1.test.gokrb5:88"

@@ -93,7 +93,7 @@ func TestPseudoRandomShouldYieldTheCombinedKeysMITDoes(t *testing.T) {
 func TestPseudoRandomShouldMatchRFC6113AppendixA(t *testing.T) {
 	registerDeprecated(t)
 
-	for _, tc := range []struct {
+	testCases := []struct {
 		name     string
 		id       int32
 		expected string
@@ -102,7 +102,9 @@ func TestPseudoRandomShouldMatchRFC6113AppendixA(t *testing.T) {
 		{"aes256", etypeID.AES256_CTS_HMAC_SHA1_96, "4d6ca4e629785c1f01baf55e2e548566b9617ae3a96868c337cb93b5e72b1c7b"},
 		{"des3", etypeID.DES3_CBC_SHA1_KD, "e58f9eb643862c13ad38e529313462a7f73e62834fe54a01"},
 		{"rc4", etypeID.RC4_HMAC, "24d7f6b6bae4e5c00d2082c5ebab3672"},
-	} {
+	}
+
+	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			e, err := GetEType(tc.id)
 			require.NoError(t, err)
@@ -122,7 +124,6 @@ func pseudoRandom(e etype.EType, key, input []byte) ([]byte, error) {
 	return PseudoRandom(types.EncryptionKey{KeyType: e.GetETypeID(), KeyValue: key}, input)
 }
 
-// cf2 is KRB-FX-CF2 of RFC 6113 Section 5.1 with the peppers "a" and "b".
 func cf2(t *testing.T, e etype.EType, k1, k2 []byte) []byte {
 	t.Helper()
 

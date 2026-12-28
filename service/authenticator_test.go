@@ -17,7 +17,7 @@ import (
 
 func TestImplementsInterface(t *testing.T) {
 	t.Parallel()
-	// s := new(SPNEGOAuthenticator).
+
 	var s KRB5BasicAuthenticator
 
 	a := new(identity.Authenticator)
@@ -35,13 +35,13 @@ func TestParseBasicHeaderValue(t *testing.T) {
 		password string
 		err      bool
 	}{
-		{name: "username only", value: "testuser:passwd", username: "testuser", password: "passwd"},
-		{name: "domain qualified", value: `TEST.GOKRB5\testuser:passwd`, domain: "TEST.GOKRB5", username: "testuser", password: "passwd"},
-		{name: "user principal name", value: "testuser@TEST.GOKRB5:passwd", domain: "TEST.GOKRB5", username: "testuser", password: "passwd"},
-		{name: "password containing a colon", value: "testuser:pass:wd", username: "testuser", password: "pass:wd"},
-		{name: "empty password", value: "testuser:", username: "testuser"},
-		{name: "no colon", value: "nocolonhere", err: true},
-		{name: "empty", value: "", err: true},
+		{name: "UsernameOnly", value: "testuser:passwd", username: "testuser", password: "passwd"},
+		{name: "DomainQualified", value: `TEST.GOKRB5\testuser:passwd`, domain: "TEST.GOKRB5", username: "testuser", password: "passwd"},
+		{name: "UserPrincipalName", value: "testuser@TEST.GOKRB5:passwd", domain: "TEST.GOKRB5", username: "testuser", password: "passwd"},
+		{name: "PasswordContainingAColon", value: "testuser:pass:wd", username: "testuser", password: "pass:wd"},
+		{name: "EmptyPassword", value: "testuser:", username: "testuser"},
+		{name: "NoColon", value: "nocolonhere", err: true},
+		{name: "Empty", value: "", err: true},
 	}
 
 	for _, tc := range testCases {

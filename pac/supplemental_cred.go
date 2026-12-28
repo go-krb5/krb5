@@ -14,13 +14,6 @@ import (
 	"github.com/go-krb5/x/rpc/ndr"
 )
 
-const (
-	// NTLMSupCredLMOWF indicates that the LM OWF member is present and valid.
-	NTLMSupCredLMOWF uint32 = 31
-	// NTLMSupCredNTOWF indicates that the NT OWF member is present and valid.
-	NTLMSupCredNTOWF uint32 = 30
-)
-
 // NTLMSupplementalCred implements NTLM_SUPPLEMENTAL_CREDENTIAL, MS-PAC Section 2.6.4:
 // https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-pac/39f588d6-21e3-4e09-a9f2-d8f7b9b998bf
 //
@@ -80,8 +73,6 @@ func (c *NTLMSupplementalCred) Unmarshal(b []byte) (err error) {
 	return nil
 }
 
-// isFlagSet tests if a flag is set, where i is the position of its bit in the diagrams of MS-PAC, which number the most
-// significant bit 0.
 func isFlagSet(f uint32, i uint32) bool {
 	return i < 32 && f&(1<<(31-i)) != 0
 }

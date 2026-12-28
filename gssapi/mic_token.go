@@ -20,20 +20,6 @@ import (
 
 // RFC 4121, section 4.2.6.1.
 
-const (
-	// MICTokenFlagSentByAcceptor - this flag indicates the sender is the context acceptor.  When not set, it indicates the sender is the context initiator.
-	MICTokenFlagSentByAcceptor = 1 << iota
-	// MICTokenFlagSealed - this flag indicates confidentiality is provided for.  It SHALL NOT be set in MIC tokens.
-	MICTokenFlagSealed
-	// MICTokenFlagAcceptorSubkey - a subkey asserted by the context acceptor is used to protect the message.
-	MICTokenFlagAcceptorSubkey
-)
-
-const (
-	// Length of the MIC Token's header.
-	micHdrLen = 16
-)
-
 // MICToken represents a GSS API MIC token, as defined in RFC 4121.
 // It contains the header fields, the payload (this is not transmitted) and
 // the checksum, and provides the logic for converting to/from bytes plus
@@ -54,12 +40,10 @@ type MICToken struct {
 	Checksum []byte
 }
 
-// Return the 2 bytes identifying a GSS API MIC token.
 func getGSSMICTokenID() *[2]byte {
 	return &[2]byte{0x04, 0x04}
 }
 
-// Return the filler bytes used in header.
 func fillerBytes() *[5]byte {
 	return &[5]byte{0xFF, 0xFF, 0xFF, 0xFF, 0xFF}
 }
@@ -97,8 +81,6 @@ func (mt *MICToken) SetChecksum(key types.EncryptionKey, keyUsage uint32) error 
 	return nil
 }
 
-// Compute and return the checksum of this token, computed using the passed key and key usage.
-// Note: This will NOT update the struct's Checksum field.
 func (mt *MICToken) checksum(key types.EncryptionKey, keyUsage uint32) (sum []byte, err error) {
 	if mt.Payload == nil {
 		return nil, errors.New("cannot compute checksum with uninitialized payload")
@@ -117,7 +99,6 @@ func (mt *MICToken) checksum(key types.EncryptionKey, keyUsage uint32) (sum []by
 	return encType.GetChecksumHash(key.KeyValue, d, keyUsage)
 }
 
-// Build a header suitable for a checksum computation.
 func (mt *MICToken) getMICChecksumHeader() []byte {
 	header := make([]byte, micHdrLen)
 

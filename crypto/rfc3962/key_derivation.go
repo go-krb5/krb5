@@ -17,14 +17,6 @@ import (
 	"github.com/go-krb5/krb5/crypto/etype"
 )
 
-const (
-	// s2kParamsZeroIterations is the count RFC 3962 Section 4 assigns to a parameter of 00 00 00 00.
-	s2kParamsZeroIterations = 1 << 32
-
-	// s2kParamsHexLen is the width of the parameter in hex digits: four octets.
-	s2kParamsHexLen = 8
-)
-
 // StringToKey returns a key derived from the string provided according to the definition in RFC 3961.
 func StringToKey(secret, salt, s2kparams string, e etype.EType) ([]byte, error) {
 	i, err := S2KparamsToItertions(s2kparams)

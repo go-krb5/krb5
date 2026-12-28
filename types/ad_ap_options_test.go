@@ -29,19 +29,19 @@ func TestADAPOptionsShouldRoundTripTheWireFormat(t *testing.T) {
 	assert.False(t, o.Has(ADAPOptionsUnverifiedTargetName))
 }
 
-// TestUnmarshalADAPOptionsShouldRejectAWrongWidth asserts a value that is not four octets is refused rather than
-// read from whatever is present.
 func TestUnmarshalADAPOptionsShouldRejectAWrongWidth(t *testing.T) {
 	t.Parallel()
 
-	for _, tc := range []struct {
+	testCases := []struct {
 		name string
 		in   []byte
 	}{
 		{"Empty", nil},
 		{"Short", []byte{0x00, 0x40, 0x00}},
 		{"Long", []byte{0x00, 0x40, 0x00, 0x00, 0x00}},
-	} {
+	}
+
+	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
@@ -68,9 +68,6 @@ func TestADAPOptionsAuthorizationDataShouldNestInADIfRelevant(t *testing.T) {
 		"what we write must be what we read")
 }
 
-// TestADAPOptionsFromAuthorizationDataShouldToleratePlacement asserts the reader accepts the value nested as
-// MS-KILE specifies and bare at the top level. The value says what a peer supports; a peer that placed it one
-// level out has still said it.
 func TestADAPOptionsFromAuthorizationDataShouldToleratePlacement(t *testing.T) {
 	t.Parallel()
 
@@ -84,13 +81,10 @@ func TestADAPOptionsFromAuthorizationDataShouldToleratePlacement(t *testing.T) {
 	assert.True(t, ADAPOptionsFromAuthorizationData(bare).Has(ADAPOptionsCBT))
 }
 
-// TestADAPOptionsFromAuthorizationDataShouldReturnZeroWhenAbsentOrMalformed asserts the absence of the element and
-// a corrupt one are both reported as "not advertised" rather than as an error. The value is read to learn what a
-// peer supports, so failing the exchange over it would trade a working authentication for a hint.
 func TestADAPOptionsFromAuthorizationDataShouldReturnZeroWhenAbsentOrMalformed(t *testing.T) {
 	t.Parallel()
 
-	for _, tc := range []struct {
+	testCases := []struct {
 		name string
 		in   AuthorizationData
 	}{
@@ -99,7 +93,9 @@ func TestADAPOptionsFromAuthorizationDataShouldReturnZeroWhenAbsentOrMalformed(t
 		{"OtherType", AuthorizationData{{ADType: adtype.ADWin2KPAC, ADData: []byte{1, 2, 3, 4}}}},
 		{"MalformedValue", AuthorizationData{{ADType: adtype.ADAuthDataAPOptions, ADData: []byte{1, 2}}}},
 		{"MalformedNesting", AuthorizationData{{ADType: adtype.ADIfRelevant, ADData: []byte{0xFF, 0xFF}}}},
-	} {
+	}
+
+	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 

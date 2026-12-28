@@ -33,25 +33,25 @@ func TestMITRFC1964Tokens(t *testing.T) {
 				var seq uint32
 
 				if tok.Kind == mitKindMIC {
-					got, err := VerifyRFC1964MIC(tok.bytes(t), tok.message(t), f.key(), fromAcceptor)
+					actual, err := VerifyRFC1964MIC(tok.bytes(t), tok.message(t), f.key(), fromAcceptor)
 					require.NoError(t, err, "token %d", i)
 
-					ours, err := NewRFC1964MIC(tok.message(t), f.key(), fromAcceptor, got)
+					ours, err := NewRFC1964MIC(tok.message(t), f.key(), fromAcceptor, actual)
 					require.NoError(t, err)
 					assert.Equal(t, tok.bytes(t), ours, "token %d", i)
 
-					seq = got
+					seq = actual
 				} else {
-					message, sealed, got, err := unwrapRFC1964(tok.bytes(t), f.key(), fromAcceptor)
+					message, sealed, actual, err := unwrapRFC1964(tok.bytes(t), f.key(), fromAcceptor)
 					require.NoError(t, err, "token %d", i)
 					assert.Equal(t, tok.message(t), message, "token %d", i)
 					assert.Equal(t, tok.Conf, sealed, "token %d", i)
 
-					ours, err := wrapRFC1964(message, f.key(), fromAcceptor, sealed, got)
+					ours, err := wrapRFC1964(message, f.key(), fromAcceptor, sealed, actual)
 					require.NoError(t, err)
 					assert.Len(t, ours, len(tok.bytes(t)), "token %d", i)
 
-					seq = got
+					seq = actual
 				}
 
 				if expected, ok := next[tok.Sender]; ok {
@@ -208,9 +208,9 @@ func TestSecurityLayerSessionKeystream(t *testing.T) {
 			received, err := acceptor.Wrap(response)
 			require.NoError(t, err)
 
-			got := make([]byte, len(sent))
-			subtle.XORBytes(got, sent, received)
-			assert.Equal(t, tc.expected, bytes.Contains(got, combined))
+			actual := make([]byte, len(sent))
+			subtle.XORBytes(actual, sent, received)
+			assert.Equal(t, tc.expected, bytes.Contains(actual, combined))
 		})
 	}
 }

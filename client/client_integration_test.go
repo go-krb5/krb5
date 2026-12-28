@@ -34,7 +34,7 @@ import (
 	"github.com/go-krb5/krb5/test/testdata"
 )
 
-func TestClient_SuccessfulLogin_Keytab(t *testing.T) {
+func TestClientSuccessfulLoginKeytab(t *testing.T) {
 	test.Integration(t)
 
 	addr := os.Getenv("TEST_KDC_ADDR")
@@ -63,7 +63,7 @@ func TestClient_SuccessfulLogin_Keytab(t *testing.T) {
 	}
 }
 
-func TestClient_SuccessfulLogin_Password(t *testing.T) {
+func TestClientSuccessfulLoginPassword(t *testing.T) {
 	test.Integration(t)
 
 	addr := os.Getenv("TEST_KDC_ADDR")
@@ -86,30 +86,45 @@ func TestClient_SuccessfulLogin_Password(t *testing.T) {
 	}
 }
 
-func TestClient_SuccessfulLogin_TCPOnly(t *testing.T) {
+func TestClientSuccessfulLogin(t *testing.T) {
 	test.Integration(t)
 
-	b, err := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
-	require.NoError(t, err)
-
-	kt := keytab.New()
-	require.NoError(t, kt.Unmarshal(b))
-
-	c, _ := config.NewFromString(testdata.KRB5_CONF)
-
-	addr := os.Getenv("TEST_KDC_ADDR")
-	if addr == "" {
-		addr = testdata.KDC_IP_TEST_GOKRB5
+	testCases := []struct {
+		name               string
+		username           string
+		keytab             string
+		udpPreferenceLimit int
+	}{
+		{name: "TCPOnly", username: "testuser1", keytab: testdata.KEYTAB_TESTUSER1_TEST_GOKRB5, udpPreferenceLimit: 1},
+		{name: "UserRequiringPreAuth", username: "testuser2", keytab: testdata.KEYTAB_TESTUSER2_TEST_GOKRB5, udpPreferenceLimit: 1465},
+		{name: "UserRequiringPreAuthTCPOnly", username: "testuser2", keytab: testdata.KEYTAB_TESTUSER2_TEST_GOKRB5, udpPreferenceLimit: 1},
 	}
 
-	c.Realms[0].KDC = []string{addr + ":" + testdata.KDC_PORT_TEST_GOKRB5}
-	c.LibDefaults.UDPPreferenceLimit = 1
-	cl := client.NewWithKeytab("testuser1", "TEST.GOKRB5", kt, c)
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			b, err := hex.DecodeString(tc.keytab)
+			require.NoError(t, err)
 
-	require.NoError(t, cl.Login())
+			kt := keytab.New()
+			require.NoError(t, kt.Unmarshal(b))
+
+			c, _ := config.NewFromString(testdata.KRB5_CONF)
+
+			addr := os.Getenv("TEST_KDC_ADDR")
+			if addr == "" {
+				addr = testdata.KDC_IP_TEST_GOKRB5
+			}
+
+			c.Realms[0].KDC = []string{addr + ":" + testdata.KDC_PORT_TEST_GOKRB5}
+			c.LibDefaults.UDPPreferenceLimit = tc.udpPreferenceLimit
+			cl := client.NewWithKeytab(tc.username, "TEST.GOKRB5", kt, c)
+
+			require.NoError(t, cl.Login())
+		})
+	}
 }
 
-func TestClient_ASExchange_TGSExchange_EncTypes_Keytab(t *testing.T) {
+func TestClientASExchangeTGSExchangeEncTypesKeytab(t *testing.T) {
 	test.Integration(t)
 
 	b, err := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
@@ -152,7 +167,7 @@ func TestClient_ASExchange_TGSExchange_EncTypes_Keytab(t *testing.T) {
 	}
 }
 
-func TestClient_ASExchange_TGSExchange_EncTypes_Password(t *testing.T) {
+func TestClientASExchangeTGSExchangeEncTypesPassword(t *testing.T) {
 	test.Integration(t)
 
 	c, _ := config.NewFromString(testdata.KRB5_CONF)
@@ -189,7 +204,7 @@ func TestClient_ASExchange_TGSExchange_EncTypes_Password(t *testing.T) {
 	}
 }
 
-func TestClient_FailedLogin(t *testing.T) {
+func TestClientFailedLogin(t *testing.T) {
 	test.Integration(t)
 
 	b, err := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5_WRONGPASSWD)
@@ -208,55 +223,10 @@ func TestClient_FailedLogin(t *testing.T) {
 	c.Realms[0].KDC = []string{addr + ":" + testdata.KDC_PORT_TEST_GOKRB5}
 	cl := client.NewWithKeytab("testuser1", "TEST.GOKRB5", kt, c)
 
-	require.NoError(t, cl.Login())
+	require.Error(t, cl.Login())
 }
 
-func TestClient_SuccessfulLogin_UserRequiringPreAuth(t *testing.T) {
-	test.Integration(t)
-
-	b, err := hex.DecodeString(testdata.KEYTAB_TESTUSER2_TEST_GOKRB5)
-	require.NoError(t, err)
-
-	kt := keytab.New()
-	require.NoError(t, kt.Unmarshal(b))
-
-	c, _ := config.NewFromString(testdata.KRB5_CONF)
-
-	addr := os.Getenv("TEST_KDC_ADDR")
-	if addr == "" {
-		addr = testdata.KDC_IP_TEST_GOKRB5
-	}
-
-	c.Realms[0].KDC = []string{addr + ":" + testdata.KDC_PORT_TEST_GOKRB5}
-	cl := client.NewWithKeytab("testuser2", "TEST.GOKRB5", kt, c)
-
-	require.NoError(t, cl.Login())
-}
-
-func TestClient_SuccessfulLogin_UserRequiringPreAuth_TCPOnly(t *testing.T) {
-	test.Integration(t)
-
-	b, err := hex.DecodeString(testdata.KEYTAB_TESTUSER2_TEST_GOKRB5)
-	require.NoError(t, err)
-
-	kt := keytab.New()
-	require.NoError(t, kt.Unmarshal(b))
-
-	c, _ := config.NewFromString(testdata.KRB5_CONF)
-
-	addr := os.Getenv("TEST_KDC_ADDR")
-	if addr == "" {
-		addr = testdata.KDC_IP_TEST_GOKRB5
-	}
-
-	c.Realms[0].KDC = []string{addr + ":" + testdata.KDC_PORT_TEST_GOKRB5}
-	c.LibDefaults.UDPPreferenceLimit = 1
-	cl := client.NewWithKeytab("testuser2", "TEST.GOKRB5", kt, c)
-
-	require.NoError(t, cl.Login())
-}
-
-func TestClient_NetworkTimeout(t *testing.T) {
+func TestClientNetworkTimeout(t *testing.T) {
 	test.Integration(t)
 
 	b, err := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
@@ -269,10 +239,10 @@ func TestClient_NetworkTimeout(t *testing.T) {
 	c.Realms[0].KDC = []string{testdata.KDC_IP_TEST_GOKRB5_BADADDR + ":88"}
 	cl := client.NewWithKeytab("testuser1", "TEST.GOKRB5", kt, c)
 
-	require.NoError(t, cl.Login())
+	require.Error(t, cl.Login())
 }
 
-func TestClient_NetworkTryNextKDC(t *testing.T) {
+func TestClientNetworkTryNextKDC(t *testing.T) {
 	test.Integration(t)
 
 	b, err := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
@@ -300,74 +270,54 @@ func TestClient_NetworkTryNextKDC(t *testing.T) {
 	require.NoError(t, cl.Login())
 }
 
-func TestClient_GetServiceTicket(t *testing.T) {
+func TestClientGetServiceTicket(t *testing.T) {
 	test.Integration(t)
 
-	b, err := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
-	require.NoError(t, err)
-
-	kt := keytab.New()
-	require.NoError(t, kt.Unmarshal(b))
-
-	c, _ := config.NewFromString(testdata.KRB5_CONF)
-
-	addr := os.Getenv("TEST_KDC_ADDR")
-	if addr == "" {
-		addr = testdata.KDC_IP_TEST_GOKRB5
+	testCases := []struct {
+		name         string
+		canonicalize bool
+	}{
+		{name: "WithoutCanonicalize", canonicalize: false},
+		{name: "WithCanonicalize", canonicalize: true},
 	}
 
-	c.Realms[0].KDC = []string{addr + ":" + testdata.KDC_PORT_TEST_GOKRB5}
-	cl := client.NewWithKeytab("testuser1", "TEST.GOKRB5", kt, c)
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			b, err := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
+			require.NoError(t, err)
 
-	require.NoError(t, cl.Login())
+			kt := keytab.New()
+			require.NoError(t, kt.Unmarshal(b))
 
-	tkt, key, err := cl.GetServiceTicket(spn)
-	require.NoError(t, err)
+			c, _ := config.NewFromString(testdata.KRB5_CONF)
 
-	assert.Equal(t, spn, tkt.SName.PrincipalNameString())
-	assert.Equal(t, int32(18), key.KeyType)
+			addr := os.Getenv("TEST_KDC_ADDR")
+			if addr == "" {
+				addr = testdata.KDC_IP_TEST_GOKRB5
+			}
 
-	tkt2, key2, err := cl.GetServiceTicket(spn)
-	require.NoError(t, err)
+			c.Realms[0].KDC = []string{addr + ":" + testdata.KDC_PORT_TEST_GOKRB5}
+			c.LibDefaults.Canonicalize = tc.canonicalize
+			cl := client.NewWithKeytab("testuser1", "TEST.GOKRB5", kt, c)
 
-	assert.Equal(t, tkt.EncPart.Cipher, tkt2.EncPart.Cipher)
-	assert.Equal(t, key.KeyValue, key2.KeyValue)
-}
+			require.NoError(t, cl.Login())
 
-func TestClient_GetServiceTicket_CanonicalizeTrue(t *testing.T) {
-	test.Integration(t)
+			tkt, key, err := cl.GetServiceTicket(spn)
+			require.NoError(t, err)
 
-	b, _ := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
-	kt := keytab.New()
-	require.NoError(t, kt.Unmarshal(b))
+			assert.Equal(t, spn, tkt.SName.PrincipalNameString())
+			assert.Equal(t, int32(18), key.KeyType)
 
-	c, _ := config.NewFromString(testdata.KRB5_CONF)
-	c.LibDefaults.Canonicalize = true
+			tkt2, key2, err := cl.GetServiceTicket(spn)
+			require.NoError(t, err)
 
-	addr := os.Getenv("TEST_KDC_ADDR")
-	if addr == "" {
-		addr = testdata.KDC_IP_TEST_GOKRB5
+			assert.Equal(t, tkt.EncPart.Cipher, tkt2.EncPart.Cipher)
+			assert.Equal(t, key.KeyValue, key2.KeyValue)
+		})
 	}
-
-	c.Realms[0].KDC = []string{addr + ":" + testdata.KDC_PORT_TEST_GOKRB5}
-	cl := client.NewWithKeytab("testuser1", "TEST.GOKRB5", kt, c)
-
-	require.NoError(t, cl.Login())
-
-	tkt, key, err := cl.GetServiceTicket(spn)
-	require.NoError(t, err)
-
-	assert.Equal(t, spn, tkt.SName.PrincipalNameString())
-	assert.Equal(t, int32(18), key.KeyType)
-
-	tkt2, key2, err := cl.GetServiceTicket(spn)
-	require.NoError(t, err)
-
-	assert.Equal(t, tkt.EncPart.Cipher, tkt2.EncPart.Cipher)
-	assert.Equal(t, key.KeyValue, key2.KeyValue)
 }
 
-func TestClient_GetServiceTicket_InvalidSPN(t *testing.T) {
+func TestClientGetServiceTicketInvalidSPN(t *testing.T) {
 	test.Integration(t)
 
 	b, _ := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
@@ -392,7 +342,7 @@ func TestClient_GetServiceTicket_InvalidSPN(t *testing.T) {
 	assert.True(t, strings.Contains(err.Error(), "KDC_ERR_S_PRINCIPAL_UNKNOWN"))
 }
 
-func TestClient_GetServiceTicket_OlderKDC(t *testing.T) {
+func TestClientGetServiceTicketOlderKDC(t *testing.T) {
 	test.Integration(t)
 
 	b, _ := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
@@ -438,7 +388,7 @@ func TestMultiThreadedClientUse(t *testing.T) {
 	var wg sync.WaitGroup
 	wg.Add(5)
 
-	for i := 0; i < 5; i++ {
+	for range 5 {
 		go func() {
 			defer wg.Done()
 
@@ -454,7 +404,7 @@ func TestMultiThreadedClientUse(t *testing.T) {
 	var wg2 sync.WaitGroup
 	wg2.Add(5)
 
-	for i := 0; i < 5; i++ {
+	for range 5 {
 		go func() {
 			defer wg2.Done()
 
@@ -466,40 +416,6 @@ func TestMultiThreadedClientUse(t *testing.T) {
 	}
 
 	wg2.Wait()
-}
-
-func spnegoGet(cl *client.Client) error {
-	url := os.Getenv("TEST_HTTP_URL")
-	if url == "" {
-		url = testdata.TEST_HTTP_URL
-	}
-
-	r, _ := http.NewRequest(http.MethodGet, url+"/modgssapi/index.html", nil)
-
-	httpResp, err := http.DefaultClient.Do(r)
-	if err != nil {
-		return fmt.Errorf("request error: %w", err)
-	}
-
-	if httpResp.StatusCode != http.StatusUnauthorized {
-		return errors.New("did not get unauthorized code when no SPNEGO header set")
-	}
-
-	err = spnego.SetSPNEGOHeader(cl, r, "HTTP/host.test.gokrb5")
-	if err != nil {
-		return fmt.Errorf("error setting client SPNEGO header: %w", err)
-	}
-
-	httpResp, err = http.DefaultClient.Do(r)
-	if err != nil {
-		return fmt.Errorf("request error: %w", err)
-	}
-
-	if httpResp.StatusCode != http.StatusOK {
-		return errors.New("did not get OK code when SPNEGO header set")
-	}
-
-	return nil
 }
 
 func TestNewFromCCache(t *testing.T) {
@@ -530,9 +446,7 @@ func TestNewFromCCache(t *testing.T) {
 	assert.NoError(t, err)
 }
 
-// Login to the TEST.GOKRB5 domain and request service ticket for resource in the RESDOM.GOKRB5 domain.
-// There is a trust between the two domains.
-func TestClient_GetServiceTicket_Trusted_Resource_Domain(t *testing.T) {
+func TestClientGetServiceTicketTrustedResourceDomain(t *testing.T) {
 	test.Integration(t)
 
 	b, _ := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
@@ -580,9 +494,7 @@ func TestClient_GetServiceTicket_Trusted_Resource_Domain(t *testing.T) {
 	assert.NoError(t, tkt.DecryptEncPart(skt, nil))
 }
 
-// Login to the SUB.TEST.GOKRB5 domain and request service ticket for resource in the RESDOM.GOKRB5 domain.
-// There is only trust between parent domain (TEST.GOKRB5) and the service domain (RESDOM.GOKRB5).
-func TestClient_GetServiceTicket_Trusted_Resource_SubDomain(t *testing.T) {
+func TestClientGetServiceTicketTrustedResourceSubDomain(t *testing.T) {
 	test.Integration(t)
 
 	c, err := config.NewFromString(testdata.KRB5_CONF)
@@ -623,11 +535,186 @@ func TestClient_GetServiceTicket_Trusted_Resource_SubDomain(t *testing.T) {
 	assert.Equal(t, etypeID.ETypesByName["aes256-cts-hmac-sha1-96"], key.KeyType)
 }
 
-const (
-	kinitCmd = "kinit"
-	kvnoCmd  = "kvno"
-	spn      = "HTTP/host.test.gokrb5"
-)
+func TestGetServiceTicketFromCCacheTGT(t *testing.T) {
+	test.Privileged(t)
+
+	require.NoError(t, login())
+
+	c, err := loadCCache()
+	require.NoError(t, err)
+
+	cfg, _ := config.NewFromString(testdata.KRB5_CONF)
+
+	addr := os.Getenv("TEST_KDC_ADDR")
+	if addr == "" {
+		addr = testdata.KDC_IP_TEST_GOKRB5
+	}
+
+	cfg.Realms[0].KDC = []string{addr + ":" + testdata.KDC_PORT_TEST_GOKRB5}
+
+	cl, err := client.NewFromCCache(c, cfg)
+	require.NoError(t, err)
+
+	tkt, key, err := cl.GetServiceTicket(spn)
+	require.NoError(t, err)
+
+	assert.Equal(t, spn, tkt.SName.PrincipalNameString())
+	assert.Equal(t, int32(18), key.KeyType)
+
+	tkt2, key2, err := cl.GetServiceTicket(spn)
+	require.NoError(t, err)
+
+	assert.Equal(t, tkt.EncPart.Cipher, tkt2.EncPart.Cipher)
+	assert.Equal(t, key.KeyValue, key2.KeyValue)
+
+	url := os.Getenv("TEST_HTTP_URL")
+	if url == "" {
+		url = testdata.TEST_HTTP_URL
+	}
+
+	r, err := http.NewRequest(http.MethodGet, url+"/modgssapi/index.html", nil) //nolint:gosec // G704: the address is that of the test environment.
+	require.NoError(t, err)
+
+	require.NoError(t, spnego.SetSPNEGOHeader(cl, r, "HTTP/host.test.gokrb5"))
+
+	httpResp, err := http.DefaultClient.Do(r) //nolint:gosec // G704: the address is that of the test environment.
+	require.NoError(t, err)
+
+	assert.Equal(t, http.StatusOK, httpResp.StatusCode)
+}
+
+func TestGetServiceTicketFromCCacheWithoutKDC(t *testing.T) {
+	test.Privileged(t)
+
+	require.NoError(t, login())
+
+	require.NoError(t, getServiceTkt())
+
+	c, err := loadCCache()
+	require.NoError(t, err)
+
+	cfg, _ := config.NewFromString("...")
+
+	cl, err := client.NewFromCCache(c, cfg)
+	require.NoError(t, err)
+
+	url := os.Getenv("TEST_HTTP_URL")
+	if url == "" {
+		url = testdata.TEST_HTTP_URL
+	}
+
+	r, _ := http.NewRequest(http.MethodGet, url+"/modgssapi/index.html", nil) //nolint:gosec // G704: the address is that of the test environment.
+
+	require.NoError(t, spnego.SetSPNEGOHeader(cl, r, "HTTP/host.test.gokrb5"))
+
+	httpResp, err := http.DefaultClient.Do(r) //nolint:gosec // G704: the address is that of the test environment.
+	require.NoError(t, err)
+
+	assert.Equal(t, http.StatusOK, httpResp.StatusCode)
+}
+
+func TestClientChangePasswd(t *testing.T) {
+	test.Integration(t)
+
+	b, _ := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
+	kt := keytab.New()
+
+	require.NoError(t, kt.Unmarshal(b))
+
+	c, err := config.NewFromString(testdata.KRB5_CONF)
+	require.NoError(t, err)
+
+	addr := os.Getenv("TEST_KDC_ADDR")
+	if addr == "" {
+		addr = testdata.KDC_IP_TEST_GOKRB5
+	}
+
+	c.Realms[0].KDC = []string{addr + ":" + testdata.KDC_PORT_TEST_GOKRB5}
+	c.Realms[0].KPasswdServer = []string{addr + ":464"}
+	cl := client.NewWithKeytab("testuser1", "TEST.GOKRB5", kt, c)
+
+	ok, err := cl.ChangePasswd("newpassword")
+	require.NoError(t, err)
+
+	assert.True(t, ok)
+
+	cl = client.NewWithPassword("testuser1", "TEST.GOKRB5", "newpassword", c)
+
+	ok, err = cl.ChangePasswd(testdata.TESTUSER_PASSWORD)
+	require.NoError(t, err)
+
+	assert.True(t, ok)
+
+	cl = client.NewWithPassword("testuser1", "TEST.GOKRB5", testdata.TESTUSER_PASSWORD, c)
+
+	require.NoError(t, cl.Login())
+}
+
+func TestClientDestroy(t *testing.T) {
+	test.Integration(t)
+
+	addr := os.Getenv("TEST_KDC_ADDR")
+	if addr == "" {
+		addr = testdata.KDC_IP_TEST_GOKRB5
+	}
+
+	b, _ := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
+	kt := keytab.New()
+	require.NoError(t, kt.Unmarshal(b))
+
+	c, _ := config.NewFromString(testdata.KRB5_CONF)
+	c.Realms[0].KDC = []string{addr + ":" + testdata.KDC_PORT_TEST_GOKRB5_SHORTTICKETS}
+	cl := client.NewWithKeytab("testuser1", "TEST.GOKRB5", kt, c)
+
+	require.NoError(t, cl.Login())
+
+	_, _, err := cl.GetServiceTicket(spn)
+	require.NoError(t, err)
+
+	n := runtime.NumGoroutine()
+
+	time.Sleep(time.Second * 60)
+	cl.Destroy()
+	time.Sleep(time.Second * 5)
+	assert.True(t, runtime.NumGoroutine() < n)
+
+	is, _ := cl.IsConfigured()
+	assert.False(t, is)
+}
+
+func spnegoGet(cl *client.Client) error {
+	url := os.Getenv("TEST_HTTP_URL")
+	if url == "" {
+		url = testdata.TEST_HTTP_URL
+	}
+
+	r, _ := http.NewRequest(http.MethodGet, url+"/modgssapi/index.html", nil) //nolint:gosec // G704: the address is that of the test environment.
+
+	httpResp, err := http.DefaultClient.Do(r) //nolint:gosec // G704: the address is that of the test environment.
+	if err != nil {
+		return fmt.Errorf("request error: %w", err)
+	}
+
+	if httpResp.StatusCode != http.StatusUnauthorized {
+		return errors.New("did not get unauthorized code when no SPNEGO header set")
+	}
+
+	err = spnego.SetSPNEGOHeader(cl, r, "HTTP/host.test.gokrb5")
+	if err != nil {
+		return fmt.Errorf("error setting client SPNEGO header: %w", err)
+	}
+
+	httpResp, err = http.DefaultClient.Do(r) //nolint:gosec // G704: the address is that of the test environment.
+	if err != nil {
+		return fmt.Errorf("request error: %w", err)
+	}
+
+	if httpResp.StatusCode != http.StatusOK {
+		return errors.New("did not get OK code when SPNEGO header set")
+	}
+
+	return nil
+}
 
 func login() error {
 	file, err := os.Create("/etc/krb5.conf")
@@ -691,151 +778,4 @@ func loadCCache() (*credentials.CCache, error) {
 	cpath := "/tmp/krb5cc_" + usr.Uid
 
 	return credentials.LoadCCache(cpath)
-}
-
-func TestGetServiceTicketFromCCacheTGT(t *testing.T) {
-	test.Privileged(t)
-
-	require.NoError(t, login())
-
-	c, err := loadCCache()
-	require.NoError(t, err)
-
-	cfg, _ := config.NewFromString(testdata.KRB5_CONF)
-
-	addr := os.Getenv("TEST_KDC_ADDR")
-	if addr == "" {
-		addr = testdata.KDC_IP_TEST_GOKRB5
-	}
-
-	cfg.Realms[0].KDC = []string{addr + ":" + testdata.KDC_PORT_TEST_GOKRB5}
-
-	cl, err := client.NewFromCCache(c, cfg)
-	require.NoError(t, err)
-
-	tkt, key, err := cl.GetServiceTicket(spn)
-	require.NoError(t, err)
-
-	assert.Equal(t, spn, tkt.SName.PrincipalNameString())
-	assert.Equal(t, int32(18), key.KeyType)
-
-	tkt2, key2, err := cl.GetServiceTicket(spn)
-	require.NoError(t, err)
-
-	assert.Equal(t, tkt.EncPart.Cipher, tkt2.EncPart.Cipher)
-	assert.Equal(t, key.KeyValue, key2.KeyValue)
-
-	url := os.Getenv("TEST_HTTP_URL")
-	if url == "" {
-		url = testdata.TEST_HTTP_URL
-	}
-
-	r, err := http.NewRequest(http.MethodGet, url+"/modgssapi/index.html", nil)
-	require.NoError(t, err)
-
-	require.NoError(t, spnego.SetSPNEGOHeader(cl, r, "HTTP/host.test.gokrb5"))
-
-	httpResp, err := http.DefaultClient.Do(r)
-	require.NoError(t, err)
-
-	assert.Equal(t, http.StatusOK, httpResp.StatusCode)
-}
-
-func TestGetServiceTicketFromCCacheWithoutKDC(t *testing.T) {
-	test.Privileged(t)
-
-	require.NoError(t, login())
-
-	require.NoError(t, getServiceTkt())
-
-	c, err := loadCCache()
-	require.NoError(t, err)
-
-	cfg, _ := config.NewFromString("...")
-
-	cl, err := client.NewFromCCache(c, cfg)
-	require.NoError(t, err)
-
-	url := os.Getenv("TEST_HTTP_URL")
-	if url == "" {
-		url = testdata.TEST_HTTP_URL
-	}
-
-	r, _ := http.NewRequest(http.MethodGet, url+"/modgssapi/index.html", nil)
-
-	require.NoError(t, spnego.SetSPNEGOHeader(cl, r, "HTTP/host.test.gokrb5"))
-
-	httpResp, err := http.DefaultClient.Do(r)
-	require.NoError(t, err)
-
-	assert.Equal(t, http.StatusOK, httpResp.StatusCode)
-}
-
-func TestClient_ChangePasswd(t *testing.T) {
-	test.Integration(t)
-
-	b, _ := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
-	kt := keytab.New()
-
-	require.NoError(t, kt.Unmarshal(b))
-
-	c, err := config.NewFromString(testdata.KRB5_CONF)
-	require.NoError(t, err)
-
-	addr := os.Getenv("TEST_KDC_ADDR")
-	if addr == "" {
-		addr = testdata.KDC_IP_TEST_GOKRB5
-	}
-
-	c.Realms[0].KDC = []string{addr + ":" + testdata.KDC_PORT_TEST_GOKRB5}
-	c.Realms[0].KPasswdServer = []string{addr + ":464"}
-	cl := client.NewWithKeytab("testuser1", "TEST.GOKRB5", kt, c)
-
-	ok, err := cl.ChangePasswd("newpassword")
-	require.NoError(t, err)
-
-	assert.True(t, ok)
-
-	cl = client.NewWithPassword("testuser1", "TEST.GOKRB5", "newpassword", c)
-
-	ok, err = cl.ChangePasswd(testdata.TESTUSER_PASSWORD)
-	require.NoError(t, err)
-
-	assert.True(t, ok)
-
-	cl = client.NewWithPassword("testuser1", "TEST.GOKRB5", testdata.TESTUSER_PASSWORD, c)
-
-	require.NoError(t, cl.Login())
-}
-
-func TestClient_Destroy(t *testing.T) {
-	test.Integration(t)
-
-	addr := os.Getenv("TEST_KDC_ADDR")
-	if addr == "" {
-		addr = testdata.KDC_IP_TEST_GOKRB5
-	}
-
-	b, _ := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
-	kt := keytab.New()
-	require.NoError(t, kt.Unmarshal(b))
-
-	c, _ := config.NewFromString(testdata.KRB5_CONF)
-	c.Realms[0].KDC = []string{addr + ":" + testdata.KDC_PORT_TEST_GOKRB5_SHORTTICKETS}
-	cl := client.NewWithKeytab("testuser1", "TEST.GOKRB5", kt, c)
-
-	require.NoError(t, cl.Login())
-
-	_, _, err := cl.GetServiceTicket(spn)
-	require.NoError(t, err)
-
-	n := runtime.NumGoroutine()
-
-	time.Sleep(time.Second * 60)
-	cl.Destroy()
-	time.Sleep(time.Second * 5)
-	assert.True(t, runtime.NumGoroutine() < n)
-
-	is, _ := cl.IsConfigured()
-	assert.False(t, is)
 }

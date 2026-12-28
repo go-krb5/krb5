@@ -132,17 +132,55 @@ func TestSPNEGOKRB5AuthenticateSendsNoTokenToARawKRB5TokenWithoutMutualAuthentic
 func TestClientVerifiesTheAcceptorWhenMutualAuthenticationIsRequested(t *testing.T) {
 	t.Parallel()
 
-	srv := httptest.NewServer(SPNEGOKRB5Authenticate(servedHandler(), testKeytab(t)))
-	t.Cleanup(srv.Close)
+	acceptor := SPNEGOKRB5Authenticate(servedHandler(), testKeytab(t))
 
-	c := NewClient(mutualClient(t), nil, impersonationSPN, TokenOptions(MutualAuthentication()))
+	redirecting := http.NewServeMux()
+	redirecting.Handle("/protected", SPNEGOKRB5Authenticate(http.RedirectHandler("/public", http.StatusFound), testKeytab(t)))
+	redirecting.Handle("/public", servedHandler())
 
-	resp, err := c.Get(srv.URL)
-	require.NoError(t, err)
+	continuing := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		v, ok := strings.CutPrefix(r.Header.Get(HTTPHeaderAuthRequest), HTTPHeaderAuthResponseValueKey+" ")
+		if ok {
+			var st SPNEGOToken
+			if b, err := base64.StdEncoding.DecodeString(v); err == nil && st.Unmarshal(b) == nil && st.Init {
+				w.Header().Set(HTTPHeaderAuthResponse, spnegoNegTokenRespIncompleteKRB5)
+				w.WriteHeader(http.StatusUnauthorized)
 
-	defer resp.Body.Close()
+				return
+			}
+		}
 
-	assert.Equal(t, http.StatusOK, resp.StatusCode)
+		acceptor.ServeHTTP(w, r)
+	})
+
+	testCases := []struct {
+		name string
+		have http.Handler
+		path string
+	}{
+		{name: "OnTheFirstReply", have: acceptor},
+		{name: "OnARedirectThatEndsTheNegotiation", have: redirecting, path: "/protected"},
+		{name: "AfterAContinuedNegotiation", have: continuing},
+		{name: "WithARequestForTheMechListMIC", have: requestMICAcceptor(t, func(rep []byte) []byte { return rep })},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			srv := httptest.NewServer(tc.have)
+			t.Cleanup(srv.Close)
+
+			c := NewClient(mutualClient(t), nil, impersonationSPN, TokenOptions(MutualAuthentication()))
+
+			resp, err := c.Get(srv.URL + tc.path)
+			require.NoError(t, err)
+
+			defer resp.Body.Close()
+
+			assert.Equal(t, http.StatusOK, resp.StatusCode)
+		})
+	}
 }
 
 func TestClientRefusesAnAcceptorThatDoesNotProveItself(t *testing.T) {
@@ -167,6 +205,23 @@ func TestClientRefusesAnAcceptorThatDoesNotProveItself(t *testing.T) {
 	require.Error(t, err)
 	assert.Nil(t, resp)
 	assert.ErrorContains(t, err, "AP-REP")
+}
+
+func TestClientRefusesAForgedAPRepSentWithARequestForTheMechListMIC(t *testing.T) {
+	t.Parallel()
+
+	srv := httptest.NewServer(requestMICAcceptor(t, func(rep []byte) []byte { return corruptCipher(t, rep) }))
+	t.Cleanup(srv.Close)
+
+	c := NewClient(mutualClient(t), nil, impersonationSPN, TokenOptions(MutualAuthentication()))
+
+	resp, err := c.Get(srv.URL)
+	require.Error(t, err)
+	assert.ErrorContains(t, err, "session key")
+
+	if resp != nil {
+		resp.Body.Close()
+	}
 }
 
 func TestClientWithoutMutualAuthenticationDoesNotRequireAnAPRep(t *testing.T) {
@@ -194,90 +249,6 @@ func TestClientWithoutMutualAuthenticationDoesNotRequireAnAPRep(t *testing.T) {
 	assert.Equal(t, http.StatusOK, resp.StatusCode)
 }
 
-func TestClientVerifiesTheAcceptorOnARedirectThatEndsTheNegotiation(t *testing.T) {
-	t.Parallel()
-
-	mux := http.NewServeMux()
-	mux.Handle("/protected", SPNEGOKRB5Authenticate(http.RedirectHandler("/public", http.StatusFound), testKeytab(t)))
-	mux.Handle("/public", servedHandler())
-
-	srv := httptest.NewServer(mux)
-	t.Cleanup(srv.Close)
-
-	c := NewClient(mutualClient(t), nil, impersonationSPN, TokenOptions(MutualAuthentication()))
-
-	resp, err := c.Get(srv.URL + "/protected")
-	require.NoError(t, err)
-
-	defer resp.Body.Close()
-
-	assert.Equal(t, http.StatusOK, resp.StatusCode)
-}
-
-func TestClientVerifiesTheAcceptorAfterAContinuedNegotiation(t *testing.T) {
-	t.Parallel()
-
-	acceptor := SPNEGOKRB5Authenticate(servedHandler(), testKeytab(t))
-
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		v, ok := strings.CutPrefix(r.Header.Get(HTTPHeaderAuthRequest), HTTPHeaderAuthResponseValueKey+" ")
-		if ok {
-			var st SPNEGOToken
-			if b, err := base64.StdEncoding.DecodeString(v); err == nil && st.Unmarshal(b) == nil && st.Init {
-				w.Header().Set(HTTPHeaderAuthResponse, spnegoNegTokenRespIncompleteKRB5)
-				w.WriteHeader(http.StatusUnauthorized)
-
-				return
-			}
-		}
-
-		acceptor.ServeHTTP(w, r)
-	}))
-	t.Cleanup(srv.Close)
-
-	c := NewClient(mutualClient(t), nil, impersonationSPN, TokenOptions(MutualAuthentication()))
-
-	resp, err := c.Get(srv.URL)
-	require.NoError(t, err)
-
-	defer resp.Body.Close()
-
-	assert.Equal(t, http.StatusOK, resp.StatusCode)
-}
-
-func TestClientVerifiesAnAPRepSentWithARequestForTheMechListMIC(t *testing.T) {
-	t.Parallel()
-
-	srv := httptest.NewServer(requestMICAcceptor(t, func(rep []byte) []byte { return rep }))
-	t.Cleanup(srv.Close)
-
-	c := NewClient(mutualClient(t), nil, impersonationSPN, TokenOptions(MutualAuthentication()))
-
-	resp, err := c.Get(srv.URL)
-	require.NoError(t, err)
-
-	defer resp.Body.Close()
-
-	assert.Equal(t, http.StatusOK, resp.StatusCode)
-}
-
-func TestClientRefusesAForgedAPRepSentWithARequestForTheMechListMIC(t *testing.T) {
-	t.Parallel()
-
-	srv := httptest.NewServer(requestMICAcceptor(t, func(rep []byte) []byte { return corruptCipher(t, rep) }))
-	t.Cleanup(srv.Close)
-
-	c := NewClient(mutualClient(t), nil, impersonationSPN, TokenOptions(MutualAuthentication()))
-
-	resp, err := c.Get(srv.URL)
-	require.Error(t, err)
-	assert.ErrorContains(t, err, "session key")
-
-	if resp != nil {
-		resp.Body.Close()
-	}
-}
-
 func TestClientForgetsAnExchangeThatWasInterrupted(t *testing.T) {
 	t.Parallel()
 
@@ -288,7 +259,6 @@ func TestClientForgetsAnExchangeThatWasInterrupted(t *testing.T) {
 		case r.URL.Path == "/open":
 			_, _ = w.Write([]byte("served"))
 		case r.URL.Path == "/interrupted" && v != "" && isNegTokenResp(v):
-			// The target never gets the last token, so it has no context.
 			panic(http.ErrAbortHandler)
 		default:
 			acceptor.ServeHTTP(w, r)

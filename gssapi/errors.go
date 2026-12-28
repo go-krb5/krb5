@@ -15,3 +15,21 @@ var (
 	// AllowReplayableIntegrity.
 	ErrReplayableIntegrity = errors.New("messages that are only signed with an RC4-HMAC key can be replayed or returned to their sender, so they must be encrypted")
 )
+
+// ErrDelegationMissing is returned by Marshal when GSS_C_DELEG_FLAG is set in Flags but Deleg is empty. RFC 4121
+// Section 4.1.1 makes DlgOpt, Dlgth and Deleg present if and only if the flag is set, so the two cannot disagree.
+// Emitting the flag with those fields zeroed is what MIT rejects with GSS_S_FAILURE on reading DlgOpt as 0.
+var ErrDelegationMissing = errors.New("delegation flag set without a delegated credential")
+
+// ErrDelegationTooLarge is returned by Marshal when Deleg exceeds ChecksumMaxDelegLen.
+var ErrDelegationTooLarge = errors.New("delegated credential too large")
+
+// ErrDelegationMalformed is returned by Unmarshal when a checksum claims delegation but the fields carrying it
+// cannot be read. Callers match against it with [errors.Is].
+var ErrDelegationMalformed = errors.New("malformed delegation in authenticator checksum")
+
+// ErrChannelBindingUndefined is returned when a channel binding cannot be derived from the connection. The binding
+// is not merely unavailable: deriving one anyway would produce a value the peer computes differently, so
+// authentication would fail with nothing to point at. Callers should either fall back to no channel binding or
+// treat the connection as unusable, rather than substituting another value.
+var ErrChannelBindingUndefined = errors.New("channel binding is undefined for this connection")

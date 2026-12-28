@@ -31,13 +31,6 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-// GSSAPI KRB5 MechToken IDs.
-const (
-	TOK_ID_KRB_AP_REQ = "0100"
-	TOK_ID_KRB_AP_REP = "0200"
-	TOK_ID_KRB_ERROR  = "0300"
-)
-
 // KRB5Token context token implementation for GSSAPI.
 type KRB5Token struct {
 	OID      asn1.ObjectIdentifier
@@ -54,14 +47,6 @@ type KRB5Token struct {
 	acceptorSubkey types.EncryptionKey
 }
 
-// contextKey returns the key protecting per-message tokens on the context this token establishes, which is what the
-// mechListMIC of RFC 4178 Section 5 is computed with.
-//
-// RFC 4121 Section 4.2.6 signs with the subkey the acceptor asserts when there is one, but the initiator's tokens in
-// the same leg as its AP_REQ precede any AP_REP and so never use it. This is the subkey the initiator put in its
-// authenticator if it sent one, and the ticket session key otherwise. An initiator holds that key directly; an
-// acceptor reads it out of the ticket it decrypted, so this is only meaningful once the AP_REQ has been verified. The
-// acceptor's own tokens use assertedSubkey when it returns one.
 func (m *KRB5Token) contextKey() (types.EncryptionKey, error) {
 	if len(m.key.KeyValue) > 0 {
 		return m.key, nil
@@ -250,7 +235,6 @@ func (m *KRB5Token) Context() context.Context {
 // KRB5TokenOption configures optional content of a KRB5Token.
 type KRB5TokenOption func(*krb5TokenOptions)
 
-// krb5TokenOptions holds the resolved options for creating a KRB5Token.
 type krb5TokenOptions struct {
 	channelBinding *gssapi.ChannelBinding
 	delegation     bool
@@ -328,7 +312,6 @@ func OnBehalfOf(imp client.Impersonation) KRB5TokenOption {
 	}
 }
 
-// newKRB5TokenOptions resolves the options provided, applying them in order so that the last value wins.
 func newKRB5TokenOptions(opts ...KRB5TokenOption) *krb5TokenOptions {
 	o := new(krb5TokenOptions)
 
@@ -410,15 +393,6 @@ func NewKRB5TokenAPREQ(cl *client.Client, tkt messages.Ticket, sessionKey types.
 	return m, nil
 }
 
-// newAuthenticatorChksum creates the authenticator checksum for a kerberos MechToken as described by RFC 4121
-// Section 4.1.1.
-//
-// A nil channel binding leaves Bnd as the sixteen zero bytes that mean no channel bindings. A nil deleg produces
-// the 24 octet checksum that carries no delegated credential.
-//
-// Requesting gssapi.ContextFlagDeleg without supplying deleg returns gssapi.ErrDelegationMissing: RFC 4121 Section
-// 4.1.1 makes the delegation fields present if and only if the flag is set, and a checksum claiming a delegation
-// it does not carry is rejected by MIT with GSS_S_FAILURE on reading DlgOpt as 0.
 func newAuthenticatorChksum(flags []int, cb *gssapi.ChannelBinding, deleg []byte) ([]byte, error) {
 	c := gssapi.AuthenticatorChecksum{
 		Bnd:   cb.Bnd(),
@@ -432,15 +406,6 @@ func newAuthenticatorChksum(flags []int, cb *gssapi.ChannelBinding, deleg []byte
 	return c.Marshal()
 }
 
-// krb5TokenAuthenticator creates a new kerberos authenticator for kerberos MechToken.
-//
-// When gssapi.ContextFlagDeleg is requested a forwarded TGT is obtained from the KDC and carried in the checksum as
-// a KRB_CRED, encrypted under the session key of the ticket authenticating the context. RFC 4121 Section 4.1.1
-// requires that key specifically: "The EncryptedData field of the KRB_CRED message MUST be encrypted in the session
-// key of the ticket used to authenticate the context."
-//
-// crealm and cname name the client the ticket was issued to: the client itself, or the principal it obtained the
-// ticket on behalf of.
 func krb5TokenAuthenticator(cl *client.Client, crealm string, cname types.PrincipalName, tkt messages.Ticket, sessionKey types.EncryptionKey, flags []int, cb *gssapi.ChannelBinding) (types.Authenticator, error) {
 	// RFC 4121 Section 4.1.1.
 	auth, err := types.NewAuthenticator(crealm, cname)
@@ -479,8 +444,6 @@ func krb5TokenAuthenticator(cl *client.Client, crealm string, cname types.Princi
 	return auth, nil
 }
 
-// delegationRequested reports whether any of the flags carries GSS_C_DELEG_FLAG. The bit is tested rather than the
-// value because callers may combine flags into a single slice element.
 func delegationRequested(cl *client.Client, tkt messages.Ticket, flags []int) bool {
 	deleg, policy := delegationFlags(flags)
 
@@ -499,16 +462,12 @@ func delegationRequested(cl *client.Client, tkt messages.Ticket, flags []int) bo
 	return deleg
 }
 
-// delegationFlagged reports whether any delegation is being asked for, ignoring whether policy would permit it.
-// It exists to keep the option plumbing from adding a flag the caller already supplied.
 func delegationFlagged(flags []int) bool {
 	deleg, policy := delegationFlags(flags)
 
 	return deleg || policy
 }
 
-// mutualFlagged reports whether GSS_C_MUTUAL_FLAG appears. The bit is tested rather than the value, because callers
-// may combine flags into a single slice element.
 func mutualFlagged(contextFlags []int) bool {
 	for _, i := range contextFlags {
 		if i&gssapi.ContextFlagMutual != 0 {
@@ -519,14 +478,10 @@ func mutualFlagged(contextFlags []int) bool {
 	return false
 }
 
-// mutualRequired reports whether the MUTUAL-REQUIRED AP option appears. AP options are bit positions, not masks, so
-// the values are compared.
 func mutualRequired(optionsAP []int) bool {
 	return slices.Contains(optionsAP, flags.APOptionMutualRequired)
 }
 
-// delegationFlags reports which delegation flags appear. The bits are tested rather than the values, because
-// callers may combine flags into a single slice element.
 func delegationFlags(flags []int) (deleg, policy bool) {
 	for _, i := range flags {
 		if i&gssapi.ContextFlagDeleg != 0 {
@@ -541,17 +496,6 @@ func delegationFlags(flags []int) (deleg, policy bool) {
 	return deleg, policy
 }
 
-// delegatedCredential obtains a forwarded TGT and marshals it as the KRB_CRED that RFC 4121 Section 4.1.1 carries
-// in the Deleg field of the authenticator checksum.
-//
-// Unlike MIT, which silently clears GSS_C_DELEG_FLAG when forwarding fails, a failure here is returned. This
-// library has no ret_flags plumbing, so a caller could not observe the downgrade and would believe a delegation had
-// happened that had not.
-//
-// Failures are wrapped with fmt.Errorf and %w rather than with krberror.Errorf. krberror.Krberror flattens what it
-// wraps into strings and exposes no Unwrap, which would break the chain and leave a caller unable to tell
-// client.ErrNotForwardable; the one failure with an operator-actionable remedy, from any other KDC error except by
-// matching on substrings.
 func delegatedCredential(cl *client.Client, tkt messages.Ticket, sessionKey types.EncryptionKey) ([]byte, error) {
 	ftgt, dep, err := cl.ForwardedTGT(tkt.SName, sessionKey)
 	if err != nil {
@@ -574,16 +518,10 @@ func delegatedCredential(cl *client.Client, tkt messages.Ticket, sessionKey type
 	return b, nil
 }
 
-// isKerberosMech reports whether the object identifier names a Kerberos 5 GSS-API mechanism this library speaks.
 func isKerberosMech(oid asn1.ObjectIdentifier) bool {
 	return oid.Equal(gssapi.OIDKRB5.OID()) || oid.Equal(gssapi.OIDMSLegacyKRB5.OID())
 }
 
-// kerberosMechIndex returns the position of the first Kerberos mechanism in the list, or -1 when it holds none.
-//
-// The position matters and not only the presence. RFC 4178 Section 4.2.1 lists mechTypes "in decreasing preference
-// order", so position zero is both the mechanism the optimistic mechToken belongs to and the initiator's first
-// choice, which is what Section 5 weighs when deciding whether a mechListMIC exchange is required.
 func kerberosMechIndex(mechTypes []asn1.ObjectIdentifier) int {
 	for i, m := range mechTypes {
 		if isKerberosMech(m) {
@@ -594,9 +532,6 @@ func kerberosMechIndex(mechTypes []asn1.ObjectIdentifier) int {
 	return -1
 }
 
-// apRepSequenceNumber returns the acceptor's initial sequence number for the AP-REP that answers this token. It is
-// chosen at random, https://www.rfc-editor.org/rfc/rfc4120#section-3.2.4, once per token, so the AP-REP and the
-// acceptor's mechListMIC agree however often either is built.
 func (m *KRB5Token) apRepSequenceNumber() (int64, error) {
 	if m.apRepSeqNumSet {
 		return m.apRepSeqNum, nil
@@ -615,10 +550,6 @@ func (m *KRB5Token) apRepSequenceNumber() (int64, error) {
 	return m.apRepSeqNum, nil
 }
 
-// acceptorSequenceNumber returns the sequence number of the acceptor's first per-message token on the context this
-// token establishes: the one in the AP-REP where mutual authentication was requested,
-// https://www.rfc-editor.org/rfc/rfc4120#section-5.5.2, and otherwise the initiator's own, as MIT krb5 and Windows
-// use where the acceptor sends no AP-REP.
 func (m *KRB5Token) acceptorSequenceNumber() (int64, error) {
 	if mutualRequested(m) {
 		return m.apRepSequenceNumber()
@@ -627,8 +558,6 @@ func (m *KRB5Token) acceptorSequenceNumber() (int64, error) {
 	return m.APReq.Authenticator.SeqNumber, nil
 }
 
-// assertedSubkey returns the subkey the acceptor asserts in its AP-REP, or the zero key when it asserts none. It is
-// generated once per token, so the AP-REP and the acceptor's mechListMIC agree however often either is built.
 func (m *KRB5Token) assertedSubkey() (types.EncryptionKey, error) {
 	if len(m.acceptorSubkey.KeyValue) > 0 {
 		return m.acceptorSubkey, nil

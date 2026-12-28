@@ -17,7 +17,7 @@ import (
 	"github.com/go-krb5/krb5/test/testdata"
 )
 
-func TestClient_Login_DNSKDCs(t *testing.T) {
+func TestClientLoginDNSKDCs(t *testing.T) {
 	test.Privileged(t)
 
 	c, _ := config.NewFromString(testdata.KRB5_CONF)

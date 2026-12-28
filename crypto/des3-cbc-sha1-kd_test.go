@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestDes3CbcSha1Kd_DR_DK(t *testing.T) {
+func TestDes3CbcSha1KdDRDK(t *testing.T) {
 	t.Parallel()
 	// Test vectors from RFC 3961 Appendix A3.
 	var tests = []struct {
@@ -53,7 +53,7 @@ func TestDes3CbcSha1Kd_DR_DK(t *testing.T) {
 	}
 }
 
-func TestDes3CbcSha1Kd_StringToKey(t *testing.T) {
+func TestDes3CbcSha1KdStringToKey(t *testing.T) {
 	t.Parallel()
 
 	var (

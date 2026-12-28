@@ -7,7 +7,6 @@ package messages
 
 import (
 	"fmt"
-	"io"
 	"log"
 	"time"
 
@@ -31,14 +30,6 @@ import (
 // Reference: https://www.ietf.org/rfc/rfc4120.txt
 // Section: 5.3.
 
-// marshalTicket is the wire form of a Ticket: the four fields RFC 4120 Section 5.3 defines, and nothing else.
-//
-// Ticket itself carries DecryptedEncPart for the convenience of callers, and that field must take no part in the
-// encoding in either direction. Marshalling it appends the plaintext, session key and all, to a ticket about to go
-// on the wire; unmarshalling into it lets a peer append an element and have it read back as a decrypted part the
-// KDC never sealed. Tagging it optional does not keep it out of the SEQUENCE, it only makes it skippable, which is
-// why the separation has to be a distinct type. Every other message in this package has the same twin.
-//
 // ASVS v5.0.0-14.2.6, v5.0.0-15.3.3: Only these fields are ever sent or read, so the session key isn't sent and a peer
 // cannot set the decrypted part.
 type marshalTicket struct {
@@ -189,13 +180,11 @@ func (t *EncTicketPart) Unmarshal(b []byte) error {
 	return err
 }
 
-// unmarshalTicket returns a ticket from the bytes provided.
 func unmarshalTicket(b []byte) (t Ticket, err error) {
 	err = t.Unmarshal(b)
 	return
 }
 
-// UnmarshalTicketsSequence returns a slice of Tickets from a raw ASN1 value.
 func unmarshalTicketsSequence(in asn1.RawValue) ([]Ticket, error) {
 	// This is a workaround to a asn1 decoding issue in golang - https://github.com/golang/go/issues/17321. It's not pretty I'm afraid
 	// We pull out raw values from the larger raw value (that is actually the data of the sequence of raw values) and track our position moving along the data.
@@ -306,13 +295,6 @@ func (t *Ticket) Decrypt(key types.EncryptionKey) error {
 
 	return nil
 }
-
-// discardLogger stands in for a nil *log.Logger. Writing to a nil one dereferences its mutex and panics rather
-// than discarding, and callers reach here holding whatever service.Settings.Logger returned, which is nil unless
-// a logger was configured.
-//
-// DEFAULT MISS ASVS v5.0.0-16.3.4: Failures should be logged. Without a logger these messages are discarded.
-var discardLogger = log.New(io.Discard, "", 0)
 
 // GetPACType returns a Microsoft PAC that has been extracted from the ticket and processed.
 func (t *Ticket) GetPACType(keytab *keytab.Keytab, sname *types.PrincipalName, l *log.Logger, opts ...pac.ProcessOption) (bool, pac.PACType, error) {

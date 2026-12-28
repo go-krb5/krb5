@@ -101,7 +101,6 @@ func (cl *Client) ASExchange(realm string, ASReq messages.ASReq, referral int) (
 	return ASRep, nil
 }
 
-// referralASReq returns the AS-REQ reissued against the realm a KDC referred the client to.
 func referralASReq(req messages.ASReq, realm string) messages.ASReq {
 	req.ReqBody.Realm = realm
 	req.PAData = types.PADataSequence{}
@@ -116,11 +115,6 @@ func referralASReq(req messages.ASReq, realm string) messages.ASReq {
 	return req
 }
 
-// setPAData adds pre-authentication data to the AS_REQ.
-//
-// The data is rebuilt rather than appended to. ASExchange calls this once before sending and again on the same
-// request after a KDC_ERR_PREAUTH_REQUIRED, so appending sent the KDC two copies of everything.
-//
 // MISS ASVS v5.0.0-6.3.1: Brute force of passwords should be prevented. The encrypted timestamp is sent without the
 // armor of RFC 6113, which is not implemented, so that whoever records it can try passwords offline.
 func setPAData(cl *Client, krberr *messages.KRBError, req *messages.ASReq) error {
@@ -202,7 +196,6 @@ func setPAData(cl *Client, krberr *messages.KRBError, req *messages.ASReq) error
 	return nil
 }
 
-// preAuthEType establishes what encryption type to use for pre-authentication from the KRBError returned from the KDC.
 func preAuthEType(krberr *messages.KRBError) (etype.EType, error) {
 	var pas types.PADataSequence
 

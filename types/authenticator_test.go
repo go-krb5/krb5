@@ -19,21 +19,9 @@ import (
 	"github.com/go-krb5/krb5/test/testdata"
 )
 
-func unmarshalAuthenticatorTest(t *testing.T, v string) Authenticator {
-	var a Authenticator
-
-	b, err := hex.DecodeString(v)
-	require.NoError(t, err)
-
-	require.NoError(t, a.Unmarshal(b))
-
-	return a
-}
-
 func TestUnmarshalAuthenticator(t *testing.T) {
 	t.Parallel()
 	a := unmarshalAuthenticatorTest(t, testdata.MarshaledKRB5authenticator)
-	// Parse the test time value into a time.Time type.
 	tt, _ := time.Parse(testdata.TEST_TIME_FORMAT, testdata.TEST_TIME)
 
 	assert.Equal(t, iana.PVNO, a.AVNO)
@@ -55,34 +43,33 @@ func TestUnmarshalAuthenticator(t *testing.T) {
 	}
 }
 
-func TestUnmarshalAuthenticator_optionalsempty(t *testing.T) {
+func TestUnmarshalAuthenticatorWithoutOptionals(t *testing.T) {
 	t.Parallel()
-	a := unmarshalAuthenticatorTest(t, testdata.MarshaledKRB5authenticatorOptionalsEmpty)
-	// Parse the test time value into a time.Time type.
-	tt, _ := time.Parse(testdata.TEST_TIME_FORMAT, testdata.TEST_TIME)
 
-	assert.Equal(t, iana.PVNO, a.AVNO)
-	assert.Equal(t, testdata.TEST_REALM, a.CRealm)
-	assert.Equal(t, nametype.KRB_NT_PRINCIPAL, a.CName.NameType)
-	assert.Equal(t, len(testdata.TEST_PRINCIPALNAME_NAMESTRING), len(a.CName.NameString))
-	assert.Equal(t, testdata.TEST_PRINCIPALNAME_NAMESTRING, a.CName.NameString)
-	assert.Equal(t, 123456, a.Cusec)
-	assert.Equal(t, tt, a.CTime)
-}
+	testCases := []struct {
+		name string
+		have string
+	}{
+		{name: "Empty", have: testdata.MarshaledKRB5authenticatorOptionalsEmpty},
+		{name: "NULL", have: testdata.MarshaledKRB5authenticatorOptionalsNULL},
+	}
 
-func TestUnmarshalAuthenticator_optionalsNULL(t *testing.T) {
-	t.Parallel()
-	a := unmarshalAuthenticatorTest(t, testdata.MarshaledKRB5authenticatorOptionalsNULL)
-	// Parse the test time value into a time.Time type.
-	tt, _ := time.Parse(testdata.TEST_TIME_FORMAT, testdata.TEST_TIME)
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	assert.Equal(t, iana.PVNO, a.AVNO)
-	assert.Equal(t, testdata.TEST_REALM, a.CRealm)
-	assert.Equal(t, nametype.KRB_NT_PRINCIPAL, a.CName.NameType)
-	assert.Equal(t, len(testdata.TEST_PRINCIPALNAME_NAMESTRING), len(a.CName.NameString))
-	assert.Equal(t, testdata.TEST_PRINCIPALNAME_NAMESTRING, a.CName.NameString)
-	assert.Equal(t, 123456, a.Cusec)
-	assert.Equal(t, tt, a.CTime)
+			a := unmarshalAuthenticatorTest(t, tc.have)
+			tt, _ := time.Parse(testdata.TEST_TIME_FORMAT, testdata.TEST_TIME)
+
+			assert.Equal(t, iana.PVNO, a.AVNO)
+			assert.Equal(t, testdata.TEST_REALM, a.CRealm)
+			assert.Equal(t, nametype.KRB_NT_PRINCIPAL, a.CName.NameType)
+			assert.Equal(t, len(testdata.TEST_PRINCIPALNAME_NAMESTRING), len(a.CName.NameString))
+			assert.Equal(t, testdata.TEST_PRINCIPALNAME_NAMESTRING, a.CName.NameString)
+			assert.Equal(t, 123456, a.Cusec)
+			assert.Equal(t, tt, a.CTime)
+		})
+	}
 }
 
 func TestMarshalAuthenticator(t *testing.T) {
@@ -99,4 +86,15 @@ func TestMarshalAuthenticator(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.Equal(t, b, mb)
+}
+
+func unmarshalAuthenticatorTest(t *testing.T, v string) Authenticator {
+	var a Authenticator
+
+	b, err := hex.DecodeString(v)
+	require.NoError(t, err)
+
+	require.NoError(t, a.Unmarshal(b))
+
+	return a
 }

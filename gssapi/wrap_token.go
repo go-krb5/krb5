@@ -20,23 +20,6 @@ import (
 
 // RFC 4121, section 4.2.6.2.
 
-const (
-	// HdrLen is the length of the Wrap Token's header.
-	HdrLen = 16
-	// FillerByte is a filler in the WrapToken structure.
-	FillerByte byte = 0xFF
-)
-
-// Wrap token attribute flags as defined in RFC 4121 section 4.2.2.
-const (
-	// FlagSentByAcceptor is set when the token was emitted by the context acceptor.
-	FlagSentByAcceptor byte = 0x01
-	// FlagSealed is set when the token's payload is encrypted rather than only integrity protected.
-	FlagSealed byte = 0x02
-	// FlagAcceptorSubkey is set when the acceptor asserted a subkey which is the key protecting the token.
-	FlagAcceptorSubkey byte = 0x04
-)
-
 // WrapToken represents a GSS API Wrap token, as defined in RFC 4121.
 // It contains the header fields, the payload and the checksum, and provides
 // the logic for converting to/from bytes plus computing and verifying checksums.
@@ -62,7 +45,6 @@ type WrapToken struct {
 	CheckSum []byte
 }
 
-// Return the 2 bytes identifying a GSS API Wrap token.
 func getGssWrapTokenId() *[2]byte {
 	return &[2]byte{0x05, 0x04}
 }
@@ -120,8 +102,6 @@ func (wt *WrapToken) SetCheckSum(key types.EncryptionKey, keyUsage uint32) error
 	return nil
 }
 
-// ComputeCheckSum computes and returns the checksum of this token, computed using the passed key and key usage.
-// Note: This will NOT update the struct's Checksum field.
 func (wt *WrapToken) computeCheckSum(key types.EncryptionKey, keyUsage uint32) ([]byte, error) {
 	if wt.Payload == nil {
 		return nil, errors.New("cannot compute checksum with uninitialized payload")
@@ -139,7 +119,6 @@ func (wt *WrapToken) computeCheckSum(key types.EncryptionKey, keyUsage uint32) (
 	return encType.GetChecksumHash(key.KeyValue, checksumMe, keyUsage)
 }
 
-// Build the 16 byte Wrap Token header described in RFC 4121 section 4.2.6.2.
 func wrapTokenHeader(flags byte, ec, rrc uint16, senderSeqNum uint64) []byte {
 	header := make([]byte, HdrLen)
 	copy(header[0:], getGssWrapTokenId()[:])
@@ -152,8 +131,6 @@ func wrapTokenHeader(flags byte, ec, rrc uint16, senderSeqNum uint64) []byte {
 	return header
 }
 
-// Build a header suitable for a checksum computation.
-// RFC 4121 section 4.2.4 requires both the EC and the RRC field to be zeroed for this purpose.
 func getChecksumHeader(flags byte, senderSeqNum uint64) []byte {
 	return wrapTokenHeader(flags, 0, 0, senderSeqNum)
 }

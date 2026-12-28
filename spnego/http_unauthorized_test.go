@@ -18,15 +18,6 @@ import (
 	"github.com/go-krb5/krb5/service"
 )
 
-func unauthorizedHandler(called *bool) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		*called = true
-
-		w.WriteHeader(http.StatusUnauthorized)
-		_, _ = w.Write([]byte("please log in"))
-	})
-}
-
 func TestSPNEGOKRB5AuthenticateUnauthorizedHandlerAnswersARequestWithoutCredentials(t *testing.T) {
 	t.Parallel()
 
@@ -46,36 +37,35 @@ func TestSPNEGOKRB5AuthenticateUnauthorizedHandlerAnswersARequestWithoutCredenti
 	assert.Equal(t, HTTPHeaderAuthResponseValueKey, w.Header().Get(HTTPHeaderAuthResponse))
 }
 
-func TestSPNEGOKRB5AuthenticateUnauthorizedHandlerAnswersAMalformedToken(t *testing.T) {
+func TestSPNEGOKRB5AuthenticateUnauthorizedHandlerAnswersAnUnreadableToken(t *testing.T) {
 	t.Parallel()
 
-	var handled bool
+	testCases := []struct {
+		name string
+		have string
+	}{
+		{name: "NotBase64", have: "Negotiate !not-base64!"},
+		{name: "NotSPNEGO", have: "Negotiate " + base64.StdEncoding.EncodeToString([]byte("not a token"))},
+	}
 
-	r := httptest.NewRequest(http.MethodGet, "http://host.test.gokrb5/", nil)
-	r.Header.Set(HTTPHeaderAuthRequest, "Negotiate !not-base64!")
-	w := httptest.NewRecorder()
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	SPNEGOKRB5Authenticate(servedHandler(), testKeytab(t), service.UnauthorizedHandler(unauthorizedHandler(&handled))).ServeHTTP(w, r)
+			var handled bool
 
-	assert.True(t, handled)
-	assert.Equal(t, "please log in", w.Body.String())
-	assert.Equal(t, spnegoNegTokenRespIncompleteKRB5, w.Header().Get(HTTPHeaderAuthResponse))
-}
+			r := httptest.NewRequest(http.MethodGet, "http://host.test.gokrb5/", nil)
+			r.Header.Set(HTTPHeaderAuthRequest, tc.have)
 
-func TestSPNEGOKRB5AuthenticateUnauthorizedHandlerAnswersATokenThatIsNotSPNEGO(t *testing.T) {
-	t.Parallel()
+			w := httptest.NewRecorder()
 
-	var handled bool
+			SPNEGOKRB5Authenticate(servedHandler(), testKeytab(t), service.UnauthorizedHandler(unauthorizedHandler(&handled))).ServeHTTP(w, r)
 
-	r := httptest.NewRequest(http.MethodGet, "http://host.test.gokrb5/", nil)
-	r.Header.Set(HTTPHeaderAuthRequest, "Negotiate "+base64.StdEncoding.EncodeToString([]byte("not a token")))
-	w := httptest.NewRecorder()
-
-	SPNEGOKRB5Authenticate(servedHandler(), testKeytab(t), service.UnauthorizedHandler(unauthorizedHandler(&handled))).ServeHTTP(w, r)
-
-	assert.True(t, handled)
-	assert.Equal(t, "please log in", w.Body.String())
-	assert.Equal(t, spnegoNegTokenRespIncompleteKRB5, w.Header().Get(HTTPHeaderAuthResponse))
+			assert.True(t, handled)
+			assert.Equal(t, "please log in", w.Body.String())
+			assert.Equal(t, spnegoNegTokenRespIncompleteKRB5, w.Header().Get(HTTPHeaderAuthResponse))
+		})
+	}
 }
 
 func TestSPNEGOKRB5AuthenticateUnauthorizedHandlerAnswersARejectedToken(t *testing.T) {
@@ -139,4 +129,13 @@ func TestSPNEGOKRB5AuthenticateWithoutAnUnauthorizedHandlerSendsTheDefaultRespon
 	assert.Equal(t, http.StatusUnauthorized, w.Code)
 	assert.Equal(t, UnauthorizedMsg+"\n", w.Body.String())
 	assert.Equal(t, HTTPHeaderAuthResponseValueKey, w.Header().Get(HTTPHeaderAuthResponse))
+}
+
+func unauthorizedHandler(called *bool) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		*called = true
+
+		w.WriteHeader(http.StatusUnauthorized)
+		_, _ = w.Write([]byte("please log in"))
+	})
 }

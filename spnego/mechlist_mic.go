@@ -16,10 +16,6 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-// mechListMICPayload returns the message a mechListMIC is computed over. RFC 4178 Section 5(a) defines it as "the
-// DER encoding of the value of type MechTypeList, which is contained in the mechTypes field of the NegTokenInit",
-// and is explicit that "the input message is NOT the DER encoding of the type [0] MechTypeList": the context tag
-// the field carries inside the token is not part of what is signed.
 func mechListMICPayload(raw []byte, mechTypes []asn1.ObjectIdentifier) ([]byte, error) {
 	if len(raw) > 0 {
 		return raw, nil
@@ -37,17 +33,10 @@ func mechListMICPayload(raw []byte, mechTypes []asn1.ObjectIdentifier) ([]byte, 
 	return b, nil
 }
 
-// newMechListMIC returns the MIC token RFC 4178 Section 5(a) obtains by "invoking GSS_GetMIC()" over the mechanism
-// list, which for the Kerberos mechanism is the token described by RFC 4121 Section 4.2.6.1, carrying sequence number
-// zero and protected with a key that is not an acceptor subkey.
 func newMechListMIC(payload []byte, key types.EncryptionKey, fromAcceptor bool) ([]byte, error) {
 	return newSequencedMechListMIC(payload, key, fromAcceptor, false, 0)
 }
 
-// newSequencedMechListMIC is newMechListMIC for a MIC that carries the sequence number seq. GSS_GetMIC over an
-// established context takes the context's next send sequence number, as MIT krb5 does in k5sealv3.c, so a MIC sent
-// over a context the client goes on to protect messages with consumes one. acceptorSubkey reports that key is the
-// subkey the acceptor asserted, which RFC 4121 Section 4.2.2 has the token flag.
 func newSequencedMechListMIC(payload []byte, key types.EncryptionKey, fromAcceptor, acceptorSubkey bool, seq uint64) ([]byte, error) {
 	if gssapi.UsesRFC1964Tokens(key.KeyType) {
 		return gssapi.NewRFC1964MIC(payload, key, fromAcceptor, uint32(seq)) //nolint:gosec // G115: RFC 4120 sequence numbers are 32 bits.
@@ -70,12 +59,6 @@ func newSequencedMechListMIC(payload []byte, key types.EncryptionKey, fromAccept
 	return mt.Marshal()
 }
 
-// verifyMechListMIC checks a MIC token against the mechanism list it should protect. Every failure is an error: RFC
-// 4178 Section 5 terminates the negotiation for a MIC that does not verify, so there is no partial success to
-// report and nothing for a caller to weigh up. acceptorSubkey reports that key is the subkey the acceptor asserted,
-// and a MIC whose AcceptorSubkey flag disagrees names a key other than the one it is checked with. The sequence number of
-// the MIC is returned.
-//
 // ASVS v5.0.0-9.1.1, v5.0.0-16.5.3: The list of mechanisms has to have a valid checksum, and everything else is an
 // error.
 func verifyMechListMIC(mic, payload []byte, key types.EncryptionKey, fromAcceptor, acceptorSubkey bool) (seq uint64, err error) {
@@ -122,10 +105,6 @@ func verifyMechListMIC(mic, payload []byte, key types.EncryptionKey, fromAccepto
 	return mt.SndSeqNum, nil
 }
 
-// micKeyUsage returns the key usage RFC 4121 Section 2 assigns to a MIC token from each side of the exchange. It is
-// derived from the same argument that sets the acceptor flag in the token header so that the two, which are one
-// fact spelled twice, cannot be set inconsistently.
-//
 // ASVS v5.0.0-9.2.2: Each direction has another key usage, so a token cannot be reflected.
 func micKeyUsage(fromAcceptor bool) uint32 {
 	if fromAcceptor {

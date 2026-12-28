@@ -3,14 +3,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// Package config implements KRB5 client and service configuration as described at
-// https://web.mit.edu/kerberos/krb5-latest/doc/admin/conf_files/krb5_conf.html.
-//
-// The file is read as MIT krb5's profile library reads it. Lines whose first non-blank character is '#' or ';' are
-// comments, and nothing else is: a '#' or ';' later in a line is part of the value. Sections and subsections that
-// appear more than once are merged, and where a relation that takes a single value appears more than once the first
-// value is used. The include and includedir directives are honoured, and a '*' after a section header, a tag or a
-// closing brace marks it final.
 package config
 
 import (
@@ -45,13 +37,6 @@ type Config struct {
 
 	realmLibDefaults map[string]map[string]string
 }
-
-// WeakETypeList is a list of encryption types that have been deemed weak.
-//
-// MISS ASVS v5.0.0-9.1.2, v5.0.0-11.3.2: The allowlist should not have disallowed algorithms. Triple DES and RC4 are
-// missing here, as they are in MIT krb5, so allow_weak_crypto = false doesn't withhold them once an application
-// registers them. By default they are not registered.
-const WeakETypeList = "des-cbc-crc des-cbc-md4 des-cbc-md5 des-cbc-raw des3-cbc-raw des-hmac-sha1 arcfour-hmac-exp rc4-hmac-exp arcfour-hmac-md5-exp des"
 
 // New creates a new config struct instance.
 func New() *Config {
@@ -199,18 +184,6 @@ type LibDefaults struct {
 	VerifyAPReqNofail bool
 }
 
-const (
-	// DEFAULT MISS ASVS v5.0.0-13.3.1: Secrets should be in a solution made for them. The default credential cache is a
-	// file with unencrypted session keys, in a directory that all users can write to. Use a KCM cache or set
-	// default_ccache_name to change it.
-	defaultCCacheName       = "FILE:/tmp/krb5cc_%{uid}"
-	defaultConfigPath       = "/etc/krb5.conf"
-	defaultClientKeytabName = "/usr/local/var/krb5/user/%{euid}/client.keytab"
-	defaultKDCOptions       = 0x00000010
-	defaultUDPPreference    = 1465
-	maxUDPPreference        = 32700
-)
-
 func newLibDefaults() LibDefaults {
 	var hdir string
 
@@ -344,108 +317,6 @@ func pathSetter(set func(l *LibDefaults, v string)) libDefaultSetter {
 	}
 }
 
-var libDefaultSetters = map[string]libDefaultSetter{
-	ConfigKeyAllowWeakCrypto: booleanSetter(func(l *LibDefaults, v bool) { l.AllowWeakCrypto = v }),
-	ConfigKeyCanonicalize:    booleanSetter(func(l *LibDefaults, v bool) { l.Canonicalize = v }),
-	ConfigKeyCredentialCacheType: integerSetter(func(l *LibDefaults, v int) {
-		l.CCacheType = v
-	}),
-	ConfigKeyClockSkew:               durationSetter(func(l *LibDefaults, v time.Duration) { l.Clockskew = v }),
-	ConfigKeyDefaultCCacheName:       pathSetter(func(l *LibDefaults, v string) { l.DefaultCCacheName = v }),
-	ConfigKeyDefaultClientKeytabName: pathSetter(func(l *LibDefaults, v string) { l.DefaultClientKeytabName = v }),
-	ConfigKeyDefaultKeytabName:       pathSetter(func(l *LibDefaults, v string) { l.DefaultKeytabName = v }),
-	ConfigKeyDefaultRealm: func(l *LibDefaults, v string) error {
-		l.DefaultRealm = v
-
-		return nil
-	},
-	ConfigKeyDNSCanonicalizeHostname: func(l *LibDefaults, s string) error {
-		if strings.EqualFold(s, "fallback") {
-			l.DNSCanonicalizeHostname, l.DNSCanonicalizeHostnameFallback = false, true
-
-			return nil
-		}
-
-		v, err := parseBoolean(s)
-		if err != nil {
-			return err
-		}
-
-		l.DNSCanonicalizeHostname, l.DNSCanonicalizeHostnameFallback = v, false
-
-		return nil
-	},
-	ConfigKeyForwardable:            booleanSetter(func(l *LibDefaults, v bool) { l.Forwardable = v }),
-	ConfigKeyIgnoreAcceptorHostname: booleanSetter(func(l *LibDefaults, v bool) { l.IgnoreAcceptorHostname = v }),
-	ConfigKeyK5LoginAuthorative:     booleanSetter(func(l *LibDefaults, v bool) { l.K5LoginAuthoritative = v }),
-	ConfigKeyK5LoginDirectory: func(l *LibDefaults, v string) error {
-		l.K5LoginDirectory = v
-
-		return nil
-	},
-	ConfigKeyKCMSocket: func(l *LibDefaults, v string) error {
-		l.KCMSocket = v
-
-		return nil
-	},
-	ConfigKeyKDCDefaultOptions: func(l *LibDefaults, s string) error {
-		v, err := parseKDCOptions(s)
-		if err != nil {
-			return err
-		}
-
-		l.KDCDefaultOptions = kdcOptions(v)
-
-		return nil
-	},
-	ConfigKeyKDCTimeSync: integerSetter(func(l *LibDefaults, v int) { l.KDCTimeSync = v }),
-	ConfigKeyNoAddresses: booleanSetter(func(l *LibDefaults, v bool) { l.NoAddresses = v }),
-	ConfigKeyProxiable:   booleanSetter(func(l *LibDefaults, v bool) { l.Proxiable = v }),
-	ConfigKeyRDNS:        booleanSetter(func(l *LibDefaults, v bool) { l.RDNS = v }),
-	ConfigKeyRenewLifetime: durationSetter(func(l *LibDefaults, v time.Duration) {
-		l.RenewLifetime = v
-	}),
-	ConfigKeyPreferredPreAuthTypes: func(l *LibDefaults, s string) error {
-		v, err := parsePreauthTypes(s)
-		if err != nil {
-			return err
-		}
-
-		l.PreferredPreauthTypes = v
-
-		return nil
-	},
-	ConfigKeyRealmTryDomains: integerSetter(func(l *LibDefaults, v int) { l.RealmTryDomains = v }),
-	ConfigKeySafeChecksumType: integerSetter(func(l *LibDefaults, v int) {
-		l.SafeChecksumType = v
-	}),
-	ConfigKeyTicketLifetime: durationSetter(func(l *LibDefaults, v time.Duration) {
-		l.TicketLifetime = v
-	}),
-	ConfigKeyUDPPreferenceLimit: integerSetter(func(l *LibDefaults, v int) {
-		switch {
-		case v < 0:
-			v = defaultUDPPreference
-		case v > maxUDPPreference:
-			v = maxUDPPreference
-		}
-
-		l.UDPPreferenceLimit = v
-	}),
-	ConfigKeyVerifyAPReqNoFail: booleanSetter(func(l *LibDefaults, v bool) { l.VerifyAPReqNofail = v }),
-}
-
-var realmLibDefaultKeys = []string{
-	ConfigKeyCanonicalize,
-	ConfigKeyForwardable,
-	ConfigKeyNoAddresses,
-	ConfigKeyPreferredPreAuthTypes,
-	ConfigKeyProxiable,
-	ConfigKeyRenewLifetime,
-	ConfigKeyTicketLifetime,
-	ConfigKeyVerifyAPReqNoFail,
-}
-
 func (l *LibDefaults) set(key, value string) error {
 	// ASVS v5.0.0-2.2.1: Each value is checked against the type and range of its key, and an invalid one is an error.
 	if err := libDefaultSetters[key](l, value); err != nil {
@@ -555,11 +426,6 @@ type Realm struct {
 
 	kpasswdFromAdmin bool
 }
-
-const (
-	portKDC     = 88
-	portKpasswd = 464
-)
 
 func loadRealm(p *profile, name string) (Realm, error) {
 	r := Realm{Realm: name}

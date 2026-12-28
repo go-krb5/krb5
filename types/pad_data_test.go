@@ -20,147 +20,142 @@ import (
 func TestUnmarshalPADataSequence(t *testing.T) {
 	t.Parallel()
 
-	var a PADataSequence
-
-	b, err := hex.DecodeString(testdata.MarshaledKRB5padata_sequence)
-	require.NoError(t, err)
-
-	require.NoError(t, a.Unmarshal(b))
-
-	assert.Equal(t, 2, len(a))
-
-	for _, pa := range a {
-		assert.Equal(t, patype.PA_SAM_RESPONSE, pa.PADataType)
-		assert.Equal(t, []byte(testdata.TEST_PADATA_VALUE), pa.PADataValue)
+	testCases := []struct {
+		name     string
+		have     string
+		expected PADataSequence
+	}{
+		{
+			name: "TwoEntries",
+			have: testdata.MarshaledKRB5padata_sequence,
+			expected: PADataSequence{
+				{PADataType: patype.PA_SAM_RESPONSE, PADataValue: []byte(testdata.TEST_PADATA_VALUE)},
+				{PADataType: patype.PA_SAM_RESPONSE, PADataValue: []byte(testdata.TEST_PADATA_VALUE)},
+			},
+		},
+		{name: "Empty", have: testdata.MarshaledKRB5padataSequenceEmpty, expected: PADataSequence{}},
 	}
-}
 
-func TestUnmarshalPADataSequence_empty(t *testing.T) {
-	t.Parallel()
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	var a PADataSequence
+			var a PADataSequence
 
-	b, err := hex.DecodeString(testdata.MarshaledKRB5padataSequenceEmpty)
-	require.NoError(t, err)
+			b, err := hex.DecodeString(tc.have)
+			require.NoError(t, err)
 
-	require.NoError(t, a.Unmarshal(b))
+			require.NoError(t, a.Unmarshal(b))
 
-	assert.Equal(t, 0, len(a))
+			assert.Equal(t, tc.expected, a)
+		})
+	}
 }
 
 func TestUnmarshalPAEncTSEnc(t *testing.T) {
 	t.Parallel()
-	// Parse the test time value into a time.Time type.
-	tt, _ := time.Parse(testdata.TEST_TIME_FORMAT, testdata.TEST_TIME)
 
-	var a PAEncTSEnc
+	testCases := []struct {
+		name         string
+		have         string
+		expectedUSec int
+	}{
+		{name: "WithMicroseconds", have: testdata.MarshaledKRB5pa_enc_ts, expectedUSec: 123456},
+		{name: "WithoutMicroseconds", have: testdata.MarshaledKRB5pa_enc_tsNoUsec, expectedUSec: 0},
+	}
 
-	b, err := hex.DecodeString(testdata.MarshaledKRB5pa_enc_ts)
-	require.NoError(t, err)
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	require.NoError(t, a.Unmarshal(b))
+			tt, _ := time.Parse(testdata.TEST_TIME_FORMAT, testdata.TEST_TIME)
 
-	assert.Equal(t, tt, a.PATimestamp)
-	assert.Equal(t, 123456, a.PAUSec)
-}
+			var a PAEncTSEnc
 
-func TestUnmarshalPAEncTSEnc_nousec(t *testing.T) {
-	t.Parallel()
-	// Parse the test time value into a time.Time type.
-	tt, _ := time.Parse(testdata.TEST_TIME_FORMAT, testdata.TEST_TIME)
+			b, err := hex.DecodeString(tc.have)
+			require.NoError(t, err)
 
-	var a PAEncTSEnc
+			require.NoError(t, a.Unmarshal(b))
 
-	b, err := hex.DecodeString(testdata.MarshaledKRB5pa_enc_tsNoUsec)
-	require.NoError(t, err)
-
-	require.NoError(t, a.Unmarshal(b))
-
-	assert.Equal(t, tt, a.PATimestamp)
-	assert.Equal(t, 0, a.PAUSec)
+			assert.Equal(t, tt, a.PATimestamp)
+			assert.Equal(t, tc.expectedUSec, a.PAUSec)
+		})
+	}
 }
 
 func TestUnmarshalETypeInfo(t *testing.T) {
 	t.Parallel()
 
-	var a ETypeInfo
+	testCases := []struct {
+		name     string
+		have     string
+		expected ETypeInfo
+	}{
+		{
+			name: "ThreeEntries",
+			have: testdata.MarshaledKRB5etype_info,
+			expected: ETypeInfo{
+				{EType: 0, Salt: []byte("Morton's #0")},
+				{EType: 1},
+				{EType: 2, Salt: []byte("Morton's #2")},
+			},
+		},
+		{name: "OneEntry", have: testdata.MarshaledKRB5etype_infoOnly1, expected: ETypeInfo{{EType: 0, Salt: []byte("Morton's #0")}}},
+		{name: "Empty", have: testdata.MarshaledKRB5etype_infoNoInfo, expected: ETypeInfo{}},
+	}
 
-	b, err := hex.DecodeString(testdata.MarshaledKRB5etype_info)
-	require.NoError(t, err)
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	require.NoError(t, a.Unmarshal(b))
+			var a ETypeInfo
 
-	assert.Equal(t, 3, len(a))
-	assert.Equal(t, int32(0), a[0].EType)
-	assert.Equal(t, []byte("Morton's #0"), a[0].Salt)
-	assert.Equal(t, int32(1), a[1].EType)
-	assert.Equal(t, 0, len(a[1].Salt))
-	assert.Equal(t, int32(2), a[2].EType)
-	assert.Equal(t, []byte("Morton's #2"), a[2].Salt)
-}
+			b, err := hex.DecodeString(tc.have)
+			require.NoError(t, err)
 
-func TestUnmarshalETypeInfo_only1(t *testing.T) {
-	t.Parallel()
+			require.NoError(t, a.Unmarshal(b))
 
-	var a ETypeInfo
-
-	b, err := hex.DecodeString(testdata.MarshaledKRB5etype_infoOnly1)
-	require.NoError(t, err)
-
-	require.NoError(t, a.Unmarshal(b))
-
-	assert.Equal(t, 1, len(a))
-	assert.Equal(t, int32(0), a[0].EType)
-	assert.Equal(t, []byte("Morton's #0"), a[0].Salt)
-}
-
-func TestUnmarshalETypeInfo_noinfo(t *testing.T) {
-	t.Parallel()
-
-	var a ETypeInfo
-
-	b, err := hex.DecodeString(testdata.MarshaledKRB5etype_infoNoInfo)
-	require.NoError(t, err)
-
-	require.NoError(t, a.Unmarshal(b))
-
-	assert.Equal(t, 0, len(a))
+			assert.Equal(t, tc.expected, a)
+		})
+	}
 }
 
 func TestUnmarshalETypeInfo2(t *testing.T) {
 	t.Parallel()
 
-	var a ETypeInfo2
+	testCases := []struct {
+		name     string
+		have     string
+		expected ETypeInfo2
+	}{
+		{
+			name: "ThreeEntries",
+			have: testdata.MarshaledKRB5etype_info2,
+			expected: ETypeInfo2{
+				{EType: 0, Salt: "Morton's #0", S2KParams: []byte("s2k: 0")},
+				{EType: 1, S2KParams: []byte("s2k: 1")},
+				{EType: 2, Salt: "Morton's #2", S2KParams: []byte("s2k: 2")},
+			},
+		},
+		{
+			name:     "OneEntry",
+			have:     testdata.MarshaledKRB5etype_info2Only1,
+			expected: ETypeInfo2{{EType: 0, Salt: "Morton's #0", S2KParams: []byte("s2k: 0")}},
+		},
+	}
 
-	b, err := hex.DecodeString(testdata.MarshaledKRB5etype_info2)
-	require.NoError(t, err)
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	require.NoError(t, a.Unmarshal(b))
+			var a ETypeInfo2
 
-	assert.Equal(t, 3, len(a))
-	assert.Equal(t, int32(0), a[0].EType)
-	assert.Equal(t, "Morton's #0", a[0].Salt)
-	assert.Equal(t, []byte("s2k: 0"), a[0].S2KParams)
-	assert.Equal(t, int32(1), a[1].EType)
-	assert.Equal(t, 0, len(a[1].Salt))
-	assert.Equal(t, []byte("s2k: 1"), a[1].S2KParams)
-	assert.Equal(t, int32(2), a[2].EType)
-	assert.Equal(t, "Morton's #2", a[2].Salt)
-	assert.Equal(t, []byte("s2k: 2"), a[2].S2KParams)
-}
+			b, err := hex.DecodeString(tc.have)
+			require.NoError(t, err)
 
-func TestUnmarshalETypeInfo2_only1(t *testing.T) {
-	t.Parallel()
+			require.NoError(t, a.Unmarshal(b))
 
-	var a ETypeInfo2
-
-	b, err := hex.DecodeString(testdata.MarshaledKRB5etype_info2Only1)
-	require.NoError(t, err)
-
-	require.NoError(t, a.Unmarshal(b))
-
-	assert.Equal(t, 1, len(a))
-	assert.Equal(t, int32(0), a[0].EType)
-	assert.Equal(t, "Morton's #0", a[0].Salt)
-	assert.Equal(t, []byte("s2k: 0"), a[0].S2KParams)
+			assert.Equal(t, tc.expected, a)
+		})
+	}
 }

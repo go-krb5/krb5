@@ -20,29 +20,15 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-// MaxNegotiationLegs bounds the number of SPNEGO tokens the client will send in answer to one request. RFC 4178
-// negotiations with the Kerberos mechanism take one leg, or two when the target asks to continue, so the bound is
-// slack; it is there because a target that keeps challenging would otherwise keep the client answering forever.
-//
-// ASVS v5.0.0-15.2.2: A server cannot keep the client answering challenges forever.
-const MaxNegotiationLegs = 4
-
-// negotiationAction is what a Negotiate challenge asks the client to do next.
 type negotiationAction int
 
 const (
-	// negotiationStop means the exchange is over, or there is nothing this client can usefully send. The
-	// challenging response is returned to the caller as it stands.
 	negotiationStop negotiationAction = iota
-	// negotiationInitiate means send the first token of an exchange.
 	negotiationInitiate
-	// negotiationContinue means send a token continuing an exchange the target asked to continue.
 	negotiationContinue
-	// negotiationAnswerMIC means verify the target's mechListMIC and answer it with one of the client's own.
 	negotiationAnswerMIC
 )
 
-// negotiateChallenge returns the SPNEGO token in a Negotiate challenge, and reports whether the response is one.
 func negotiateChallenge(resp *http.Response) ([]byte, bool, error) {
 	if resp.StatusCode != http.StatusUnauthorized {
 		return nil, false, nil
@@ -51,14 +37,6 @@ func negotiateChallenge(resp *http.Response) ([]byte, bool, error) {
 	return negotiateHeader(resp)
 }
 
-// negotiateHeader returns the SPNEGO token of the Negotiate challenge in a response, and reports whether it carries
-// one at all.
-//
-// RFC 9110 Section 11.6.1 lets a response carry several challenges, either in several WWW-Authenticate fields or as
-// a comma separated list in one, and a challenge may carry a comma separated list of auth-params of its own. An
-// element whose name is followed by "=" is one of those auth-params rather than a new challenge, and a comma inside
-// a quoted string separates nothing. A challenge carrying a token is preferred over a bare Negotiate, since the token
-// is the target's answer to the leg the client sent and the bare challenge only offers the scheme.
 func negotiateHeader(resp *http.Response) ([]byte, bool, error) {
 	var found bool
 
@@ -144,7 +122,6 @@ func isToken68(s string) bool {
 	return true
 }
 
-// negotiationNext decides what the client does with the token a target challenged it with.
 func negotiationNext(token []byte) (negotiationAction, NegTokenResp, error) {
 	var nr NegTokenResp
 
@@ -191,7 +168,6 @@ func negotiationNext(token []byte) (negotiationAction, NegTokenResp, error) {
 	}
 }
 
-// negotiate sets the Authorization header for the next leg of an exchange, reporting whether there is a leg to send.
 func (c *Client) negotiate(req *http.Request, resp *http.Response, token []byte) (bool, error) {
 	action, nr, err := negotiationNext(token)
 	if err != nil {
@@ -238,13 +214,6 @@ func (c *Client) expectAcceptor(s *SPNEGO, opts []KRB5TokenOption) {
 	}
 }
 
-// setSPNEGOContinuationHeader sets the Authorization header for a leg continuing an exchange the target asked to
-// continue.
-//
-// RFC 4178 Section 4.2.2 carries this in a NegTokenResp and not another NegTokenInit, and the initiator names no
-// supportedMech there because that field appears "only in the first reply from the target"; the mech token itself
-// names the mechanism. The AP_REQ is built afresh rather than reused, since the one already sent has been seen by
-// the target and a service that keeps a replay cache would refuse it.
 func setSPNEGOContinuationHeader(cl *client.Client, r *http.Request, spn string, opts ...KRB5TokenOption) (*SPNEGO, error) {
 	spn, err := requestSPN(cl, r, spn, opts...)
 	if err != nil {
@@ -274,11 +243,6 @@ func setSPNEGOContinuationHeader(cl *client.Client, r *http.Request, spn string,
 	return s, nil
 }
 
-// setSPNEGOMechListMICHeader answers a target's request-mic, as RFC 4178 Section 5(c)(IV) describes: "The initiator
-// MUST verify the received mechlistMIC token and generate a mechlistMIC token to send back to the target."
-//
-// The MIC is protected with the key of the context the exchange established, s, chosen as RFC 4121 Section 2
-// describes. Where there is no such context the session key of the service ticket is used.
 func setSPNEGOMechListMICHeader(cl *client.Client, r *http.Request, spn string, s *SPNEGO, targetMIC []byte, opts ...KRB5TokenOption) error {
 	var (
 		key            types.EncryptionKey
@@ -350,7 +314,6 @@ func mechListMICServiceKey(cl *client.Client, r *http.Request, spn string, opts 
 	return key, nil
 }
 
-// negotiationMechToken builds the Kerberos mech token for a leg of a negotiation.
 func negotiationMechToken(cl *client.Client, spn string, opts ...KRB5TokenOption) (KRB5Token, error) {
 	tkt, key, err := serviceTicket(cl, spn, opts...)
 	if err != nil {
@@ -365,7 +328,6 @@ func negotiationMechToken(cl *client.Client, spn string, opts ...KRB5TokenOption
 	return mt, nil
 }
 
-// setNegotiationHeader base64 encodes a negotiation token into the request's Authorization header.
 func setNegotiationHeader(r *http.Request, nr NegTokenResp) error {
 	b, err := nr.Marshal()
 	if err != nil {
@@ -377,8 +339,6 @@ func setNegotiationHeader(r *http.Request, nr NegTokenResp) error {
 	return nil
 }
 
-// requestSPN resolves the service principal name for a request, deriving it from the request when none is
-// configured, exactly as SetSPNEGOHeader does.
 func requestSPN(cl *client.Client, r *http.Request, spn string, opts ...KRB5TokenOption) (string, error) {
 	if spn != "" {
 		return spn, nil
@@ -419,8 +379,6 @@ func requestSPN(cl *client.Client, r *http.Request, spn string, opts ...KRB5Toke
 	return pn.PrincipalNameString(), nil
 }
 
-// initiatorMechTypes returns the mechanism list this library offers as a SPNEGO initiator. It holds Kerberos alone,
-// which is the only mechanism implemented here, and it is what a mechListMIC computed by this initiator protects.
 func initiatorMechTypes() []asn1.ObjectIdentifier {
 	return []asn1.ObjectIdentifier{gssapi.OIDKRB5.OID()}
 }

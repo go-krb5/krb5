@@ -14,18 +14,6 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-// Kpasswd server response codes.
-const (
-	KRB5_KPASSWD_SUCCESS             = 0
-	KRB5_KPASSWD_MALFORMED           = 1
-	KRB5_KPASSWD_HARDERROR           = 2
-	KRB5_KPASSWD_AUTHERROR           = 3
-	KRB5_KPASSWD_SOFTERROR           = 4
-	KRB5_KPASSWD_ACCESSDENIED        = 5
-	KRB5_KPASSWD_BAD_VERSION         = 6
-	KRB5_KPASSWD_INITIAL_FLAG_NEEDED = 7
-)
-
 // ChangePasswd changes the password of the client to the value provided.
 //
 // This uses the original Kerberos change password protocol, which asks the KDC to change the password of the principal
@@ -105,7 +93,6 @@ func (cl *Client) SetPasswd(targName types.PrincipalName, targRealm, newPasswd s
 	return true, nil
 }
 
-// kpasswdASExchange obtains an initial ticket for the kadmin/changepw service.
 func (cl *Client) kpasswdASExchange() (messages.ASRep, error) {
 	ASReq, err := messages.NewASReqForChgPasswd(cl.Credentials.Domain(), cl.Config, cl.Credentials.CName())
 	if err != nil {
@@ -115,8 +102,6 @@ func (cl *Client) kpasswdASExchange() (messages.ASRep, error) {
 	return cl.ASExchange(cl.Credentials.Domain(), ASReq, 0)
 }
 
-// exchangeWithKPasswd sends the request to the kpasswd server of the realm and checks the result code of the reply, which is
-// decrypted with key.
 func (cl *Client) exchangeWithKPasswd(msg kadmin.Request, realm string, key types.EncryptionKey) error {
 	r, err := cl.sendToKPasswd(msg, realm)
 	if err != nil {
@@ -155,9 +140,6 @@ func (cl *Client) sendToKPasswd(msg kadmin.Request, realm string) (r kadmin.Repl
 	return r, err
 }
 
-// dialSendKPasswd sends a request over the transport that udp_preference_limit prefers and then over the other, as
-// sendToKDC does for a KDC. RFC 3244 Section 2 has the service on both, but the kpasswdd of Heimdal only listens on UDP.
-// The servers are looked up for each, since DNS lists them separately.
 func (cl *Client) dialSendKPasswd(servers func(tcp bool) (int, map[int]string, error), b []byte) ([]byte, error) {
 	limit := cl.Config.LibDefaults.UDPPreferenceLimit
 

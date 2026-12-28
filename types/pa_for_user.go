@@ -19,9 +19,6 @@ import (
 	"github.com/go-krb5/krb5/iana/patype"
 )
 
-// PAForUserAuthPackage is the only authentication package MS-SFU Section 2.2.1 defines for PA-FOR-USER.
-const PAForUserAuthPackage = "Kerberos"
-
 // PAForUser implements the PA-FOR-USER pre-authentication data of MS-SFU Section 2.2.1.
 //
 // A service sends it in a TGS-REQ for a ticket to itself to ask for that ticket in the name of a user it has

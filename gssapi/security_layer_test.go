@@ -27,53 +27,11 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-// TestMain registers the RFC 8429 deprecated encryption types, which crypto does not register by default. The security
-// layer tests exercise them deliberately because the library still implements them and callers may opt back in.
 func TestMain(m *testing.M) {
 	crypto.RegisterDeprecatedDes3CbcSha1Kd()
 	crypto.RegisterDeprecatedRC4HMAC()
 
 	os.Exit(m.Run())
-}
-
-// securityLayerEtypes are the encryption types a security layer session is exercised against. They cover the
-// ciphertext stealing types, the stream cipher and the one type whose message block size makes filler necessary.
-var securityLayerEtypes = []int32{
-	etypeID.AES128_CTS_HMAC_SHA1_96,
-	etypeID.AES256_CTS_HMAC_SHA1_96,
-	etypeID.AES128_CTS_HMAC_SHA256_128,
-	etypeID.AES256_CTS_HMAC_SHA384_192,
-	etypeID.DES3_CBC_SHA1_KD,
-	etypeID.RC4_HMAC,
-}
-
-func testSecurityLayerKey(t *testing.T, id int32) types.EncryptionKey {
-	t.Helper()
-
-	et, err := crypto.GetEType(id)
-	require.NoError(t, err)
-
-	kv := make([]byte, et.GetKeyByteSize())
-	for i := range kv {
-		kv[i] = byte(i + 1)
-	}
-
-	return types.EncryptionKey{KeyType: id, KeyValue: et.RandomToKey(kv)}
-}
-
-// testSecurityLayerPair returns the initiator and acceptor sessions of a context sharing a session key.
-func testSecurityLayerPair(t *testing.T, id int32, layer SecurityLayer, maxBufferSize int) (initiator, acceptor *SecurityLayerSession) {
-	t.Helper()
-
-	key := testSecurityLayerKey(t, id)
-
-	initiator, err := NewSecurityLayerSession(key, layer, true, maxBufferSize, AllowSharedKeystream(), AllowReplayableIntegrity())
-	require.NoError(t, err)
-
-	acceptor, err = NewSecurityLayerSession(key, layer, false, maxBufferSize, AllowSharedKeystream(), AllowReplayableIntegrity())
-	require.NoError(t, err)
-
-	return initiator, acceptor
 }
 
 func TestNewSecurityLayerSession(t *testing.T) {
@@ -168,32 +126,28 @@ func TestSecurityLayerSessionRoundTrip(t *testing.T) {
 						t.Run(name, func(t *testing.T) {
 							initiator, acceptor := testSecurityLayerPair(t, id, layer, 0)
 
-							// An unwrapped message is always a slice, never nil.
-							want := message
-							if want == nil {
-								want = []byte{}
+							expected := message
+							if expected == nil {
+								expected = []byte{}
 							}
 
 							token, err := initiator.Wrap(message)
 							require.NoError(t, err)
 
-							// The message must not appear in the clear once it is sealed. Messages short enough
-							// to turn up in the ciphertext by chance are not worth checking.
 							if layer == SecurityLayerConfidentiality && len(message) >= 8 {
 								assert.NotContains(t, string(token), string(message))
 							}
 
-							got, err := acceptor.Unwrap(token)
+							actual, err := acceptor.Unwrap(token)
 							require.NoError(t, err)
-							assert.Equal(t, want, got, "the unwrapped message must match the original")
+							assert.Equal(t, expected, actual, "the unwrapped message must match the original")
 
-							// The acceptor's replies must be readable by the initiator.
 							reply, err := acceptor.Wrap(message)
 							require.NoError(t, err)
 
-							got, err = initiator.Unwrap(reply)
+							actual, err = initiator.Unwrap(reply)
 							require.NoError(t, err)
-							assert.Equal(t, want, got)
+							assert.Equal(t, expected, actual)
 						})
 					}
 				})
@@ -219,7 +173,6 @@ func TestSecurityLayerSessionTokenFormat(t *testing.T) {
 		assert.Equal(t, uint16(0), binary.BigEndian.Uint16(token[6:8]), "RRC")
 		assert.Equal(t, uint64(0), binary.BigEndian.Uint64(token[8:16]), "the first sequence number")
 
-		// The payload is carried in plaintext followed by the checksum.
 		require.Len(t, token, HdrLen+len(message)+12)
 		assert.Equal(t, message, token[HdrLen:HdrLen+len(message)])
 	})
@@ -238,7 +191,6 @@ func TestSecurityLayerSessionTokenFormat(t *testing.T) {
 		assert.Equal(t, uint16(0), binary.BigEndian.Uint16(token[4:6]))
 		assert.Equal(t, uint16(0), binary.BigEndian.Uint16(token[6:8]), "RRC")
 
-		// header | encrypt(message | filler | header) with a 16 byte confounder and a 12 byte integrity hash.
 		assert.Len(t, token, HdrLen+16+len(message)+HdrLen+12)
 	})
 
@@ -262,9 +214,9 @@ func TestSecurityLayerSessionPaddingIsRemoved(t *testing.T) {
 		token, err := initiator.Wrap(message)
 		require.NoError(t, err)
 
-		got, err := acceptor.Unwrap(token)
+		actual, err := acceptor.Unwrap(token)
 		require.NoError(t, err)
-		assert.Equal(t, message, got, "message of %d bytes", messageLen)
+		assert.Equal(t, message, actual, "message of %d bytes", messageLen)
 	}
 }
 
@@ -334,7 +286,6 @@ func TestSecurityLayerSessionSequenceNumbers(t *testing.T) {
 		_, err = acceptor.Unwrap(token)
 		require.NoError(t, err)
 
-		// Having adopted 1234 the acceptor now requires the token that follows it.
 		token, err = initiator.Wrap([]byte("message"))
 		require.NoError(t, err)
 
@@ -442,9 +393,9 @@ func TestSecurityLayerSessionUnwrapRejections(t *testing.T) {
 		token, err := initiator.Wrap(message)
 		require.NoError(t, err)
 
-		got, err := acceptor.Unwrap(token)
+		actual, err := acceptor.Unwrap(token)
 		require.NoError(t, err)
-		assert.Equal(t, message, got)
+		assert.Equal(t, message, actual)
 
 		signer, err := NewSecurityLayerSession(key, SecurityLayerIntegrity, true, 0, InitialSendSequenceNumber(1))
 		require.NoError(t, err)
@@ -452,9 +403,9 @@ func TestSecurityLayerSessionUnwrapRejections(t *testing.T) {
 		next, err := signer.Wrap(message)
 		require.NoError(t, err)
 
-		got, err = acceptor.Unwrap(next)
+		actual, err = acceptor.Unwrap(next)
 		require.NoError(t, err)
-		assert.Equal(t, message, got)
+		assert.Equal(t, message, actual)
 	})
 
 	t.Run("ShouldRejectATamperedSealedTokenWhenIntegrityWasNegotiated", func(t *testing.T) {
@@ -537,8 +488,6 @@ func TestSecurityLayerSessionUnwrapRejections(t *testing.T) {
 		assert.EqualError(t, err, "wrap token payload of 8 bytes is too short to be decrypted, expected more than 28")
 	})
 
-	// The header the sender encrypted with the message binds the message to the header on the wire, so a header
-	// altered in flight must be caught even though the ciphertext itself is untouched.
 	t.Run("ShouldRejectATamperedSealedHeader", func(t *testing.T) {
 		initiator, acceptor := testSecurityLayerPair(t, etypeID.AES256_CTS_HMAC_SHA1_96, SecurityLayerConfidentiality, 0)
 
@@ -571,7 +520,6 @@ func TestSecurityLayerSessionUnwrapRejections(t *testing.T) {
 func TestSecurityLayerSessionWrapMaxBufferSize(t *testing.T) {
 	initiator, _ := testSecurityLayerPair(t, etypeID.AES256_CTS_HMAC_SHA1_96, SecurityLayerIntegrity, 64)
 
-	// A message of exactly the wrap size limit fits.
 	token, err := initiator.Wrap(bytes.Repeat([]byte{0x01}, initiator.WrapSizeLimit()))
 	require.NoError(t, err)
 	assert.Len(t, token, 64)
@@ -595,34 +543,12 @@ func TestSecurityLayerSessionRotatedToken(t *testing.T) {
 
 				rotated := rotateSecurityLayerToken(t, token, rrc)
 
-				got, err := acceptor.Unwrap(rotated)
+				actual, err := acceptor.Unwrap(rotated)
 				require.NoError(t, err, "rotation count %d", rrc)
-				assert.Equal(t, message, got, "rotation count %d", rrc)
+				assert.Equal(t, message, actual, "rotation count %d", rrc)
 			}
 		})
 	}
-}
-
-// rotateSecurityLayerToken rotates the data of a wrap token to the right by rrc octets and records the count in the
-// RRC field, as a sender using the in place encryption of SSPI would.
-func rotateSecurityLayerToken(t *testing.T, token []byte, rrc uint16) []byte {
-	t.Helper()
-
-	data := token[HdrLen:]
-
-	rotated := make([]byte, len(token))
-	copy(rotated, token[:HdrLen])
-	binary.BigEndian.PutUint16(rotated[6:8], rrc)
-
-	if len(data) == 0 {
-		return rotated
-	}
-
-	n := int(rrc) % len(data)
-	copy(rotated[HdrLen:], data[len(data)-n:])
-	copy(rotated[HdrLen+n:], data[:len(data)-n])
-
-	return rotated
 }
 
 func TestSecurityLayerSessionUnrotate(t *testing.T) {
@@ -650,9 +576,9 @@ func TestSecurityLayerSessionSASLFraming(t *testing.T) {
 
 	r := bytes.NewReader(frame)
 
-	got, err := acceptor.UnwrapFromSASLFraming(r)
+	actual, err := acceptor.UnwrapFromSASLFraming(r)
 	require.NoError(t, err)
-	assert.Equal(t, message, got)
+	assert.Equal(t, message, actual)
 	assert.Zero(t, r.Len(), "the reader must be left at the end of the buffer")
 }
 
@@ -682,7 +608,6 @@ func TestSecurityLayerSessionUnwrapFromSASLFramingRejections(t *testing.T) {
 		assert.EqualError(t, err, "SASL buffer of 4096 bytes exceeds the maximum buffer size of 1024 bytes")
 	})
 
-	// Without a negotiated maximum a peer could otherwise announce a buffer of up to four gigabytes.
 	t.Run("ShouldRejectABufferOverTheDefaultMaximum", func(t *testing.T) {
 		_, acceptor := testSecurityLayerPair(t, etypeID.AES256_CTS_HMAC_SHA1_96, SecurityLayerIntegrity, 0)
 
@@ -699,21 +624,6 @@ func TestSecurityLayerSessionKeyUsage(t *testing.T) {
 	assert.Equal(t, uint32(keyusage.GSSAPI_ACCEPTOR_SEAL), initiator.keyUsage(false))
 	assert.Equal(t, uint32(keyusage.GSSAPI_ACCEPTOR_SEAL), acceptor.keyUsage(true))
 	assert.Equal(t, uint32(keyusage.GSSAPI_INITIATOR_SEAL), acceptor.keyUsage(false))
-}
-
-// securityLayerPipe returns the two ends of an in memory connection protected by a security layer.
-func securityLayerPipe(t *testing.T, layer SecurityLayer, maxBufferSize int) (client, server *SecureConn) {
-	t.Helper()
-
-	initiator, acceptor := testSecurityLayerPair(t, etypeID.AES256_CTS_HMAC_SHA1_96, layer, maxBufferSize)
-
-	c, s := net.Pipe()
-	t.Cleanup(func() {
-		_ = c.Close()
-		_ = s.Close()
-	})
-
-	return NewSecureConn(c, initiator), NewSecureConn(s, acceptor)
 }
 
 func TestSecureConn(t *testing.T) {
@@ -736,23 +646,22 @@ func TestSecureConn(t *testing.T) {
 				errs <- err
 			}()
 
-			got := make([]byte, len(message))
-			_, err := io.ReadFull(server, got)
+			actual := make([]byte, len(message))
+			_, err := io.ReadFull(server, actual)
 			require.NoError(t, err)
 			require.NoError(t, <-errs)
-			assert.Equal(t, message, got)
+			assert.Equal(t, message, actual)
 
-			// And in the other direction.
 			go func() {
 				_, err := server.Write(message)
 				errs <- err
 			}()
 
-			got = make([]byte, len(message))
-			_, err = io.ReadFull(client, got)
+			actual = make([]byte, len(message))
+			_, err = io.ReadFull(client, actual)
 			require.NoError(t, err)
 			require.NoError(t, <-errs)
-			assert.Equal(t, message, got)
+			assert.Equal(t, message, actual)
 		})
 	}
 }
@@ -766,13 +675,12 @@ func TestSecureConnPartialRead(t *testing.T) {
 		_, _ = client.Write(message)
 	}()
 
-	// A read smaller than the buffer must return the remainder on the reads that follow.
-	got := make([]byte, 4)
+	actual := make([]byte, 4)
 
-	n, err := server.Read(got)
+	n, err := server.Read(actual)
 	require.NoError(t, err)
 	assert.Equal(t, 4, n)
-	assert.Equal(t, []byte("0123"), got)
+	assert.Equal(t, []byte("0123"), actual)
 
 	rest := make([]byte, 6)
 	_, err = io.ReadFull(server, rest)
@@ -780,8 +688,6 @@ func TestSecureConnPartialRead(t *testing.T) {
 	assert.Equal(t, []byte("456789"), rest)
 }
 
-// TestSecureConnSplitsLargeWrites asserts that a write longer than the negotiated maximum buffer size is split
-// across several buffers rather than producing a token the peer is obliged to reject.
 func TestSecureConnSplitsLargeWrites(t *testing.T) {
 	const maxBufferSize = 512
 
@@ -795,10 +701,10 @@ func TestSecureConnSplitsLargeWrites(t *testing.T) {
 		assert.Equal(t, len(message), n)
 	}()
 
-	got := make([]byte, len(message))
-	_, err := io.ReadFull(server, got)
+	actual := make([]byte, len(message))
+	_, err := io.ReadFull(server, actual)
 	require.NoError(t, err)
-	assert.Equal(t, message, got)
+	assert.Equal(t, message, actual)
 }
 
 func TestSecureConnEmptyWrite(t *testing.T) {
@@ -847,7 +753,6 @@ func TestSecureConnImplementsNetConn(t *testing.T) {
 	assert.NotNil(t, conn)
 }
 
-// TestSecurityLayerSessionConcurrentWrap asserts a session can be used from several goroutines at once.
 func TestSecurityLayerSessionConcurrentWrap(t *testing.T) {
 	initiator, acceptor := testSecurityLayerPair(t, etypeID.AES256_CTS_HMAC_SHA1_96, SecurityLayerConfidentiality, 0)
 
@@ -858,23 +763,18 @@ func TestSecurityLayerSessionConcurrentWrap(t *testing.T) {
 	var wg sync.WaitGroup
 
 	for i := range n {
-		wg.Add(1)
-
-		go func() {
-			defer wg.Done()
-
+		wg.Go(func() {
 			token, err := initiator.Wrap([]byte(strings.Repeat("m", i+1)))
 			assert.NoError(t, err)
 
 			tokens[i] = token
-		}()
+		})
 	}
 
 	wg.Wait()
 
-	// Every token carries a distinct sequence number, so ordering them by it recovers the order they were
-	// produced in and all of them unwrap.
 	byteSeq := make(map[uint64][]byte, n)
+
 	for _, token := range tokens {
 		require.NotNil(t, token)
 
@@ -889,33 +789,6 @@ func TestSecurityLayerSessionConcurrentWrap(t *testing.T) {
 	}
 }
 
-func zeroDeadline() time.Time {
-	return time.Time{}
-}
-
-// errConn is a net.Conn that fails every read and write.
-type errConn struct {
-	net.Conn
-	err error
-}
-
-func (c *errConn) Read([]byte) (int, error)  { return 0, c.err }
-func (c *errConn) Write([]byte) (int, error) { return 0, c.err }
-func (c *errConn) Close() error              { return nil }
-
-// readerConn is a net.Conn that reads from a reader and discards writes.
-type readerConn struct {
-	net.Conn
-	r io.Reader
-}
-
-func (c *readerConn) Read(b []byte) (int, error)  { return c.r.Read(b) }
-func (c *readerConn) Write(b []byte) (int, error) { return len(b), nil }
-func (c *readerConn) Close() error                { return nil }
-
-// TestSecurityLayerSessionInteroperability unwraps and reproduces the integrity protected Wrap tokens captured from
-// a kerberized server that the WrapToken tests are built on, so the session is checked against real tokens rather
-// than only against itself.
 func TestSecurityLayerSessionInteroperability(t *testing.T) {
 	fromAcceptor, err := hex.DecodeString(testChallengeFromAcceptor)
 	require.NoError(t, err)
@@ -929,26 +802,115 @@ func TestSecurityLayerSessionInteroperability(t *testing.T) {
 		s, err := NewSecurityLayerSession(getSessionKey(), SecurityLayerIntegrity, true, 0)
 		require.NoError(t, err)
 
-		got, err := s.Unwrap(fromAcceptor)
+		actual, err := s.Unwrap(fromAcceptor)
 		require.NoError(t, err)
-		assert.Equal(t, payload, got)
+		assert.Equal(t, payload, actual)
 	})
 
 	t.Run("ShouldWrapTheTokenTheInitiatorReplied", func(t *testing.T) {
 		s, err := NewSecurityLayerSession(getSessionKey(), SecurityLayerIntegrity, true, 0)
 		require.NoError(t, err)
 
-		got, err := s.Wrap(payload)
+		actual, err := s.Wrap(payload)
 		require.NoError(t, err)
-		assert.Equal(t, fromInitiator, got)
+		assert.Equal(t, fromInitiator, actual)
 	})
 
 	t.Run("ShouldUnwrapTheTokenTheInitiatorReplied", func(t *testing.T) {
 		s, err := NewSecurityLayerSession(getSessionKey(), SecurityLayerIntegrity, false, 0)
 		require.NoError(t, err)
 
-		got, err := s.Unwrap(fromInitiator)
+		actual, err := s.Unwrap(fromInitiator)
 		require.NoError(t, err)
-		assert.Equal(t, payload, got)
+		assert.Equal(t, payload, actual)
 	})
 }
+
+func testSecurityLayerKey(t *testing.T, id int32) types.EncryptionKey {
+	t.Helper()
+
+	et, err := crypto.GetEType(id)
+	require.NoError(t, err)
+
+	kv := make([]byte, et.GetKeyByteSize())
+	for i := range kv {
+		kv[i] = byte(i + 1)
+	}
+
+	return types.EncryptionKey{KeyType: id, KeyValue: et.RandomToKey(kv)}
+}
+
+func testSecurityLayerPair(t *testing.T, id int32, layer SecurityLayer, maxBufferSize int) (initiator, acceptor *SecurityLayerSession) {
+	t.Helper()
+
+	key := testSecurityLayerKey(t, id)
+
+	initiator, err := NewSecurityLayerSession(key, layer, true, maxBufferSize, AllowSharedKeystream(), AllowReplayableIntegrity())
+	require.NoError(t, err)
+
+	acceptor, err = NewSecurityLayerSession(key, layer, false, maxBufferSize, AllowSharedKeystream(), AllowReplayableIntegrity())
+	require.NoError(t, err)
+
+	return initiator, acceptor
+}
+
+func rotateSecurityLayerToken(t *testing.T, token []byte, rrc uint16) []byte {
+	t.Helper()
+
+	data := token[HdrLen:]
+
+	rotated := make([]byte, len(token))
+	copy(rotated, token[:HdrLen])
+	binary.BigEndian.PutUint16(rotated[6:8], rrc)
+
+	if len(data) == 0 {
+		return rotated
+	}
+
+	n := int(rrc) % len(data)
+	copy(rotated[HdrLen:], data[len(data)-n:])
+	copy(rotated[HdrLen+n:], data[:len(data)-n])
+
+	return rotated
+}
+
+func securityLayerPipe(t *testing.T, layer SecurityLayer, maxBufferSize int) (client, server *SecureConn) {
+	t.Helper()
+
+	initiator, acceptor := testSecurityLayerPair(t, etypeID.AES256_CTS_HMAC_SHA1_96, layer, maxBufferSize)
+
+	c, s := net.Pipe()
+
+	t.Cleanup(func() {
+		_ = c.Close()
+		_ = s.Close()
+	})
+
+	return NewSecureConn(c, initiator), NewSecureConn(s, acceptor)
+}
+
+func zeroDeadline() time.Time {
+	return time.Time{}
+}
+
+type errConn struct {
+	net.Conn
+	err error
+}
+
+func (c *errConn) Read([]byte) (int, error) { return 0, c.err }
+
+func (c *errConn) Write([]byte) (int, error) { return 0, c.err }
+
+func (c *errConn) Close() error { return nil }
+
+type readerConn struct {
+	net.Conn
+	r io.Reader
+}
+
+func (c *readerConn) Read(b []byte) (int, error) { return c.r.Read(b) }
+
+func (c *readerConn) Write(b []byte) (int, error) { return len(b), nil }
+
+func (c *readerConn) Close() error { return nil }

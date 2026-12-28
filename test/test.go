@@ -3,19 +3,11 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// Package test provides useful resources for the testing of krb5.
 package test
 
 import (
 	"os"
 	"testing"
-)
-
-// Test enabling environment variable key values.
-const (
-	IntegrationEnvVar     = "INTEGRATION"
-	ADIntegrationEnvVar   = "TESTAD"
-	PrivIntegrationEnvVar = "TESTPRIVILEGED"
 )
 
 // Integration skips the test unless the integration test environment variable is set.

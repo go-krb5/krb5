@@ -16,8 +16,8 @@ import (
 	"github.com/go-krb5/krb5/crypto/rfc3962"
 )
 
-// TestAes128CtsHmacSha196_StringToKey handles test vectors from RFC 3962 Appendix B.
-func TestAes128CtsHmacSha196_StringToKey(t *testing.T) {
+// TestAes128CtsHmacSha196StringToKey handles test vectors from RFC 3962 Appendix B.
+func TestAes128CtsHmacSha196StringToKey(t *testing.T) {
 	t.Parallel()
 
 	b, err := hex.DecodeString("1234567878563412")
@@ -40,8 +40,6 @@ func TestAes128CtsHmacSha196_StringToKey(t *testing.T) {
 		{"Vector5", 1200, "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX", "pass phrase equals block size", "139c30c0966bc32ba55fdbf212530ac9", "59d1bb789a828b1aa54ef9c2883f69ed"},
 		{"Vector6", 1200, "XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX", "pass phrase exceeds block size", "9ccad6d468770cd51b10e6a68721be61", "cb8005dc5f90179a7f02104c0018751d"},
 		{"Vector7", 50, s2, "EXAMPLE.COMpianist", "6b9cf26d45455a43a5b8bb276a403b39", "f149c1f2e154a73452d43e7fe62a56e5"},
-
-		// TODO: Add vectors for CBC with ciphertext stealing.
 	}
 
 	for _, tc := range testCases {

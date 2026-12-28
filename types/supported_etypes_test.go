@@ -34,14 +34,16 @@ func TestSupportedETypesShouldRoundTripTheWireFormat(t *testing.T) {
 func TestUnmarshalSupportedETypesShouldRejectAWrongWidth(t *testing.T) {
 	t.Parallel()
 
-	for _, tc := range []struct {
+	testCases := []struct {
 		name string
 		in   []byte
 	}{
 		{"Empty", nil},
 		{"Short", []byte{0x18, 0x00, 0x00}},
 		{"Long", []byte{0x18, 0x00, 0x00, 0x00, 0x00}},
-	} {
+	}
+
+	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
@@ -71,12 +73,10 @@ func TestSupportedETypesBitValues(t *testing.T) {
 	assert.Equal(t, uint32(0x00080000), SupportedETypeResourceSIDCompressionDisabled)
 }
 
-// TestSupportedETypesShouldMapBitsToEncryptionTypes asserts each encryption type bit names the right encryption
-// type, in both directions.
 func TestSupportedETypesShouldMapBitsToEncryptionTypes(t *testing.T) {
 	t.Parallel()
 
-	for _, tc := range []struct {
+	testCases := []struct {
 		name string
 		bit  uint32
 		id   int32
@@ -88,7 +88,9 @@ func TestSupportedETypesShouldMapBitsToEncryptionTypes(t *testing.T) {
 		{"AES256SHA196", SupportedETypeAES256CTSHMACSHA196, etypeID.AES256_CTS_HMAC_SHA1_96},
 		{"AES128SHA256128", SupportedETypeAES128CTSHMACSHA256128, etypeID.AES128_CTS_HMAC_SHA256_128},
 		{"AES256SHA384192", SupportedETypeAES256CTSHMACSHA384192, etypeID.AES256_CTS_HMAC_SHA384_192},
-	} {
+	}
+
+	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
@@ -112,9 +114,6 @@ func TestSupportedETypesShouldNotTreatTheSessionKeyPolicyBitAsAnEncryptionType(t
 	assert.False(t, s.Contains(etypeID.AES256_CTS_HMAC_SHA1_96))
 }
 
-// TestSupportedETypesIntersectShouldDropCapabilityBits asserts that only encryption type bits survive an
-// intersection. The capability bits describe what a party can do rather than what two parties share, and this
-// library advertises none of them.
 func TestSupportedETypesIntersectShouldDropCapabilityBits(t *testing.T) {
 	t.Parallel()
 
@@ -123,23 +122,20 @@ func TestSupportedETypesIntersectShouldDropCapabilityBits(t *testing.T) {
 	server := SupportedETypes(SupportedETypeAES256CTSHMACSHA196 | SupportedETypeRC4HMAC |
 		SupportedETypeCompoundIdentity)
 
-	got := kdc.Intersect(server)
+	actual := kdc.Intersect(server)
 
-	assert.Equal(t, SupportedETypes(SupportedETypeAES256CTSHMACSHA196|SupportedETypeRC4HMAC), got)
-	assert.Equal(t, []int32{etypeID.AES256_CTS_HMAC_SHA1_96, etypeID.RC4_HMAC}, got.ETypeIDs())
+	assert.Equal(t, SupportedETypes(SupportedETypeAES256CTSHMACSHA196|SupportedETypeRC4HMAC), actual)
+	assert.Equal(t, []int32{etypeID.AES256_CTS_HMAC_SHA1_96, etypeID.RC4_HMAC}, actual.ETypeIDs())
 }
 
-// TestSupportedETypesIntersectShouldTreatZeroAsUnknown asserts an absent advertisement does not collapse the
-// result to nothing. MS-KILE gives no way to distinguish "advertised none" from "did not advertise", so a zero
-// value cannot be read as a claim that no encryption type is common.
 func TestSupportedETypesIntersectShouldTreatZeroAsUnknown(t *testing.T) {
 	t.Parallel()
 
 	known := SupportedETypes(SupportedETypeAES256CTSHMACSHA196 | SupportedETypeFAST)
-	want := SupportedETypes(SupportedETypeAES256CTSHMACSHA196)
+	expected := SupportedETypes(SupportedETypeAES256CTSHMACSHA196)
 
-	assert.Equal(t, want, known.Intersect(0), "an unknown peer leaves our own types standing")
-	assert.Equal(t, want, SupportedETypes(0).Intersect(known), "and the same in the other direction")
+	assert.Equal(t, expected, known.Intersect(0), "an unknown peer leaves our own types standing")
+	assert.Equal(t, expected, SupportedETypes(0).Intersect(known), "and the same in the other direction")
 	assert.True(t, SupportedETypes(0).Intersect(0).IsZero())
 }
 

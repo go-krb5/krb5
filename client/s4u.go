@@ -16,10 +16,6 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-// ErrEvidenceNotForwardable is returned when the KDC issued the protocol transition ticket without the FORWARDABLE
-// flag, so it cannot be the evidence of a constrained delegation request. Callers match against it with errors.Is.
-var ErrEvidenceNotForwardable = errors.New("the protocol transition ticket is not forwardable")
-
 // Impersonation is a service ticket this client obtained in another principal's name by S4U2Self and S4U2Proxy.
 //
 // It is what an initiator needs to authenticate to the service as that principal: the ticket, its session key and
@@ -201,8 +197,6 @@ func (cl *Client) S4U2Proxy(evidence messages.Ticket, user types.PrincipalName, 
 	return rep.Ticket, rep.DecryptedEncPart, nil
 }
 
-// onBehalfOfExchange sends an S4U request and checks that the reply is a ticket in the user's name. Unlike TGSExchange it follows no referrals, refusing a reply that is one (see TGSRep.VerifyOnBehalfOf),
-// and does not touch the cache.
 func (cl *Client) onBehalfOfExchange(req messages.TGSReq, realm string, sessionKey types.EncryptionKey, user types.PrincipalName, userRealm string) (messages.TGSRep, error) {
 	var rep messages.TGSRep
 

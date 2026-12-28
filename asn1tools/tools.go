@@ -3,10 +3,11 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// Package asn1tools provides tools for managing ASN1 marshaled data.
 package asn1tools
 
 import (
+	"slices"
+
 	"github.com/go-krb5/x/encoding/asn1"
 )
 
@@ -62,8 +63,8 @@ func GetLengthFromASN(b []byte) int {
 	base := 1
 
 	l := 0
-	for i := len(lb) - 1; i >= 0; i-- {
-		l += int(lb[i]) * base
+	for _, octet := range slices.Backward(lb) {
+		l += int(octet) * base
 		base *= 256
 	}
 

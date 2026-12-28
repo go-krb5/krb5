@@ -49,7 +49,7 @@ func TestParse(t *testing.T) {
 	assert.True(t, c.Contains(httppn), "Cache does not contain HTTP SPN credential")
 }
 
-func TestCCache_GetClientPrincipalName(t *testing.T) {
+func TestCCacheGetClientPrincipalName(t *testing.T) {
 	t.Parallel()
 
 	b, err := hex.DecodeString(testdata.CCACHE_TEST)
@@ -66,7 +66,7 @@ func TestCCache_GetClientPrincipalName(t *testing.T) {
 	assert.Equal(t, pn, c.GetClientPrincipalName())
 }
 
-func TestCCache_GetClientCredentials(t *testing.T) {
+func TestCCacheGetClientCredentials(t *testing.T) {
 	t.Parallel()
 
 	b, err := hex.DecodeString(testdata.CCACHE_TEST)
@@ -87,7 +87,7 @@ func TestCCache_GetClientCredentials(t *testing.T) {
 	assert.Equal(t, "testuser1", cred.UserName())
 }
 
-func TestCCache_GetClientRealm(t *testing.T) {
+func TestCCacheGetClientRealm(t *testing.T) {
 	t.Parallel()
 
 	b, err := hex.DecodeString(testdata.CCACHE_TEST)
@@ -100,7 +100,7 @@ func TestCCache_GetClientRealm(t *testing.T) {
 	assert.Equal(t, "TEST.GOKRB5", c.GetClientRealm())
 }
 
-func TestCCache_GetEntry(t *testing.T) {
+func TestCCacheGetEntry(t *testing.T) {
 	t.Parallel()
 
 	b, err := hex.DecodeString(testdata.CCACHE_TEST)
@@ -120,7 +120,7 @@ func TestCCache_GetEntry(t *testing.T) {
 	assert.Equal(t, httppn, cred.Server.PrincipalName)
 }
 
-func TestCCache_GetEntries(t *testing.T) {
+func TestCCacheGetEntries(t *testing.T) {
 	t.Parallel()
 
 	b, err := hex.DecodeString(testdata.CCACHE_TEST)
@@ -142,16 +142,27 @@ func TestCCacheUnmarshalRejectsMalformedData(t *testing.T) {
 
 	testCases := []struct {
 		name string
-		b    []byte
+		have []byte
 	}{
-		{"empty", []byte{}},
-		{"first byte only", valid[:1]},
-		{"version byte only", valid[:2]},
-		{"truncated header length", valid[:3]},
-		{"truncated header field", valid[:6]},
-		{"truncated default principal", valid[:20]},
-		{"truncated mid credential", valid[:len(valid)/2]},
-		{"truncated one byte short", valid[:len(valid)-1]},
+		{name: "Empty", have: []byte{}},
+		{name: "FirstByteOnly", have: valid[:1]},
+		{name: "VersionByteOnly", have: valid[:2]},
+		{name: "TruncatedHeaderLength", have: valid[:3]},
+		{name: "TruncatedHeaderField", have: valid[:6]},
+		{name: "TruncatedDefaultPrincipal", have: valid[:20]},
+		{name: "TruncatedMidCredential", have: valid[:len(valid)/2]},
+		{name: "TruncatedOneByteShort", have: valid[:len(valid)-1]},
+		{
+			name: "NegativeLength",
+			have: []byte{
+				0x05, 0x04,
+				0x00, 0x00,
+				0x00, 0x00, 0x00, 0x01,
+				0x00, 0x00, 0x00, 0x01,
+				0xFF, 0xFF, 0xFF, 0xFF,
+				0x41,
+			},
+		},
 	}
 
 	for _, tc := range testCases {
@@ -161,48 +172,29 @@ func TestCCacheUnmarshalRejectsMalformedData(t *testing.T) {
 			var c CCache
 
 			require.NotPanics(t, func() {
-				assert.Error(t, c.Unmarshal(tc.b))
+				assert.Error(t, c.Unmarshal(tc.have))
 			})
 		})
 	}
 }
 
-func TestCCacheUnmarshalRejectsNegativeLength(t *testing.T) {
-	t.Parallel()
-
-	b := []byte{
-		0x05, 0x04, // version 4
-		0x00, 0x00, // zero length header
-		0x00, 0x00, 0x00, 0x01, // default principal: name type
-		0x00, 0x00, 0x00, 0x01, // one component
-		0xFF, 0xFF, 0xFF, 0xFF, // realm length of -1
-		0x41,
-	}
-
-	var c CCache
-
-	require.NotPanics(t, func() {
-		assert.Error(t, c.Unmarshal(b))
-	})
-}
-
 func TestCCacheUnmarshalRejectsImplausibleCounts(t *testing.T) {
 	principal := []byte{
-		0x00, 0x00, 0x00, 0x01, // name type
-		0x00, 0x00, 0x00, 0x00, // no components
-		0x00, 0x00, 0x00, 0x00, // zero length realm
+		0x00, 0x00, 0x00, 0x01,
+		0x00, 0x00, 0x00, 0x00,
+		0x00, 0x00, 0x00, 0x00,
 	}
 
 	b := []byte{0x05, 0x04, 0x00, 0x00}
-	b = append(b, principal...)           // default principal
-	b = append(b, principal...)           // credential client
-	b = append(b, principal...)           // credential server
-	b = append(b, 0x00, 0x12)             // keyblock type
-	b = append(b, 0x00, 0x00, 0x00, 0x00) // zero length key
-	b = append(b, make([]byte, 16)...)    // four timestamps
-	b = append(b, 0x00)                   // is skey
-	b = append(b, 0x00, 0x00, 0x00, 0x00) // ticket flags
-	b = append(b, 0x7F, 0xFF, 0xFF, 0xFF) // address count of 2147483647
+	b = append(b, principal...)
+	b = append(b, principal...)
+	b = append(b, principal...)
+	b = append(b, 0x00, 0x12)
+	b = append(b, 0x00, 0x00, 0x00, 0x00)
+	b = append(b, make([]byte, 16)...)
+	b = append(b, 0x00)
+	b = append(b, 0x00, 0x00, 0x00, 0x00)
+	b = append(b, 0x7F, 0xFF, 0xFF, 0xFF)
 
 	var c CCache
 

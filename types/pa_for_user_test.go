@@ -53,23 +53,37 @@ func TestPAForUserChecksumIsTheOneMSSFUDescribes(t *testing.T) {
 func TestPAForUserRoundTripsAndVerifies(t *testing.T) {
 	t.Parallel()
 
-	key := testSessionKey(1)
-	user := NewPrincipalName(nametype.KRB_NT_PRINCIPAL, testPAForUserName)
+	testCases := []struct {
+		name string
+		have string
+		key  EncryptionKey
+	}{
+		{name: "ASCIIUserName", have: testPAForUserName, key: testSessionKey(1)},
+		{name: "UTF8UserName", have: "jurišić", key: testSessionKey(4)},
+	}
 
-	p := NewPAForUser(user, "EXAMPLE.COM", key)
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	pa, err := p.PAData()
-	require.NoError(t, err)
-	assert.Equal(t, patype.PA_FOR_USER, pa.PADataType)
+			user := NewPrincipalName(nametype.KRB_NT_PRINCIPAL, tc.have)
 
-	var got PAForUser
-	require.NoError(t, got.Unmarshal(pa.PADataValue))
+			p := NewPAForUser(user, "EXAMPLE.COM", tc.key)
 
-	assert.True(t, got.UserName.Equal(user))
-	assert.Equal(t, nametype.KRB_NT_PRINCIPAL, got.UserName.NameType)
-	assert.Equal(t, "EXAMPLE.COM", got.UserRealm)
-	assert.Equal(t, PAForUserAuthPackage, got.AuthPackage)
-	assert.NoError(t, got.Verify(key))
+			pa, err := p.PAData()
+			require.NoError(t, err)
+			assert.Equal(t, patype.PA_FOR_USER, pa.PADataType)
+
+			var actual PAForUser
+			require.NoError(t, actual.Unmarshal(pa.PADataValue))
+
+			assert.True(t, actual.UserName.Equal(user))
+			assert.Equal(t, nametype.KRB_NT_PRINCIPAL, actual.UserName.NameType)
+			assert.Equal(t, "EXAMPLE.COM", actual.UserRealm)
+			assert.Equal(t, PAForUserAuthPackage, actual.AuthPackage)
+			assert.NoError(t, actual.Verify(tc.key))
+		})
+	}
 }
 
 func TestPAForUserVerifyRefusesAnotherKeyOrUser(t *testing.T) {
@@ -101,28 +115,10 @@ func TestPAForUserStringsAreGeneralStrings(t *testing.T) {
 	const generalString = 0x1b
 
 	for _, s := range []string{"alice", "EXAMPLE.COM", "Kerberos"} {
-		want := append([]byte{generalString, byte(len(s))}, s...) //nolint:gosec // G115: the strings are a few bytes long.
-		assert.True(t, bytes.Contains(b, want), "%q is not encoded as a GeneralString in % x", s, b)
+		expected := append([]byte{generalString, byte(len(s))}, s...) //nolint:gosec // G115: the strings are a few bytes long.
+		assert.True(t, bytes.Contains(b, expected), "%q is not encoded as a GeneralString in % x", s, b)
 	}
 }
-
-func TestAUTF8UserNameIsCarriedAsItsOctets(t *testing.T) {
-	t.Parallel()
-
-	user := NewPrincipalName(nametype.KRB_NT_PRINCIPAL, "jurišić")
-	p := NewPAForUser(user, "EXAMPLE.COM", testSessionKey(4))
-
-	pa, err := p.PAData()
-	require.NoError(t, err)
-
-	var back PAForUser
-
-	require.NoError(t, back.Unmarshal(pa.PADataValue))
-	assert.True(t, back.UserName.Equal(user))
-	assert.NoError(t, back.Verify(testSessionKey(4)))
-}
-
-const testPAForUserName = "alice"
 
 func testSessionKey(fill byte) EncryptionKey {
 	k := EncryptionKey{KeyType: etypeID.AES256_CTS_HMAC_SHA1_96, KeyValue: make([]byte, 32)}

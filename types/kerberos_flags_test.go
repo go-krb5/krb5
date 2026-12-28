@@ -15,7 +15,7 @@ import (
 	"github.com/go-krb5/krb5/iana/flags"
 )
 
-func TestKerberosFlags_SetFlag(t *testing.T) {
+func TestKerberosFlagsSetFlag(t *testing.T) {
 	t.Parallel()
 
 	b := []byte{byte(64), byte(0), byte(0), byte(16)}
@@ -26,7 +26,7 @@ func TestKerberosFlags_SetFlag(t *testing.T) {
 	assert.Equal(t, b, f.Bytes)
 }
 
-func TestKerberosFlags_UnsetFlag(t *testing.T) {
+func TestKerberosFlagsUnsetFlag(t *testing.T) {
 	t.Parallel()
 
 	b := []byte{byte(64), byte(0), byte(0), byte(0)}
@@ -38,7 +38,7 @@ func TestKerberosFlags_UnsetFlag(t *testing.T) {
 	assert.Equal(t, b, f.Bytes)
 }
 
-func TestKerberosFlags_IsFlagSet(t *testing.T) {
+func TestKerberosFlagsIsFlagSet(t *testing.T) {
 	t.Parallel()
 
 	var f asn1.BitString
@@ -50,10 +50,6 @@ func TestKerberosFlags_IsFlagSet(t *testing.T) {
 	assert.False(t, IsFlagSet(&f, flags.Proxiable))
 }
 
-// TestKerberosFlagsIsFlagSetShouldNotIndexPastAShortBitString covers flags that arrived from the wire rather than
-// from SetFlag. A BIT STRING carries its own length, so a peer can encode an empty or truncated one: the KrbCredInfo
-// of a delegated KRB_CRED reaches credentials.Credential.TicketFlags unaltered, and reading a flag out of it used to
-// index past the end and panic the process.
 func TestKerberosFlagsIsFlagSetShouldNotIndexPastAShortBitString(t *testing.T) {
 	t.Parallel()
 
@@ -81,8 +77,6 @@ func TestKerberosFlagsIsFlagSetShouldNotIndexPastAShortBitString(t *testing.T) {
 	}
 }
 
-// TestKerberosFlagsSetAndUnsetShouldNotIndexPastTheBitString covers the same exposure on the mutating helpers: a
-// flag number beyond the four octets they pad to, and a negative one, must not index out of range.
 func TestKerberosFlagsSetAndUnsetShouldNotIndexPastTheBitString(t *testing.T) {
 	t.Parallel()
 

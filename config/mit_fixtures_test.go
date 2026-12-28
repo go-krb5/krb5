@@ -22,32 +22,24 @@ func TestMITParseDuration(t *testing.T) {
 		t.Run(fmt.Sprintf("%03d", i), func(t *testing.T) {
 			t.Parallel()
 
-			got, err := parseDuration(d.In)
+			actual, err := parseDuration(d.In)
 
 			if reason, ok := mitDurationDivergences[d.In]; ok {
-				assert.Error(t, err, "input %q is rejected where MIT accepts it, because %s; parseDuration: %s", d.In, reason, got)
+				assert.Error(t, err, "input %q is rejected where MIT accepts it, because %s; parseDuration: %s", d.In, reason, actual)
 
 				return
 			}
 
 			if !d.OK {
-				assert.Error(t, err, "input %q: MIT rejects it; parseDuration: %s", d.In, got)
+				assert.Error(t, err, "input %q: MIT rejects it; parseDuration: %s", d.In, actual)
 
 				return
 			}
 
 			require.NoError(t, err, "input %q", d.In)
-			assert.Equal(t, time.Duration(d.Seconds)*time.Second, got, "input %q", d.In)
+			assert.Equal(t, time.Duration(d.Seconds)*time.Second, actual, "input %q", d.In)
 		})
 	}
-}
-
-// mitDurationDivergences are the durations MIT krb5 accepts and this library deliberately rejects, with the reason.
-var mitDurationDivergences = map[string]string{
-	// MIT returns one second for this, reading the leading digits and discarding the fraction and unit that follow
-	// rather than rejecting the input; a fraction has no meaning in its grammar, and the time it yields is not the
-	// one written.
-	"1.5h": "MIT reads only the leading digits and discards the rest",
 }
 
 type mitConfig struct {

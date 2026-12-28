@@ -169,9 +169,6 @@ func (f *mitServiceFixture) decryptedAPReq(t *testing.T, kt *keytab.Keytab, c mi
 	return apreq
 }
 
-// forgetPresentation removes the replay cache entry that presenting apreq under s records, so that a later run in the
-// same process, such as one under -count, can present the fixture again. Every other entry is left alone, including
-// those of the same client presented to other services or at other times.
 func forgetPresentation(apreq *messages.APReq, s *Settings) {
 	sname, srealm := replayCacheService(&apreq.Ticket, s)
 	a := apreq.Authenticator

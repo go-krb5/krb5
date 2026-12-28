@@ -25,14 +25,14 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-func TestCache_addEntry_getEntry_remove_clear(t *testing.T) {
+func TestCacheAddEntryGetEntryRemoveClear(t *testing.T) {
 	t.Parallel()
 
 	c := NewCache()
 	cnt := 10
 
 	var wg sync.WaitGroup
-	for i := 0; i < cnt; i++ {
+	for i := range cnt {
 		wg.Add(1)
 
 		tkt := messages.Ticket{
@@ -55,7 +55,7 @@ func TestCache_addEntry_getEntry_remove_clear(t *testing.T) {
 
 	wg.Wait()
 
-	for i := 0; i < cnt; i++ {
+	for i := range cnt {
 		wg.Add(1)
 
 		go func(i int) {
@@ -87,7 +87,7 @@ func TestCache_addEntry_getEntry_remove_clear(t *testing.T) {
 
 	wg.Wait()
 
-	for i := 0; i < cnt; i++ {
+	for i := range cnt {
 		wg.Add(1)
 
 		go func(i int) {
@@ -113,7 +113,7 @@ func TestCache_addEntry_getEntry_remove_clear(t *testing.T) {
 
 	c.clear()
 
-	for i := 0; i < cnt; i++ {
+	for i := range cnt {
 		wg.Add(1)
 
 		go func(i int) {
@@ -126,13 +126,13 @@ func TestCache_addEntry_getEntry_remove_clear(t *testing.T) {
 	wg.Wait()
 }
 
-func TestCache_JSON(t *testing.T) {
+func TestCacheJSON(t *testing.T) {
 	t.Parallel()
 
 	c := NewCache()
 
 	cnt := 3
-	for i := 0; i < cnt; i++ {
+	for i := range cnt {
 		tkt := messages.Ticket{
 			SName: types.PrincipalName{
 				NameType:   1,
@@ -177,13 +177,10 @@ func TestCache_JSON(t *testing.T) {
 	assert.Equal(t, expected, j)
 }
 
-// TestCacheShouldRetainTheServerSupportedEncryptionTypes asserts the application server's PA-SUPPORTED-ENCTYPES
-// advertisement is kept against its SPN. Delegation happens long after the TGS exchange that learned it, and
-// ForwardedTGT has only the SPN to look it up by.
 func TestCacheShouldRetainTheServerSupportedEncryptionTypes(t *testing.T) {
 	t.Parallel()
 
-	want := types.NewSupportedETypesFromIDs([]int32{etypeID.AES256_CTS_HMAC_SHA1_96})
+	expected := types.NewSupportedETypesFromIDs([]int32{etypeID.AES256_CTS_HMAC_SHA1_96})
 
 	c := NewCache()
 	tkt := messages.Ticket{
@@ -191,16 +188,13 @@ func TestCacheShouldRetainTheServerSupportedEncryptionTypes(t *testing.T) {
 	}
 
 	c.addEntry(tkt, time.Unix(0, 0).UTC(), time.Unix(10, 0).UTC(), time.Unix(20, 0).UTC(), time.Unix(30, 0).UTC(),
-		types.EncryptionKey{}, want, asn1.BitString{})
+		types.EncryptionKey{}, expected, asn1.BitString{})
 
 	e, ok := c.getEntry("HTTP/host.test.gokrb5")
 	require.True(t, ok)
-	assert.Equal(t, want, e.SupportedETypes)
+	assert.Equal(t, expected, e.SupportedETypes)
 }
 
-// TestOKAsDelegateShouldReportTheCachedTicketFlag asserts the gate ContextFlagDelegPolicy consults. The flag lives
-// in the ticket's encrypted part, which the client cannot read, so the TGS-REP is the only source and it has to
-// survive into the cache.
 func TestOKAsDelegateShouldReportTheCachedTicketFlag(t *testing.T) {
 	t.Parallel()
 

@@ -26,11 +26,6 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-const (
-	impersonationSPN   = "HTTP/host.test.gokrb5"
-	impersonationRealm = "TEST.GOKRB5"
-)
-
 func TestOnBehalfOfIsAcceptedAsTheUser(t *testing.T) {
 	t.Parallel()
 

@@ -3,7 +3,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// Package rfc4757 provides encryption and checksum methods as specified in RFC 4757.
 package rfc4757
 
 import (

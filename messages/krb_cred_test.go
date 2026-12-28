@@ -18,7 +18,6 @@ import (
 
 	"github.com/go-krb5/krb5/crypto"
 	"github.com/go-krb5/krb5/iana"
-	"github.com/go-krb5/krb5/iana/addrtype"
 	"github.com/go-krb5/krb5/iana/keyusage"
 	"github.com/go-krb5/krb5/iana/msgtype"
 	"github.com/go-krb5/krb5/iana/nametype"
@@ -29,117 +28,72 @@ import (
 func TestUnmarshalKRBCred(t *testing.T) {
 	t.Parallel()
 
-	var a KRBCred
+	tt := testdataTime(t)
 
-	b, err := hex.DecodeString(testdata.MarshaledKRB5cred)
-	require.NoError(t, err)
-
-	require.NoError(t, a.Unmarshal(b))
-
-	assert.Equal(t, iana.PVNO, a.PVNO)
-	assert.Equal(t, msgtype.KRB_CRED, a.MsgType)
-	assert.Equal(t, 2, len(a.Tickets))
-
-	for _, tkt := range a.Tickets {
-		assert.Equal(t, iana.PVNO, tkt.TktVNO)
-		assert.Equal(t, testdata.TEST_REALM, tkt.Realm)
-		assert.Equal(t, nametype.KRB_NT_PRINCIPAL, tkt.SName.NameType)
-		assert.Equal(t, len(testdata.TEST_PRINCIPALNAME_NAMESTRING), len(tkt.SName.NameString))
-		assert.Equal(t, testdata.TEST_PRINCIPALNAME_NAMESTRING, tkt.SName.NameString)
-		assert.Equal(t, testdata.TEST_ETYPE, tkt.EncPart.EType)
-		assert.Equal(t, iana.PVNO, tkt.EncPart.KVNO)
-		assert.Equal(t, []byte(testdata.TEST_CIPHERTEXT), tkt.EncPart.Cipher)
+	info := KrbCredInfo{
+		Key:       types.EncryptionKey{KeyType: 1, KeyValue: []byte("12345678")},
+		PRealm:    testdata.TEST_REALM,
+		PName:     testdataPrincipalName(),
+		Flags:     asn1.BitString{Bytes: []byte{0xfe, 0xdc, 0xba, 0x98}, BitLength: 32},
+		AuthTime:  tt,
+		StartTime: tt,
+		EndTime:   tt,
+		RenewTill: tt,
+		SRealm:    testdata.TEST_REALM,
+		SName:     testdataPrincipalName(),
+		CAddr:     types.HostAddresses{testdataHostAddress(), testdataHostAddress()},
 	}
 
-	assert.Equal(t, testdata.TEST_ETYPE, a.EncPart.EType)
-	assert.Equal(t, iana.PVNO, a.EncPart.KVNO)
-	assert.Equal(t, []byte(testdata.TEST_CIPHERTEXT), a.EncPart.Cipher)
-}
-
-func TestUnmarshalEncCredPart(t *testing.T) {
-	t.Parallel()
-
-	var a EncKrbCredPart
-
-	b, err := hex.DecodeString(testdata.MarshaledKRB5enc_cred_part)
-	require.NoError(t, err)
-
-	require.NoError(t, a.Unmarshal(b))
-
-	tt, err := time.Parse(testdata.TEST_TIME_FORMAT, testdata.TEST_TIME)
-	require.NoError(t, err)
-
-	assert.Equal(t, 2, len(a.TicketInfo))
-
-	for _, tkt := range a.TicketInfo {
-		assert.Equal(t, int32(1), tkt.Key.KeyType)
-		assert.Equal(t, []byte("12345678"), tkt.Key.KeyValue)
-		assert.Equal(t, testdata.TEST_REALM, tkt.PRealm)
-		assert.Equal(t, nametype.KRB_NT_PRINCIPAL, tkt.PName.NameType)
-		assert.Equal(t, len(testdata.TEST_PRINCIPALNAME_NAMESTRING), len(tkt.PName.NameString))
-		assert.Equal(t, testdata.TEST_PRINCIPALNAME_NAMESTRING, tkt.PName.NameString)
-		assert.Equal(t, "fedcba98", hex.EncodeToString(tkt.Flags.Bytes))
-		assert.Equal(t, tt, tkt.AuthTime)
-		assert.Equal(t, tt, tkt.StartTime)
-		assert.Equal(t, tt, tkt.EndTime)
-		assert.Equal(t, tt, tkt.RenewTill)
-		assert.Equal(t, nametype.KRB_NT_PRINCIPAL, tkt.SName.NameType)
-		assert.Equal(t, len(testdata.TEST_PRINCIPALNAME_NAMESTRING), len(tkt.SName.NameString))
-		assert.Equal(t, testdata.TEST_PRINCIPALNAME_NAMESTRING, tkt.SName.NameString)
-		assert.Equal(t, 2, len(tkt.CAddr))
-
-		for _, addr := range tkt.CAddr {
-			assert.Equal(t, addrtype.IPv4, addr.AddrType)
-			assert.Equal(t, "12d00023", hex.EncodeToString(addr.Address))
-		}
+	testCases := []struct {
+		name     string
+		have     string
+		message  unmarshaler
+		expected unmarshaler
+	}{
+		{
+			name:    "KRBCred",
+			have:    testdata.MarshaledKRB5cred,
+			message: &KRBCred{},
+			expected: &KRBCred{
+				PVNO:    iana.PVNO,
+				MsgType: msgtype.KRB_CRED,
+				Tickets: []Ticket{testdataTicket(), testdataTicket()},
+				EncPart: testdataEncryptedData(),
+			},
+		},
+		{
+			name:    "EncKrbCredPart",
+			have:    testdata.MarshaledKRB5enc_cred_part,
+			message: &EncKrbCredPart{},
+			expected: &EncKrbCredPart{
+				TicketInfo: []KrbCredInfo{info, info},
+				Nouce:      testdata.TEST_NONCE,
+				Timestamp:  tt,
+				Usec:       123456,
+				SAddress:   testdataHostAddress(),
+				RAddress:   testdataHostAddress(),
+			},
+		},
+		{
+			name:    "EncKrbCredPartOptionalsNULL",
+			have:    testdata.MarshaledKRB5enc_cred_partOptionalsNULL,
+			message: &EncKrbCredPart{},
+			expected: &EncKrbCredPart{
+				TicketInfo: []KrbCredInfo{{Key: info.Key}, info},
+			},
+		},
 	}
 
-	assert.Equal(t, testdata.TEST_NONCE, a.Nouce)
-	assert.Equal(t, tt, a.Timestamp)
-	assert.Equal(t, 123456, a.Usec)
-	assert.Equal(t, addrtype.IPv4, a.SAddress.AddrType)
-	assert.Equal(t, "12d00023", hex.EncodeToString(a.SAddress.Address))
-	assert.Equal(t, addrtype.IPv4, a.RAddress.AddrType)
-	assert.Equal(t, "12d00023", hex.EncodeToString(a.RAddress.Address))
-}
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-func TestUnmarshalEncCredPart_optionalsNULL(t *testing.T) {
-	t.Parallel()
+			b, err := hex.DecodeString(tc.have)
+			require.NoError(t, err)
 
-	var a EncKrbCredPart
-
-	b, err := hex.DecodeString(testdata.MarshaledKRB5enc_cred_partOptionalsNULL)
-	require.NoError(t, err)
-
-	require.NoError(t, a.Unmarshal(b))
-
-	tt, err := time.Parse(testdata.TEST_TIME_FORMAT, testdata.TEST_TIME)
-	require.NoError(t, err)
-
-	assert.Equal(t, 2, len(a.TicketInfo))
-
-	assert.Equal(t, int32(1), a.TicketInfo[0].Key.KeyType)
-	assert.Equal(t, []byte("12345678"), a.TicketInfo[0].Key.KeyValue)
-
-	assert.Equal(t, int32(1), a.TicketInfo[1].Key.KeyType)
-	assert.Equal(t, []byte("12345678"), a.TicketInfo[1].Key.KeyValue)
-	assert.Equal(t, testdata.TEST_REALM, a.TicketInfo[1].PRealm)
-	assert.Equal(t, nametype.KRB_NT_PRINCIPAL, a.TicketInfo[1].PName.NameType)
-	assert.Equal(t, len(testdata.TEST_PRINCIPALNAME_NAMESTRING), len(a.TicketInfo[1].PName.NameString))
-	assert.Equal(t, testdata.TEST_PRINCIPALNAME_NAMESTRING, a.TicketInfo[1].PName.NameString)
-	assert.Equal(t, "fedcba98", hex.EncodeToString(a.TicketInfo[1].Flags.Bytes))
-	assert.Equal(t, tt, a.TicketInfo[1].AuthTime)
-	assert.Equal(t, tt, a.TicketInfo[1].StartTime)
-	assert.Equal(t, tt, a.TicketInfo[1].EndTime)
-	assert.Equal(t, tt, a.TicketInfo[1].RenewTill)
-	assert.Equal(t, nametype.KRB_NT_PRINCIPAL, a.TicketInfo[1].SName.NameType)
-	assert.Equal(t, len(testdata.TEST_PRINCIPALNAME_NAMESTRING), len(a.TicketInfo[1].SName.NameString))
-	assert.Equal(t, testdata.TEST_PRINCIPALNAME_NAMESTRING, a.TicketInfo[1].SName.NameString)
-	assert.Equal(t, 2, len(a.TicketInfo[1].CAddr))
-
-	for _, addr := range a.TicketInfo[1].CAddr {
-		assert.Equal(t, addrtype.IPv4, addr.AddrType)
-		assert.Equal(t, "12d00023", hex.EncodeToString(addr.Address))
+			require.NoError(t, tc.message.Unmarshal(b))
+			assert.Equal(t, tc.expected, tc.message)
+		})
 	}
 }
 
@@ -152,8 +106,8 @@ func TestEncKrbCredPartMarshalsSRealmAsAGeneralString(t *testing.T) {
 	b, err := (&EncKrbCredPart{TicketInfo: []KrbCredInfo{info}}).Marshal()
 	require.NoError(t, err)
 
-	want := append([]byte{0xa8, byte(len(utf8Realm) + 2), 0x1b, byte(len(utf8Realm))}, utf8Realm...)
-	assert.True(t, bytes.Contains(b, want), "srealm is not an explicitly tagged GeneralString of its octets")
+	expected := append([]byte{0xa8, byte(len(utf8Realm) + 2), 0x1b, byte(len(utf8Realm))}, utf8Realm...)
+	assert.True(t, bytes.Contains(b, expected), "srealm is not an explicitly tagged GeneralString of its octets")
 
 	var back EncKrbCredPart
 
@@ -183,25 +137,6 @@ func TestEncKrbCredPartAcceptsAnIA5SRealm(t *testing.T) {
 	assert.Equal(t, info.SRealm, back.TicketInfo[0].SRealm)
 }
 
-func testCredKey() types.EncryptionKey {
-	return types.EncryptionKey{KeyType: 18, KeyValue: bytes.Repeat([]byte{0x0B}, 32)}
-}
-
-// testKrbCredInfo returns a KrbCredInfo with every field this library populates set to a distinguishable value.
-func testKrbCredInfo() KrbCredInfo {
-	return KrbCredInfo{
-		Key:      types.EncryptionKey{KeyType: 18, KeyValue: bytes.Repeat([]byte{0x0C}, 32)},
-		PRealm:   "TEST.GOKRB5",
-		PName:    types.PrincipalName{NameType: nametype.KRB_NT_PRINCIPAL, NameString: []string{"testuser1"}},
-		SRealm:   "TEST.GOKRB5",
-		SName:    types.PrincipalName{NameType: nametype.KRB_NT_SRV_INST, NameString: []string{"krbtgt", "TEST.GOKRB5"}},
-		EndTime:  time.Date(2026, 8, 9, 12, 0, 0, 0, time.UTC),
-		AuthTime: time.Date(2026, 8, 9, 10, 0, 0, 0, time.UTC),
-	}
-}
-
-// TestKRBCredShouldRoundTrip asserts a KRB_CRED this library builds can be read back by the unmarshalling that
-// already existed, which is the only in-tree evidence that the encoding is right.
 func TestKRBCredShouldRoundTrip(t *testing.T) {
 	t.Parallel()
 
@@ -224,13 +159,13 @@ func TestKRBCredShouldRoundTrip(t *testing.T) {
 	require.NoError(t, out.DecryptEncPart(key))
 
 	require.Len(t, out.DecryptedEncPart.TicketInfo, 1)
-	got := out.DecryptedEncPart.TicketInfo[0]
-	assert.Equal(t, info.PRealm, got.PRealm)
-	assert.Equal(t, info.PName, got.PName)
-	assert.Equal(t, info.SRealm, got.SRealm)
-	assert.Equal(t, info.SName, got.SName)
-	assert.Equal(t, info.Key, got.Key)
-	assert.True(t, info.EndTime.Equal(got.EndTime))
+	actual := out.DecryptedEncPart.TicketInfo[0]
+	assert.Equal(t, info.PRealm, actual.PRealm)
+	assert.Equal(t, info.PName, actual.PName)
+	assert.Equal(t, info.SRealm, actual.SRealm)
+	assert.Equal(t, info.SName, actual.SName)
+	assert.Equal(t, info.Key, actual.Key)
+	assert.True(t, info.EndTime.Equal(actual.EndTime))
 }
 
 // TestKRBCredEncPartShouldUseKeyUsage14 asserts RFC 4120 Section 5.8.1: the enc-part is "encrypted under the
@@ -294,10 +229,6 @@ func TestKRBCredDecryptEncPartShouldAcceptAnUnencryptedEncPart(t *testing.T) {
 	assert.Equal(t, info.PName, cred.DecryptedEncPart.TicketInfo[0].PName)
 }
 
-// TestKRBCredDecryptEncPartShouldRejectAShortCipher pins the acceptor side of the delegation path against a peer
-// that sends a KRB_CRED whose EncPart declares a real encryption type over a few bytes of Cipher. Any client
-// holding a valid service ticket can send one, and the ciphertext used to be sliced to strip its integrity hash
-// with no length check, panicking the acceptor process. Found by fuzzing.
 func TestKRBCredDecryptEncPartShouldRejectAShortCipher(t *testing.T) {
 	t.Parallel()
 
@@ -340,8 +271,6 @@ func TestNewKrbCredInfoShouldCopyTheTicketFields(t *testing.T) {
 	assert.True(t, dep.EndTime.Equal(info.EndTime))
 }
 
-// TestKRBCredCCacheShouldPairTicketsWithTheirInfo asserts the conversion an acceptor uses to turn a delegated
-// credential into something client.NewFromCCache can consume.
 func TestKRBCredCCacheShouldPairTicketsWithTheirInfo(t *testing.T) {
 	t.Parallel()
 
@@ -363,39 +292,59 @@ func TestKRBCredCCacheShouldPairTicketsWithTheirInfo(t *testing.T) {
 	assert.Equal(t, info.PRealm, cc.GetClientRealm())
 
 	require.Len(t, cc.Credentials, 1)
-	got := cc.Credentials[0]
-	assert.Equal(t, info.Key, got.Key)
-	assert.Equal(t, info.SName, got.Server.PrincipalName)
-	assert.Equal(t, info.SRealm, got.Server.Realm)
-	assert.True(t, info.EndTime.Equal(got.EndTime))
-	assert.NotEmpty(t, got.Ticket, "the marshalled ticket must be carried so the cache is usable")
+	actual := cc.Credentials[0]
+	assert.Equal(t, info.Key, actual.Key)
+	assert.Equal(t, info.SName, actual.Server.PrincipalName)
+	assert.Equal(t, info.SRealm, actual.Server.Realm)
+	assert.True(t, info.EndTime.Equal(actual.EndTime))
+	assert.NotEmpty(t, actual.Ticket, "the marshalled ticket must be carried so the cache is usable")
 }
 
-// TestKRBCredCCacheShouldRejectAMismatchedCount asserts the pairing RFC 4120 Section 5.8.1 requires is checked
+// TestKRBCredCCacheShouldRejectUnpairedTickets asserts the pairing RFC 4120 Section 5.8.1 requires is checked
 // rather than assumed. A KRB_CRED from a peer can carry any counts at all.
-func TestKRBCredCCacheShouldRejectAMismatchedCount(t *testing.T) {
+func TestKRBCredCCacheShouldRejectUnpairedTickets(t *testing.T) {
 	t.Parallel()
 
-	cred := KRBCred{
-		Tickets:          []Ticket{{Realm: "TEST.GOKRB5"}, {Realm: "TEST.GOKRB5"}},
-		DecryptedEncPart: EncKrbCredPart{TicketInfo: []KrbCredInfo{testKrbCredInfo()}},
+	testCases := []struct {
+		name     string
+		have     KRBCred
+		expected string
+	}{
+		{
+			name: "MismatchedCount",
+			have: KRBCred{
+				Tickets:          []Ticket{{Realm: "TEST.GOKRB5"}, {Realm: "TEST.GOKRB5"}},
+				DecryptedEncPart: EncKrbCredPart{TicketInfo: []KrbCredInfo{testKrbCredInfo()}},
+			},
+			expected: "they must correspond",
+		},
+		{name: "EmptyCredential", expected: "no credentials"},
 	}
 
-	cc, err := cred.CCache()
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	require.Error(t, err)
-	assert.Nil(t, cc)
-	assert.Contains(t, err.Error(), "they must correspond")
+			cc, err := tc.have.CCache()
+
+			require.ErrorContains(t, err, tc.expected)
+			assert.Nil(t, cc)
+		})
+	}
 }
 
-// TestKRBCredCCacheShouldRejectAnEmptyCredential asserts a KRB_CRED conveying nothing is an error rather than an
-// empty cache, which a caller would otherwise use as though a delegation had happened.
-func TestKRBCredCCacheShouldRejectAnEmptyCredential(t *testing.T) {
-	t.Parallel()
+func testCredKey() types.EncryptionKey {
+	return types.EncryptionKey{KeyType: 18, KeyValue: bytes.Repeat([]byte{0x0B}, 32)}
+}
 
-	cc, err := (&KRBCred{}).CCache()
-
-	require.Error(t, err)
-	assert.Nil(t, cc)
-	assert.Contains(t, err.Error(), "no credentials")
+func testKrbCredInfo() KrbCredInfo {
+	return KrbCredInfo{
+		Key:      types.EncryptionKey{KeyType: 18, KeyValue: bytes.Repeat([]byte{0x0C}, 32)},
+		PRealm:   "TEST.GOKRB5",
+		PName:    types.PrincipalName{NameType: nametype.KRB_NT_PRINCIPAL, NameString: []string{"testuser1"}},
+		SRealm:   "TEST.GOKRB5",
+		SName:    types.PrincipalName{NameType: nametype.KRB_NT_SRV_INST, NameString: []string{"krbtgt", "TEST.GOKRB5"}},
+		EndTime:  time.Date(2026, 8, 9, 12, 0, 0, 0, time.UTC),
+		AuthTime: time.Date(2026, 8, 9, 10, 0, 0, 0, time.UTC),
+	}
 }

@@ -242,30 +242,33 @@ func TestMITServiceTicketShouldDecryptWithTheKeytab(t *testing.T) {
 }
 
 func TestMITKRBErrorsShouldCarryTheirCodes(t *testing.T) {
-	expected := map[string][]int32{
-		"preauth":         {errorcode.KDC_ERR_PREAUTH_REQUIRED},
-		"expired":         {errorcode.KDC_ERR_KEY_EXPIRED},
-		"mistyped":        {errorcode.KDC_ERR_PREAUTH_REQUIRED, errorcode.KDC_ERR_PREAUTH_FAILED},
-		"unknown-client":  {errorcode.KDC_ERR_C_PRINCIPAL_UNKNOWN},
-		"unknown-service": {errorcode.KDC_ERR_S_PRINCIPAL_UNKNOWN, errorcode.KDC_ERR_S_PRINCIPAL_UNKNOWN},
+	testCases := []struct {
+		name     string
+		expected []int32
+	}{
+		{name: "preauth", expected: []int32{errorcode.KDC_ERR_PREAUTH_REQUIRED}},
+		{name: "expired", expected: []int32{errorcode.KDC_ERR_KEY_EXPIRED}},
+		{name: "mistyped", expected: []int32{errorcode.KDC_ERR_PREAUTH_REQUIRED, errorcode.KDC_ERR_PREAUTH_FAILED}},
+		{name: "unknown-client", expected: []int32{errorcode.KDC_ERR_C_PRINCIPAL_UNKNOWN}},
+		{name: "unknown-service", expected: []int32{errorcode.KDC_ERR_S_PRINCIPAL_UNKNOWN, errorcode.KDC_ERR_S_PRINCIPAL_UNKNOWN}},
 	}
 
 	forEachMITRealm(t, func(t *testing.T, r mitRealm) {
-		for name, codes := range expected {
-			t.Run(name, func(t *testing.T) {
-				var got []int32
+		for _, tc := range testCases {
+			t.Run(tc.name, func(t *testing.T) {
+				var actual []int32
 
-				for _, x := range r.client(t, name).Exchanges {
+				for _, x := range r.client(t, tc.name).Exchanges {
 					var kerr KRBError
 
 					if kerr.Unmarshal(x.Reply) == nil {
-						got = append(got, kerr.ErrorCode)
+						actual = append(actual, kerr.ErrorCode)
 						assert.Equal(t, r.Realm, kerr.Realm)
 						assert.NotEmpty(t, kerr.Error())
 					}
 				}
 
-				assert.Equal(t, codes, got)
+				assert.Equal(t, tc.expected, actual)
 			})
 		}
 	})
@@ -288,12 +291,15 @@ func withoutPAData(pas types.PADataSequence, paType int32) (out types.PADataSequ
 	return out
 }
 
-type marshaler interface {
-	Marshal() ([]byte, error)
+type unmarshaler interface {
 	Unmarshal(b []byte) error
 }
 
-// mitKDCMessage reads a message as the type its application tag names, RFC 4120 Section 5.10.
+type marshaler interface {
+	unmarshaler
+	Marshal() ([]byte, error)
+}
+
 func mitKDCMessage(t *testing.T, b []byte) (m marshaler) {
 	t.Helper()
 	require.NotEmpty(t, b)

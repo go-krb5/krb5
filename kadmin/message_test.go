@@ -41,8 +41,6 @@ func TestUnmarshalReply(t *testing.T) {
 	assert.Equal(t, int32(18), a.KRBPriv.EncPart.EType)
 }
 
-// Request marshal is tested via integration test in the client package due to the dynamic keys and encryption.
-
 func TestReplyUnmarshalRejectsMalformedReply(t *testing.T) {
 	t.Parallel()
 
@@ -51,23 +49,23 @@ func TestReplyUnmarshalRejectsMalformedReply(t *testing.T) {
 		b    []byte
 	}{
 		{
-			"shorter than the fixed header",
+			"ShorterThanTheFixedHeader",
 			[]byte{0x00, 0x06, 0x00, 0x01},
 		},
 		{
-			"AP-REP length runs past the end",
+			"APREPLengthRunsPastTheEnd",
 			[]byte{0xFF, 0xFF, 0x00, 0x01, 0xFF, 0xFF, 0x00, 0x00},
 		},
 		{
-			"message length runs past the end",
+			"MessageLengthRunsPastTheEnd",
 			[]byte{0xFF, 0xFF, 0x00, 0x01, 0x00, 0x00},
 		},
 		{
-			"message length is shorter than the header it follows",
+			"MessageLengthIsShorterThanTheHeaderItFollows",
 			[]byte{0x00, 0x02, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00},
 		},
 		{
-			"empty",
+			"Empty",
 			[]byte{},
 		},
 	}

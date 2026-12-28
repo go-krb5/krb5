@@ -95,12 +95,21 @@ func TestImpersonateStopsWhenTheEvidenceIsNotForwardable(t *testing.T) {
 func TestImpersonateSurfacesTheKDCsRefusal(t *testing.T) {
 	t.Parallel()
 
-	for name, refuseAt := range map[string]int{"protocol transition": 1, "constrained delegation": 2} {
-		t.Run(name, func(t *testing.T) {
+	testCases := []struct {
+		name     string
+		have     int
+		expected string
+	}{
+		{name: "ProtocolTransition", have: 1, expected: "protocol transition"},
+		{name: "ConstrainedDelegation", have: 2, expected: "constrained delegation"},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
 			kdc := newS4UKDC(t, func(n int, req messages.TGSReq) []byte {
-				if n == refuseAt {
+				if n == tc.have {
 					return refusal(t, errorcode.KDC_ERR_BADOPTION, "not permitted to delegate")
 				}
 
@@ -114,7 +123,7 @@ func TestImpersonateSurfacesTheKDCsRefusal(t *testing.T) {
 			var kerr messages.KRBError
 			require.True(t, errors.As(err, &kerr), "the KDC's KRB_ERROR is not recoverable from %v", err)
 			assert.Equal(t, errorcode.KDC_ERR_BADOPTION, kerr.ErrorCode)
-			assert.Contains(t, err.Error(), name)
+			assert.Contains(t, err.Error(), tc.expected)
 			assert.Contains(t, err.Error(), s4uUser)
 		})
 	}
@@ -123,32 +132,38 @@ func TestImpersonateSurfacesTheKDCsRefusal(t *testing.T) {
 func TestAReplyThatIsNotTheTicketAskedForIsRefused(t *testing.T) {
 	t.Parallel()
 
-	for name, tc := range map[string]struct {
-		answer func(t *testing.T, req messages.TGSReq, sessionKey types.EncryptionKey) []byte
-		want   string
+	testCases := []struct {
+		name     string
+		answer   func(t *testing.T, req messages.TGSReq, sessionKey types.EncryptionKey) []byte
+		expected string
 	}{
-		"in the service's own name": {
+		{
+			name: "InTheServicesOwnName",
 			answer: func(t *testing.T, req messages.TGSReq, sessionKey types.EncryptionKey) []byte {
 				return reply(t, req, s4uSessionKey(), types.NewPrincipalName(nametype.KRB_NT_PRINCIPAL, s4uService), true)
 			},
-			want: "not in the name it was requested for",
+			expected: "not in the name it was requested for",
 		},
-		"under another key": {
+		{
+			name: "UnderAnotherKey",
 			answer: func(t *testing.T, req messages.TGSReq, _ types.EncryptionKey) []byte {
 				other := types.EncryptionKey{KeyType: etypeID.AES256_CTS_HMAC_SHA1_96, KeyValue: make([]byte, 32)}
 
 				return reply(t, req, other, alice(), true)
 			},
-			want: "decrypt",
+			expected: "decrypt",
 		},
-		"not a reply": {
+		{
+			name: "NotAReply",
 			answer: func(*testing.T, messages.TGSReq, types.EncryptionKey) []byte {
 				return []byte{0x30, 0x03, 0x02, 0x01, 0x05}
 			},
-			want: "process the TGS_REP",
+			expected: "process the TGS_REP",
 		},
-	} {
-		t.Run(name, func(t *testing.T) {
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
 			kdc := newS4UKDC(t, func(_ int, req messages.TGSReq) []byte { return tc.answer(t, req, s4uSessionKey()) })
@@ -156,7 +171,7 @@ func TestAReplyThatIsNotTheTicketAskedForIsRefused(t *testing.T) {
 
 			_, _, err := cl.S4U2Self(alice(), s4uRealm)
 			require.Error(t, err)
-			assert.Contains(t, err.Error(), tc.want)
+			assert.Contains(t, err.Error(), tc.expected)
 		})
 	}
 }
@@ -181,7 +196,7 @@ func TestAnotherRealmIsRefusedWithoutAskingTheKDC(t *testing.T) {
 func TestAReferralIsNotTakenForTheTicket(t *testing.T) {
 	t.Parallel()
 
-	const unplaced = "HTTP/host.unplaced.example" // no [domain_realm] entry covers it
+	const unplaced = "HTTP/host.unplaced.example"
 
 	kdc := newS4UKDC(t, func(n int, req messages.TGSReq) []byte {
 		if n == 1 {
@@ -230,6 +245,7 @@ func TestARequestThatCannotBeEncodedIsNotSent(t *testing.T) {
 	cl := s4uClient(t, kdc.addr)
 
 	var req messages.TGSReq
+
 	req.ReqBody.Till = time.Date(10000, time.January, 1, 0, 0, 0, 0, time.UTC)
 
 	_, err := cl.onBehalfOfExchange(req, s4uRealm, s4uSessionKey(), alice(), s4uRealm)
@@ -277,13 +293,6 @@ func TestAUTF8UserIsAskedForByName(t *testing.T) {
 	assert.True(t, pfu.UserName.Equal(user))
 }
 
-type s4uKDC struct {
-	addr string
-
-	mu       sync.Mutex
-	requests []messages.TGSReq
-}
-
 func TestS4U2SelfFallsBackToTheServicesOwnKeyWithoutAConfirmation(t *testing.T) {
 	t.Parallel()
 
@@ -313,31 +322,32 @@ func TestS4U2SelfFallbackRefusesATicketSealedForAnotherUser(t *testing.T) {
 	assert.Contains(t, err.Error(), "bob")
 }
 
-func TestS4U2SelfRefusesAnUnconfirmedReplyWithoutALongTermKey(t *testing.T) {
+func TestS4U2SelfRefusesAnUnconfirmedReply(t *testing.T) {
 	t.Parallel()
 
-	kdc := newS4UKDC(t, func(_ int, req messages.TGSReq) []byte {
-		return marshalTGSRep(t, tgsRepNaming(t, req, s4uSessionKey(), alice(), req.ReqBody.SName, true))
-	})
-	cl := s4uClient(t, kdc.addr)
-	cl.Credentials = credentials.New(s4uService, s4uRealm)
+	testCases := []struct {
+		name string
+		have *credentials.Credentials
+	}{
+		{name: "WithoutALongTermKey", have: credentials.New(s4uService, s4uRealm)},
+		{name: "ItCannotDecrypt", have: credentials.New(s4uService, s4uRealm).WithPassword("not used")},
+	}
 
-	_, _, err := cl.S4U2Self(alice(), s4uRealm)
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "PA-S4U-X509-USER")
-}
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-func TestS4U2SelfRefusesAnUnconfirmedReplyItCannotDecrypt(t *testing.T) {
-	t.Parallel()
+			kdc := newS4UKDC(t, func(_ int, req messages.TGSReq) []byte {
+				return marshalTGSRep(t, tgsRepNaming(t, req, s4uSessionKey(), alice(), req.ReqBody.SName, true))
+			})
+			cl := s4uClient(t, kdc.addr)
+			cl.Credentials = tc.have
 
-	kdc := newS4UKDC(t, func(_ int, req messages.TGSReq) []byte {
-		return marshalTGSRep(t, tgsRepNaming(t, req, s4uSessionKey(), alice(), req.ReqBody.SName, true))
-	})
-	cl := s4uClient(t, kdc.addr)
-
-	_, _, err := cl.S4U2Self(alice(), s4uRealm)
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "PA-S4U-X509-USER")
+			_, _, err := cl.S4U2Self(alice(), s4uRealm)
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), "PA-S4U-X509-USER")
+		})
+	}
 }
 
 func TestS4U2SelfDoesNotFallBackFromAConfirmationForAnotherUser(t *testing.T) {
@@ -358,14 +368,12 @@ func TestS4U2SelfDoesNotFallBackFromAConfirmationForAnotherUser(t *testing.T) {
 	assert.Contains(t, err.Error(), "bob")
 }
 
-const (
-	s4uRealm      = "TEST.GOKRB5"
-	s4uService    = "HTTP/front.test.gokrb5"
-	s4uTarget     = "HTTP/back.test.gokrb5"
-	s4uUser       = "alice"
-	s4uKrbtgt     = "krbtgt"
-	s4uServiceKey = "service key"
-)
+type s4uKDC struct {
+	addr string
+
+	mu       sync.Mutex
+	requests []messages.TGSReq
+}
 
 func newS4UKDC(t *testing.T, answer func(n int, req messages.TGSReq) []byte) *s4uKDC {
 	t.Helper()
@@ -406,7 +414,7 @@ func (k *s4uKDC) serve(t *testing.T, c net.Conn, answer func(n int, req messages
 
 	var req messages.TGSReq
 	if err := req.Unmarshal(b); err != nil {
-		t.Errorf("the KDC was sent something that is not a TGS-REQ: %v", err)
+		assert.NoError(t, err, "the KDC was sent something that is not a TGS-REQ")
 		return
 	}
 

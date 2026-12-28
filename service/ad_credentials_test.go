@@ -110,10 +110,10 @@ func TestVerifyAPREQCarriesThePACIntoTheCredentials(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, ok)
 
-	got := creds.GetADCredentials()
-	assert.NotEmpty(t, got.EffectiveName, "the PAC's account name did not reach the credentials")
-	assert.NotEmpty(t, got.GroupMembershipSIDs)
-	assert.Empty(t, got.DelegatedThrough)
+	actual := creds.GetADCredentials()
+	assert.NotEmpty(t, actual.EffectiveName, "the PAC's account name did not reach the credentials")
+	assert.NotEmpty(t, actual.GroupMembershipSIDs)
+	assert.Empty(t, actual.DelegatedThrough)
 }
 
 func mustEType(t *testing.T, id int32) etype.EType {

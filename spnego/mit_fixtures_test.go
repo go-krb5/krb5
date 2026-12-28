@@ -29,9 +29,6 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-const mitChecksumFlags = gssapi.ContextFlagDeleg | gssapi.ContextFlagMutual | gssapi.ContextFlagReplay |
-	gssapi.ContextFlagSequence | gssapi.ContextFlagConf | gssapi.ContextFlagInteg
-
 func TestMITInitiatorContextsShouldBeAccepted(t *testing.T) {
 	t.Parallel()
 
@@ -374,27 +371,27 @@ func assertMITReply(t *testing.T, c mitContext, s *SPNEGO, st *SPNEGOToken) {
 func assertMITNegTokenResp(t *testing.T, mit, ours []byte) {
 	t.Helper()
 
-	var want, got NegTokenResp
+	var expected, actual NegTokenResp
 
-	require.NoError(t, want.Unmarshal(mit))
-	require.NoError(t, got.Unmarshal(ours))
+	require.NoError(t, expected.Unmarshal(mit))
+	require.NoError(t, actual.Unmarshal(ours))
 
-	assert.Equal(t, want.State(), got.State())
-	assert.True(t, want.SupportedMech.Equal(got.SupportedMech))
-	assert.Equal(t, len(want.MechListMIC) > 0, len(got.MechListMIC) > 0)
-	require.Equal(t, len(want.ResponseToken) > 0, len(got.ResponseToken) > 0)
+	assert.Equal(t, expected.State(), actual.State())
+	assert.True(t, expected.SupportedMech.Equal(actual.SupportedMech))
+	assert.Equal(t, len(expected.MechListMIC) > 0, len(actual.MechListMIC) > 0)
+	require.Equal(t, len(expected.ResponseToken) > 0, len(actual.ResponseToken) > 0)
 
-	if len(want.ResponseToken) == 0 {
+	if len(expected.ResponseToken) == 0 {
 		return
 	}
 
-	var wantRep, gotRep KRB5Token
+	var expectedRep, actualRep KRB5Token
 
-	require.NoError(t, wantRep.Unmarshal(want.ResponseToken))
-	require.NoError(t, gotRep.Unmarshal(got.ResponseToken))
+	require.NoError(t, expectedRep.Unmarshal(expected.ResponseToken))
+	require.NoError(t, actualRep.Unmarshal(actual.ResponseToken))
 
-	assert.Equal(t, wantRep.IsAPRep(), gotRep.IsAPRep())
-	assert.True(t, wantRep.OID.Equal(gotRep.OID))
+	assert.Equal(t, expectedRep.IsAPRep(), actualRep.IsAPRep())
+	assert.True(t, expectedRep.OID.Equal(actualRep.OID))
 }
 
 func assertMITDelegation(t *testing.T, f *mitContexts, c mitContext, creds *credentials.Credentials) {

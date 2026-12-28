@@ -19,46 +19,32 @@ import (
 func TestUnmarshalEncryptedData(t *testing.T) {
 	t.Parallel()
 
-	var a EncryptedData
+	testCases := []struct {
+		name         string
+		have         string
+		expectedKVNO int
+	}{
+		{name: "PositiveKVNO", have: testdata.MarshaledKRB5enc_data, expectedKVNO: iana.PVNO},
+		{name: "KVNOWithTheMostSignificantBitSet", have: testdata.MarshaledKRB5enc_dataMSBSetkvno, expectedKVNO: -16777216},
+		{name: "KVNOOfMinusOne", have: testdata.MarshaledKRB5enc_dataKVNONegOne, expectedKVNO: -1},
+	}
 
-	b, err := hex.DecodeString(testdata.MarshaledKRB5enc_data)
-	require.NoError(t, err)
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	require.NoError(t, a.Unmarshal(b))
+			var a EncryptedData
 
-	assert.Equal(t, testdata.TEST_ETYPE, a.EType)
-	assert.Equal(t, iana.PVNO, a.KVNO)
-	assert.Equal(t, []byte(testdata.TEST_CIPHERTEXT), a.Cipher)
-}
+			b, err := hex.DecodeString(tc.have)
+			require.NoError(t, err)
 
-func TestUnmarshalEncryptedData_MSBsetkvno(t *testing.T) {
-	t.Parallel()
+			require.NoError(t, a.Unmarshal(b))
 
-	var a EncryptedData
-
-	b, err := hex.DecodeString(testdata.MarshaledKRB5enc_dataMSBSetkvno)
-	require.NoError(t, err)
-
-	require.NoError(t, a.Unmarshal(b))
-
-	assert.Equal(t, testdata.TEST_ETYPE, a.EType)
-	assert.Equal(t, -16777216, a.KVNO)
-	assert.Equal(t, []byte(testdata.TEST_CIPHERTEXT), a.Cipher)
-}
-
-func TestUnmarshalEncryptedData_kvno_neg1(t *testing.T) {
-	t.Parallel()
-
-	var a EncryptedData
-
-	b, err := hex.DecodeString(testdata.MarshaledKRB5enc_dataKVNONegOne)
-	require.NoError(t, err)
-
-	require.NoError(t, a.Unmarshal(b))
-
-	assert.Equal(t, testdata.TEST_ETYPE, a.EType)
-	assert.Equal(t, -1, a.KVNO)
-	assert.Equal(t, []byte(testdata.TEST_CIPHERTEXT), a.Cipher)
+			assert.Equal(t, testdata.TEST_ETYPE, a.EType)
+			assert.Equal(t, tc.expectedKVNO, a.KVNO)
+			assert.Equal(t, []byte(testdata.TEST_CIPHERTEXT), a.Cipher)
+		})
+	}
 }
 
 func TestUnmarshalEncryptionKey(t *testing.T) {

@@ -8,33 +8,40 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/go-krb5/krb5/crypto"
 	"github.com/go-krb5/krb5/crypto/common"
 )
 
-func TestVerifyChecksumFailsClosedWhenTheChecksumCannotBeComputed(t *testing.T) {
+func TestVerifyChecksum(t *testing.T) {
 	t.Parallel()
 
 	var e crypto.Aes256CtsHmacSha96
 
-	badKey := make([]byte, 5)
-
-	assert.False(t, common.VerifyChecksum(badKey, []byte{}, []byte("a message"), 1, e),
-		"an empty checksum must not verify when the expected one could not be computed")
-	assert.False(t, common.VerifyChecksum(badKey, nil, []byte("a message"), 1, e))
-}
-
-func TestVerifyChecksumAcceptsAGoodChecksum(t *testing.T) {
-	t.Parallel()
-
-	var e crypto.Aes256CtsHmacSha96
-
-	key := make([]byte, 32)
+	key, badKey := make([]byte, 32), make([]byte, 5)
 
 	sum, err := common.GetChecksumHash([]byte("a message"), key, 1, e)
-	assert.NoError(t, err)
+	require.NoError(t, err)
 
-	assert.True(t, common.VerifyChecksum(key, sum, []byte("a message"), 1, e))
-	assert.False(t, common.VerifyChecksum(key, sum, []byte("another message"), 1, e))
+	testCases := []struct {
+		name     string
+		key      []byte
+		checksum []byte
+		message  string
+		expected bool
+	}{
+		{name: "ShouldAcceptAGoodChecksum", key: key, checksum: sum, message: "a message", expected: true},
+		{name: "ShouldRejectTheChecksumOfAnotherMessage", key: key, checksum: sum, message: "another message", expected: false},
+		{name: "ShouldRejectAnEmptyChecksumWhenTheExpectedOneCannotBeComputed", key: badKey, checksum: []byte{}, message: "a message", expected: false},
+		{name: "ShouldRejectANilChecksumWhenTheExpectedOneCannotBeComputed", key: badKey, checksum: nil, message: "a message", expected: false},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tc.expected, common.VerifyChecksum(tc.key, tc.checksum, []byte(tc.message), 1, e))
+		})
+	}
 }

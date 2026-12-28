@@ -6,6 +6,7 @@ package gssapi
 
 import (
 	"bytes"
+	"crypto"
 	"crypto/rand"
 	"crypto/rsa"
 	"crypto/sha256"
@@ -27,7 +28,7 @@ import (
 func TestTLSServerEndPointHashShouldFollowRFC5929(t *testing.T) {
 	t.Parallel()
 
-	for _, tc := range []struct {
+	testCases := []struct {
 		name string
 		alg  x509.SignatureAlgorithm
 		size int
@@ -43,7 +44,9 @@ func TestTLSServerEndPointHashShouldFollowRFC5929(t *testing.T) {
 		{"ECDSAWithSHA384", x509.ECDSAWithSHA384, sha512.Size384},
 		{"SHA512WithRSA", x509.SHA512WithRSA, sha512.Size},
 		{"ECDSAWithSHA512", x509.ECDSAWithSHA512, sha512.Size},
-	} {
+	}
+
+	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
@@ -60,14 +63,16 @@ func TestTLSServerEndPointHashShouldFollowRFC5929(t *testing.T) {
 func TestTLSServerEndPointHashShouldRejectAlgorithmsWithoutASingleHash(t *testing.T) {
 	t.Parallel()
 
-	for _, tc := range []struct {
+	testCases := []struct {
 		name string
 		alg  x509.SignatureAlgorithm
 	}{
 		{"PureEd25519", x509.PureEd25519},
 		{"MD2WithRSA", x509.MD2WithRSA},
 		{"Unknown", x509.UnknownSignatureAlgorithm},
-	} {
+	}
+
+	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
@@ -80,32 +85,34 @@ func TestTLSServerEndPointHashShouldRejectAlgorithmsWithoutASingleHash(t *testin
 func TestNewChannelBindingTLSServerEndPointShouldPrefixAndHashTheCertificate(t *testing.T) {
 	t.Parallel()
 
-	cert := testChannelBindingCertificate(t, x509.SHA256WithRSA)
+	testCases := []struct {
+		name     string
+		have     x509.SignatureAlgorithm
+		expected crypto.Hash
+	}{
+		{name: "SHA256WithRSA", have: x509.SHA256WithRSA, expected: crypto.SHA256},
+		{name: "SHA384WithRSA", have: x509.SHA384WithRSA, expected: crypto.SHA384},
+	}
 
-	cb, err := NewChannelBindingTLSServerEndPoint(cert)
-	require.NoError(t, err)
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	sum := sha256.Sum256(cert.Raw)
-	expected := append([]byte("tls-server-end-point:"), sum[:]...)
+			cert := testChannelBindingCertificate(t, tc.have)
 
-	assert.Equal(t, expected, cb.ApplicationData)
-	assert.Equal(t, AddressTypeUnspecified, cb.InitiatorAddrType)
-	assert.Equal(t, AddressTypeUnspecified, cb.AcceptorAddrType)
-	assert.Nil(t, cb.InitiatorAddress)
-	assert.Nil(t, cb.AcceptorAddress)
-}
+			cb, err := NewChannelBindingTLSServerEndPoint(cert)
+			require.NoError(t, err)
 
-func TestNewChannelBindingTLSServerEndPointShouldUseSHA384ForSHA384Certificates(t *testing.T) {
-	t.Parallel()
+			h := tc.expected.New()
+			h.Write(cert.Raw)
 
-	cert := testChannelBindingCertificate(t, x509.SHA384WithRSA)
-
-	cb, err := NewChannelBindingTLSServerEndPoint(cert)
-	require.NoError(t, err)
-
-	sum := sha512.Sum384(cert.Raw)
-
-	assert.True(t, bytes.HasSuffix(cb.ApplicationData, sum[:]))
+			assert.Equal(t, h.Sum([]byte("tls-server-end-point:")), cb.ApplicationData)
+			assert.Equal(t, AddressTypeUnspecified, cb.InitiatorAddrType)
+			assert.Equal(t, AddressTypeUnspecified, cb.AcceptorAddrType)
+			assert.Nil(t, cb.InitiatorAddress)
+			assert.Nil(t, cb.AcceptorAddress)
+		})
+	}
 }
 
 func TestNewChannelBindingTLSServerEndPointShouldRejectNilCertificate(t *testing.T) {
@@ -115,17 +122,101 @@ func TestNewChannelBindingTLSServerEndPointShouldRejectNilCertificate(t *testing
 	require.EqualError(t, err, "no certificate provided")
 }
 
-func TestNewChannelBindingTLSServerEndPointFromStateShouldRejectMissingInput(t *testing.T) {
+func TestChannelBindingTLSConstructorsShouldAgreeAcrossPeers(t *testing.T) {
 	t.Parallel()
 
-	_, err := NewChannelBindingTLSServerEndPointFromState(nil)
-	require.EqualError(t, err, "no TLS connection state provided")
+	testCases := []struct {
+		name           string
+		have           func(state *tls.ConnectionState) (*ChannelBinding, error)
+		version        uint16
+		expectedPrefix string
+		expectedLen    int
+	}{
+		{name: "ExporterOnTLS13", have: NewChannelBindingTLSExporter, version: tls.VersionTLS13, expectedPrefix: "tls-exporter:", expectedLen: 32},
+		{name: "UniqueOnTLS12", have: NewChannelBindingTLSUnique, version: tls.VersionTLS12, expectedPrefix: "tls-unique:", expectedLen: 12},
+	}
 
-	_, err = NewChannelBindingTLSServerEndPointFromState(&tls.ConnectionState{})
-	require.EqualError(t, err, "TLS connection state contains no peer certificates")
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			cs, ss := testChannelBindingTLSStates(t, tc.version)
+
+			c, err := tc.have(&cs)
+			require.NoError(t, err)
+
+			s, err := tc.have(&ss)
+			require.NoError(t, err)
+
+			assert.Equal(t, c.ApplicationData, s.ApplicationData)
+			assert.True(t, bytes.HasPrefix(c.ApplicationData, []byte(tc.expectedPrefix)))
+			assert.Len(t, c.ApplicationData, len(tc.expectedPrefix)+tc.expectedLen)
+		})
+	}
 }
 
-// testChannelBindingCertificate builds a self signed certificate carrying the requested signature algorithm.
+// TestNewChannelBindingTLSExporterShouldUseZeroLengthContextPerRFC9266 pins the choice of exporter context. The
+// cross-peer agreement tests cannot catch a regression here because both peers run the same code and would agree on
+// a wrong value just as happily. RFC 9266 Section 3 specifies a zero-length context, which Go's ExportKeyingMaterial
+// treats differently from an absent (nil) one on TLS 1.2; see channelBindingExporterContext. This asserts the
+// binding matches the zero-length-context computation and does not match the nil-context one, so the test fails if
+// the implementation is ever reverted to nil.
+func TestNewChannelBindingTLSExporterShouldUseZeroLengthContextPerRFC9266(t *testing.T) {
+	t.Parallel()
+
+	cs, _ := testChannelBindingTLSStates(t, tls.VersionTLS12)
+
+	c, err := NewChannelBindingTLSExporter(&cs)
+	require.NoError(t, err)
+
+	expectedZeroLength, err := cs.ExportKeyingMaterial(channelBindingExporterLabel, []byte{}, channelBindingExporterLength)
+	require.NoError(t, err)
+
+	nilContext, err := cs.ExportKeyingMaterial(channelBindingExporterLabel, nil, channelBindingExporterLength)
+	require.NoError(t, err)
+
+	require.NotEqual(t, nilContext, expectedZeroLength,
+		"TLS 1.2 exporter output is expected to differ between a nil and a zero-length context; if this fails, "+
+			"Go's ExportKeyingMaterial behaviour changed and the regression guard below no longer proves anything")
+
+	assert.Equal(t, append([]byte("tls-exporter:"), expectedZeroLength...), c.ApplicationData)
+	assert.NotEqual(t, append([]byte("tls-exporter:"), nilContext...), c.ApplicationData)
+}
+
+func TestNewChannelBindingTLSUniqueShouldRejectTLS13(t *testing.T) {
+	t.Parallel()
+
+	cs, _ := testChannelBindingTLSStates(t, tls.VersionTLS13)
+
+	_, err := NewChannelBindingTLSUnique(&cs)
+	require.ErrorIs(t, err, ErrChannelBindingUndefined)
+}
+
+func TestChannelBindingTLSConstructorsShouldRejectMissingState(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name     string
+		have     func(state *tls.ConnectionState) (*ChannelBinding, error)
+		state    *tls.ConnectionState
+		expected string
+	}{
+		{name: "ExporterWithoutState", have: NewChannelBindingTLSExporter, expected: "no TLS connection state provided"},
+		{name: "UniqueWithoutState", have: NewChannelBindingTLSUnique, expected: "no TLS connection state provided"},
+		{name: "ServerEndPointWithoutState", have: NewChannelBindingTLSServerEndPointFromState, expected: "no TLS connection state provided"},
+		{name: "ServerEndPointWithoutPeerCertificates", have: NewChannelBindingTLSServerEndPointFromState, state: &tls.ConnectionState{}, expected: "TLS connection state contains no peer certificates"},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			_, err := tc.have(tc.state)
+			require.EqualError(t, err, tc.expected)
+		})
+	}
+}
+
 func testChannelBindingCertificate(t *testing.T, alg x509.SignatureAlgorithm) *x509.Certificate {
 	t.Helper()
 
@@ -137,10 +228,6 @@ func testChannelBindingCertificate(t *testing.T, alg x509.SignatureAlgorithm) *x
 	return cert
 }
 
-// testChannelBindingSelfSignedCertificate generates a self signed RSA certificate carrying the requested signature
-// algorithm, returning both the DER encoding and the private key. testChannelBindingCertificate parses the DER for
-// callers that only need the certificate; testChannelBindingTLSStates uses both to build a tls.Certificate for a
-// real handshake.
 func testChannelBindingSelfSignedCertificate(t *testing.T, alg x509.SignatureAlgorithm) ([]byte, *rsa.PrivateKey) {
 	t.Helper()
 
@@ -162,90 +249,6 @@ func testChannelBindingSelfSignedCertificate(t *testing.T, alg x509.SignatureAlg
 	return der, key
 }
 
-// TestNewChannelBindingTLSExporterShouldAgreeAcrossPeers asserts the property that actually matters for a channel
-// binding: both ends of the same connection derive identical bytes.
-func TestNewChannelBindingTLSExporterShouldAgreeAcrossPeers(t *testing.T) {
-	t.Parallel()
-
-	cs, ss := testChannelBindingTLSStates(t, tls.VersionTLS13)
-
-	c, err := NewChannelBindingTLSExporter(&cs)
-	require.NoError(t, err)
-
-	s, err := NewChannelBindingTLSExporter(&ss)
-	require.NoError(t, err)
-
-	assert.Equal(t, c.ApplicationData, s.ApplicationData)
-	assert.True(t, bytes.HasPrefix(c.ApplicationData, []byte("tls-exporter:")))
-	assert.Len(t, c.ApplicationData, len("tls-exporter:")+32)
-}
-
-// TestNewChannelBindingTLSExporterShouldUseZeroLengthContextPerRFC9266 pins the choice of exporter context. The
-// cross-peer agreement tests cannot catch a regression here because both peers run the same code and would agree on
-// a wrong value just as happily. RFC 9266 Section 3 specifies a zero-length context, which Go's ExportKeyingMaterial
-// treats differently from an absent (nil) one on TLS 1.2; see channelBindingExporterContext. This asserts the
-// binding matches the zero-length-context computation and does not match the nil-context one, so the test fails if
-// the implementation is ever reverted to nil.
-func TestNewChannelBindingTLSExporterShouldUseZeroLengthContextPerRFC9266(t *testing.T) {
-	t.Parallel()
-
-	cs, _ := testChannelBindingTLSStates(t, tls.VersionTLS12)
-
-	c, err := NewChannelBindingTLSExporter(&cs)
-	require.NoError(t, err)
-
-	wantZeroLength, err := cs.ExportKeyingMaterial(channelBindingExporterLabel, []byte{}, channelBindingExporterLength)
-	require.NoError(t, err)
-
-	nilContext, err := cs.ExportKeyingMaterial(channelBindingExporterLabel, nil, channelBindingExporterLength)
-	require.NoError(t, err)
-
-	require.NotEqual(t, nilContext, wantZeroLength,
-		"TLS 1.2 exporter output is expected to differ between a nil and a zero-length context; if this fails, "+
-			"Go's ExportKeyingMaterial behaviour changed and the regression guard below no longer proves anything")
-
-	assert.Equal(t, append([]byte("tls-exporter:"), wantZeroLength...), c.ApplicationData)
-	assert.NotEqual(t, append([]byte("tls-exporter:"), nilContext...), c.ApplicationData)
-}
-
-func TestNewChannelBindingTLSUniqueShouldAgreeAcrossPeersOnTLS12(t *testing.T) {
-	t.Parallel()
-
-	cs, ss := testChannelBindingTLSStates(t, tls.VersionTLS12)
-
-	c, err := NewChannelBindingTLSUnique(&cs)
-	require.NoError(t, err)
-
-	s, err := NewChannelBindingTLSUnique(&ss)
-	require.NoError(t, err)
-
-	assert.Equal(t, c.ApplicationData, s.ApplicationData)
-	assert.True(t, bytes.HasPrefix(c.ApplicationData, []byte("tls-unique:")))
-}
-
-// TestNewChannelBindingTLSUniqueShouldRejectTLS13 asserts the documented limitation: Go leaves TLSUnique nil on
-// TLS 1.3, and binding to nothing must be an error rather than a silent empty binding.
-func TestNewChannelBindingTLSUniqueShouldRejectTLS13(t *testing.T) {
-	t.Parallel()
-
-	cs, _ := testChannelBindingTLSStates(t, tls.VersionTLS13)
-
-	_, err := NewChannelBindingTLSUnique(&cs)
-	require.ErrorIs(t, err, ErrChannelBindingUndefined)
-}
-
-func TestChannelBindingTLSConstructorsShouldRejectNilState(t *testing.T) {
-	t.Parallel()
-
-	_, err := NewChannelBindingTLSExporter(nil)
-	require.EqualError(t, err, "no TLS connection state provided")
-
-	_, err = NewChannelBindingTLSUnique(nil)
-	require.EqualError(t, err, "no TLS connection state provided")
-}
-
-// testChannelBindingTLSStates performs a real handshake over an in-memory pipe and returns the client and server
-// connection states for it.
 func testChannelBindingTLSStates(t *testing.T, version uint16) (client, server tls.ConnectionState) {
 	t.Helper()
 

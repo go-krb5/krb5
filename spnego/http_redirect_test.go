@@ -17,7 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestSPNEGOHTTPClient_ShouldStopAtARedirectAwayFromTheConfiguredSPNsHost(t *testing.T) {
+func TestSPNEGOHTTPClientShouldStopAtARedirectAwayFromTheConfiguredSPNsHost(t *testing.T) {
 	var reached atomic.Bool
 
 	elsewhere := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -48,7 +48,7 @@ func TestSPNEGOHTTPClient_ShouldStopAtARedirectAwayFromTheConfiguredSPNsHost(t *
 	assert.False(t, reached.Load(), "the redirect target must not be sent a ticket minted for another host")
 }
 
-func TestSPNEGOHTTPClient_ShouldFollowARedirectWithinTheConfiguredSPNsHost(t *testing.T) {
+func TestSPNEGOHTTPClientShouldFollowARedirectWithinTheConfiguredSPNsHost(t *testing.T) {
 	var moved atomic.Bool
 
 	origin := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -76,62 +76,45 @@ func TestSPNEGOHTTPClient_ShouldFollowARedirectWithinTheConfiguredSPNsHost(t *te
 	assert.True(t, moved.Load(), "a redirect that stays with the configured service must still be followed")
 }
 
-func TestSPNEGOHTTPClient_ShouldFollowARedirectToAnotherPortOnTheConfiguredSPNsHost(t *testing.T) {
-	var reached atomic.Bool
+func TestSPNEGOHTTPClientShouldFollowARedirectToAnotherServer(t *testing.T) {
+	testCases := []struct {
+		name   string
+		spn    string
+		origin string
+		target string
+	}{
+		{name: "OnAnotherPortOfTheConfiguredSPNsHost", spn: "HTTP/origin.test", origin: "origin.test:8080", target: "origin.test:9090"},
+		{name: "OnAnotherHostWhenNoSPNIsConfigured", spn: "", origin: hostOrigin, target: hostElsewhere},
+	}
 
-	second := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		reached.Store(true)
-		w.WriteHeader(http.StatusOK)
-	}))
-	defer second.Close()
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			var reached atomic.Bool
 
-	first := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		http.Redirect(w, r, "http://origin.test:9090/", http.StatusFound)
-	}))
-	defer first.Close()
+			target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				reached.Store(true)
+				w.WriteHeader(http.StatusOK)
+			}))
+			defer target.Close()
 
-	httpCl := hostRoutingClient(map[string]string{
-		"origin.test:8080": first.Listener.Addr().String(),
-		"origin.test:9090": second.Listener.Addr().String(),
-	})
+			origin := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				http.Redirect(w, r, "http://"+tc.target+"/", http.StatusFound)
+			}))
+			defer origin.Close()
 
-	spnegoCl := NewClient(nil, httpCl, "HTTP/origin.test")
+			httpCl := hostRoutingClient(map[string]string{
+				tc.origin: origin.Listener.Addr().String(),
+				tc.target: target.Listener.Addr().String(),
+			})
 
-	resp, err := spnegoCl.Get("http://origin.test:8080/")
-	require.NoError(t, err)
+			resp, err := NewClient(nil, httpCl, tc.spn).Get("http://" + tc.origin + "/")
+			require.NoError(t, err)
 
-	defer resp.Body.Close()
+			defer resp.Body.Close()
 
-	assert.True(t, reached.Load(), "another port on the same host is the same service principal")
-}
-
-func TestSPNEGOHTTPClient_ShouldFollowACrossHostRedirectWhenNoSPNIsConfigured(t *testing.T) {
-	var reached atomic.Bool
-
-	elsewhere := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		reached.Store(true)
-		w.WriteHeader(http.StatusOK)
-	}))
-	defer elsewhere.Close()
-
-	origin := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		http.Redirect(w, r, "http://elsewhere.test/", http.StatusFound)
-	}))
-	defer origin.Close()
-
-	httpCl := hostRoutingClient(map[string]string{
-		hostOrigin:    origin.Listener.Addr().String(),
-		hostElsewhere: elsewhere.Listener.Addr().String(),
-	})
-
-	spnegoCl := NewClient(nil, httpCl, "")
-
-	resp, err := spnegoCl.Get("http://origin.test/")
-	require.NoError(t, err)
-
-	defer resp.Body.Close()
-
-	assert.True(t, reached.Load(), "a derived SPN follows the host being addressed and is not pinned")
+			assert.True(t, reached.Load())
+		})
+	}
 }
 
 func hostRoutingClient(hosts map[string]string) *http.Client {
@@ -157,8 +140,3 @@ func hostRoutingClient(hosts map[string]string) *http.Client {
 		},
 	}
 }
-
-const (
-	hostOrigin    = "origin.test"
-	hostElsewhere = "elsewhere.test"
-)

@@ -38,7 +38,7 @@ import (
 	"github.com/go-krb5/krb5/test/testdata"
 )
 
-func TestClient_SetSPNEGOHeader(t *testing.T) {
+func TestClientSetSPNEGOHeader(t *testing.T) {
 	test.Integration(t)
 
 	b, _ := hex.DecodeString(testdata.KEYTAB_TESTUSER1_TEST_GOKRB5)
@@ -65,7 +65,6 @@ func TestClient_SetSPNEGOHeader(t *testing.T) {
 
 	paths := []string{
 		"/modkerb/index.html",
-		// "/modgssapi/index.html",.
 	}
 	for _, url := range urls {
 		for _, p := range paths {
@@ -133,7 +132,7 @@ func TestSPNEGOHTTPClient(t *testing.T) {
 	}
 }
 
-func TestService_SPNEGOKRB_NoAuthHeader(t *testing.T) {
+func TestServiceSPNEGOKRBNoAuthHeader(t *testing.T) {
 	s := httpServer(t)
 	defer s.Close()
 
@@ -146,7 +145,7 @@ func TestService_SPNEGOKRB_NoAuthHeader(t *testing.T) {
 	assert.Equal(t, "Negotiate", httpResp.Header.Get("WWW-Authenticate"))
 }
 
-func TestService_SPNEGOKRB_ValidUser(t *testing.T) {
+func TestServiceSPNEGOKRBValidUser(t *testing.T) {
 	test.Integration(t)
 
 	s := httpServer(t)
@@ -164,7 +163,7 @@ func TestService_SPNEGOKRB_ValidUser(t *testing.T) {
 	assert.Equal(t, http.StatusOK, httpResp.StatusCode)
 }
 
-func TestService_SPNEGOKRB_ValidUser_RawKRB5Token(t *testing.T) {
+func TestServiceSPNEGOKRBValidUserRawKRB5Token(t *testing.T) {
 	test.Integration(t)
 
 	s := httpServer(t)
@@ -190,7 +189,7 @@ func TestService_SPNEGOKRB_ValidUser_RawKRB5Token(t *testing.T) {
 	assert.Equal(t, http.StatusOK, httpResp.StatusCode)
 }
 
-func TestService_SPNEGOKRB_Replay(t *testing.T) {
+func TestServiceSPNEGOKRBReplay(t *testing.T) {
 	test.Integration(t)
 
 	s := httpServerWithoutSessionManager(t)
@@ -233,7 +232,7 @@ func TestService_SPNEGOKRB_Replay(t *testing.T) {
 	assert.Equal(t, http.StatusUnauthorized, httpResp.StatusCode)
 }
 
-func TestService_SPNEGOKRB_ReplayCache_Concurrency(t *testing.T) {
+func TestServiceSPNEGOKRBReplayCacheConcurrency(t *testing.T) {
 	test.Integration(t)
 
 	s := httpServerWithoutSessionManager(t)
@@ -268,7 +267,7 @@ func TestService_SPNEGOKRB_ReplayCache_Concurrency(t *testing.T) {
 	noReq := 10
 	wg2.Add(noReq * 2)
 
-	for i := 0; i < noReq; i++ {
+	for range noReq {
 		rr1, err := http.NewRequest(http.MethodGet, s.URL, nil)
 		require.NoError(t, err)
 
@@ -286,7 +285,7 @@ func TestService_SPNEGOKRB_ReplayCache_Concurrency(t *testing.T) {
 	wg2.Wait()
 }
 
-func TestService_SPNEGOKRB_Upload(t *testing.T) {
+func TestServiceSPNEGOKRBUpload(t *testing.T) {
 	test.Integration(t)
 
 	s := httpServer(t)
@@ -326,7 +325,7 @@ func TestService_SPNEGOKRB_Upload(t *testing.T) {
 	assert.Equal(t, http.StatusOK, httpResp.StatusCode)
 }
 
-func TestSPNEGOHTTPClient_RedirectLimit(t *testing.T) {
+func TestSPNEGOHTTPClientRedirectLimit(t *testing.T) {
 	testCases := []struct {
 		name     string
 		settings []func(*Client)
@@ -381,7 +380,7 @@ func TestSPNEGOHTTPClient_RedirectLimit(t *testing.T) {
 	}
 }
 
-func TestSPNEGOHTTPClient_ShouldFollowMoreRedirectsThanTheDefaultWhenConfigured(t *testing.T) {
+func TestSPNEGOHTTPClientShouldFollowMoreRedirectsThanTheDefaultWhenConfigured(t *testing.T) {
 	var requests atomic.Int64
 
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -404,6 +403,80 @@ func TestSPNEGOHTTPClient_ShouldFollowMoreRedirectsThanTheDefaultWhenConfigured(
 
 	assert.Equal(t, http.StatusOK, resp.StatusCode)
 	assert.Equal(t, int64(16), requests.Load())
+}
+
+func TestClientShouldDeriveChannelBindingFromResponseTLS(t *testing.T) {
+	t.Parallel()
+
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	t.Cleanup(srv.Close)
+
+	resp, err := srv.Client().Get(srv.URL)
+	require.NoError(t, err)
+
+	t.Cleanup(func() { _ = resp.Body.Close() })
+	require.NotNil(t, resp.TLS)
+
+	c := NewClient(nil, srv.Client(), "HTTP/localhost", ChannelBindingTLSServerEndPoint())
+
+	opts := c.requestTokenOptions(resp)
+	require.Len(t, opts, 1)
+
+	expected, err := gssapi.NewChannelBindingTLSServerEndPoint(resp.TLS.PeerCertificates[0])
+	require.NoError(t, err)
+
+	assert.Equal(t, expected.ApplicationData, newKRB5TokenOptions(opts...).channelBinding.ApplicationData)
+}
+
+func TestClientShouldNotDeriveChannelBindingWithoutTLS(t *testing.T) {
+	t.Parallel()
+
+	c := NewClient(nil, nil, "HTTP/localhost", ChannelBindingTLSServerEndPoint())
+
+	assert.Empty(t, c.requestTokenOptions(&http.Response{}))
+}
+
+func TestClientShouldNotDeriveChannelBindingWhenNotConfigured(t *testing.T) {
+	t.Parallel()
+
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	t.Cleanup(srv.Close)
+
+	resp, err := srv.Client().Get(srv.URL)
+	require.NoError(t, err)
+
+	t.Cleanup(func() { _ = resp.Body.Close() })
+
+	c := NewClient(nil, srv.Client(), "HTTP/localhost")
+
+	assert.Empty(t, c.requestTokenOptions(resp))
+}
+
+func TestClientExplicitChannelBindingShouldWinOverAutoDerivation(t *testing.T) {
+	t.Parallel()
+
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	t.Cleanup(srv.Close)
+
+	resp, err := srv.Client().Get(srv.URL)
+	require.NoError(t, err)
+
+	t.Cleanup(func() { _ = resp.Body.Close() })
+
+	explicit := &gssapi.ChannelBinding{ApplicationData: []byte("tls-exporter:explicit")}
+
+	c := NewClient(nil, srv.Client(), "HTTP/localhost",
+		ChannelBindingTLSServerEndPoint(),
+		TokenOptions(ChannelBinding(explicit)),
+	)
+
+	assert.Same(t, explicit, newKRB5TokenOptions(c.requestTokenOptions(resp)...).channelBinding)
 }
 
 func httpGet(t *testing.T, r *http.Request, wg *sync.WaitGroup) {
@@ -455,7 +528,6 @@ func testAppHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		defer file.Close()
 
-		// write out to /dev/null.
 		_, err = io.Copy(io.Discard, file)
 		if err != nil {
 			http.Error(w, "WRITE_ERR", http.StatusInternalServerError)
@@ -498,7 +570,7 @@ type SessionMgr struct {
 }
 
 func NewSessionMgr(cookieName string) SessionMgr {
-	skey := []byte("thisistestsecret") // Best practice is to load this key from a secure location.
+	skey := []byte("thisistestsecret")
 
 	return SessionMgr{
 		skey:       skey,
@@ -534,81 +606,4 @@ func (smgr SessionMgr) New(w http.ResponseWriter, r *http.Request, k any, v []by
 	s.Values[k] = v
 
 	return s.Save(r, w)
-}
-
-func TestClientShouldDeriveChannelBindingFromResponseTLS(t *testing.T) {
-	t.Parallel()
-
-	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusOK)
-	}))
-	t.Cleanup(srv.Close)
-
-	resp, err := srv.Client().Get(srv.URL)
-	require.NoError(t, err)
-
-	t.Cleanup(func() { _ = resp.Body.Close() })
-	require.NotNil(t, resp.TLS)
-
-	c := NewClient(nil, srv.Client(), "HTTP/localhost", ChannelBindingTLSServerEndPoint())
-
-	opts := c.requestTokenOptions(resp)
-	require.Len(t, opts, 1)
-
-	expected, err := gssapi.NewChannelBindingTLSServerEndPoint(resp.TLS.PeerCertificates[0])
-	require.NoError(t, err)
-
-	assert.Equal(t, expected.ApplicationData, newKRB5TokenOptions(opts...).channelBinding.ApplicationData)
-}
-
-// TestClientShouldNotDeriveChannelBindingWithoutTLS asserts a plaintext request proceeds unbound rather than
-// failing, because there is no channel to bind to.
-func TestClientShouldNotDeriveChannelBindingWithoutTLS(t *testing.T) {
-	t.Parallel()
-
-	c := NewClient(nil, nil, "HTTP/localhost", ChannelBindingTLSServerEndPoint())
-
-	assert.Empty(t, c.requestTokenOptions(&http.Response{}))
-}
-
-func TestClientShouldNotDeriveChannelBindingWhenNotConfigured(t *testing.T) {
-	t.Parallel()
-
-	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusOK)
-	}))
-	t.Cleanup(srv.Close)
-
-	resp, err := srv.Client().Get(srv.URL)
-	require.NoError(t, err)
-
-	t.Cleanup(func() { _ = resp.Body.Close() })
-
-	c := NewClient(nil, srv.Client(), "HTTP/localhost")
-
-	assert.Empty(t, c.requestTokenOptions(resp))
-}
-
-// TestClientExplicitChannelBindingShouldWinOverAutoDerivation asserts the precedence rule from the spec.
-func TestClientExplicitChannelBindingShouldWinOverAutoDerivation(t *testing.T) {
-	t.Parallel()
-
-	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.WriteHeader(http.StatusOK)
-	}))
-	t.Cleanup(srv.Close)
-
-	resp, err := srv.Client().Get(srv.URL)
-	require.NoError(t, err)
-
-	t.Cleanup(func() { _ = resp.Body.Close() })
-
-	explicit := &gssapi.ChannelBinding{ApplicationData: []byte("tls-exporter:explicit")}
-
-	c := NewClient(nil, srv.Client(), "HTTP/localhost",
-		ChannelBindingTLSServerEndPoint(),
-		TokenOptions(ChannelBinding(explicit)),
-	)
-
-	assert.Same(t, explicit, newKRB5TokenOptions(c.requestTokenOptions(resp)...).channelBinding)
 }

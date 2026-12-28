@@ -3,25 +3,11 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// Package krberror provides error type and functions for krb5.
 package krberror
 
 import (
 	"fmt"
 	"strings"
-)
-
-// Error type descriptions.
-const (
-	separator       = " < "
-	EncodingError   = "Encoding_Error"
-	NetworkingError = "Networking_Error"
-	DecryptingError = "Decrypting_Error"
-	EncryptingError = "Encrypting_Error"
-	ChksumError     = "Checksum_Error"
-	KRBMsgError     = "KRBMessage_Handling_Error"
-	ConfigError     = "Configuration_Error"
-	KDCError        = "KDC_Error"
 )
 
 // Krberror is an error type for krb5.

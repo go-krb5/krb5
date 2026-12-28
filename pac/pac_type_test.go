@@ -45,31 +45,43 @@ func TestPACTypeVerify(t *testing.T) {
 
 	require.NoError(t, pac.ProcessPACInfoBuffers(key, l))
 
-	pacInvalidServerSig := pac
-	pacInvalidServerSig.ServerChecksum.Signature[0] ^= 0xFF
-	pacInvalidNilKerbValidationInfo := pac
-	pacInvalidNilKerbValidationInfo.KerbValidationInfo = nil
-	pacInvalidNilServerSig := pac
-	pacInvalidNilServerSig.ServerChecksum = nil
-	pacInvalidNilKdcSig := pac
-	pacInvalidNilKdcSig.KDCChecksum = nil
-	pacInvalidClientInfo := pac
-	pacInvalidClientInfo.ClientInfo = nil
-
-	var pacs = []struct {
-		pac PACType
+	testCases := []struct {
+		name     string
+		have     func(p *PACType)
+		expected string
 	}{
-		{pacInvalidServerSig},
-		{pacInvalidNilKerbValidationInfo},
-		{pacInvalidNilServerSig},
-		{pacInvalidNilKdcSig},
-		{pacInvalidClientInfo},
+		{name: "Valid", have: func(p *PACType) {}},
+		{name: "InvalidServerChecksum", have: func(p *PACType) {
+			checksum := *p.ServerChecksum
+			checksum.Signature = bytes.Clone(checksum.Signature)
+			checksum.Signature[0] ^= 0xFF
+			p.ServerChecksum = &checksum
+		}, expected: "PAC service checksum verification failed"},
+		{name: "NoKerbValidationInfo", have: func(p *PACType) { p.KerbValidationInfo = nil }, expected: "PAC Info Buffers does not contain a KerbValidationInfo"},
+		{name: "NoServerChecksum", have: func(p *PACType) { p.ServerChecksum = nil }, expected: "PAC Info Buffers does not contain a ServerChecksum"},
+		{name: "NoKDCChecksum", have: func(p *PACType) { p.KDCChecksum = nil }, expected: "PAC Info Buffers does not contain a KDCChecksum"},
+		{name: "NoClientInfo", have: func(p *PACType) { p.ClientInfo = nil }, expected: "PAC Info Buffers does not contain a ClientInfo"},
 	}
 
-	for _, s := range pacs {
-		v, err := s.pac.verify(key, processOptions{})
-		assert.False(t, v)
-		assert.Error(t, err)
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			p := pac
+			tc.have(&p)
+
+			ok, err := p.verify(key, processOptions{})
+
+			if tc.expected == "" {
+				require.NoError(t, err)
+				assert.True(t, ok)
+
+				return
+			}
+
+			assert.EqualError(t, err, tc.expected)
+			assert.False(t, ok)
+		})
 	}
 }
 
@@ -82,10 +94,10 @@ func TestPACTypeUnmarshalRejectsBufferOutsideData(t *testing.T) {
 		size   uint32
 		offset uint64
 	}{
-		{"offset beyond the data", 64, 0xFFFF, 0xFFFFFF},
-		{"offset within the data but size runs past the end", 64, 0xFFFF, 24},
-		{"offset at the very end of the address space", 64, 8, ^uint64(0)},
-		{"offset and size sum wraps", 64, 0xFFFFFFFF, ^uint64(0) - 16},
+		{"OffsetBeyondTheData", 64, 0xFFFF, 0xFFFFFF},
+		{"OffsetWithinTheDataButSizeRunsPastTheEnd", 64, 0xFFFF, 24},
+		{"OffsetAtTheVeryEndOfTheAddressSpace", 64, 8, ^uint64(0)},
+		{"OffsetAndSizeSumWraps", 64, 0xFFFFFFFF, ^uint64(0) - 16},
 	}
 
 	for _, tc := range testCases {
@@ -100,44 +112,47 @@ func TestPACTypeUnmarshalRejectsBufferOutsideData(t *testing.T) {
 	}
 }
 
-func TestProcessPACInfoBuffersRejectsBufferOutsideData(t *testing.T) {
+func TestProcessPACInfoBuffersRejectsInvalidBuffers(t *testing.T) {
 	t.Parallel()
 
-	pac := PACType{
-		CBuffers:    1,
-		Data:        make([]byte, 64),
-		ZeroSigData: make([]byte, 64),
-		Buffers: []InfoBuffer{
-			{ULType: infoTypeKerbValidationInfo, CBBufferSize: 0xFFFF, Offset: 0xFFFFFF},
+	testCases := []struct {
+		name        string
+		have        InfoBuffer
+		zeroSigData []byte
+		expected    string
+	}{
+		{
+			name:        "BufferOutsideData",
+			have:        InfoBuffer{ULType: infoTypeKerbValidationInfo, CBBufferSize: 0xFFFF, Offset: 0xFFFFFF},
+			zeroSigData: make([]byte, 64),
+			expected:    "lies outside the PAC",
+		},
+		{
+			name:     "ShortZeroSigData",
+			have:     InfoBuffer{ULType: infoTypePACServerSignatureData, CBBufferSize: 20, Offset: 24},
+			expected: "must be the same length",
 		},
 	}
 
-	w := bytes.NewBufferString("")
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	require.NotPanics(t, func() {
-		err := pac.ProcessPACInfoBuffers(types.EncryptionKey{}, log.New(w, "", 0))
-		assert.ErrorContains(t, err, "lies outside the PAC")
-	})
-}
+			pac := PACType{
+				CBuffers:    1,
+				Data:        make([]byte, 64),
+				ZeroSigData: tc.zeroSigData,
+				Buffers:     []InfoBuffer{tc.have},
+			}
 
-func TestProcessPACInfoBuffersRejectsShortZeroSigData(t *testing.T) {
-	t.Parallel()
+			w := bytes.NewBufferString("")
 
-	pac := PACType{
-		CBuffers:    1,
-		Data:        make([]byte, 64),
-		ZeroSigData: nil,
-		Buffers: []InfoBuffer{
-			{ULType: infoTypePACServerSignatureData, CBBufferSize: 20, Offset: 24},
-		},
+			require.NotPanics(t, func() {
+				err := pac.ProcessPACInfoBuffers(types.EncryptionKey{}, log.New(w, "", 0))
+				assert.ErrorContains(t, err, tc.expected)
+			})
+		})
 	}
-
-	w := bytes.NewBufferString("")
-
-	require.NotPanics(t, func() {
-		err := pac.ProcessPACInfoBuffers(types.EncryptionKey{}, log.New(w, "", 0))
-		assert.ErrorContains(t, err, "must be the same length")
-	})
 }
 
 func TestPACTypeVerifyShouldAcceptAMissingLogonInfoOnlyWhenAllowed(t *testing.T) {
@@ -184,25 +199,13 @@ func TestPACTypeVerifyShouldAcceptAMissingLogonInfoOnlyWhenAllowed(t *testing.T)
 	assert.Error(t, err)
 }
 
-func pacWithBuffer(total int, ulType, size uint32, offset uint64) []byte {
-	b := make([]byte, total)
-
-	binary.LittleEndian.PutUint32(b[0:4], 1) // cBuffers
-	binary.LittleEndian.PutUint32(b[4:8], 0) // Version
-	binary.LittleEndian.PutUint32(b[8:12], ulType)
-	binary.LittleEndian.PutUint32(b[12:16], size)
-	binary.LittleEndian.PutUint64(b[16:24], offset)
-
-	return b
-}
-
 func TestProcessPACInfoBuffersWithNilLogger(t *testing.T) {
 	t.Parallel()
 
 	b := make([]byte, 32)
 
-	binary.LittleEndian.PutUint32(b[0:4], 1) // cBuffers
-	binary.LittleEndian.PutUint32(b[4:8], 0) // Version
+	binary.LittleEndian.PutUint32(b[0:4], 1)
+	binary.LittleEndian.PutUint32(b[4:8], 0)
 	binary.LittleEndian.PutUint32(b[8:12], infoTypeUPNDNSInfo)
 	binary.LittleEndian.PutUint32(b[12:16], 8)
 	binary.LittleEndian.PutUint64(b[16:24], 24)
@@ -233,7 +236,18 @@ func TestPACTypeUnmarshalRejectsImplausibleBufferCount(t *testing.T) {
 
 	assert.ErrorContains(t, err, "declares 4294967295 info buffers")
 
-	// 4294967295 InfoBuffer values are about 68GB. The guard has to fire before the allocation, not after it.
 	assert.Less(t, after.TotalAlloc-before.TotalAlloc, uint64(1<<20),
 		"the buffer count was allocated before it was validated")
+}
+
+func pacWithBuffer(total int, ulType, size uint32, offset uint64) []byte {
+	b := make([]byte, total)
+
+	binary.LittleEndian.PutUint32(b[0:4], 1)
+	binary.LittleEndian.PutUint32(b[4:8], 0)
+	binary.LittleEndian.PutUint32(b[8:12], ulType)
+	binary.LittleEndian.PutUint32(b[12:16], size)
+	binary.LittleEndian.PutUint64(b[16:24], offset)
+
+	return b
 }

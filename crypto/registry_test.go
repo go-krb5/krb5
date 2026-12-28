@@ -19,17 +19,13 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-// etypeIDCustom is an ID from the unassigned range, used to prove an application can register an implementation of an
-// encryption type this library does not know about.
-const etypeIDCustom int32 = 4096
-
 func TestGetETypeShouldResolveDefaults(t *testing.T) {
 	restoreRegistries(t)
 
 	testCases := []struct {
-		name string
-		id   int32
-		want etype.EType
+		name     string
+		id       int32
+		expected etype.EType
 	}{
 		{"AES128_CTS_HMAC_SHA1_96", etypeID.AES128_CTS_HMAC_SHA1_96, &Aes128CtsHmacSha96{}},
 		{"AES256_CTS_HMAC_SHA1_96", etypeID.AES256_CTS_HMAC_SHA1_96, &Aes256CtsHmacSha96{}},
@@ -41,7 +37,7 @@ func TestGetETypeShouldResolveDefaults(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			e, err := GetEType(tc.id)
 			require.NoError(t, err)
-			assert.IsType(t, tc.want, e)
+			assert.IsType(t, tc.expected, e)
 			assert.Equal(t, tc.id, e.GetETypeID())
 		})
 	}
@@ -54,22 +50,22 @@ func TestGetETypeShouldResolveDefaults(t *testing.T) {
 	}, ETypeIDs())
 }
 
-// TestGetETypeShouldNotResolveDeprecatedByDefault asserts RFC 8429 deprecated encryption types are implemented but not
-// enabled, and that opting back in works.
 func TestGetETypeShouldNotResolveDeprecatedByDefault(t *testing.T) {
 	restoreRegistries(t)
 
-	for _, tc := range []struct {
-		name       string
-		id         int32
-		chksum     int32
-		register   func()
-		wantEType  etype.EType
-		wantChksum etype.EType
+	testCases := []struct {
+		name           string
+		id             int32
+		chksum         int32
+		register       func()
+		expectedEType  etype.EType
+		expectedChksum etype.EType
 	}{
 		{"RC4_HMAC", etypeID.RC4_HMAC, chksumtype.KERB_CHECKSUM_HMAC_MD5, RegisterDeprecatedRC4HMAC, &RC4HMAC{}, &RC4HMAC{}},
 		{"DES3_CBC_SHA1_KD", etypeID.DES3_CBC_SHA1_KD, chksumtype.HMAC_SHA1_DES3_KD, RegisterDeprecatedDes3CbcSha1Kd, &Des3CbcSha1Kd{}, &Des3CbcSha1Kd{}},
-	} {
+	}
+
+	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			restoreRegistries(t)
 
@@ -83,11 +79,11 @@ func TestGetETypeShouldNotResolveDeprecatedByDefault(t *testing.T) {
 
 			e, err := GetEType(tc.id)
 			require.NoError(t, err)
-			assert.IsType(t, tc.wantEType, e)
+			assert.IsType(t, tc.expectedEType, e)
 
 			c, err := GetChecksumEType(tc.chksum)
 			require.NoError(t, err)
-			assert.IsType(t, tc.wantChksum, c)
+			assert.IsType(t, tc.expectedChksum, c)
 		})
 	}
 }
@@ -96,9 +92,9 @@ func TestGetChecksumETypeShouldResolveDefaults(t *testing.T) {
 	restoreRegistries(t)
 
 	testCases := []struct {
-		name string
-		id   int32
-		want etype.EType
+		name     string
+		id       int32
+		expected etype.EType
 	}{
 		{"HMAC_SHA1_96_AES128", chksumtype.HMAC_SHA1_96_AES128, &Aes128CtsHmacSha96{}},
 		{"HMAC_SHA1_96_AES256", chksumtype.HMAC_SHA1_96_AES256, &Aes256CtsHmacSha96{}},
@@ -110,7 +106,7 @@ func TestGetChecksumETypeShouldResolveDefaults(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			e, err := GetChecksumEType(tc.id)
 			require.NoError(t, err)
-			assert.IsType(t, tc.want, e)
+			assert.IsType(t, tc.expected, e)
 		})
 	}
 
@@ -179,7 +175,6 @@ func TestAddChecksumEType(t *testing.T) {
 		assert.EqualError(t, err, "unknown or unsupported checksum type: 0")
 	})
 
-	// Checksum type IDs are not constrained to positive values: kerb-checksum-hmac-md5 is -138.
 	t.Run("ShouldRegisterNegativeID", func(t *testing.T) {
 		restoreRegistries(t)
 
@@ -201,7 +196,6 @@ func TestDeleteEType(t *testing.T) {
 		assert.EqualError(t, err, "unknown or unsupported EType: 17")
 		assert.NotContains(t, ETypeIDs(), etypeID.AES128_CTS_HMAC_SHA1_96)
 
-		// Unrelated encryption types are unaffected.
 		_, err = GetEType(etypeID.AES256_CTS_HMAC_SHA1_96)
 		require.NoError(t, err)
 	})
@@ -233,8 +227,6 @@ func TestDeleteChecksumEType(t *testing.T) {
 	})
 }
 
-// TestUnregisteredETypeShouldFailClearly asserts the callers of the registry surface an actionable error rather than
-// panicking or silently falling back to another encryption type, which is the point of being able to unregister one.
 func TestUnregisteredETypeShouldFailClearly(t *testing.T) {
 	restoreRegistries(t)
 
@@ -261,48 +253,36 @@ func TestUnregisteredETypeShouldFailClearly(t *testing.T) {
 	})
 }
 
-// TestRegistryShouldBeConcurrencySafe is meaningful under -race: mutating a registry while it is being read must not
-// trip the runtime's concurrent map access detection.
 func TestRegistryShouldBeConcurrencySafe(t *testing.T) {
 	restoreRegistries(t)
 
 	var wg sync.WaitGroup
 
 	for range 8 {
-		wg.Add(1)
-
-		go func() {
-			defer wg.Done()
-
+		wg.Go(func() {
 			for range 100 {
 				_, _ = GetEType(etypeID.AES256_CTS_HMAC_SHA1_96)
 				_, _ = GetChecksumEType(chksumtype.HMAC_SHA1_96_AES256)
 				_ = ETypeIDs()
 				_ = ChecksumETypeIDs()
 			}
-		}()
+		})
 	}
 
 	for range 4 {
-		wg.Add(1)
-
-		go func() {
-			defer wg.Done()
-
+		wg.Go(func() {
 			for range 100 {
 				_ = AddEType(etypeIDCustom, &Aes256CtsHmacSha96{})
 				_ = AddChecksumEType(etypeIDCustom, &Aes256CtsHmacSha96{})
 				DeleteEType(etypeIDCustom)
 				DeleteChecksumEType(etypeIDCustom)
 			}
-		}()
+		})
 	}
 
 	wg.Wait()
 }
 
-// restoreRegistries takes a copy of both registries and restores them when the test finishes, so a test that mutates
-// the process wide registry cannot affect any other.
 func restoreRegistries(t *testing.T) {
 	t.Helper()
 

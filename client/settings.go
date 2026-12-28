@@ -66,7 +66,6 @@ type Dialer interface {
 	Dial(network, addr string) (c net.Conn, err error)
 }
 
-// jsonSettings is used when marshaling the Settings details to JSON format.
 type jsonSettings struct {
 	DisablePAFXFast         bool
 	AssumePreAuthentication bool

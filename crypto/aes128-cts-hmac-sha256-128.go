@@ -90,6 +90,7 @@ func (e Aes128CtsHmacSha256128) StringToKey(secret string, salt string, s2kparam
 	}
 
 	saltp := rfc8009.GetSaltP(salt, "aes128-cts-hmac-sha256-128")
+
 	return rfc8009.StringToKey(secret, saltp, s2kparams, e)
 }
 

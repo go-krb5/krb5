@@ -18,8 +18,8 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-// TestAes256CtsHmacSha384192_StringToKey handles test vectors from RFC 8009 Appendix A.
-func TestAes256CtsHmacSha384192_StringToKey(t *testing.T) {
+// TestAes256CtsHmacSha384192StringToKey handles test vectors from RFC 8009 Appendix A.
+func TestAes256CtsHmacSha384192StringToKey(t *testing.T) {
 	t.Parallel()
 
 	r, err := hex.DecodeString("10DF9DD783E5BC8ACEA1730E74355F61")
@@ -49,8 +49,8 @@ func TestAes256CtsHmacSha384192_StringToKey(t *testing.T) {
 	}
 }
 
-// TestAes256CtsHmacSha384192_DeriveKey handles test vectors from RFC 8009 Appendix A.
-func TestAes256CtsHmacSha384192_DeriveKey(t *testing.T) {
+// TestAes256CtsHmacSha384192DeriveKey handles test vectors from RFC 8009 Appendix A.
+func TestAes256CtsHmacSha384192DeriveKey(t *testing.T) {
 	t.Parallel()
 
 	protocolBaseKey, err := hex.DecodeString("6d404d37faf79f9df0d33568d320669800eb4836472ea8a026d16b7182460c52")
@@ -60,23 +60,29 @@ func TestAes256CtsHmacSha384192_DeriveKey(t *testing.T) {
 
 	e := &Aes256CtsHmacSha384192{}
 
-	k, err := e.DeriveKey(protocolBaseKey, common.GetUsageKc(testUsage))
-	require.NoError(t, err)
+	testCases := []struct {
+		name     string
+		have     []byte
+		expected string
+	}{
+		{name: "Kc", have: common.GetUsageKc(testUsage), expected: "ef5718be86cc84963d8bbb5031e9f5c4ba41f28faf69e73d"},
+		{name: "Ke", have: common.GetUsageKe(testUsage), expected: "56ab22bee63d82d7bc5227f6773f8ea7a5eb1c825160c38312980c442e5c7e49"},
+		{name: "Ki", have: common.GetUsageKi(testUsage), expected: "69b16514e3cd8e56b82010d5c73012b622c4d00ffc23ed1f"},
+	}
 
-	assert.Equal(t, "ef5718be86cc84963d8bbb5031e9f5c4ba41f28faf69e73d", hex.EncodeToString(k))
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	k, err = e.DeriveKey(protocolBaseKey, common.GetUsageKe(testUsage))
-	require.NoError(t, err)
+			k, err := e.DeriveKey(protocolBaseKey, tc.have)
+			require.NoError(t, err)
 
-	assert.Equal(t, "56ab22bee63d82d7bc5227f6773f8ea7a5eb1c825160c38312980c442e5c7e49", hex.EncodeToString(k))
-
-	k, err = e.DeriveKey(protocolBaseKey, common.GetUsageKi(testUsage))
-	require.NoError(t, err)
-
-	assert.Equal(t, "69b16514e3cd8e56b82010d5c73012b622c4d00ffc23ed1f", hex.EncodeToString(k))
+			assert.Equal(t, tc.expected, hex.EncodeToString(k))
+		})
+	}
 }
 
-func TestAes256CtsHmacSha384192_Crypto(t *testing.T) {
+func TestAes256CtsHmacSha384192Crypto(t *testing.T) {
 	t.Parallel()
 
 	protocolBaseKey, err := hex.DecodeString("6d404d37faf79f9df0d33568d320669800eb4836472ea8a026d16b7182460c52")
@@ -148,8 +154,7 @@ func TestAes256CtsHmacSha384192_Crypto(t *testing.T) {
 	}
 }
 
-// TestAes256CtsHmacSha384192_VerifyIntegrity handles test vectors from RFC 8009.
-func TestAes256CtsHmacSha384192_VerifyIntegrity(t *testing.T) {
+func TestAes256CtsHmacSha384192VerifyIntegrity(t *testing.T) {
 	t.Parallel()
 
 	protocolBaseKey, err := hex.DecodeString("6d404d37faf79f9df0d33568d320669800eb4836472ea8a026d16b7182460c52")
@@ -181,7 +186,7 @@ func TestAes256CtsHmacSha384192_VerifyIntegrity(t *testing.T) {
 	}
 }
 
-func TestAes256CtsHmacSha384192_KeySize(t *testing.T) {
+func TestAes256CtsHmacSha384192KeySize(t *testing.T) {
 	t.Parallel()
 
 	var e Aes256CtsHmacSha384192
@@ -191,7 +196,7 @@ func TestAes256CtsHmacSha384192_KeySize(t *testing.T) {
 	assert.Equal(t, 192, e.GetHMACBitLength())
 }
 
-func TestAes256CtsHmacSha384192_GeneratedKeyIsUsable(t *testing.T) {
+func TestAes256CtsHmacSha384192GeneratedKeyIsUsable(t *testing.T) {
 	t.Parallel()
 
 	e, err := GetEType(etypeID.AES256_CTS_HMAC_SHA384_192)

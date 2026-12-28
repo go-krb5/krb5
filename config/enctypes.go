@@ -12,65 +12,6 @@ import (
 	"github.com/go-krb5/krb5/iana/etypeID"
 )
 
-const (
-	etypeNameDES3        = "des3-cbc-sha1"
-	etypeNameRC4         = "arcfour-hmac"
-	etypeNameAES128SHA1  = "aes128-cts-hmac-sha1-96"
-	etypeNameAES256SHA1  = "aes256-cts-hmac-sha1-96"
-	etypeNameCamellia128 = "camellia128-cts-cmac"
-	etypeNameCamellia256 = "camellia256-cts-cmac"
-	etypeNameAES128SHA2  = "aes128-cts-hmac-sha256-128"
-	etypeNameAES256SHA2  = "aes256-cts-hmac-sha384-192"
-)
-
-var mitETypeNames = map[string]int32{
-	"des3-cbc-raw":         etypeID.DES3_CBC_RAW,
-	etypeNameDES3:          etypeID.DES3_CBC_SHA1_KD,
-	"des3-hmac-sha1":       etypeID.DES3_CBC_SHA1_KD,
-	"des3-cbc-sha1-kd":     etypeID.DES3_CBC_SHA1_KD,
-	etypeNameRC4:           etypeID.RC4_HMAC,
-	"rc4-hmac":             etypeID.RC4_HMAC,
-	"arcfour-hmac-md5":     etypeID.RC4_HMAC,
-	"arcfour-hmac-exp":     etypeID.RC4_HMAC_EXP,
-	"rc4-hmac-exp":         etypeID.RC4_HMAC_EXP,
-	"arcfour-hmac-md5-exp": etypeID.RC4_HMAC_EXP,
-	etypeNameAES128SHA1:    etypeID.AES128_CTS_HMAC_SHA1_96,
-	"aes128-cts":           etypeID.AES128_CTS_HMAC_SHA1_96,
-	"aes128-sha1":          etypeID.AES128_CTS_HMAC_SHA1_96,
-	etypeNameAES256SHA1:    etypeID.AES256_CTS_HMAC_SHA1_96,
-	"aes256-cts":           etypeID.AES256_CTS_HMAC_SHA1_96,
-	"aes256-sha1":          etypeID.AES256_CTS_HMAC_SHA1_96,
-	etypeNameCamellia128:   etypeID.CAMELLIA128_CTS_CMAC,
-	"camellia128-cts":      etypeID.CAMELLIA128_CTS_CMAC,
-	etypeNameCamellia256:   etypeID.CAMELLIA256_CTS_CMAC,
-	"camellia256-cts":      etypeID.CAMELLIA256_CTS_CMAC,
-	etypeNameAES128SHA2:    etypeID.AES128_CTS_HMAC_SHA256_128,
-	"aes128-sha2":          etypeID.AES128_CTS_HMAC_SHA256_128,
-	etypeNameAES256SHA2:    etypeID.AES256_CTS_HMAC_SHA384_192,
-	"aes256-sha2":          etypeID.AES256_CTS_HMAC_SHA384_192,
-}
-
-var mitETypeFamilies = map[string][]int32{
-	"des3":     {etypeID.DES3_CBC_SHA1_KD},
-	"aes":      {etypeID.AES256_CTS_HMAC_SHA1_96, etypeID.AES128_CTS_HMAC_SHA1_96, etypeID.AES256_CTS_HMAC_SHA384_192, etypeID.AES128_CTS_HMAC_SHA256_128},
-	"rc4":      {etypeID.RC4_HMAC},
-	"camellia": {etypeID.CAMELLIA256_CTS_CMAC, etypeID.CAMELLIA128_CTS_CMAC},
-}
-
-// DEFAULT MISS ASVS v5.0.0-11.2.3, v5.0.0-11.4.1: The strongest algorithms should be preferred. This order is that of
-// MIT krb5, with the types that have HMAC-SHA1 first. Triple DES and RC4 are named but are only used when an
-// application registers them. Set permitted_enctypes to change it.
-var defaultETypeNames = []string{
-	etypeNameAES256SHA1,
-	etypeNameAES128SHA1,
-	etypeNameAES256SHA2,
-	etypeNameAES128SHA2,
-	etypeNameDES3,
-	etypeNameRC4,
-	etypeNameCamellia128,
-	etypeNameCamellia256,
-}
-
 func splitETypeList(s string) []string {
 	return strings.FieldsFunc(s, func(r rune) bool {
 		return r == ' ' || r == '\t' || r == '\r' || r == '\n' || r == ','
@@ -96,7 +37,7 @@ func etypeByName(name string) (int32, bool) {
 }
 
 func weakEType(id int32) bool {
-	for _, name := range strings.Fields(WeakETypeList) {
+	for name := range strings.FieldsSeq(WeakETypeList) {
 		if w, ok := etypeByName(name); ok && w == id {
 			return true
 		}

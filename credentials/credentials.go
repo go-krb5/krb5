@@ -3,7 +3,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// Package credentials provides credentials management for Kerberos 5 authentication.
 package credentials
 
 import (
@@ -17,13 +16,6 @@ import (
 	"github.com/go-krb5/krb5/iana/nametype"
 	"github.com/go-krb5/krb5/keytab"
 	"github.com/go-krb5/krb5/types"
-)
-
-const (
-	// AttributeKeyADCredentials assigned number for AD credentials.
-	AttributeKeyADCredentials = "krb5AttributeKeyADCredentials"
-	// AttributeKeyDelegatedCredentials assigned number for a credential delegated by the client.
-	AttributeKeyDelegatedCredentials = "krb5AttributeKeyDelegatedCredentials"
 )
 
 // Credentials struct for a user.
@@ -48,9 +40,6 @@ type Credentials struct {
 	sessionID       string
 }
 
-// marshalCredentials is used to enable marshaling and unmarshalling of credentials
-// without having exported fields on the Credentials struct.
-//
 // ASVS v5.0.0-14.2.6, v5.0.0-16.2.5: Only whether there is a password or a keytab is output, never the secrets.
 type marshalCredentials struct {
 	Username        string

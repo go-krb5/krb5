@@ -8,7 +8,6 @@ package messages
 import (
 	"encoding/hex"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -16,73 +15,70 @@ import (
 	"github.com/go-krb5/krb5/iana"
 	"github.com/go-krb5/krb5/iana/errorcode"
 	"github.com/go-krb5/krb5/iana/msgtype"
-	"github.com/go-krb5/krb5/iana/nametype"
 	"github.com/go-krb5/krb5/test/testdata"
 )
 
 func TestUnmarshalMarshalKRBError(t *testing.T) {
 	t.Parallel()
 
-	var a KRBError
+	tt := testdataTime(t)
 
-	b, err := hex.DecodeString(testdata.MarshaledKRB5error)
-	require.NoError(t, err)
+	testCases := []struct {
+		name     string
+		have     string
+		expected KRBError
+	}{
+		{
+			name: "Full",
+			have: testdata.MarshaledKRB5error,
+			expected: KRBError{
+				PVNO:      iana.PVNO,
+				MsgType:   msgtype.KRB_ERROR,
+				CTime:     tt,
+				Cusec:     123456,
+				STime:     tt,
+				Susec:     123456,
+				ErrorCode: errorcode.KRB_ERR_GENERIC,
+				CRealm:    testdata.TEST_REALM,
+				CName:     testdataPrincipalName(),
+				Realm:     testdata.TEST_REALM,
+				SName:     testdataPrincipalName(),
+				EText:     "krb5data",
+				EData:     []byte("krb5data"),
+			},
+		},
+		{
+			name: "OptionalsNULL",
+			have: testdata.MarshaledKRB5errorOptionalsNULL,
+			expected: KRBError{
+				PVNO:      iana.PVNO,
+				MsgType:   msgtype.KRB_ERROR,
+				Cusec:     123456,
+				STime:     tt,
+				Susec:     123456,
+				ErrorCode: errorcode.KRB_ERR_GENERIC,
+				Realm:     testdata.TEST_REALM,
+				SName:     testdataPrincipalName(),
+			},
+		},
+	}
 
-	require.NoError(t, a.Unmarshal(b))
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 
-	tt, err := time.Parse(testdata.TEST_TIME_FORMAT, testdata.TEST_TIME)
-	require.NoError(t, err)
+			b, err := hex.DecodeString(tc.have)
+			require.NoError(t, err)
 
-	assert.Equal(t, iana.PVNO, a.PVNO)
-	assert.Equal(t, msgtype.KRB_ERROR, a.MsgType)
-	assert.Equal(t, tt, a.CTime)
-	assert.Equal(t, 123456, a.Cusec)
-	assert.Equal(t, tt, a.STime)
-	assert.Equal(t, 123456, a.Susec)
-	assert.Equal(t, errorcode.KRB_ERR_GENERIC, a.ErrorCode)
-	assert.Equal(t, testdata.TEST_REALM, a.CRealm)
-	assert.Equal(t, nametype.KRB_NT_PRINCIPAL, a.CName.NameType)
-	assert.Equal(t, len(testdata.TEST_PRINCIPALNAME_NAMESTRING), len(a.CName.NameString))
-	assert.Equal(t, testdata.TEST_PRINCIPALNAME_NAMESTRING, a.CName.NameString)
-	assert.Equal(t, testdata.TEST_REALM, a.Realm)
-	assert.Equal(t, nametype.KRB_NT_PRINCIPAL, a.SName.NameType)
-	assert.Equal(t, len(testdata.TEST_PRINCIPALNAME_NAMESTRING), len(a.SName.NameString))
-	assert.Equal(t, testdata.TEST_PRINCIPALNAME_NAMESTRING, a.SName.NameString)
-	assert.Equal(t, "krb5data", a.EText)
-	assert.Equal(t, []byte("krb5data"), a.EData)
+			var a KRBError
 
-	b2, err := a.Marshal()
-	require.NoError(t, err)
+			require.NoError(t, a.Unmarshal(b))
+			assert.Equal(t, tc.expected, a)
 
-	assert.Equal(t, b, b2)
-}
+			mb, err := a.Marshal()
+			require.NoError(t, err)
 
-func TestUnmarshalMarshalKRBError_optionalsNULL(t *testing.T) {
-	t.Parallel()
-
-	var a KRBError
-
-	b, err := hex.DecodeString(testdata.MarshaledKRB5errorOptionalsNULL)
-	require.NoError(t, err)
-
-	require.NoError(t, a.Unmarshal(b))
-
-	tt, err := time.Parse(testdata.TEST_TIME_FORMAT, testdata.TEST_TIME)
-	require.NoError(t, err)
-
-	assert.Equal(t, iana.PVNO, a.PVNO)
-	assert.Equal(t, msgtype.KRB_ERROR, a.MsgType)
-	assert.Equal(t, 123456, a.Cusec)
-	assert.Equal(t, tt, a.STime)
-	assert.Equal(t, 123456, a.Susec)
-	assert.Equal(t, errorcode.KRB_ERR_GENERIC, a.ErrorCode)
-	assert.Equal(t, testdata.TEST_REALM, a.Realm)
-	assert.Equal(t, nametype.KRB_NT_PRINCIPAL, a.SName.NameType)
-	assert.Equal(t, len(testdata.TEST_PRINCIPALNAME_NAMESTRING), len(a.SName.NameString))
-	assert.Equal(t, testdata.TEST_PRINCIPALNAME_NAMESTRING, a.SName.NameString)
-
-	b2, err := a.Marshal()
-	require.NoError(t, err)
-
-	assert.Equal(t, b, b2)
+			assert.Equal(t, b, mb)
+		})
+	}
 }

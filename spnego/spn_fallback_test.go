@@ -19,45 +19,44 @@ import (
 	"github.com/go-krb5/krb5/messages"
 )
 
-func TestRequestSPNFallbackKeepsTheNameTheKDCKnows(t *testing.T) {
-	asked := stubCNAME(t, "canonical.test.gokrb5.")
-	probed := stubProbe(t, nil)
+func TestRequestSPNFallbackCanonicalizesOnlyAnUnknownPrincipal(t *testing.T) {
+	testCases := []struct {
+		name          string
+		have          error
+		expected      string
+		expectedHost  string
+		expectedAsked []string
+	}{
+		{name: "KnownPrincipal", have: nil, expected: fallbackAliasSPN, expectedHost: "alias.test.gokrb5"},
+		{
+			name:          "UnknownPrincipal",
+			have:          krberror.Errorf(messages.KRBError{ErrorCode: errorcode.KDC_ERR_S_PRINCIPAL_UNKNOWN}, krberror.KDCError, "TGS Exchange Error"),
+			expected:      "HTTP/canonical.test.gokrb5",
+			expectedHost:  "canonical.test.gokrb5",
+			expectedAsked: []string{"alias.test.gokrb5"},
+		},
+		{
+			name:         "AnotherKDCError",
+			have:         krberror.Errorf(messages.KRBError{ErrorCode: errorcode.KDC_ERR_PREAUTH_FAILED}, krberror.KDCError, "TGS Exchange Error"),
+			expected:     fallbackAliasSPN,
+			expectedHost: "alias.test.gokrb5",
+		},
+		{name: "NetworkError", have: errors.New("network unreachable"), expected: fallbackAliasSPN, expectedHost: "alias.test.gokrb5"},
+	}
 
-	spn, r := fallbackRequestSPN(t)
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			asked := stubCNAME(t, "canonical.test.gokrb5.")
+			probed := stubProbe(t, tc.have)
 
-	assert.Equal(t, fallbackAliasSPN, spn)
-	assert.Equal(t, "alias.test.gokrb5", r.Host)
-	assert.Equal(t, []string{fallbackAliasSPN}, *probed)
-	assert.Empty(t, *asked)
-}
+			spn, r := fallbackRequestSPN(t)
 
-func TestRequestSPNFallbackCanonicalizesAnUnknownPrincipal(t *testing.T) {
-	asked := stubCNAME(t, "canonical.test.gokrb5.")
-	probed := stubProbe(t, krberror.Errorf(messages.KRBError{ErrorCode: errorcode.KDC_ERR_S_PRINCIPAL_UNKNOWN}, krberror.KDCError, "TGS Exchange Error"))
-
-	spn, r := fallbackRequestSPN(t)
-
-	assert.Equal(t, "HTTP/canonical.test.gokrb5", spn)
-	assert.Equal(t, "canonical.test.gokrb5", r.Host)
-	assert.Equal(t, []string{fallbackAliasSPN}, *probed)
-	assert.Equal(t, []string{"alias.test.gokrb5"}, *asked)
-}
-
-func TestRequestSPNFallbackDoesNotCanonicalizeForAnotherFailure(t *testing.T) {
-	asked := stubCNAME(t, "canonical.test.gokrb5.")
-	stubProbe(t, krberror.Errorf(messages.KRBError{ErrorCode: errorcode.KDC_ERR_PREAUTH_FAILED}, krberror.KDCError, "TGS Exchange Error"))
-
-	spn, _ := fallbackRequestSPN(t)
-
-	assert.Equal(t, fallbackAliasSPN, spn)
-	assert.Empty(t, *asked)
-
-	stubProbe(t, errors.New("network unreachable"))
-
-	spn, _ = fallbackRequestSPN(t)
-
-	assert.Equal(t, fallbackAliasSPN, spn)
-	assert.Empty(t, *asked)
+			assert.Equal(t, tc.expected, spn)
+			assert.Equal(t, tc.expectedHost, r.Host)
+			assert.Equal(t, []string{fallbackAliasSPN}, *probed)
+			assert.Equal(t, tc.expectedAsked, *asked)
+		})
+	}
 }
 
 func TestRequestSPNFallbackDoesNotAskTheKDCOnBehalfOfAnotherUser(t *testing.T) {
@@ -117,5 +116,3 @@ func stubProbe(t *testing.T, result error) *[]string {
 
 	return &probed
 }
-
-const fallbackAliasSPN = "HTTP/alias.test.gokrb5"

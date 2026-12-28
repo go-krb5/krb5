@@ -24,8 +24,6 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-// TestMain registers the RFC 8429 deprecated encryption types, which crypto does not register by default. The keytab
-// tests reproduce ktutil output that includes an rc4-hmac entry.
 func TestMain(m *testing.M) {
 	crypto.RegisterDeprecatedRC4HMAC()
 
@@ -88,66 +86,65 @@ func TestLoad(t *testing.T) {
 	assert.Equal(t, 12, len(kt.Entries), "keytab entry count not as expected: %+v", *kt)
 
 	for _, e := range kt.Entries {
-		if e.Principal.Realm != "TEST.GOKRB5" {
-			t.Error("principal realm not as expected")
-		}
+		assert.Equal(t, "TEST.GOKRB5", e.Principal.Realm)
 
-		if e.Principal.NameType != int32(1) {
-			t.Error("name type not as expected")
-		}
+		assert.Equal(t, int32(1), e.Principal.NameType)
 
-		if e.Principal.NumComponents != int16(1) {
-			t.Error("number of component not as expected")
-		}
+		assert.Equal(t, int16(1), e.Principal.NumComponents)
 
-		if len(e.Principal.Components) != 1 {
-			t.Error("number of component not as expected")
-		}
+		require.Len(t, e.Principal.Components, 1)
 
-		if e.Principal.Components[0] != "testuser1" {
-			t.Error("principal components not as expected")
-		}
+		assert.Equal(t, "testuser1", e.Principal.Components[0])
 
-		if e.Timestamp.IsZero() {
-			t.Error("entry timestamp incorrect")
-		}
+		assert.False(t, e.Timestamp.IsZero())
 
-		if e.KVNO == uint32(0) {
-			t.Error("entry kvno not as expected")
-		}
+		assert.NotZero(t, e.KVNO)
 
-		if e.KVNO8 == uint8(0) {
-			t.Error("entry kvno8 not as expected")
-		}
+		assert.NotZero(t, e.KVNO8)
 	}
 }
 
-// This test provides inputs to readBytes that previously
-// caused a panic.
 func TestReadBytes(t *testing.T) {
-	var endian binary.ByteOrder = binary.BigEndian
+	testCases := []struct {
+		name     string
+		have     int
+		expected string
+	}{
+		{name: "PastTheEnd", have: 1, expected: "keytab is 0 bytes, cannot read 1 at offset 0"},
+		{name: "NegativeSize", have: -1, expected: "-1 cannot be less than zero"},
+	}
 
-	p := 0
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			var endian binary.ByteOrder = binary.BigEndian
 
-	var err error
+			p := 0
 
-	_, err = readBytes(nil, &p, 1, &endian)
-	assert.EqualError(t, err, "keytab is 0 bytes, cannot read 1 at offset 0")
-
-	_, err = readBytes(nil, &p, -1, &endian)
-	assert.EqualError(t, err, "-1 cannot be less than zero")
+			_, err := readBytes(nil, &p, tc.have, &endian)
+			assert.EqualError(t, err, tc.expected)
+		})
+	}
 }
 
 func TestUnmarshalPotentialPanics(t *testing.T) {
-	kt := New()
+	testCases := []struct {
+		name     string
+		have     []byte
+		expected string
+	}{
+		{name: "Nil", have: nil, expected: "byte array is less than 2 bytes: 0"},
+		{name: "Empty", have: []byte{}, expected: "byte array is less than 2 bytes: 0"},
+		{name: "OtherFirstByte", have: []byte{4}, expected: "byte array is less than 2 bytes: 1"},
+		{name: "FirstByteOnly", have: []byte{5}, expected: "byte array is less than 2 bytes: 1"},
+	}
 
-	assert.EqualError(t, kt.Unmarshal(nil), "byte array is less than 2 bytes: 0")
-	assert.EqualError(t, kt.Unmarshal([]byte{}), "byte array is less than 2 bytes: 0")
-	assert.EqualError(t, kt.Unmarshal([]byte{4}), "byte array is less than 2 bytes: 1")
-	assert.EqualError(t, kt.Unmarshal([]byte{5}), "byte array is less than 2 bytes: 1")
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.EqualError(t, New().Unmarshal(tc.have), tc.expected)
+		})
+	}
 }
 
-// cxf testing stuff.
 func TestBadKeytabs(t *testing.T) {
 	badPayloads := make([]string, 0, 2)
 	badPayloads = append(badPayloads, "BQIwMDAwMDA=")
@@ -156,71 +153,50 @@ func TestBadKeytabs(t *testing.T) {
 	for i, v := range badPayloads {
 		decodedKt, _ := base64.StdEncoding.DecodeString(v)
 		parsedKt := new(Keytab)
-		// TODO: Check actual error returns here.
 		assert.Error(t, parsedKt.Unmarshal(decodedKt), "invalid keytab %d", i)
 	}
 
-	// TODO: investigate why this doesn't error when it was in the list.
 	decodedKt, _ := base64.StdEncoding.DecodeString("BQKAAAAA")
 	parsedKt := new(Keytab)
 	assert.NoError(t, parsedKt.Unmarshal(decodedKt))
 }
 
-func TestKeytabEntriesUser(t *testing.T) {
-	ktutilb64 := "BQIAAABGAAEAC0VYQU1QTEUuT1JHAAR1c2VyAAAAAV5ePQAfABIAIG6I6ys5Me8XyS54Ck7kIfFBH/WxBOP3W1DdE/ntBPnGAAAAHwAAADYAAQALRVhBTVBMRS5PUkcABHVzZXIAAAABXl49AB8AEQAQm7fVug9VRBJVhEGjHyN3EgAAAB8AAAA2AAEAC0VYQU1QTEUuT1JHAAR1c2VyAAAAAV5ePQAfABcAEBENDFHhRNNvt+T54BL7uIgAAAAf"
-
-	ktutilbytes, err := base64.StdEncoding.DecodeString(ktutilb64)
-	require.NoError(t, err)
-
-	ktutil := new(Keytab)
-
-	require.NoError(t, ktutil.Unmarshal(ktutilbytes))
-
-	var (
-		ts       = ktutil.Entries[0].Timestamp
-		encTypes = []int32{etypeID.AES256_CTS_HMAC_SHA1_96, etypeID.AES128_CTS_HMAC_SHA1_96, etypeID.RC4_HMAC}
-	)
-
-	kt := New()
-
-	for _, et := range encTypes {
-		require.NoError(t, kt.AddEntry("user", "EXAMPLE.ORG", "hello123", ts, uint8(31), et))
+func TestKeytabEntries(t *testing.T) {
+	testCases := []struct {
+		name      string
+		principal string
+		password  string
+		kvno      uint8
+		expected  string
+	}{
+		{name: "User", principal: "user", password: "hello123", kvno: 31, expected: "BQIAAABGAAEAC0VYQU1QTEUuT1JHAAR1c2VyAAAAAV5ePQAfABIAIG6I6ys5Me8XyS54Ck7kIfFBH/WxBOP3W1DdE/ntBPnGAAAAHwAAADYAAQALRVhBTVBMRS5PUkcABHVzZXIAAAABXl49AB8AEQAQm7fVug9VRBJVhEGjHyN3EgAAAB8AAAA2AAEAC0VYQU1QTEUuT1JHAAR1c2VyAAAAAV5ePQAfABcAEBENDFHhRNNvt+T54BL7uIgAAAAf"},
+		{name: "Service", principal: "HTTP/www.example.org", password: "hello456", kvno: 10, expected: "BQIAAABXAAIAC0VYQU1QTEUuT1JHAARIVFRQAA93d3cuZXhhbXBsZS5vcmcAAAABXl49ggoAEgAgOCSpM5CdiZQn1+rUtLtt6sTrg5Saw1DXJMai7vDWJ0QAAAAKAAAARwACAAtFWEFNUExFLk9SRwAESFRUUAAPd3d3LmV4YW1wbGUub3JnAAAAAV5ePYIKABEAEDpczoDyER1jscz0RWkThCMAAAAKAAAARwACAAtFWEFNUExFLk9SRwAESFRUUAAPd3d3LmV4YW1wbGUub3JnAAAAAV5ePYIKABcAELP27YfH0Th5rD+GtJkQmXQAAAAK"},
 	}
 
-	generated, err := kt.Marshal()
-	require.NoError(t, err)
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			expected, err := base64.StdEncoding.DecodeString(tc.expected)
+			require.NoError(t, err)
 
-	assert.Equal(t, generated, ktutilbytes)
-}
+			ktutil := new(Keytab)
 
-func TestKeytabEntriesService(t *testing.T) {
-	ktutilb64 := "BQIAAABXAAIAC0VYQU1QTEUuT1JHAARIVFRQAA93d3cuZXhhbXBsZS5vcmcAAAABXl49ggoAEgAgOCSpM5CdiZQn1+rUtLtt6sTrg5Saw1DXJMai7vDWJ0QAAAAKAAAARwACAAtFWEFNUExFLk9SRwAESFRUUAAPd3d3LmV4YW1wbGUub3JnAAAAAV5ePYIKABEAEDpczoDyER1jscz0RWkThCMAAAAKAAAARwACAAtFWEFNUExFLk9SRwAESFRUUAAPd3d3LmV4YW1wbGUub3JnAAAAAV5ePYIKABcAELP27YfH0Th5rD+GtJkQmXQAAAAK"
+			require.NoError(t, ktutil.Unmarshal(expected))
 
-	ktutilbytes, err := base64.StdEncoding.DecodeString(ktutilb64)
-	require.NoError(t, err)
+			kt := New()
 
-	ktutil := new(Keytab)
+			for _, et := range []int32{etypeID.AES256_CTS_HMAC_SHA1_96, etypeID.AES128_CTS_HMAC_SHA1_96, etypeID.RC4_HMAC} {
+				require.NoError(t, kt.AddEntry(tc.principal, "EXAMPLE.ORG", tc.password, ktutil.Entries[0].Timestamp, tc.kvno, et))
+			}
 
-	require.NoError(t, ktutil.Unmarshal(ktutilbytes))
+			actual, err := kt.Marshal()
+			require.NoError(t, err)
 
-	var (
-		ts       = ktutil.Entries[0].Timestamp
-		encTypes = []int32{etypeID.AES256_CTS_HMAC_SHA1_96, etypeID.AES128_CTS_HMAC_SHA1_96, etypeID.RC4_HMAC}
-	)
-
-	kt := New()
-
-	for _, et := range encTypes {
-		require.NoError(t, kt.AddEntry("HTTP/www.example.org", "EXAMPLE.ORG", "hello456", ts, uint8(10), et))
+			assert.Equal(t, expected, actual)
+		})
 	}
-
-	generated, err := kt.Marshal()
-	require.NoError(t, err)
-
-	assert.Equal(t, generated, ktutilbytes)
 }
 
-func TestKeytab_GetEncryptionKey(t *testing.T) {
+func TestKeytabGetEncryptionKey(t *testing.T) {
 	princ := "HTTP/princ.test.gokrb5"
 	realm := "TEST.GOKRB5"
 
@@ -235,21 +211,17 @@ func TestKeytab_GetEncryptionKey(t *testing.T) {
 	pn := types.NewPrincipalName(nametype.KRB_NT_PRINCIPAL, princ)
 
 	_, kvno, err := kt.GetEncryptionKey(pn, realm, 0, 18)
-	if err != nil {
-		t.Error(err)
-	}
+	require.NoError(t, err)
 
 	assert.Equal(t, 5, kvno)
 
 	_, kvno, err = kt.GetEncryptionKey(pn, realm, 3, 18)
-	if err != nil {
-		t.Error(err)
-	}
+	require.NoError(t, err)
 
 	assert.Equal(t, 3, kvno)
 }
 
-func TestKeytab_GetEncryptionKeyWithIdenticalTimestamps(t *testing.T) {
+func TestKeytabGetEncryptionKeyWithIdenticalTimestamps(t *testing.T) {
 	t.Parallel()
 
 	princ := "HTTP/princ.test.gokrb5"
@@ -285,9 +257,9 @@ func TestUnmarshalErrorsShouldNotContainKeyMaterial(t *testing.T) {
 	var errs int
 
 	for n := 1; n < len(b); n++ {
-		var got Keytab
+		var actual Keytab
 
-		err := got.Unmarshal(b[:n])
+		err := actual.Unmarshal(b[:n])
 		if err == nil {
 			continue
 		}
@@ -310,18 +282,23 @@ func TestReaderErrorsShouldNotContainTheBuffer(t *testing.T) {
 
 	b := []byte(secret)
 
-	for name, read := range map[string]func(p *int) error{
-		"readInt8":  func(p *int) error { _, err := readInt8(b, p, &endian); return err },
-		"readInt16": func(p *int) error { _, err := readInt16(b, p, &endian); return err },
-		"readInt32": func(p *int) error { _, err := readInt32(b, p, &endian); return err },
-		"readBytes": func(p *int) error { _, err := readBytes(b, p, len(b), &endian); return err },
-	} {
-		t.Run(name, func(t *testing.T) {
+	testCases := []struct {
+		name string
+		have func(p *int) error
+	}{
+		{name: "ReadInt8", have: func(p *int) error { _, err := readInt8(b, p, &endian); return err }},
+		{name: "ReadInt16", have: func(p *int) error { _, err := readInt16(b, p, &endian); return err }},
+		{name: "ReadInt32", have: func(p *int) error { _, err := readInt32(b, p, &endian); return err }},
+		{name: "ReadBytes", have: func(p *int) error { _, err := readBytes(b, p, len(b), &endian); return err }},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
 			p := len(b)
 
-			err := read(&p)
+			err := tc.have(&p)
 
 			require.Error(t, err)
 			assert.NotContains(t, err.Error(), secret, "the error carries the buffer it was reading")

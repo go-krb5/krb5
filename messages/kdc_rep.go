@@ -357,12 +357,6 @@ func (k *ASRep) Verify(cfg *config.Config, creds *credentials.Credentials, asReq
 	return true, nil
 }
 
-// verifyClient checks the client the reply names against the one that asked.
-//
-// RFC 4120 Section 3.1.5 has the two match. RFC 6806 Section 6 changes that for a request with the canonicalize option,
-// where "the KDC MAY change the client and server principal names and types in the AS response and ticket returned from
-// those in the request": https://www.rfc-editor.org/rfc/rfc6806#section-6
-//
 // ASVS v5.0.0-2.2.3: The reply has to name the client that asked, unless canonicalization allows another name.
 func (k *ASRep) verifyClient(asReq ASReq) error {
 	if types.IsFlagSet(&asReq.ReqBody.KDCOptions, flags.Canonicalize) {
@@ -384,13 +378,6 @@ func (k *ASRep) verifyClient(asReq ASReq) error {
 	return nil
 }
 
-// verifyServer checks the server that the encrypted part of the reply names against the one asked for.
-//
-// RFC 6806 Section 6 has clients that asked for canonicalization "reject an AS response that changes the server name
-// unless the response is protected by such a mechanism or the new server name is one explicitly expected by the client",
-// and gives the change of the realm name as the example of one that is. A request to a realm by another of its names,
-// such as the NetBIOS name of an Active Directory domain, is answered that way.
-//
 // ASVS v5.0.0-2.2.3, v5.0.0-9.2.3: The ticket has to be for the service that was asked for.
 func (k *ASRep) verifyServer(asReq ASReq) error {
 	sname, srealm := asReq.ReqBody.SName, asReq.ReqBody.Realm
@@ -414,11 +401,6 @@ func (k *ASRep) verifyServer(asReq ASReq) error {
 	return nil
 }
 
-// verifyRequestChecksum checks that the request the KDC answered is the one that was sent. RFC 6806 Section 11: "A
-// client MUST reject a response for which it sent PA-REQ-ENC-PA-REP if the ENC-PA-REP ticket flag is set and the
-// PA-REQ-ENC-PA-REP padata item is absent or the checksum is not successfully verified". A PA-FX-FAST item is there only
-// "if the KDC supports FAST", so it is not asked for: https://www.rfc-editor.org/rfc/rfc6806#section-11
-//
 // ASVS v5.0.0-9.1.1, v5.0.0-16.5.3: A checksum that is missing or doesn't verify is an error.
 func (k *ASRep) verifyRequestChecksum(asReq ASReq, key types.EncryptionKey) error {
 	i := slices.IndexFunc(k.DecryptedEncPart.EncPAData, func(pa types.PAData) bool {
@@ -451,8 +433,6 @@ func (k *ASRep) verifyRequestChecksum(asReq ASReq, key types.EncryptionKey) erro
 	return nil
 }
 
-// isReferralSName reports whether the service name is that of a ticket granting service, which is what a KDC
-// names in place of the requested service when it refers the client to another realm. RFC 6806 Section 8.
 func isReferralSName(sname types.PrincipalName) bool {
 	return len(sname.NameString) > 0 && sname.NameString[0] == "krbtgt"
 }

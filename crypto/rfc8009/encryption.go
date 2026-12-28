@@ -3,7 +3,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-// Package rfc8009 provides encryption and checksum methods as specified in RFC 8009.
 package rfc8009
 
 import (

@@ -29,7 +29,7 @@ import (
 func TestNegotiateChallenge(t *testing.T) {
 	t.Parallel()
 
-	tests := []struct {
+	testCases := []struct {
 		name    string
 		status  int
 		headers []string
@@ -37,34 +37,34 @@ func TestNegotiateChallenge(t *testing.T) {
 		ok      bool
 		err     string
 	}{
-		{name: "no header", status: http.StatusUnauthorized},
-		{name: "not a challenge", status: http.StatusOK, headers: []string{"Negotiate"}},
-		{name: "bare", status: http.StatusUnauthorized, headers: []string{"Negotiate"}, ok: true},
-		{name: "trailing space", status: http.StatusUnauthorized, headers: []string{"Negotiate "}, ok: true},
+		{name: "NoHeader", status: http.StatusUnauthorized},
+		{name: "NotAChallenge", status: http.StatusOK, headers: []string{"Negotiate"}},
+		{name: "Bare", status: http.StatusUnauthorized, headers: []string{"Negotiate"}, ok: true},
+		{name: "TrailingSpace", status: http.StatusUnauthorized, headers: []string{"Negotiate "}, ok: true},
 		{
 			// RFC 7235 Section 2.1 makes the auth-scheme case insensitive.
-			name: "lower case scheme", status: http.StatusUnauthorized,
+			name: "LowerCaseScheme", status: http.StatusUnauthorized,
 			headers: []string{"negotiate " + base64.StdEncoding.EncodeToString([]byte{0xa1, 0x00})},
 			token:   []byte{0xa1, 0x00}, ok: true,
 		},
 		{
-			name: "with a token", status: http.StatusUnauthorized,
+			name: "WithAToken", status: http.StatusUnauthorized,
 			headers: []string{"Negotiate " + base64.StdEncoding.EncodeToString([]byte{0xa1, 0x00})},
 			token:   []byte{0xa1, 0x00}, ok: true,
 		},
 		{
-			name: "alongside another scheme", status: http.StatusUnauthorized,
+			name: "AlongsideAnotherScheme", status: http.StatusUnauthorized,
 			headers: []string{"Basic realm=\"test\"", "Negotiate " + base64.StdEncoding.EncodeToString([]byte{0xa1, 0x00})},
 			token:   []byte{0xa1, 0x00}, ok: true,
 		},
-		{name: "another scheme only", status: http.StatusUnauthorized, headers: []string{"Basic realm=\"test\""}},
+		{name: "AnotherSchemeOnly", status: http.StatusUnauthorized, headers: []string{"Basic realm=\"test\""}},
 		{
-			name: "undecodable token", status: http.StatusUnauthorized,
+			name: "UndecodableToken", status: http.StatusUnauthorized,
 			headers: []string{"Negotiate !!!not base64!!!"}, err: "base64",
 		},
 	}
 
-	for _, tc := range tests {
+	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
@@ -92,19 +92,19 @@ func TestNegotiateChallenge(t *testing.T) {
 func TestNegotiationNext(t *testing.T) {
 	t.Parallel()
 
-	tests := []struct {
+	testCases := []struct {
 		name   string
 		token  func(t *testing.T) []byte
 		action negotiationAction
 		err    string
 	}{
 		{
-			name:   "bare challenge starts the exchange",
+			name:   "BareChallengeStartsTheExchange",
 			token:  func(*testing.T) []byte { return nil },
 			action: negotiationInitiate,
 		},
 		{
-			name: "accept-incomplete asks for another leg",
+			name: "AcceptIncompleteAsksForAnotherLeg",
 			token: func(t *testing.T) []byte {
 				return negTokenRespBytes(t, NegTokenResp{
 					NegState:      asn1.Enumerated(NegStateAcceptIncomplete),
@@ -114,7 +114,7 @@ func TestNegotiationNext(t *testing.T) {
 			action: negotiationContinue,
 		},
 		{
-			name: "the MS legacy Kerberos OID is Kerberos too",
+			name: "TheMSLegacyKerberosOIDIsKerberosToo",
 			token: func(t *testing.T) []byte {
 				return negTokenRespBytes(t, NegTokenResp{
 					NegState:      asn1.Enumerated(NegStateAcceptIncomplete),
@@ -124,21 +124,21 @@ func TestNegotiationNext(t *testing.T) {
 			action: negotiationContinue,
 		},
 		{
-			name: "reject ends the exchange",
+			name: "RejectEndsTheExchange",
 			token: func(t *testing.T) []byte {
 				return negTokenRespBytes(t, NegTokenResp{NegState: asn1.Enumerated(NegStateReject)})
 			},
 			action: negotiationStop,
 		},
 		{
-			name: "accept-completed ends the exchange",
+			name: "AcceptCompletedEndsTheExchange",
 			token: func(t *testing.T) []byte {
 				return negTokenRespBytes(t, NegTokenResp{NegState: asn1.Enumerated(NegStateAcceptCompleted)})
 			},
 			action: negotiationStop,
 		},
 		{
-			name: "a mechanism this client does not speak ends the exchange",
+			name: "AMechanismThisClientDoesNotSpeakEndsTheExchange",
 			token: func(t *testing.T) []byte {
 				return negTokenRespBytes(t, NegTokenResp{
 					NegState:      asn1.Enumerated(NegStateAcceptIncomplete),
@@ -148,7 +148,7 @@ func TestNegotiationNext(t *testing.T) {
 			action: negotiationStop,
 		},
 		{
-			name: "request-mic asks for the MIC exchange",
+			name: "RequestMicAsksForTheMICExchange",
 			token: func(t *testing.T) []byte {
 				return negTokenRespBytes(t, NegTokenResp{
 					NegState:      asn1.Enumerated(NegStateRequestMIC),
@@ -161,7 +161,7 @@ func TestNegotiationNext(t *testing.T) {
 		{
 			// RFC 4178 Section 5(c)(IV) makes the target's own MIC mandatory here, so there is nothing to verify
 			// and the exchange cannot proceed correctly.
-			name: "request-mic without a MIC cannot be answered",
+			name: "RequestMicWithoutAMICCannotBeAnswered",
 			token: func(t *testing.T) []byte {
 				return negTokenRespBytes(t, NegTokenResp{
 					NegState:      asn1.Enumerated(NegStateRequestMIC),
@@ -171,18 +171,18 @@ func TestNegotiationNext(t *testing.T) {
 			err: "no mechListMIC",
 		},
 		{
-			name:  "a NegTokenInit is not a reply from a target",
+			name:  "ANegTokenInitIsNotAReplyFromATarget",
 			token: func(t *testing.T) []byte { return negTokenInitBytes(t) },
 			err:   "not a negotiation response",
 		},
 		{
-			name:  "unreadable token",
+			name:  "UnreadableToken",
 			token: func(*testing.T) []byte { return []byte{0xff, 0xff, 0xff} },
 			err:   "could not read",
 		},
 	}
 
-	for _, tc := range tests {
+	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
@@ -239,26 +239,6 @@ func TestNegotiateHeaderReadsEveryChallenge(t *testing.T) {
 			assert.Equal(t, tc.challenge, challenge)
 		})
 	}
-}
-
-func negTokenRespBytes(t *testing.T, nr NegTokenResp) []byte {
-	t.Helper()
-
-	b, err := nr.Marshal()
-	require.NoError(t, err)
-
-	return b
-}
-
-func negTokenInitBytes(t *testing.T) []byte {
-	t.Helper()
-
-	init := NegTokenInit{MechTypes: []asn1.ObjectIdentifier{gssapi.OIDKRB5.OID()}}
-
-	b, err := init.Marshal()
-	require.NoError(t, err)
-
-	return b
 }
 
 func TestClientBoundsTheNumberOfNegotiationLegs(t *testing.T) {
@@ -352,6 +332,26 @@ func TestClientStopsOnAReject(t *testing.T) {
 
 	assert.Equal(t, http.StatusUnauthorized, resp.StatusCode)
 	assert.EqualValues(t, 1, requests.Load(), "a rejected negotiation must not be retried")
+}
+
+func negTokenRespBytes(t *testing.T, nr NegTokenResp) []byte {
+	t.Helper()
+
+	b, err := nr.Marshal()
+	require.NoError(t, err)
+
+	return b
+}
+
+func negTokenInitBytes(t *testing.T) []byte {
+	t.Helper()
+
+	init := NegTokenInit{MechTypes: []asn1.ObjectIdentifier{gssapi.OIDKRB5.OID()}}
+
+	b, err := init.Marshal()
+	require.NoError(t, err)
+
+	return b
 }
 
 func integrationClient(t *testing.T) *client.Client {
