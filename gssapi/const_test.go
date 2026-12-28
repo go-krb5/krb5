@@ -11,10 +11,8 @@ import (
 )
 
 const (
-	testMICPayload = "deadbeef"
-	// What a kerberized server might send.
-	testMICChallengeFromAcceptor = "040401ffffffffff00000000575e85d6c34d12ba3e5b1b1310cd9cb3"
-	// What an initiator client could reply.
+	testMICPayload                     = "deadbeef"
+	testMICChallengeFromAcceptor       = "040401ffffffffff00000000575e85d6c34d12ba3e5b1b1310cd9cb3"
 	testMICChallengeReplyFromInitiator = "040400ffffffffff00000000000000009649ca09d2f1bc51ff6e5ca3"
 
 	acceptorSign  = keyusage.GSSAPI_ACCEPTOR_SIGN
@@ -28,13 +26,10 @@ const (
 )
 
 const (
-	// What a kerberized server might send.
-	testChallengeFromAcceptor = "050401ff000c000000000000575e85d601010000853b728d5268525a1386c19f"
-	// What an initiator client could reply.
+	testChallengeFromAcceptor       = "050401ff000c000000000000575e85d601010000853b728d5268525a1386c19f"
 	testChallengeReplyFromInitiator = "050400ff000c000000000000000000000101000079a033510b6f127212242b97"
-	// session key used to sign the tokens above.
-	sessionKey     = "14f9bde6b50ec508201a97f74c4e5bd3"
-	sessionKeyType = 17
+	sessionKey                      = "14f9bde6b50ec508201a97f74c4e5bd3"
+	sessionKeyType                  = 17
 
 	acceptorSeal  = keyusage.GSSAPI_ACCEPTOR_SEAL
 	initiatorSeal = keyusage.GSSAPI_INITIATOR_SEAL
@@ -50,8 +45,6 @@ var rotationLayouts = []struct {
 	{etypeID.AES256_CTS_HMAC_SHA384_192, 24},
 }
 
-// securityLayerEtypes are the encryption types a security layer session is exercised against. They cover the
-// ciphertext stealing types, the stream cipher and the one type whose message block size makes filler necessary.
 var securityLayerEtypes = []int32{
 	etypeID.AES128_CTS_HMAC_SHA1_96,
 	etypeID.AES256_CTS_HMAC_SHA1_96,

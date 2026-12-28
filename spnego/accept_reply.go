@@ -130,24 +130,6 @@ func acceptorAPRep(mt *KRB5Token) ([]byte, error) {
 	return mt.APRepToken()
 }
 
-// mutualRequested reports whether the initiator asked to be told who it is talking to.
-//
-// The request is read from the AP_REQ, where Kerberos puts it, and not from the NegTokenInit's ReqFlags, where
-// SPNEGO once did. RFC 4178 Section 4.2.1 is explicit that the latter is not an acceptor's to read: "This field is
-// inherited from RFC 2478 and is not integrity protected. For implementations of this specification, the initiator
-// SHOULD omit this reqFlags field and the acceptor MUST ignore this reqFlags field."
-//
-// Two places in the AP_REQ carry the request and either one is taken as asking, because initiators differ in which
-// they set:
-//
-//   - GSS_C_MUTUAL_FLAG in the authenticator checksum, RFC 4121 Section 4.1.1.1. This is the one an acceptor can
-//     trust: the checksum is inside the authenticator, encrypted under the ticket's session key.
-//   - The MUTUAL-REQUIRED AP option, RFC 4120 Section 5.5.1, which Section 3.2.5 makes the trigger for the AP_REP.
-//     It travels in the clear, so it can be added or stripped in flight; an initiator that asked and had the bit
-//     stripped gets no AP_REP and fails closed in SPNEGO.VerifyMutual, which is the safe direction.
-//
-// An AP_REQ carrying neither is not asking, and gets no AP_REP: RFC 4120 Section 3.2.5 conditions the reply on the
-// request, and an initiator that did not ask has nothing to check and ignores what it cannot use.
 func mutualRequested(mt *KRB5Token) bool {
 	if types.IsFlagSet(&mt.APReq.APOptions, flags.APOptionMutualRequired) {
 		return true

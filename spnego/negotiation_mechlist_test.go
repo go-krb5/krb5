@@ -27,7 +27,6 @@ func TestAcceptSecContextSelectsKerberosWhenItIsNotTheFirstMechanism(t *testing.
 
 	kt := testKeytab(t)
 
-	// The optimistic mech token belongs to NTLM, the initiator's first choice, so it is not ours to read.
 	init := NegTokenInit{
 		MechTypes:      []asn1.ObjectIdentifier{oidNTLMSSP, gssapi.OIDKRB5.OID()},
 		MechTokenBytes: []byte("NTLMSSP\x00\x01\x00\x00\x00"),

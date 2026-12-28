@@ -279,8 +279,6 @@ func NewSecurityLayerSession(key types.EncryptionKey, layer SecurityLayer, isIni
 	return s, nil
 }
 
-// sharesKeystream reports whether the messages of both ends could be encrypted with the same keystream from the first on.
-// The sequence numbers of RFC 4757 Section 7.3 have 32 bits.
 func (s *SecurityLayerSession) sharesKeystream() bool {
 	if s.layer != SecurityLayerConfidentiality || !isRC4(s.key.KeyType) {
 		return false
@@ -289,7 +287,6 @@ func (s *SecurityLayerSession) sharesKeystream() bool {
 	return !s.sendSeqSet || !s.recvSeqSet || uint32(s.sendSeqNum) == uint32(s.recvSeqNum) //nolint:gosec // G115: see above.
 }
 
-// isRC4 reports whether the encryption type is one of RFC 4757.
 func isRC4(id int32) bool {
 	return id == etypeID.RC4_HMAC || id == etypeID.RC4_HMAC_EXP
 }
@@ -315,7 +312,6 @@ func (s *SecurityLayerSession) WrapSizeLimit() int {
 	return s.maxBufferSize - s.tokenOverhead()
 }
 
-// tokenOverhead returns the largest number of octets Wrap adds to a message.
 func (s *SecurityLayerSession) tokenOverhead() int {
 	if s.layer == SecurityLayerNone {
 		return 0
@@ -413,8 +409,6 @@ func (s *SecurityLayerSession) Wrap(message []byte) ([]byte, error) {
 	return token, nil
 }
 
-// wrapSigned builds the integrity protected Wrap token of RFC 4121 section 4.2.4, {header | message | checksum},
-// where the EC field of the header holds the length of the checksum.
 func (s *SecurityLayerSession) wrapSigned(flags byte, message []byte) ([]byte, error) {
 	token := WrapToken{
 		Flags:     flags,
@@ -435,9 +429,6 @@ func (s *SecurityLayerSession) wrapSigned(flags byte, message []byte) ([]byte, e
 	return token.Marshal()
 }
 
-// wrapSealed builds the confidentiality protected Wrap token of RFC 4121 section 4.2.4,
-// {header | encrypt(message | filler | header)}, where the EC field of the header holds the length of the filler and
-// the RRC field of the encrypted copy of the header is zeroed.
 func (s *SecurityLayerSession) wrapSealed(flags byte, message []byte) ([]byte, error) {
 	ec := s.fillerLen(len(message))
 	if s.dceStyle && ec == 0 {
@@ -478,14 +469,6 @@ func (s *SecurityLayerSession) wrapSealed(flags byte, message []byte) ([]byte, e
 	return token, nil
 }
 
-// fillerLen returns the number of filler octets to insert between the message and the copy of the header of a
-// confidentiality protected Wrap token so that no crypto-system residue remains after decryption, as required by
-// RFC 4121 section 4.2.4.
-//
-// RFC 3961 encryption zero pads the confounder and the plaintext up to a multiple of the message block size of the
-// encryption type and decryption does not remove that padding. Aligning the plaintext to the message block size
-// therefore stops any padding from being added. Encryption types whose message block size is a single octet, which
-// is every type using ciphertext stealing along with RC4, never pad and need no filler.
 func (s *SecurityLayerSession) fillerLen(messageLen int) int {
 	m := s.encType.GetMessageBlockByteSize()
 	if m <= 1 {
@@ -624,7 +607,6 @@ func (s *SecurityLayerSession) unwrapRFC1964(token []byte) ([]byte, error) {
 	return message, nil
 }
 
-// unwrapSigned splits {message | checksum} apart and verifies the checksum over the message and the token header.
 func (s *SecurityLayerSession) unwrapSigned(flags byte, ec uint16, seq uint64, data []byte) ([]byte, error) {
 	// ASVS v5.0.0-1.4.1: The checksum cannot be longer than the data.
 	if int(ec) > len(data) {
@@ -650,8 +632,6 @@ func (s *SecurityLayerSession) unwrapSigned(flags byte, ec uint16, seq uint64, d
 	return token.Payload, nil
 }
 
-// unwrapSealed decrypts the token payload and strips the filler and the copy of the header that RFC 4121
-// section 4.2.4 appends to the message before encryption.
 func (s *SecurityLayerSession) unwrapSealed(flags byte, ec uint16, seq uint64, data []byte) ([]byte, error) {
 	// The encryption types read the confounder and the integrity hash off the ciphertext without checking that
 	// there is enough of it to read.
@@ -683,8 +663,6 @@ func (s *SecurityLayerSession) unwrapSealed(flags byte, ec uint16, seq uint64, d
 	return plaintext[:len(plaintext)-trailer], nil
 }
 
-// keyUsage returns the key usage of RFC 4121 section 2 for a Wrap token being sent or received.
-//
 // ASVS v5.0.0-9.2.2, v5.0.0-11.3.4: Each direction has other keys, derived from the key usage.
 func (s *SecurityLayerSession) keyUsage(sending bool) uint32 {
 	if sending == s.isInitiator {
@@ -694,8 +672,6 @@ func (s *SecurityLayerSession) keyUsage(sending bool) uint32 {
 	return keyusage.GSSAPI_ACCEPTOR_SEAL
 }
 
-// rotate performs the right rotation the RRC field of a Wrap token records, as described in RFC 4121
-// Section 4.2.5. A sender may choose any count, including one longer than the data itself.
 func rotate(data []byte, rrc int) []byte {
 	if len(data) == 0 {
 		return data
@@ -713,8 +689,6 @@ func rotate(data []byte, rrc int) []byte {
 	return rotated
 }
 
-// unrotate reverses the right rotation the RRC field of a Wrap token records, as described in RFC 4121
-// section 4.2.5. A receiver has to cope with any rotation count, including one longer than the data itself.
 func unrotate(data []byte, rrc int) []byte {
 	if len(data) == 0 {
 		return data

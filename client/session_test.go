@@ -89,7 +89,6 @@ func TestMultiThreadedClientSession(t *testing.T) {
 func TestClient_AutoRenew_Goroutine(t *testing.T) {
 	test.Integration(t)
 
-	// Tests that the auto renew of client credentials is not spawning goroutines out of control.
 	addr := os.Getenv("TEST_KDC_ADDR")
 	if addr == "" {
 		addr = testdata.KDC_IP_TEST_GOKRB5
@@ -103,7 +102,7 @@ func TestClient_AutoRenew_Goroutine(t *testing.T) {
 
 	c, _ := config.NewFromString(testdata.KRB5_CONF)
 	c.Realms[0].KDC = []string{addr + ":" + testdata.KDC_PORT_TEST_GOKRB5_SHORTTICKETS}
-	c.LibDefaults.PreferredPreauthTypes = []int{int(etypeID.DES3_CBC_SHA1_KD)} // a preauth etype the KDC does not support. Test this does not cause renewal to fail.
+	c.LibDefaults.PreferredPreauthTypes = []int{int(etypeID.DES3_CBC_SHA1_KD)}
 	cl := NewWithKeytab("testuser2", "TEST.GOKRB5", kt, c)
 
 	require.NotNil(t, cl.Login())
@@ -199,10 +198,6 @@ func TestSessionShouldRetainTheTicketFlags(t *testing.T) {
 	assert.False(t, s.forwardable())
 }
 
-// TestSessionShouldRetainTheTicketAddresses asserts the KDC reply's caddr survives into the session. A client
-// cannot read its own TGT's EncTicketPart, which is encrypted under the KDC's key, so the reply is the only place
-// it can learn whether its TGT is addressless; and MIT supplies addresses in a forwarding request only when the
-// source TGT has them.
 func TestSessionShouldRetainTheTicketAddresses(t *testing.T) {
 	t.Parallel()
 

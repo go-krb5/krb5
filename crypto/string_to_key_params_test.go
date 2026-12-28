@@ -63,8 +63,6 @@ func TestGetKeyFromPasswordShouldPreferAnExplicitS2KParamsOverTheDefault(t *test
 func TestGetKeyFromPasswordShouldDeriveWithTheChosenETypesParamsThroughETypeInfo(t *testing.T) {
 	t.Parallel()
 
-	// PA-ETYPE-INFO has no s2kparams field at all, so the type it names can only be derived with that type's
-	// own default.
 	info := types.ETypeInfo{{EType: etypeID.AES256_CTS_HMAC_SHA384_192, Salt: []byte(s2kSalt)}}
 
 	v, err := asn1.Marshal(info, asn1.WithMarshalSlicePreserveTypes(true), asn1.WithMarshalSliceAllowStrings(true))

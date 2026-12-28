@@ -41,10 +41,8 @@ const (
 )
 
 const (
-	// pacHeaderLen is the width of the cBuffers and Version fields that precede the info buffer descriptors.
 	pacHeaderLen = 8
 
-	// infoBufferLen is the width of one info buffer descriptor on the wire: ULType, CBBufferSize and Offset.
 	infoBufferLen = 16
 )
 
@@ -59,9 +57,5 @@ const (
 	upnNoUPNAttr = 31 // The user account object does not have the userPrincipalName attribute ([MS-ADA3] section 2.349) set. A UPN constructed by concatenating the user name with the DNS domain name of the account domain is provided.
 )
 
-// discardLogger stands in for a nil *log.Logger. Writing to a nil one dereferences its mutex and panics rather
-// than discarding, and callers reach here holding whatever service.Settings.Logger returned, which is nil unless
-// a logger was configured.
-//
 // DEFAULT MISS ASVS v5.0.0-16.3.4: Failures should be logged. Without a logger these messages are discarded.
 var discardLogger = log.New(io.Discard, "", 0)

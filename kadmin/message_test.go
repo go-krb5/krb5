@@ -41,8 +41,6 @@ func TestUnmarshalReply(t *testing.T) {
 	assert.Equal(t, int32(18), a.KRBPriv.EncPart.EType)
 }
 
-// Request marshal is tested via integration test in the client package due to the dynamic keys and encryption.
-
 func TestReplyUnmarshalRejectsMalformedReply(t *testing.T) {
 	t.Parallel()
 

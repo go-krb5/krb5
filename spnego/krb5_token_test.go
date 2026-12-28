@@ -62,7 +62,6 @@ func TestKRB5Token_newAuthenticatorChksum(t *testing.T) {
 	assert.Equal(t, b, cb)
 }
 
-// Test with explicit subkey generation.
 func TestKRB5Token_newAuthenticatorWithSubkeyGeneration(t *testing.T) {
 	t.Parallel()
 
@@ -98,7 +97,6 @@ func TestKRB5Token_newAuthenticatorWithSubkeyGeneration(t *testing.T) {
 	}))
 }
 
-// Test without subkey generation.
 func TestKRB5Token_newAuthenticator(t *testing.T) {
 	t.Parallel()
 
@@ -157,15 +155,6 @@ func TestNewAPREQKRB5Token_and_Marshal(t *testing.T) {
 	assert.Equal(t, int32(18), mt.APReq.EncryptedAuthenticator.EType)
 }
 
-// TestNewNegTokenInitKRB5ShouldForwardChannelBindingToTheSealedAPREQ asserts that a ChannelBinding option supplied
-// to NewNegTokenInitKRB5 actually reaches the AP_REQ it seals, exercising both the negotiation_token.go ->
-// NewKRB5TokenAPREQ forwarding hop and the krb5TokenAuthenticator -> newAuthenticatorChksum hop beneath it.
-//
-// A bare inequality between the two calls' MechTokenBytes would not prove this: types.NewAuthenticator embeds a
-// fresh random SeqNumber and a CTime with microsecond resolution on every call, so the two AP_REQs (and therefore
-// their encrypted, and marshalled, bytes) are all but certain to differ regardless of whether the channel binding
-// is forwarded at all. Instead this decrypts each authenticator with the same session key used to seal it and reads
-// the Bnd field out of its GSS-API checksum directly, which isolates exactly the value the binding option controls.
 func TestNewNegTokenInitKRB5ShouldForwardChannelBindingToTheSealedAPREQ(t *testing.T) {
 	t.Parallel()
 
@@ -186,8 +175,6 @@ func TestNewNegTokenInitKRB5ShouldForwardChannelBindingToTheSealedAPREQ(t *testi
 
 	cb := &gssapi.ChannelBinding{ApplicationData: []byte("tls-server-end-point:test")}
 
-	// sealedBnd unmarshals the NegTokenInit's MechTokenBytes, decrypts the authenticator sealed inside it with the
-	// same session key used to seal it, and returns the Bnd bytes carried in its GSS-API checksum.
 	sealedBnd := func(t *testing.T, nti NegTokenInit) []byte {
 		t.Helper()
 
@@ -233,8 +220,6 @@ func TestNewAuthenticatorChksumShouldEmbedTheChannelBinding(t *testing.T) {
 	assert.Equal(t, uint32(gssapi.ContextFlagInteg|gssapi.ContextFlagConf), binary.LittleEndian.Uint32(c[20:24]))
 }
 
-// TestNewAuthenticatorChksumShouldZeroBndWithoutAChannelBinding is the regression guard for the default path: with
-// no binding the checksum must be byte for byte what it was before this feature existed.
 func TestNewAuthenticatorChksumShouldZeroBndWithoutAChannelBinding(t *testing.T) {
 	t.Parallel()
 
@@ -264,8 +249,6 @@ func TestNewAuthenticatorChksumShouldCarryTheDelegatedCredential(t *testing.T) {
 	assert.Equal(t, deleg, c[28:])
 }
 
-// TestNewAuthenticatorChksumShouldStillRefuseTheFlagWithoutACredential asserts the original defect stays
-// unrepresentable now that the flag is honoured rather than refused.
 func TestNewAuthenticatorChksumShouldStillRefuseTheFlagWithoutACredential(t *testing.T) {
 	t.Parallel()
 
@@ -275,18 +258,6 @@ func TestNewAuthenticatorChksumShouldStillRefuseTheFlagWithoutACredential(t *tes
 	assert.Nil(t, c)
 }
 
-// TestNewKRB5TokenAPREQShouldSurfaceADelegationFailure covers the propagation hop rather than only the leaf: the
-// error has to travel delegatedCredential -> krb5TokenAuthenticator -> NewKRB5TokenAPREQ to reach a caller. This
-// matters because, unlike MIT, which silently clears GSS_C_DELEG_FLAG when forwarding fails, this library returns
-// the failure; a caller that never sees it would believe a delegation had happened that had not.
-//
-// A bare client.Client{Credentials: creds} literal cannot exercise this: its unexported *sessions field is a nil
-// pointer rather than a nil-safe map, so cl.ForwardedTGT panics inside sessions.get before it ever returns an
-// error. client.NewWithPassword initialises that field properly. To still fail locally, without a KDC round trip,
-// the realm's KDC list is cleared after parsing testdata.KRB5_CONF: client.Client.IsConfigured then rejects the
-// login synchronously with "client krb5 config does not have any defined KDCs for the default realm", before any
-// socket is opened. This is the same local-failure shape TestForwardedTGTShouldRefuseANonForwardableSession in
-// client/forwarding_test.go exploits, one layer up: the config check rather than the forwardable check.
 func TestNewKRB5TokenAPREQShouldSurfaceADelegationFailure(t *testing.T) {
 	t.Parallel()
 
@@ -325,9 +296,6 @@ func TestNewKRB5TokenAPREQShouldSurfaceADelegationFailure(t *testing.T) {
 		"the error must name the propagation hop it travelled, not just any failure")
 	assert.ErrorContains(t, err, "does not have any defined KDCs",
 		"the error must name the underlying cause")
-	// The underlying failure is a configuration error with no sentinel of its own, so it is matched on its text.
-	// What errors.Is can say about it is that it is not the one delegation failure that does have a sentinel, which
-	// is what a caller deciding whether to tell the operator about forwardable = true needs to know.
 	assert.NotErrorIs(t, err, client.ErrNotForwardable,
 		"a missing KDC must not be classified as a non-forwardable TGT")
 	assert.Empty(t, mt.APReq.Ticket.Realm, "no usable token is returned alongside the error")
@@ -335,11 +303,6 @@ func TestNewKRB5TokenAPREQShouldSurfaceADelegationFailure(t *testing.T) {
 		"a client with no KDCs configured must be rejected locally, without attempting a KDC round trip")
 }
 
-// ccacheClient builds a client the way a delegating caller does, from a credential cache, with the captured test
-// vector's credential times shifted forward so the TGT is currently valid and no KDC exchange is needed to establish
-// the session. forwardable selects whether the TGT keeps the FORWARDABLE flag the KDC issued it with.
-//
-// The realm's KDCs are cleared so that anything reaching the network fails locally rather than dialling.
 func ccacheClient(t *testing.T, forwardable bool) *client.Client {
 	t.Helper()
 
@@ -391,11 +354,6 @@ func ccacheClient(t *testing.T, forwardable bool) *client.Client {
 	return cl
 }
 
-// TestNewKRB5TokenAPREQShouldHonourTheDelegationOption pins the option on the entry point that consumes it. The
-// option used to be read only by NewNegTokenInitKRB5, so passing Delegation() here returned a perfectly valid
-// 24 octet non-delegating checksum and no error: an unobservable downgrade for a caller that believed it had
-// delegated. Reaching the forwarding exchange at all is the proof the option was honoured; the exchange itself
-// cannot succeed against a fixture with no KDCs.
 func TestNewKRB5TokenAPREQShouldHonourTheDelegationOption(t *testing.T) {
 	t.Parallel()
 
@@ -416,8 +374,6 @@ func TestNewKRB5TokenAPREQShouldHonourTheDelegationOption(t *testing.T) {
 		"Delegation() passed to NewKRB5TokenAPREQ must reach the forwarding exchange")
 }
 
-// TestNewKRB5TokenAPREQShouldNotDelegateWithoutTheOption is the counterpart: without Delegation() and without
-// gssapi.ContextFlagDeleg no forwarding is attempted and the checksum is the 24 octet form.
 func TestNewKRB5TokenAPREQShouldNotDelegateWithoutTheOption(t *testing.T) {
 	t.Parallel()
 
@@ -434,8 +390,6 @@ func TestNewKRB5TokenAPREQShouldNotDelegateWithoutTheOption(t *testing.T) {
 	mt, err := NewKRB5TokenAPREQ(cl, tkt, key, []int{gssapi.ContextFlagInteg}, nil)
 	require.NoError(t, err)
 
-	// The authenticator is sealed under the same session key it was encrypted with, so the checksum has to be
-	// decrypted back out to be read.
 	require.NoError(t, mt.APReq.DecryptAuthenticator(key))
 
 	assert.Equal(t, chksumtype.GSSAPI, mt.APReq.Authenticator.Cksum.CksumType)
@@ -443,10 +397,6 @@ func TestNewKRB5TokenAPREQShouldNotDelegateWithoutTheOption(t *testing.T) {
 		"a token that was not asked to delegate must carry no delegation fields")
 }
 
-// TestNewKRB5TokenAPREQShouldReturnAMatchableErrNotForwardable asserts the one delegation failure with an
-// operator-actionable remedy stays classifiable at the outermost public call. It used to be wrapped with
-// krberror.Errorf, which flattens what it wraps into strings and has no Unwrap, so errors.Is failed and a caller
-// could only tell "the operator needs forwardable = true" from any other KDC failure by matching on substrings.
 func TestNewKRB5TokenAPREQShouldReturnAMatchableErrNotForwardable(t *testing.T) {
 	t.Parallel()
 
@@ -469,8 +419,6 @@ func TestNewKRB5TokenAPREQShouldReturnAMatchableErrNotForwardable(t *testing.T) 
 		"the error must still name the setting that fixes it")
 }
 
-// TestNewNegTokenInitKRB5ShouldReturnAMatchableErrNotForwardable covers the SPNEGO entry point, which wraps once
-// more on the way out.
 func TestNewNegTokenInitKRB5ShouldReturnAMatchableErrNotForwardable(t *testing.T) {
 	t.Parallel()
 
@@ -490,10 +438,6 @@ func TestNewNegTokenInitKRB5ShouldReturnAMatchableErrNotForwardable(t *testing.T
 	require.ErrorIs(t, err, client.ErrNotForwardable)
 }
 
-// TestDelegationRequestedShouldTestTheBit pins that callers may combine GSS-API context flags into one slice
-// element, which is what the flags are: a bitmask. delegationRequested is the only thing deciding whether a KDC
-// round trip happens, so a value comparison here would silently skip the forwarding exchange for a caller passing
-// ContextFlagDeleg|ContextFlagInteg and produce the non-delegating token that this branch exists to prevent.
 func TestDelegationFlaggedShouldTestTheBit(t *testing.T) {
 	t.Parallel()
 
@@ -521,8 +465,6 @@ func TestDelegationFlaggedShouldTestTheBit(t *testing.T) {
 	}
 }
 
-// mutualMarkers builds a token from the flags, AP options and token options given, and reports whether it carries
-// GSS_C_MUTUAL_FLAG in the authenticator checksum and the MUTUAL-REQUIRED AP option.
 func mutualMarkers(t *testing.T, flagsGSSAPI, optionsAP []int, opts ...KRB5TokenOption) (flagged, required bool) {
 	t.Helper()
 
@@ -539,7 +481,6 @@ func mutualMarkers(t *testing.T, flagsGSSAPI, optionsAP []int, opts ...KRB5Token
 	mt, err := NewKRB5TokenAPREQ(cl, tkt, key, flagsGSSAPI, optionsAP, opts...)
 	require.NoError(t, err)
 
-	// The authenticator is sealed under the session key, so the checksum has to be decrypted back out to be read.
 	require.NoError(t, mt.APReq.DecryptAuthenticator(key))
 
 	var chksum gssapi.AuthenticatorChecksum
@@ -549,10 +490,6 @@ func mutualMarkers(t *testing.T, flagsGSSAPI, optionsAP []int, opts ...KRB5Token
 	return chksum.Flags&gssapi.ContextFlagMutual != 0, types.IsFlagSet(&mt.APReq.APOptions, flags.APOptionMutualRequired)
 }
 
-// TestNewKRB5TokenAPREQShouldRequestMutualAuthenticationInBothPlaces pins that a request for mutual authentication,
-// wherever it comes from, reaches the token as both the checksum flag and the AP option. An MIT acceptor reads only
-// the AP option, so a token carrying the flag alone asks it for nothing and the initiator is left with no AP_REP to
-// verify.
 func TestNewKRB5TokenAPREQShouldRequestMutualAuthenticationInBothPlaces(t *testing.T) {
 	t.Parallel()
 
@@ -583,9 +520,6 @@ func TestNewKRB5TokenAPREQShouldRequestMutualAuthenticationInBothPlaces(t *testi
 	}
 }
 
-// TestNewKRB5TokenAPREQShouldNotModifyTheCallersSlicesForMutualAuthentication pins that reconciling the request
-// copies rather than appends in place: the flags and options belong to the caller, and a slice with spare capacity
-// would otherwise gain an element the caller never sees but a later append overwrites.
 func TestNewKRB5TokenAPREQShouldNotModifyTheCallersSlicesForMutualAuthentication(t *testing.T) {
 	t.Parallel()
 
@@ -599,8 +533,6 @@ func TestNewKRB5TokenAPREQShouldNotModifyTheCallersSlicesForMutualAuthentication
 	assert.Equal(t, []int{0, 0, 0, 0}, optionsBacking, "the spare capacity of the AP options must be untouched")
 }
 
-// TestNewNegTokenInitKRB5ShouldPassMutualAuthenticationOn covers the SPNEGO entry point SPNEGOClient uses, which
-// builds its own flags and must hand the option on rather than drop it.
 func TestNewNegTokenInitKRB5ShouldPassMutualAuthenticationOn(t *testing.T) {
 	t.Parallel()
 
@@ -690,10 +622,6 @@ func TestKRB5TokenVerifyShouldReportChannelBindingFailuresAsBadBindings(t *testi
 	sent := &gssapi.ChannelBinding{ApplicationData: []byte("tls-server-end-point:sent")}
 	want := &gssapi.ChannelBinding{ApplicationData: []byte("tls-server-end-point:want")}
 
-	// newTokenWithTicketTimes seals an AP_REQ carrying the Bnd of the binding provided (or the sixteen zero bytes
-	// meaning "no channel bindings" when it is nil) into a KRB5Token whose acceptor settings require want. The
-	// ticket's StartTime and EndTime are caller controlled so that tests can produce a ticket APReq.Verify rejects
-	// for reasons other than channel binding, such as expiry.
 	newTokenWithTicketTimes := func(t *testing.T, cb *gssapi.ChannelBinding, start, end time.Time) *KRB5Token {
 		t.Helper()
 
@@ -728,8 +656,6 @@ func TestKRB5TokenVerifyShouldReportChannelBindingFailuresAsBadBindings(t *testi
 		}
 	}
 
-	// newToken is newTokenWithTicketTimes with a ticket that is valid now, for the subtests below that exercise
-	// channel binding rather than ticket validity.
 	newToken := func(t *testing.T, cb *gssapi.ChannelBinding) *KRB5Token {
 		t.Helper()
 
@@ -747,8 +673,6 @@ func TestKRB5TokenVerifyShouldReportChannelBindingFailuresAsBadBindings(t *testi
 		assert.Contains(t, status.Message, "channel binding mismatch")
 	})
 
-	// An initiator that sent no bindings at all is still a bad-bindings failure rather than a defective token: the
-	// token is well formed, it simply does not match the bindings the acceptor supplied.
 	t.Run("NoBindingSent", func(t *testing.T) {
 		t.Parallel()
 
@@ -765,11 +689,6 @@ func TestKRB5TokenVerifyShouldReportChannelBindingFailuresAsBadBindings(t *testi
 		assert.Equal(t, gssapi.StatusComplete, status.Code)
 	})
 
-	// A VerifyAPREQ failure that is not a channel binding failure must still surface as GSS_S_DEFECTIVE_TOKEN even
-	// when the binding sent matches the binding required. An expired ticket exercises this: APReq.Verify rejects it
-	// in messages.Ticket.Valid before verifyChannelBinding is ever reached, so the only way this subtest could see
-	// StatusBadBindings is if the errors.Is(err, service.ErrBadChannelBinding) discrimination in KRB5Token.Verify were
-	// broadened to match unconditionally.
 	t.Run("ExpiredTicketWithMatchingBindingIsNotABadBindingsFailure", func(t *testing.T) {
 		t.Parallel()
 
@@ -798,7 +717,6 @@ func TestKrb5TokenAuthenticatorShouldAdvertiseCBTWhenBound(t *testing.T) {
 
 	assert.True(t, types.ADAPOptionsFromAuthorizationData(bound.AuthorizationData).Has(types.ADAPOptionsCBT))
 
-	// Without a binding there is nothing to advertise, and the authenticator must be what it was before.
 	unbound, err := krb5TokenAuthenticator(cl, cl.Credentials.Domain(), cl.Credentials.CName(), messages.Ticket{}, types.EncryptionKey{},
 		[]int{gssapi.ContextFlagInteg}, nil)
 	require.NoError(t, err)
@@ -806,8 +724,6 @@ func TestKrb5TokenAuthenticatorShouldAdvertiseCBTWhenBound(t *testing.T) {
 	assert.Empty(t, unbound.AuthorizationData)
 }
 
-// krb5TokenWithOID re-stamps the sample KRB5 token with the mechanism OID given, leaving the token ID and the
-// AP_REQ that follow it untouched.
 func krb5TokenWithOID(t *testing.T, oid asn1.ObjectIdentifier) []byte {
 	t.Helper()
 
@@ -862,8 +778,6 @@ func TestKRB5Token_UnmarshalRejectsAnUnrelatedMechanism(t *testing.T) {
 	assert.Error(t, mt.Unmarshal(krb5TokenWithOID(t, gssapi.OIDGSSIAKerb.OID())))
 }
 
-// krbErrorMechToken builds a Kerberos GSS-API mech token whose TOK_ID is TOK_ID_KRB_ERROR, which is what a peer
-// sends to report that it could not authenticate the exchange.
 func krbErrorMechToken(t *testing.T) []byte {
 	t.Helper()
 
@@ -903,8 +817,6 @@ func TestKRB5Token_VerifyShouldNotAuthenticateAKRBError(t *testing.T) {
 		"the status still distinguishes a KRB_ERROR from a defective token")
 }
 
-// The same thing through the exported GSS-API entry point an acceptor uses, which is where a caller branching on the
-// success indication rather than the status code would admit the request.
 func TestAcceptSecContextShouldNotAuthenticateAKRBError(t *testing.T) {
 	t.Parallel()
 

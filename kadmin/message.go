@@ -138,11 +138,6 @@ func (m *Reply) Unmarshal(b []byte) error {
 	return nil
 }
 
-// parseResponse splits the result code from the message that follows it in a kpasswd reply's user data.
-//
-// A caller must not treat an unreadable response as a successful one: KRB5_KPASSWD_SUCCESS is zero, so defaulting
-// the code would report a password change that never happened as having succeeded.
-//
 // ASVS v5.0.0-16.5.3: A reply without a result code is an error rather than a success.
 func parseResponse(b []byte) (c uint16, s string, err error) {
 	if len(b) < resultCodeLen {

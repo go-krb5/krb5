@@ -38,8 +38,6 @@ func AllowIterationCountsBelowDefault(b bool) {
 	allowIterationCountsBelowDefault.Store(b)
 }
 
-// checkIterationCount refuses string-to-key parameters s2kparams of e that ask for fewer iterations than its default,
-// unless AllowIterationCountsBelowDefault is set.
 func checkIterationCount(e etype.EType, s2kparams string) error {
 	// Accepting a count below the default is interoperability with realms that use one when allowed, and RFC 3962
 	// Section 8 treats the count as the work an attacker must do: https://www.rfc-editor.org/rfc/rfc3962#section-8

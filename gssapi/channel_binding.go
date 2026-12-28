@@ -65,13 +65,6 @@ func (c *ChannelBinding) Bnd() [16]byte {
 	return md5.Sum(c.Bytes()) //nolint:gosec // See the package level rationale on the md5 import.
 }
 
-// appendChannelBindingField appends a little-endian length prefix followed by the field itself.
-//
-// The length prefix is four octets wide because RFC 1964 Section 1.1.1 fixes it there, which is also why RFC 4121
-// Section 4.1.1.2 limits interoperable channel binding buffers to 4294967295 octets. A field longer than that cannot
-// be represented and is not rejected here: Bytes has no error to return, and returning a short or empty marshalling
-// instead would yield a Bnd that collides with a legitimate one, which is worse than a length that cannot occur. See
-// the documented limit on Bytes.
 func appendChannelBindingField(b, field []byte) []byte {
 	//nolint:gosec // G115: len cannot exceed math.MaxUint32 here for any channel binding that RFC 4121 Section
 	// 4.1.1.2 considers interoperable, and on a 32 bit platform int cannot exceed it at all. Reaching this would

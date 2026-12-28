@@ -36,8 +36,6 @@ func TestCredentials_Marshal(t *testing.T) {
 	require.NoError(t, credum.Unmarshal(b))
 }
 
-// TestDelegatedCredentialsShouldRoundTrip asserts the accessor pair an acceptor uses to hand a forwarded TGT to
-// application code.
 func TestDelegatedCredentialsShouldRoundTrip(t *testing.T) {
 	t.Parallel()
 

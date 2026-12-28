@@ -148,7 +148,6 @@ func TestAes256CtsHmacSha384192_Crypto(t *testing.T) {
 	}
 }
 
-// TestAes256CtsHmacSha384192_VerifyIntegrity handles test vectors from RFC 8009.
 func TestAes256CtsHmacSha384192_VerifyIntegrity(t *testing.T) {
 	t.Parallel()
 

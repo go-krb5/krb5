@@ -154,7 +154,6 @@ func (p *peer) converse(t *testing.T, args ...string) *conversation {
 	require.NoError(t, err)
 	require.NoError(t, c.cmd.Start())
 
-	// The context is done by now, which ends a peer that still runs. After an earlier Wait this one only returns an error.
 	t.Cleanup(func() { _ = c.cmd.Wait() })
 
 	return c
@@ -284,7 +283,6 @@ cat /tmp/krb5.conf > /etc/krb5.conf`, "sh", etype)
 	p.exec(t, "Passw0rd-user\n", "sh", "-c", "if command -v kinit.heimdal; then kinit.heimdal -f --password-file=STDIN user; else kinit -f user; fi")
 }
 
-// acceptorSession protects messages with the context that the tokens established. RFC 4121 Section 2 has the key.
 func acceptorSession(t *testing.T, kt *keytab.Keytab, request, reply []byte) *gssapi.SecurityLayerSession {
 	t.Helper()
 

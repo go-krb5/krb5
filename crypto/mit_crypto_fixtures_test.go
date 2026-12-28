@@ -122,7 +122,6 @@ func pseudoRandom(e etype.EType, key, input []byte) ([]byte, error) {
 	return PseudoRandom(types.EncryptionKey{KeyType: e.GetETypeID(), KeyValue: key}, input)
 }
 
-// cf2 is KRB-FX-CF2 of RFC 6113 Section 5.1 with the peppers "a" and "b".
 func cf2(t *testing.T, e etype.EType, k1, k2 []byte) []byte {
 	t.Helper()
 

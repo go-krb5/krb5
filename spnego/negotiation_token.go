@@ -187,8 +187,6 @@ func (n *NegTokenInit) Verify() (bool, gssapi.Status) {
 	return ok, status
 }
 
-// exchangeMechListMIC performs the acceptor's half of the mechListMIC exchange of RFC 4178 Section 5 for the leg
-// that carried the mechanism list itself.
 func (n *NegTokenInit) exchangeMechListMIC(mt *KRB5Token) error {
 	var err error
 
@@ -197,8 +195,6 @@ func (n *NegTokenInit) exchangeMechListMIC(mt *KRB5Token) error {
 	return err
 }
 
-// exchangeMechListMIC verifies an initiator's mechListMIC against the mechanism list it protects and returns the MIC
-// the acceptor owes in reply, or nil when the initiator sent none and there is no exchange to perform.
 func exchangeMechListMIC(mic, raw []byte, mechTypes []asn1.ObjectIdentifier, mt *KRB5Token) ([]byte, error) {
 	// MISS ASVS v5.0.0-9.1.1: The list of mechanisms should be protected. A client that sends no checksum is accepted.
 	// This is safe as Kerberos is the only mechanism.
@@ -356,11 +352,6 @@ func (n *NegTokenResp) Verify() (bool, gssapi.Status) {
 	return ok, status
 }
 
-// exchangeMechListMIC performs the acceptor's half of the mechListMIC exchange of RFC 4178 Section 5 for a leg
-// continuing an exchange, where the mechanism list the MIC protects arrived earlier and is not in this token.
-//
-// An acceptor with no list retained refuses rather than passes a MIC it cannot check. Accepting one unverified would
-// be indistinguishable, to anyone reading the result, from having verified it.
 func (n *NegTokenResp) exchangeMechListMIC(mt *KRB5Token) error {
 	if len(n.MechListMIC) > 0 && len(n.mechTypesRaw) == 0 && len(n.mechTypes) == 0 {
 		// ASVS v5.0.0-16.5.3: A checksum that cannot be verified is an error.
@@ -455,9 +446,6 @@ func UnmarshalNegToken(b []byte) (bool, any, error) {
 	}
 }
 
-// mechTypeListBytes recovers the MechTypeList from the body of a NegTokenInit exactly as it arrived, which is the
-// message a mechListMIC is computed over. It returns nil when the field cannot be read that way, leaving the caller
-// to fall back on re-encoding the decoded list.
 func mechTypeListBytes(b []byte) []byte {
 	var raw struct {
 		MechTypes asn1.RawValue `asn1:"explicit,tag:0"`

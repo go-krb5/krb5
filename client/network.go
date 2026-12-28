@@ -17,8 +17,6 @@ import (
 	"github.com/go-krb5/krb5/messages"
 )
 
-// SendToKDC performs network actions to send data to the KDC.
-//
 // ASVS v5.0.0-16.5.2: When a KDC or transport fails the next one is tried, and an error is returned when all do.
 func (cl *Client) sendToKDC(b []byte, realm string) (rb []byte, err error) {
 	if cl.Config.LibDefaults.UDPPreferenceLimit == 1 {
@@ -78,7 +76,6 @@ func (cl *Client) sendToKDC(b []byte, realm string) (rb []byte, err error) {
 	return rb, nil
 }
 
-// sendKDCUDP sends bytes to the KDC via UDP.
 func (cl *Client) sendKDCUDP(realm string, b []byte) (rb []byte, err error) {
 	_, kdcs, err := cl.Config.GetKDCs(realm, false)
 	if err != nil {
@@ -92,7 +89,6 @@ func (cl *Client) sendKDCUDP(realm string, b []byte) (rb []byte, err error) {
 	return checkForKRBError(rb)
 }
 
-// dialSendUDP establishes a UDP connection to a KDC.
 func dialSendUDP(dialer Dialer, kdcs map[int]string, b []byte) (rb []byte, err error) {
 	var errs []string
 
@@ -125,7 +121,6 @@ func dialSendUDP(dialer Dialer, kdcs map[int]string, b []byte) (rb []byte, err e
 	return nil, fmt.Errorf("error sending to a KDC: %s", strings.Join(errs, "; "))
 }
 
-// sendUDP sends bytes to connection over UDP.
 func sendUDP(conn net.Conn, b []byte) ([]byte, error) {
 	var r []byte
 
@@ -156,7 +151,6 @@ func sendUDP(conn net.Conn, b []byte) ([]byte, error) {
 	return r, nil
 }
 
-// sendKDCTCP sends bytes to the KDC via TCP.
 func (cl *Client) sendKDCTCP(realm string, b []byte) ([]byte, error) {
 	var r []byte
 
@@ -173,7 +167,6 @@ func (cl *Client) sendKDCTCP(realm string, b []byte) ([]byte, error) {
 	return checkForKRBError(r)
 }
 
-// dialKDCTCP establishes a TCP connection to a KDC.
 func dialSendTCP(dialer Dialer, kdcs map[int]string, b []byte) ([]byte, error) {
 	var errs []string
 
@@ -204,10 +197,6 @@ func dialSendTCP(dialer Dialer, kdcs map[int]string, b []byte) ([]byte, error) {
 	return nil, fmt.Errorf("error sending to a KDC: %s", strings.Join(errs, "; "))
 }
 
-// sendTCP sends bytes to connection over TCP.
-//
-// The length prefix that precedes the reply is chosen by the peer, so it is validated before it is used to size an
-// allocation: RFC 4120 Section 7.2.2 reserves its high bit, and the remainder is bounded by maxKDCReply.
 func sendTCP(conn net.Conn, b []byte) ([]byte, error) {
 	// ASVS v5.0.0-1.4.3: The connection is closed on every path.
 	defer conn.Close()
@@ -257,8 +246,6 @@ func sendTCP(conn net.Conn, b []byte) ([]byte, error) {
 	return rb, nil
 }
 
-// checkForKRBError checks if the response bytes from the KDC are a KRBError.
-//
 // MISS ASVS v5.0.0-9.1.1: Contents should only be accepted when a signature or MAC protects them. RFC 4120 doesn't
 // protect a KRB-ERROR, so that anyone on the network can make a request fail. The FAST armor of RFC 6113 that would
 // protect it is not implemented.

@@ -40,9 +40,6 @@ type Credentials struct {
 	sessionID       string
 }
 
-// marshalCredentials is used to enable marshaling and unmarshalling of credentials
-// without having exported fields on the Credentials struct.
-//
 // ASVS v5.0.0-14.2.6, v5.0.0-16.2.5: Only whether there is a password or a keytab is output, never the secrets.
 type marshalCredentials struct {
 	Username        string

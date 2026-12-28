@@ -148,7 +148,6 @@ func TestChecksumVerificationFailure(t *testing.T) {
 	var wt WrapToken
 	require.NoError(t, wt.Unmarshal(challenge, true))
 
-	// Test a failure with the correct key but wrong keyusage:.
 	challengeOk, cErr := wt.Verify(getSessionKey(), initiatorSeal)
 	assert.NotNil(t, cErr)
 	assert.False(t, challengeOk)
@@ -158,7 +157,6 @@ func TestChecksumVerificationFailure(t *testing.T) {
 		KeyType:  sessionKeyType,
 		KeyValue: wrongKeyVal,
 	}
-	// Test a failure with the wrong key but correct keyusage:.
 	wrongKeyOk, wkErr := wt.Verify(badKey, acceptorSeal)
 	assert.NotNil(t, wkErr)
 	assert.False(t, wrongKeyOk)

@@ -17,9 +17,9 @@ func TestGetLengthFromASNRejectsShortInput(t *testing.T) {
 	testCases := [][]byte{
 		nil,
 		{},
-		{0x30},                   // tag with no length octet
-		{0x30, 0x82},             // long form declaring two length octets that are not there
-		{0x30, 0x84, 0x00, 0x01}, // long form declaring four, only two present
+		{0x30},
+		{0x30, 0x82},
+		{0x30, 0x84, 0x00, 0x01},
 	}
 
 	for _, b := range testCases {

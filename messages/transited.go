@@ -101,8 +101,6 @@ func (t *Ticket) verifyTransited(o *verifyOptions) error {
 	return nil
 }
 
-// expandTransited returns the realms in the contents of a DOMAIN-X500-COMPRESS transited field, RFC 4120 Section
-// 3.3.3.2: https://www.rfc-editor.org/rfc/rfc4120#section-3.3.3.2
 func expandTransited(contents, crealm, srealm string) (realms []string, err error) {
 	// ASVS v5.0.0-2.2.1, v5.0.0-15.2.2: The length of the input is limited before it is expanded.
 	if len(contents) > maxTransitedLength {
@@ -228,8 +226,6 @@ func splitTransited(contents string) (fields []transitedField, err error) {
 	return fields, nil
 }
 
-// realmPath returns the realms on the hierarchical path between two realms, without the two: from the client's realm up
-// to the closest one they have in common, and from there down to the server's.
 func realmPath(crealm, srealm string) (path []string) {
 	up, down := realmAncestors(crealm), realmAncestors(srealm)
 
@@ -247,7 +243,6 @@ func realmPath(crealm, srealm string) (path []string) {
 	return nil
 }
 
-// realmsBetween returns the realms on the hierarchical path between two, and whether they have a common hierarchy.
 func realmsBetween(a, b string) (path []string, ok bool) {
 	above := realmAncestors(b)
 
@@ -258,9 +253,6 @@ func realmsBetween(a, b string) (path []string, ok bool) {
 	return realmPath(a, b), true
 }
 
-// realmAncestors returns the realm and those above it in the hierarchy of its name, which is either of the domain style
-// (ATHENA.MIT.EDU is below MIT.EDU) or of the X.500 style (/COM/HP is below /COM, and C=US/O=OSF below C=US). RFC 4120
-// Section 6.1 has an "=" in the names of the latter, and no ":" before it: https://www.rfc-editor.org/rfc/rfc4120#section-6.1
 func realmAncestors(realm string) (realms []string) {
 	before, _, x500 := strings.Cut(realm, "=")
 	x500 = strings.HasPrefix(realm, "/") || x500 && !strings.Contains(before, ":")

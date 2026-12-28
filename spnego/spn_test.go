@@ -16,7 +16,6 @@ import (
 	"github.com/go-krb5/krb5/config"
 )
 
-// stubCNAME replaces the resolver for the duration of a test and reports which hosts it was asked about.
 func stubCNAME(t *testing.T, canonical string) *[]string {
 	t.Helper()
 
@@ -39,9 +38,6 @@ func stubCNAME(t *testing.T, canonical string) *[]string {
 }
 
 func TestSetRequestSPNDoesNotConsultDNSWhenCanonicalizationIsDisabled(t *testing.T) {
-	// The SPN decides which service key the ticket is encrypted to, so canonicalizing through DNS trusts the
-	// resolver to choose that principal. krb5.conf's dns_canonicalize_hostname exists to turn that off, and it
-	// was parsed and then ignored.
 	asked := stubCNAME(t, "elsewhere.attacker.example.")
 
 	r, err := http.NewRequest(http.MethodGet, "http://host.test.gokrb5/path", nil)
@@ -80,7 +76,6 @@ func TestSetRequestSPNWithAPortDoesNotConsultDNSWhenDisabled(t *testing.T) {
 
 	assert.Empty(t, *asked, "the resolver must not be consulted when canonicalization is disabled")
 
-	// The port is not part of the service principal name, but it is kept on the request Host.
 	assert.Equal(t, "HTTP/host.test.gokrb5", pn.PrincipalNameString())
 	assert.Equal(t, "host.test.gokrb5:8080", r.Host)
 }
@@ -107,7 +102,6 @@ func TestCanonicalizeHostnameFollowsTheClientConfiguration(t *testing.T) {
 	cfg.LibDefaults.DNSCanonicalizeHostname = false
 	assert.False(t, canonicalizeHostname(cl), "dns_canonicalize_hostname = false must be honoured")
 
-	// A client carrying no configuration canonicalizes, as krb5.conf defaults to.
 	assert.True(t, canonicalizeHostname(nil))
 }
 
@@ -123,8 +117,6 @@ func TestSetSPNEGOHeaderDoesNotCanonicalizeWhenDisabled(t *testing.T) {
 	r, err := http.NewRequest(http.MethodGet, "http://host.test.gokrb5/path", nil)
 	require.NoError(t, err)
 
-	// The exchange itself fails with no KDC to talk to; what matters is that the SPN was derived without DNS
-	// before any of that happened.
 	_ = SetSPNEGOHeader(cl, r, "")
 
 	assert.Empty(t, *asked, "the resolver must not be consulted when the configuration disables it")

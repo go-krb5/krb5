@@ -16,8 +16,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// tcpKDC starts a loopback listener that reads a length prefixed request and then replies with whatever reply
-// returns, given the request body. It returns the address to dial.
 func tcpKDC(t *testing.T, reply func(req []byte) []byte) map[int]string {
 	t.Helper()
 
@@ -50,7 +48,6 @@ func tcpKDC(t *testing.T, reply func(req []byte) []byte) map[int]string {
 	return map[int]string{1: ln.Addr().String()}
 }
 
-// framed prefixes b with its length, as RFC 4120 Section 7.2.2 requires.
 func framed(b []byte) []byte {
 	hb := make([]byte, 4)
 	binary.BigEndian.PutUint32(hb, uint32(len(b)))
@@ -70,8 +67,6 @@ func TestSendTCPRoundTrip(t *testing.T) {
 }
 
 func TestSendTCPRejectsAnOversizedLengthPrefix(t *testing.T) {
-	// The length prefix is chosen by the peer and previously sized an allocation directly: the largest a uint32
-	// can express is 4GiB.
 	const declared = 512 << 20
 
 	kdcs := tcpKDC(t, func([]byte) []byte {
@@ -123,7 +118,6 @@ func TestSendTCPRejectsAReservedHighBitInTheLengthPrefix(t *testing.T) {
 func TestSendTCPReadsALengthPrefixSplitAcrossSegments(t *testing.T) {
 	t.Parallel()
 
-	// A short read of the four byte header left the remaining bytes zero and the length silently wrong.
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	require.NoError(t, err)
 
@@ -151,7 +145,6 @@ func TestSendTCPReadsALengthPrefixSplitAcrossSegments(t *testing.T) {
 
 		full := framed(body)
 
-		// Deliberately split inside the length prefix.
 		_, _ = c.Write(full[:2])
 		time.Sleep(50 * time.Millisecond)
 		_, _ = c.Write(full[2:])
@@ -163,8 +156,6 @@ func TestSendTCPReadsALengthPrefixSplitAcrossSegments(t *testing.T) {
 	assert.Equal(t, "a reply split across two segments", string(rb))
 }
 
-// wrappedConn is a net.Conn that is not a *net.TCPConn or a *net.UDPConn, which is what any dialer doing something
-// useful returns: a SOCKS proxy, a TLS conn, or an instrumented one.
 type wrappedConn struct {
 	net.Conn
 }
@@ -196,8 +187,6 @@ func TestDialSendTCPAcceptsACustomDialer(t *testing.T) {
 func TestDialSendUDPAcceptsACustomDialerAndLargeReplies(t *testing.T) {
 	t.Parallel()
 
-	// A reply was read into a fixed 4096 byte buffer, and a UDP datagram larger than the buffer is truncated
-	// silently rather than reported. An Active Directory reply carrying a PAC routinely exceeds that.
 	body := make([]byte, 8192)
 	for i := range body {
 		body[i] = byte(i)

@@ -24,8 +24,6 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-// TestMain registers the RFC 8429 deprecated encryption types, which crypto does not register by default. The keytab
-// tests reproduce ktutil output that includes an rc4-hmac entry.
 func TestMain(m *testing.M) {
 	crypto.RegisterDeprecatedRC4HMAC()
 
@@ -122,8 +120,6 @@ func TestLoad(t *testing.T) {
 	}
 }
 
-// This test provides inputs to readBytes that previously
-// caused a panic.
 func TestReadBytes(t *testing.T) {
 	var endian binary.ByteOrder = binary.BigEndian
 
@@ -147,7 +143,6 @@ func TestUnmarshalPotentialPanics(t *testing.T) {
 	assert.EqualError(t, kt.Unmarshal([]byte{5}), "byte array is less than 2 bytes: 1")
 }
 
-// cxf testing stuff.
 func TestBadKeytabs(t *testing.T) {
 	badPayloads := make([]string, 0, 2)
 	badPayloads = append(badPayloads, "BQIwMDAwMDA=")
@@ -156,11 +151,9 @@ func TestBadKeytabs(t *testing.T) {
 	for i, v := range badPayloads {
 		decodedKt, _ := base64.StdEncoding.DecodeString(v)
 		parsedKt := new(Keytab)
-		// TODO: Check actual error returns here.
 		assert.Error(t, parsedKt.Unmarshal(decodedKt), "invalid keytab %d", i)
 	}
 
-	// TODO: investigate why this doesn't error when it was in the list.
 	decodedKt, _ := base64.StdEncoding.DecodeString("BQKAAAAA")
 	parsedKt := new(Keytab)
 	assert.NoError(t, parsedKt.Unmarshal(decodedKt))

@@ -177,9 +177,6 @@ func TestCache_JSON(t *testing.T) {
 	assert.Equal(t, expected, j)
 }
 
-// TestCacheShouldRetainTheServerSupportedEncryptionTypes asserts the application server's PA-SUPPORTED-ENCTYPES
-// advertisement is kept against its SPN. Delegation happens long after the TGS exchange that learned it, and
-// ForwardedTGT has only the SPN to look it up by.
 func TestCacheShouldRetainTheServerSupportedEncryptionTypes(t *testing.T) {
 	t.Parallel()
 
@@ -198,9 +195,6 @@ func TestCacheShouldRetainTheServerSupportedEncryptionTypes(t *testing.T) {
 	assert.Equal(t, want, e.SupportedETypes)
 }
 
-// TestOKAsDelegateShouldReportTheCachedTicketFlag asserts the gate ContextFlagDelegPolicy consults. The flag lives
-// in the ticket's encrypted part, which the client cannot read, so the TGS-REP is the only source and it has to
-// survive into the cache.
 func TestOKAsDelegateShouldReportTheCachedTicketFlag(t *testing.T) {
 	t.Parallel()
 

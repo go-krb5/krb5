@@ -121,7 +121,6 @@ func TestSPNEGOClientShouldDefaultToNoTokenOptions(t *testing.T) {
 func TestUnmarshal_SPNEGO_InitEmptyMechTypes(t *testing.T) {
 	t.Parallel()
 
-	// The SPNEGO OID followed by a NegTokenInit whose mechTypes is a zero length SEQUENCE OF.
 	b := []byte{
 		0x60, 0x10,
 		0x06, 0x06, 0x2b, 0x06, 0x01, 0x05, 0x05, 0x02,

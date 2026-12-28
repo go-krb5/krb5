@@ -125,7 +125,6 @@ func TestNewChannelBindingTLSServerEndPointFromStateShouldRejectMissingInput(t *
 	require.EqualError(t, err, "TLS connection state contains no peer certificates")
 }
 
-// testChannelBindingCertificate builds a self signed certificate carrying the requested signature algorithm.
 func testChannelBindingCertificate(t *testing.T, alg x509.SignatureAlgorithm) *x509.Certificate {
 	t.Helper()
 
@@ -137,10 +136,6 @@ func testChannelBindingCertificate(t *testing.T, alg x509.SignatureAlgorithm) *x
 	return cert
 }
 
-// testChannelBindingSelfSignedCertificate generates a self signed RSA certificate carrying the requested signature
-// algorithm, returning both the DER encoding and the private key. testChannelBindingCertificate parses the DER for
-// callers that only need the certificate; testChannelBindingTLSStates uses both to build a tls.Certificate for a
-// real handshake.
 func testChannelBindingSelfSignedCertificate(t *testing.T, alg x509.SignatureAlgorithm) ([]byte, *rsa.PrivateKey) {
 	t.Helper()
 
@@ -162,8 +157,6 @@ func testChannelBindingSelfSignedCertificate(t *testing.T, alg x509.SignatureAlg
 	return der, key
 }
 
-// TestNewChannelBindingTLSExporterShouldAgreeAcrossPeers asserts the property that actually matters for a channel
-// binding: both ends of the same connection derive identical bytes.
 func TestNewChannelBindingTLSExporterShouldAgreeAcrossPeers(t *testing.T) {
 	t.Parallel()
 
@@ -223,8 +216,6 @@ func TestNewChannelBindingTLSUniqueShouldAgreeAcrossPeersOnTLS12(t *testing.T) {
 	assert.True(t, bytes.HasPrefix(c.ApplicationData, []byte("tls-unique:")))
 }
 
-// TestNewChannelBindingTLSUniqueShouldRejectTLS13 asserts the documented limitation: Go leaves TLSUnique nil on
-// TLS 1.3, and binding to nothing must be an error rather than a silent empty binding.
 func TestNewChannelBindingTLSUniqueShouldRejectTLS13(t *testing.T) {
 	t.Parallel()
 
@@ -244,8 +235,6 @@ func TestChannelBindingTLSConstructorsShouldRejectNilState(t *testing.T) {
 	require.EqualError(t, err, "no TLS connection state provided")
 }
 
-// testChannelBindingTLSStates performs a real handshake over an in-memory pipe and returns the client and server
-// connection states for it.
 func testChannelBindingTLSStates(t *testing.T, version uint16) (client, server tls.ConnectionState) {
 	t.Helper()
 

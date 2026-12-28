@@ -62,12 +62,10 @@ func TestDES3DeriveRandom(t *testing.T) {
 				usage, _ = hex.DecodeString(test.usage)
 			}
 
-			// Test DR (derive-random) function.
 			dr, err := e.DeriveRandom(key, usage)
 			assert.NoError(t, err)
 			assert.Equal(t, test.expectedDR, hex.EncodeToString(dr))
 
-			// Test DK (derive-key) function.
 			dk, err := e.DeriveKey(key, usage)
 			require.NoError(t, err)
 
@@ -270,8 +268,6 @@ func TestDES3EncryptDecryptMessage(t *testing.T) {
 	}
 }
 
-// Error handling tests.
-
 func TestDES3EncryptData_InvalidKeySize(t *testing.T) {
 	t.Parallel()
 
@@ -316,9 +312,6 @@ func TestDES3DecryptMessage_InvalidCiphertextSize(t *testing.T) {
 		"Error message should mention invalid ciphertext size")
 }
 
-// TestDES3DecryptMessageShouldRejectAShortCiphertext covers the length guard, matching the one in rfc3962 and
-// rfc8009: an EncryptedData shorter than a confounder plus an integrity hash cannot be an encrypted message, and
-// slicing the hash off it used to index out of range.
 func TestDES3DecryptMessageShouldRejectAShortCiphertext(t *testing.T) {
 	t.Parallel()
 
@@ -336,8 +329,6 @@ func TestDES3DecryptMessageShouldRejectAShortCiphertext(t *testing.T) {
 	}
 }
 
-// TestVerifyIntegrityShouldRejectAShortCiphertext covers the same exposure on the exported integrity check, which
-// reads the trailing hash out of the ciphertext directly.
 func TestVerifyIntegrityShouldRejectAShortCiphertext(t *testing.T) {
 	t.Parallel()
 

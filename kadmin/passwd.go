@@ -61,8 +61,6 @@ func SetPasswdMsg(cname types.PrincipalName, realm string, targname types.Princi
 	return newRequest(VersionSetPassword, cname, realm, userData, tkt, sessionKey)
 }
 
-// newRequest builds a kpasswd request of the given protocol version carrying userData in its KRB_PRIV and returns the
-// subkey the reply will be encrypted with.
 func newRequest(version uint16, cname types.PrincipalName, realm string, userData []byte, tkt messages.Ticket, sessionKey types.EncryptionKey) (r Request, k types.EncryptionKey, err error) {
 	// Generate authenticator.
 	auth, err := types.NewAuthenticator(realm, cname)

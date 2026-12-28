@@ -293,7 +293,6 @@ type marshaler interface {
 	Unmarshal(b []byte) error
 }
 
-// mitKDCMessage reads a message as the type its application tag names, RFC 4120 Section 5.10.
 func mitKDCMessage(t *testing.T, b []byte) (m marshaler) {
 	t.Helper()
 	require.NotEmpty(t, b)

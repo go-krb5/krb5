@@ -23,14 +23,12 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-// sessions hold TGTs and are keyed on the realm name.
 type sessions struct {
 	Entries map[string]*session
 	// ASVS v5.0.0-15.4.1: Shared state is synchronized. The sessions are only accessed while holding this lock.
 	mux sync.RWMutex
 }
 
-// destroy erases all sessions.
 func (s *sessions) destroy() {
 	s.mux.Lock()
 	defer s.mux.Unlock()
@@ -41,7 +39,6 @@ func (s *sessions) destroy() {
 	}
 }
 
-// update replaces a session with the one provided or adds it as a new one.
 func (s *sessions) update(sess *session) {
 	s.mux.Lock()
 	defer s.mux.Unlock()
@@ -66,7 +63,6 @@ func (s *sessions) update(sess *session) {
 	s.Entries[sess.realm] = sess
 }
 
-// get returns the session for the realm specified.
 func (s *sessions) get(realm string) (*session, bool) {
 	s.mux.RLock()
 	defer s.mux.RUnlock()
@@ -76,7 +72,6 @@ func (s *sessions) get(realm string) (*session, bool) {
 	return sess, ok
 }
 
-// session holds the TGT details for a realm.
 type session struct {
 	realm                string
 	authTime             time.Time
@@ -93,8 +88,6 @@ type session struct {
 	mux                  sync.RWMutex
 }
 
-// jsonSession is used to enable marshaling some information of a session in a JSON format.
-//
 // ASVS v5.0.0-14.2.6, v5.0.0-16.2.5: Only the realm and times of a session are output, not its key or ticket.
 type jsonSession struct {
 	Realm                string
@@ -104,8 +97,6 @@ type jsonSession struct {
 	SessionKeyExpiration time.Time
 }
 
-// AddSession adds a session for a realm with a TGT to the client's session cache.
-// A goroutine is started to automatically renew the TGT before expiry.
 func (cl *Client) addSession(tgt messages.Ticket, dep messages.EncKDCRepPart) {
 	if len(tgt.SName.NameString) == 0 || strings.ToLower(tgt.SName.NameString[0]) != "krbtgt" {
 		// Not a TGT.
@@ -115,7 +106,6 @@ func (cl *Client) addSession(tgt messages.Ticket, dep messages.EncKDCRepPart) {
 	cl.addSessionFor(tgt.SName.NameString[len(tgt.SName.NameString)-1], tgt, dep)
 }
 
-// addSessionFor adds a session for the realm that the TGT is used with.
 func (cl *Client) addSessionFor(realm string, tgt messages.Ticket, dep messages.EncKDCRepPart) {
 	s := &session{
 		realm:                realm,
@@ -135,7 +125,6 @@ func (cl *Client) addSessionFor(realm string, tgt messages.Ticket, dep messages.
 	cl.Log("TGT session added for %s (EndTime: %v)", realm, dep.EndTime)
 }
 
-// update overwrites the session details with those from the TGT and decrypted encPart.
 func (s *session) update(tgt messages.Ticket, dep messages.EncKDCRepPart) {
 	s.mux.Lock()
 	defer s.mux.Unlock()
@@ -152,7 +141,6 @@ func (s *session) update(tgt messages.Ticket, dep messages.EncKDCRepPart) {
 	s.addresses = types.HostAddresses(dep.CAddr)
 }
 
-// destroy will cancel any auto renewal of the session and set the expiration times to the current time.
 func (s *session) destroy() {
 	s.mux.Lock()
 	defer s.mux.Unlock()
@@ -171,7 +159,6 @@ func (s *session) destroy() {
 	s.sessionKeyExpiration = s.endTime
 }
 
-// valid informs if the TGT is still within the valid time window.
 func (s *session) valid() bool {
 	s.mux.RLock()
 	defer s.mux.RUnlock()
@@ -185,7 +172,6 @@ func (s *session) valid() bool {
 	return false
 }
 
-// tgtDetails is a thread safe way to get the session's realm, TGT and session key values.
 func (s *session) tgtDetails() (string, messages.Ticket, types.EncryptionKey) {
 	s.mux.RLock()
 	defer s.mux.RUnlock()
@@ -193,7 +179,6 @@ func (s *session) tgtDetails() (string, messages.Ticket, types.EncryptionKey) {
 	return s.realm, s.tgt, s.sessionKey
 }
 
-// timeDetails is a thread safe way to get the session's validity time values.
 func (s *session) timeDetails() (string, time.Time, time.Time, time.Time, time.Time) {
 	s.mux.RLock()
 	defer s.mux.RUnlock()
@@ -201,9 +186,6 @@ func (s *session) timeDetails() (string, time.Time, time.Time, time.Time, time.T
 	return s.realm, s.authTime, s.endTime, s.renewTill, s.sessionKeyExpiration
 }
 
-// forwardable reports whether the session's TGT has the FORWARDABLE flag set. RFC 4120 Section 3.3 makes the
-// FORWARDED KDC option honoured "only if the FORWARDABLE flag is set in the TGT", so a TGT without it cannot be
-// forwarded and the KDC would answer KDC_ERR_BADOPTION.
 func (s *session) forwardable() bool {
 	s.mux.RLock()
 	defer s.mux.RUnlock()
@@ -211,9 +193,6 @@ func (s *session) forwardable() bool {
 	return types.IsFlagSet(&s.flags, flags.Forwardable)
 }
 
-// addressed reports whether the session's TGT carries host addresses. A forwarding request supplies addresses only
-// when the source TGT has them, matching MIT's krb5_fwd_tgt_creds; with this library's NoAddresses default it does
-// not, and the forwarded ticket is addressless as RFC 4120 Section 2.6 permits.
 func (s *session) addressed() bool {
 	s.mux.RLock()
 	defer s.mux.RUnlock()
@@ -221,10 +200,6 @@ func (s *session) addressed() bool {
 	return len(s.addresses) > 0
 }
 
-// supported returns the encryption types the KDC advertised in the PA-SUPPORTED-ENCTYPES pre-authentication data
-// of its reply, or zero if it advertised none. MS-KILE Section 3.3.5.7.4 has a client requesting a forwardable TGT
-// build its own PA-SUPPORTED-ENCTYPES from the types the KDC and the application server both support, and this is
-// the KDC half of that.
 func (s *session) supported() types.SupportedETypes {
 	s.mux.RLock()
 	defer s.mux.RUnlock()
@@ -267,8 +242,6 @@ func (s *sessions) JSON() (string, error) {
 	return string(b), nil
 }
 
-// enableAutoSessionRenewal turns on the automatic renewal for the client's TGT session.
-//
 // MISS ASVS v5.0.0-7.3.1: There should be a timeout for inactive sessions. The session is renewed, and a new login done
 // after that, for as long as the client exists, whether it is used or not. Use Destroy to end it.
 func (cl *Client) enableAutoSessionRenewal(s *session) {
@@ -309,7 +282,6 @@ func (cl *Client) enableAutoSessionRenewal(s *session) {
 	}(s)
 }
 
-// renewTGT renews the client's TGT session.
 func (cl *Client) renewTGT(s *session) error {
 	realm, tgt, skey := s.tgtDetails()
 
@@ -331,8 +303,6 @@ func (cl *Client) renewTGT(s *session) error {
 	return nil
 }
 
-// refreshSession updates either through renewal or creating a new login.
-// The boolean indicates if the update was a renewal.
 func (cl *Client) refreshSession(s *session) (bool, error) {
 	s.mux.RLock()
 	realm := s.realm
@@ -350,7 +320,6 @@ func (cl *Client) refreshSession(s *session) (bool, error) {
 	return false, err
 }
 
-// ensureValidSession makes sure there is a valid session for the realm.
 func (cl *Client) ensureValidSession(realm string) error {
 	s, ok := cl.sessions.get(realm)
 	if !ok {
@@ -384,7 +353,6 @@ func (s *session) refreshDue() bool {
 	return s.endTime.Sub(time.Now().UTC()) <= s.endTime.Sub(start)/6
 }
 
-// sessionTGTDetails is a thread safe way to get the TGT and session key values for a realm.
 func (cl *Client) sessionTGT(realm string) (tgt messages.Ticket, sessionKey types.EncryptionKey, err error) {
 	err = cl.ensureValidSession(realm)
 	if err != nil {
@@ -401,7 +369,6 @@ func (cl *Client) sessionTGT(realm string) (tgt messages.Ticket, sessionKey type
 	return
 }
 
-// sessionTimes provides the timing information with regards to a session for the realm specified.
 func (cl *Client) sessionTimes(realm string) (authTime, endTime, renewTime, sessionExp time.Time, err error) {
 	s, ok := cl.sessions.get(realm)
 	if !ok {
@@ -413,7 +380,6 @@ func (cl *Client) sessionTimes(realm string) (authTime, endTime, renewTime, sess
 	return authTime, endTime, renewTime, sessionExp, nil
 }
 
-// spnRealm resolves the realm name of a service principal name.
 func (cl *Client) spnRealm(spn types.PrincipalName) string {
 	return cl.Config.ResolveRealm(spn.NameString[len(spn.NameString)-1])
 }

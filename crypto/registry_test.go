@@ -50,8 +50,6 @@ func TestGetETypeShouldResolveDefaults(t *testing.T) {
 	}, ETypeIDs())
 }
 
-// TestGetETypeShouldNotResolveDeprecatedByDefault asserts RFC 8429 deprecated encryption types are implemented but not
-// enabled, and that opting back in works.
 func TestGetETypeShouldNotResolveDeprecatedByDefault(t *testing.T) {
 	restoreRegistries(t)
 
@@ -175,7 +173,6 @@ func TestAddChecksumEType(t *testing.T) {
 		assert.EqualError(t, err, "unknown or unsupported checksum type: 0")
 	})
 
-	// Checksum type IDs are not constrained to positive values: kerb-checksum-hmac-md5 is -138.
 	t.Run("ShouldRegisterNegativeID", func(t *testing.T) {
 		restoreRegistries(t)
 
@@ -197,7 +194,6 @@ func TestDeleteEType(t *testing.T) {
 		assert.EqualError(t, err, "unknown or unsupported EType: 17")
 		assert.NotContains(t, ETypeIDs(), etypeID.AES128_CTS_HMAC_SHA1_96)
 
-		// Unrelated encryption types are unaffected.
 		_, err = GetEType(etypeID.AES256_CTS_HMAC_SHA1_96)
 		require.NoError(t, err)
 	})
@@ -229,8 +225,6 @@ func TestDeleteChecksumEType(t *testing.T) {
 	})
 }
 
-// TestUnregisteredETypeShouldFailClearly asserts the callers of the registry surface an actionable error rather than
-// panicking or silently falling back to another encryption type, which is the point of being able to unregister one.
 func TestUnregisteredETypeShouldFailClearly(t *testing.T) {
 	restoreRegistries(t)
 
@@ -257,8 +251,6 @@ func TestUnregisteredETypeShouldFailClearly(t *testing.T) {
 	})
 }
 
-// TestRegistryShouldBeConcurrencySafe is meaningful under -race: mutating a registry while it is being read must not
-// trip the runtime's concurrent map access detection.
 func TestRegistryShouldBeConcurrencySafe(t *testing.T) {
 	restoreRegistries(t)
 
@@ -297,8 +289,6 @@ func TestRegistryShouldBeConcurrencySafe(t *testing.T) {
 	wg.Wait()
 }
 
-// restoreRegistries takes a copy of both registries and restores them when the test finishes, so a test that mutates
-// the process wide registry cannot affect any other.
 func restoreRegistries(t *testing.T) {
 	t.Helper()
 

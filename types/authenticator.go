@@ -35,7 +35,6 @@ type Authenticator struct {
 	AuthorizationData AuthorizationData `asn1:"explicit,optional,tag:8"`
 }
 
-// authenticatorClock issues the times of authenticators, none of them twice unless the clock is set back.
 type authenticatorClock struct {
 	now func() time.Time
 	// ASVS v5.0.0-15.4.1: Shared state is synchronized. The clock is shared by all goroutines of the process.
@@ -43,13 +42,6 @@ type authenticatorClock struct {
 	last int64
 }
 
-// next returns the current time to the microsecond, or the microsecond after the last time issued when the current time
-// is not later than that.
-//
-// RFC 4120 Section 3.2.3 has it that client implementations "SHOULD ensure that the timestamps are not reused, possibly
-// by incrementing the microseconds field in the time stamp when the clock returns the same time for multiple requests",
-// since a server refuses the second as a replay: https://www.rfc-editor.org/rfc/rfc4120#section-3.2.3
-//
 // ASVS v5.0.0-15.4.2: The time is read, compared and recorded as one atomic operation, so that no two authenticators
 // get the same one.
 func (c *authenticatorClock) next() time.Time {

@@ -205,7 +205,6 @@ func TestSambaUPNDNSInfo(t *testing.T) {
 	}
 }
 
-// exactJSON decodes numbers as they are written, where a float64 can't hold every integer of 64 bits.
 func exactJSON(t *testing.T, b []byte) (v any) {
 	t.Helper()
 

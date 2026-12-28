@@ -128,19 +128,6 @@ func VerifyAPREQ(APReq *messages.APReq, s *Settings) (bool, *credentials.Credent
 	return true, creds, nil
 }
 
-// replayCacheService returns the service principal a presentation is recorded against, which RFC 4120 Section 3.2.3
-// stores "along with the client name, time, and microsecond fields from the recently-seen authenticators".
-//
-// It is the principal whose key actually decrypted the ticket, which is not always the one the ticket names.
-// Ticket.SName sits outside the KDC-sealed EncTicketPart and is covered by no checksum, and where KeytabPrincipal
-// overrides the keytab lookup it is consulted for nothing else at all. Keying the replay cache on it there would let
-// a captured AP_REQ be replayed indefinitely by rewriting it, each rewrite both missing the entry that should have
-// caught it and displacing that entry for the next attempt.
-//
-// Without the override the two are the same value: DecryptEncPart resolved the key by that name and realm, so a
-// ticket naming anything else would not have decrypted. The realm is taken from the ticket in both cases for the
-// same reason, since it selects the key whether or not the name is overridden.
-//
 // ASVS v5.0.0-6.8.3: The name is one that a client cannot change, so a changed ticket isn't taken for a new one.
 func replayCacheService(tkt *messages.Ticket, s *Settings) (sname types.PrincipalName, srealm string) {
 	if kp := s.KeytabPrincipal(); kp != nil {
@@ -150,10 +137,6 @@ func replayCacheService(tkt *messages.Ticket, s *Settings) (sname types.Principa
 	return tkt.SName, tkt.Realm
 }
 
-// badChannelBindingError joins ErrBadChannelBinding to the KRB_ERROR describing the failure. Both are exposed
-// through Unwrap so that a caller can classify the failure with errors.Is and still recover the KRB_ERROR to send on
-// the wire with errors.As. KRB_AP_ERR_BADMATCH is reused for the wire error because RFC 4120 defines no code for bad
-// channel bindings; the distinction that matters to the initiator is carried by the GSS-API status.
 type badChannelBindingError struct {
 	krberr messages.KRBError
 }
@@ -169,24 +152,12 @@ func (e badChannelBindingError) Unwrap() []error {
 	return []error{ErrBadChannelBinding, e.krberr}
 }
 
-// newBadChannelBindingError builds the error returned when channel binding verification fails.
 func newBadChannelBindingError(APReq *messages.APReq, etext string) error {
 	return badChannelBindingError{
 		krberr: messages.NewKRBError(APReq.Ticket.SName, APReq.Ticket.Realm, errorcode.KRB_AP_ERR_BADMATCH, etext),
 	}
 }
 
-// verifyChannelBinding compares the Bnd field of the AP_REQ authenticator's GSS-API checksum against the channel
-// binding the service requires, as described by RFC 4121 Section 4.1.1. The comparison is constant time.
-//
-// Lgth is checked rather than assumed. RFC 4121 Section 4.1.1 fixes it at 16, so a checksum declaring anything else
-// is not a layout whose octets 4 to 19 can be read as Bnd; comparing them anyway would report a binding mismatch for
-// what is really a malformed checksum, sending whoever has to diagnose it after the wrong problem.
-//
-// Every failure is reported as ErrBadChannelBinding, including an authenticator that carries no usable Bnd at all:
-// once the acceptor has supplied bindings, an initiator that supplied none has bindings that do not match, which
-// RFC 2743 Section 2.2.2 classifies as bad bindings rather than as a defective token.
-//
 // ASVS v5.0.0-12.3.5, v5.0.0-16.5.3: A binding that is missing or cannot be read is refused like one that doesn't
 // match.
 func verifyChannelBinding(APReq *messages.APReq, cb *gssapi.ChannelBinding) error {
@@ -217,10 +188,6 @@ func verifyChannelBinding(APReq *messages.APReq, cb *gssapi.ChannelBinding) erro
 	return nil
 }
 
-// badDelegationError joins ErrBadDelegation to the KRB_ERROR describing the failure. Both are exposed through
-// Unwrap so that a caller can classify the failure with errors.Is and still recover the KRB_ERROR to send on the
-// wire with errors.As. KRB_AP_ERR_INAPP_CKSUM is the wire error because the defect is in the authenticator's
-// checksum.
 type badDelegationError struct {
 	krberr messages.KRBError
 }
@@ -235,25 +202,12 @@ func (e badDelegationError) Unwrap() []error {
 	return []error{ErrBadDelegation, e.krberr}
 }
 
-// newBadDelegationError builds the error returned when a delegated credential cannot be accepted.
 func newBadDelegationError(APReq *messages.APReq, etext string) error {
 	return badDelegationError{
 		krberr: messages.NewKRBError(APReq.Ticket.SName, APReq.Ticket.Realm, errorcode.KRB_AP_ERR_INAPP_CKSUM, etext),
 	}
 }
 
-// extractDelegatedCredential reads the KRB_CRED a client delegated in the Deleg field of the AP_REQ authenticator's
-// GSS-API checksum, as described by RFC 4121 Section 4.1.1, and attaches it to creds.
-//
-// An AP_REQ that does not claim delegation, or whose checksum cannot be interpreted at all, is left alone: a
-// checksum whose Lgth moves every field after Bnd is one in which Flags cannot be located, so whether delegation
-// was requested is unknowable and reporting a delegation failure would be a guess. Once delegation is claimed,
-// every defect is fatal.
-//
-// The credential is decrypted with the authenticator's subkey when it carries one, falling back to the ticket
-// session key. RFC 4121 Section 4.1.1 requires initiators to use the session key and this library does, but MIT's
-// rd_cred.c accepts either and peers exist that send the subkey.
-//
 // ASVS v5.0.0-16.5.3: Delegated credentials that cannot be used are an error rather than ignored.
 //
 // MISS ASVS v5.0.0-13.2.2, v5.0.0-14.2.6: Only what is needed should be accepted. A service cannot refuse a delegated
@@ -300,8 +254,6 @@ func extractDelegatedCredential(APReq *messages.APReq, creds *credentials.Creden
 	return nil
 }
 
-// decryptDelegatedCredential decrypts the KRB_CRED with the authenticator subkey if one is present, falling back to
-// the ticket session key, mirroring MIT's rd_cred.c.
 func decryptDelegatedCredential(cred *messages.KRBCred, APReq *messages.APReq) error {
 	keys := make([]types.EncryptionKey, 0, 2)
 
@@ -323,19 +275,6 @@ func decryptDelegatedCredential(cred *messages.KRBCred, APReq *messages.APReq) e
 	return fmt.Errorf("could not decrypt the delegated credential with the authenticator subkey or the ticket session key: %w", err)
 }
 
-// verifyChannelBindingSupport applies the rule MS-KILE Section 3.4.5.3 gives an application server whose
-// ApplicationRequiresCBT parameter is set: "return GSS_S_BAD_BINDINGS whenever the AP exchange request message
-// contains an all-zero channel binding value and does not contain the AD-IF-RELEVANT element
-// KERB_AP_OPTIONS_CBT".
-//
-// Both conditions must hold for a rejection, which makes this strictly weaker than verifyChannelBinding: a peer
-// that advertises KERB_AP_OPTIONS_CBT and then supplies no binding passes here and would fail there. That is
-// Microsoft's compatibility compromise, not an equivalent check, and the setting that reaches this documents the
-// difference.
-//
-// A binding that is present but wrong is not this function's concern. It cannot be: this mode has no binding to
-// compare against, which is the other reason it is weaker.
-//
 // MISS ASVS v5.0.0-12.3.5: A client that supports binding but sent none is accepted, so relaying isn't prevented.
 func verifyChannelBindingSupport(APReq *messages.APReq) error {
 	cksum := APReq.Authenticator.Cksum.Checksum

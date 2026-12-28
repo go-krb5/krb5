@@ -173,7 +173,6 @@ func (a KRB5BasicAuthenticator) Mechanism() string {
 	return "Kerberos Basic"
 }
 
-// parseBasicHeaderValue splits a base64 encoded HTTP Basic credential into its realm, user name and password.
 func parseBasicHeaderValue(s string) (domain, username, password string, err error) {
 	// ASVS v5.0.0-1.1.1: The value is decoded once, before it is processed.
 	b, err := base64.StdEncoding.DecodeString(s)

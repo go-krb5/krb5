@@ -37,9 +37,6 @@ func DeriveKey(protocolKey, label []byte, e etype.EType) []byte {
 	return e.RandomToKey(KDF_HMAC_SHA2(protocolKey, label, nil, kl, e))
 }
 
-// isKeyLengthLabel reports whether the label selects a key derived at the encryption key length rather than at the
-// truncated HMAC length: the encryption key Ke of RFC 8009 Section 5, whose label ends in 0xAA, or the base key of
-// Section 4, whose label is "kerberos".
 func isKeyLengthLabel(label []byte) bool {
 	if bytes.Equal(label, []byte(kerberosLabel)) {
 		return true

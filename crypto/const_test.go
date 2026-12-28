@@ -4,8 +4,6 @@
 
 package crypto
 
-// etypeIDCustom is an ID from the unassigned range, used to prove an application can register an implementation of an
-// encryption type this library does not know about.
 const etypeIDCustom int32 = 4096
 
 const (

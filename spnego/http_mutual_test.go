@@ -288,7 +288,6 @@ func TestClientForgetsAnExchangeThatWasInterrupted(t *testing.T) {
 		case r.URL.Path == "/open":
 			_, _ = w.Write([]byte("served"))
 		case r.URL.Path == "/interrupted" && v != "" && isNegTokenResp(v):
-			// The target never gets the last token, so it has no context.
 			panic(http.ErrAbortHandler)
 		default:
 			acceptor.ServeHTTP(w, r)

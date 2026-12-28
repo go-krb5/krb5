@@ -20,7 +20,6 @@ const (
 	AttributeKeyDelegatedCredentials = "krb5AttributeKeyDelegatedCredentials"
 )
 
-// Operations of the KCM protocol, as numbered in kcm.h of MIT krb5.
 const (
 	kcmOpGetPrincipal    uint16 = 8
 	kcmOpGetCredUUIDList uint16 = 9
@@ -33,7 +32,6 @@ const (
 	// ASVS v5.0.0-1.4.2, v5.0.0-15.2.2: The size of a reply is limited before memory is allocated for it.
 	kcmMaxReply = 10 << 20 // As MIT krb5 bounds replies.
 	// ASVS v5.0.0-13.2.6: Connections have a timeout.
-	kcmTimeout = 10 * time.Second
-	// KRB5_FCC_NOFILE, the status of an operation on a missing cache.
+	kcmTimeout           = 10 * time.Second
 	kcmErrNoCache uint32 = 0x96c73ac3
 )

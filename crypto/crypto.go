@@ -136,8 +136,6 @@ func GetKeyFromPassword(passwd string, cname types.PrincipalName, realm string, 
 	return key, et, nil
 }
 
-// selectETypeInfo returns the index in ids, those of the entries of an ETYPE-INFO or ETYPE-INFO2, of the encryption type
-// wanted, or failing that of the first one that is registered. It is -1 when there is neither.
 func selectETypeInfo(ids []int32, wanted int32) int {
 	if i := slices.Index(ids, wanted); i >= 0 {
 		return i

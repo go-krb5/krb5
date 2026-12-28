@@ -20,11 +20,6 @@ const (
 	keptSalt      = "TEST.GOKRB5keptsalt"
 )
 
-// allocationCeiling bounds what the tests below accept as "did not allocate the declared length".
-//
-// runtime.MemStats.TotalAlloc counts the whole process, so a parallel test allocating at the same moment is
-// included and a tight bound is flaky. The values being defended against are 512MiB and 2GiB, while the noise from
-// neighbouring tests is single digit megabytes, so a ceiling between the two discriminates reliably.
 const allocationCeiling = 64 << 20
 
 const (

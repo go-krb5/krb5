@@ -323,12 +323,6 @@ func (s *SPNEGOToken) Context() context.Context {
 	return s.context
 }
 
-// rememberExchange records what the acceptor's reply will be checked against: the session key the
-// AP-REP is encrypted under, and the ctime and cusec it must echo.
-//
-// Split out of InitSecContext so it can be exercised without a KDC. That is not only convenience:
-// what is worth testing is that the initiator remembers what it actually SENT, and a test that
-// assigned these fields by hand would be checking its own assignment rather than this one.
 func (s *SPNEGO) rememberExchange(key types.EncryptionKey, n NegTokenInit) {
 	s.sessionKey = key
 	s.acceptorSubkey, s.acceptorSeqNum, s.acceptorReplied = types.EncryptionKey{}, 0, false

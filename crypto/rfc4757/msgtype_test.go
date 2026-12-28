@@ -68,8 +68,6 @@ func TestUsageToMSMsgTypeShouldFollowRFC4757Table(t *testing.T) {
 func TestUsageToMSMsgTypeShouldEncodeLittleEndianNotVarint(t *testing.T) {
 	t.Parallel()
 
-	// Below the varint continuation-bit boundary the two encodings coincide, so a T in RFC 4757's range cannot
-	// distinguish them.
 	for _, usage := range []uint32{1, 15, 127} {
 		varint := make([]byte, 4)
 		binary.PutUvarint(varint, uint64(usage))
@@ -78,8 +76,6 @@ func TestUsageToMSMsgTypeShouldEncodeLittleEndianNotVarint(t *testing.T) {
 			"below 128 the little-endian and varint encodings agree, so real T values cannot detect the difference")
 	}
 
-	// At and above 128 a varint sets the continuation bit and spills into the second octet, which is not a
-	// little-endian uint32 any longer.
 	varint := make([]byte, 4)
 	binary.PutUvarint(varint, 128)
 	require.Equal(t, []byte{0x80, 0x01, 0x00, 0x00}, varint, "a varint of 128 spills into the second octet")

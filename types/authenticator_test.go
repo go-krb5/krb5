@@ -33,7 +33,6 @@ func unmarshalAuthenticatorTest(t *testing.T, v string) Authenticator {
 func TestUnmarshalAuthenticator(t *testing.T) {
 	t.Parallel()
 	a := unmarshalAuthenticatorTest(t, testdata.MarshaledKRB5authenticator)
-	// Parse the test time value into a time.Time type.
 	tt, _ := time.Parse(testdata.TEST_TIME_FORMAT, testdata.TEST_TIME)
 
 	assert.Equal(t, iana.PVNO, a.AVNO)
@@ -58,7 +57,6 @@ func TestUnmarshalAuthenticator(t *testing.T) {
 func TestUnmarshalAuthenticator_optionalsempty(t *testing.T) {
 	t.Parallel()
 	a := unmarshalAuthenticatorTest(t, testdata.MarshaledKRB5authenticatorOptionalsEmpty)
-	// Parse the test time value into a time.Time type.
 	tt, _ := time.Parse(testdata.TEST_TIME_FORMAT, testdata.TEST_TIME)
 
 	assert.Equal(t, iana.PVNO, a.AVNO)
@@ -73,7 +71,6 @@ func TestUnmarshalAuthenticator_optionalsempty(t *testing.T) {
 func TestUnmarshalAuthenticator_optionalsNULL(t *testing.T) {
 	t.Parallel()
 	a := unmarshalAuthenticatorTest(t, testdata.MarshaledKRB5authenticatorOptionalsNULL)
-	// Parse the test time value into a time.Time type.
 	tt, _ := time.Parse(testdata.TEST_TIME_FORMAT, testdata.TEST_TIME)
 
 	assert.Equal(t, iana.PVNO, a.AVNO)

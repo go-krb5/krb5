@@ -32,7 +32,6 @@ type Keytab struct {
 	Entries []entry
 }
 
-// Keytab entry struct.
 type entry struct {
 	Principal principal
 	Timestamp time.Time
@@ -53,7 +52,6 @@ func (e entry) String() string {
 	)
 }
 
-// Keytab entry principal struct.
 type principal struct {
 	NumComponents int16 `json:"-"`
 	Realm         string
@@ -123,9 +121,6 @@ func (kt *Keytab) GetEncryptionKey(princName types.PrincipalName, realm string, 
 	return key, kv, nil
 }
 
-// equal reports whether the principal names the same components as the PrincipalName given. RFC 4120 Section 6.2
-// makes the name type insignificant when comparing principal names, so only the components are compared.
-//
 // ASVS v5.0.0-15.3.5: Names are only equal when all of their components are.
 func (p principal) equal(n types.PrincipalName) bool {
 	if len(p.Components) != len(n.NameString) {
@@ -141,7 +136,6 @@ func (p principal) equal(n types.PrincipalName) bool {
 	return true
 }
 
-// Create a new Keytab entry.
 func newEntry() entry {
 	var b []byte
 
@@ -206,7 +200,6 @@ func (kt *Keytab) AddEntry(principalName, realm, password string, ts time.Time, 
 	return nil
 }
 
-// Create a new principal.
 func newPrincipal() principal {
 	var c []string
 
@@ -434,7 +427,6 @@ func (e entry) marshal(v int) (b []byte, err error) {
 	return b, nil
 }
 
-// Parse the Keytab bytes of a principal into a Keytab entry's principal.
 func parsePrincipal(b []byte, p *int, kt *Keytab, ke *entry, e *binary.ByteOrder) error {
 	var err error
 
@@ -551,7 +543,6 @@ func marshalString(s string, v int) ([]byte, error) {
 	return b, err
 }
 
-// Read bytes representing a timestamp.
 func readTimestamp(b []byte, p *int, e *binary.ByteOrder) (time.Time, error) {
 	t, err := readBytes(b, p, 4, e)
 	if err != nil {
@@ -561,8 +552,6 @@ func readTimestamp(b []byte, p *int, e *binary.ByteOrder) (time.Time, error) {
 	return time.Unix(int64((*e).Uint32(t)), 0), nil
 }
 
-// Read bytes representing an eight bit integer.
-//
 // ASVS v5.0.0-1.4.1: The offset is checked before the data is read.
 func readInt8(b []byte, p *int, e *binary.ByteOrder) (i int8, err error) {
 	if *p < 0 {
@@ -584,8 +573,6 @@ func readInt8(b []byte, p *int, e *binary.ByteOrder) (i int8, err error) {
 	return
 }
 
-// Read bytes representing a sixteen bit integer.
-//
 // ASVS v5.0.0-1.4.1: The offset is checked before the data is read.
 func readInt16(b []byte, p *int, e *binary.ByteOrder) (i int16, err error) {
 	if *p < 0 {
@@ -607,8 +594,6 @@ func readInt16(b []byte, p *int, e *binary.ByteOrder) (i int16, err error) {
 	return
 }
 
-// Read bytes representing a thirty two bit integer.
-//
 // ASVS v5.0.0-1.4.1: The offset is checked before the data is read.
 func readInt32(b []byte, p *int, e *binary.ByteOrder) (i int32, err error) {
 	if *p < 0 {

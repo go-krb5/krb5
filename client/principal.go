@@ -11,7 +11,6 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-// principal is a principal name with its realm.
 type principal struct {
 	name  types.PrincipalName
 	realm string
@@ -21,7 +20,6 @@ func (p principal) equal(o principal) bool {
 	return p.realm == o.realm && p.name.Equal(o.name)
 }
 
-// canonicalPrincipal records the name that the KDC issues tickets under for one that was asked for.
 type canonicalPrincipal struct {
 	requested principal
 	canonical principal
@@ -50,8 +48,6 @@ func (cl *Client) principal() principal {
 	return requested
 }
 
-// setPrincipal records the name that the KDC issued a ticket under. The tickets of an earlier login under another name are
-// dropped, since an authenticator with the new name doesn't match them.
 func (cl *Client) setPrincipal(rep messages.ASRep) {
 	p := principal{name: rep.CName, realm: rep.CRealm}
 
@@ -67,8 +63,6 @@ func (cl *Client) setPrincipal(rep messages.ASRep) {
 	}
 }
 
-// home returns the client's principal once there is a ticket granting ticket for its realm. Until the KDC has answered,
-// the realm is only the one that was asked.
 func (cl *Client) home() (principal, error) {
 	// The first login comes before the realm is looked at, as it can change that.
 	if _, ok := cl.sessions.get(cl.principal().realm); !ok {

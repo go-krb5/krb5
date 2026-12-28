@@ -50,7 +50,6 @@ func TestUnmarshalPADataSequence_empty(t *testing.T) {
 
 func TestUnmarshalPAEncTSEnc(t *testing.T) {
 	t.Parallel()
-	// Parse the test time value into a time.Time type.
 	tt, _ := time.Parse(testdata.TEST_TIME_FORMAT, testdata.TEST_TIME)
 
 	var a PAEncTSEnc
@@ -66,7 +65,6 @@ func TestUnmarshalPAEncTSEnc(t *testing.T) {
 
 func TestUnmarshalPAEncTSEnc_nousec(t *testing.T) {
 	t.Parallel()
-	// Parse the test time value into a time.Time type.
 	tt, _ := time.Parse(testdata.TEST_TIME_FORMAT, testdata.TEST_TIME)
 
 	var a PAEncTSEnc

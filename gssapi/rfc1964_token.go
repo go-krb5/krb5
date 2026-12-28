@@ -193,7 +193,6 @@ func unwrapRFC1964(token []byte, key types.EncryptionKey, fromAcceptor bool) (me
 	return body[confounderLen : len(body)-pad], sealed, seq, nil
 }
 
-// rfc1964Overhead is the most that a wrap token adds to a message.
 func rfc1964Overhead(key types.EncryptionKey) (int, error) {
 	c, err := newRFC1964Cipher(key)
 	if err != nil {
@@ -213,7 +212,6 @@ func frameRFC1964(parts ...[]byte) ([]byte, error) {
 	return asn1tools.AddASNAppTag(append(b, bytes.Join(parts, nil)...), 0), nil
 }
 
-// parseRFC1964 takes a token apart that has the framing of RFC 2743 Section 3.1.
 func parseRFC1964(c rfc1964Cipher, token []byte, id byte) (header, seq, checksum, body []byte, err error) {
 	var (
 		raw asn1.RawValue
@@ -257,9 +255,6 @@ func parseRFC1964(c rfc1964Cipher, token []byte, id byte) (header, seq, checksum
 	return b[:8], b[8:16], b[16:n], b[n:], nil
 }
 
-// plainSequence is the sequence number field before its encryption, with the direction indicator of RFC 1964 Section
-// 1.2.1.2: zero for the initiator, and FF for the acceptor. The pseudocode of RFC 4757 Sections 7.2 and 7.3 has these the
-// other way around, but Windows, MIT krb5, Heimdal and the JDK all use those of RFC 1964 with RC4 as well.
 func plainSequence(c rfc1964Cipher, fromAcceptor bool, seq uint32) []byte {
 	b := c.byteOrder().AppendUint32(nil, seq)
 
@@ -286,7 +281,6 @@ type rfc1964ByteOrder interface {
 	binary.AppendByteOrder
 }
 
-// rfc1964Cipher is what the encryption types with RFC 1964 tokens differ in.
 type rfc1964Cipher interface {
 	signAlg() []byte
 	sealAlg() []byte
@@ -301,10 +295,6 @@ type rfc1964Cipher interface {
 	crypt(seq, body []byte, encrypt bool)
 }
 
-// newRFC1964Cipher only accepts the encryption types that are registered, as those that use these tokens are deprecated by
-// RFC 8429 and aren't unless the application asks for them. See crypto.RegisterDeprecatedRC4HMAC and
-// crypto.RegisterDeprecatedDes3CbcSha1Kd.
-//
 // ASVS v5.0.0-11.3.2: These encryption types are refused unless the application has registered them.
 func newRFC1964Cipher(key types.EncryptionKey) (rfc1964Cipher, error) {
 	if _, err := crypto.GetEType(key.KeyType); err != nil {
@@ -330,8 +320,6 @@ func newRFC1964Cipher(key types.EncryptionKey) (rfc1964Cipher, error) {
 	}
 }
 
-// rc4Token is RFC 4757 Section 7.
-//
 // UNAVOIDABLE MISS ASVS v5.0.0-11.2.3, v5.0.0-11.3.2: RC4 is disallowed. RFC 4757 has it, and it is only used if the
 // application calls RegisterDeprecatedRC4HMAC.
 type rc4Token struct {
@@ -395,9 +383,6 @@ func rc4XOR(key, b []byte) []byte {
 	return b
 }
 
-// des3Token is RFC 1964 Section 1.2 with the algorithms that MIT krb5, Heimdal and the JDK use for triple DES. No RFC
-// assigned these: they are from the expired draft-raeburn-cat-gssapi-krb5-3des.
-//
 // UNAVOIDABLE MISS ASVS v5.0.0-11.2.3, v5.0.0-11.3.2: Triple DES is disallowed and has 112 bits of security. It is only
 // used if the application calls RegisterDeprecatedDes3CbcSha1Kd. The token format for these keys has no other cipher.
 type des3Token struct {

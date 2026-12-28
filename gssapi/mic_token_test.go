@@ -133,7 +133,6 @@ func TestMICChecksumVerificationFailure(t *testing.T) {
 	var mt MICToken
 	require.NoError(t, mt.Unmarshal(challenge, true))
 
-	// Test a failure with the correct key but wrong keyusage:.
 	challengeOk, cErr := mt.Verify(getSessionKey(), initiatorSign)
 	assert.NotNil(t, cErr)
 	assert.False(t, challengeOk)
@@ -143,7 +142,6 @@ func TestMICChecksumVerificationFailure(t *testing.T) {
 		KeyType:  sessionKeyType,
 		KeyValue: wrongKeyVal,
 	}
-	// Test a failure with the wrong key but correct keyusage:.
 	wrongKeyOk, wkErr := mt.Verify(badKey, acceptorSign)
 	assert.NotNil(t, wkErr)
 	assert.False(t, wrongKeyOk)

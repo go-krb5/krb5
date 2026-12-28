@@ -71,8 +71,6 @@ func TestSupportedETypesBitValues(t *testing.T) {
 	assert.Equal(t, uint32(0x00080000), SupportedETypeResourceSIDCompressionDisabled)
 }
 
-// TestSupportedETypesShouldMapBitsToEncryptionTypes asserts each encryption type bit names the right encryption
-// type, in both directions.
 func TestSupportedETypesShouldMapBitsToEncryptionTypes(t *testing.T) {
 	t.Parallel()
 
@@ -112,9 +110,6 @@ func TestSupportedETypesShouldNotTreatTheSessionKeyPolicyBitAsAnEncryptionType(t
 	assert.False(t, s.Contains(etypeID.AES256_CTS_HMAC_SHA1_96))
 }
 
-// TestSupportedETypesIntersectShouldDropCapabilityBits asserts that only encryption type bits survive an
-// intersection. The capability bits describe what a party can do rather than what two parties share, and this
-// library advertises none of them.
 func TestSupportedETypesIntersectShouldDropCapabilityBits(t *testing.T) {
 	t.Parallel()
 
@@ -129,9 +124,6 @@ func TestSupportedETypesIntersectShouldDropCapabilityBits(t *testing.T) {
 	assert.Equal(t, []int32{etypeID.AES256_CTS_HMAC_SHA1_96, etypeID.RC4_HMAC}, got.ETypeIDs())
 }
 
-// TestSupportedETypesIntersectShouldTreatZeroAsUnknown asserts an absent advertisement does not collapse the
-// result to nothing. MS-KILE gives no way to distinguish "advertised none" from "did not advertise", so a zero
-// value cannot be read as a claim that no encryption type is common.
 func TestSupportedETypesIntersectShouldTreatZeroAsUnknown(t *testing.T) {
 	t.Parallel()
 

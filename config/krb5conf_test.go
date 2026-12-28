@@ -182,9 +182,6 @@ func TestLoadTabs(t *testing.T) {
 	assert.Equal(t, "TEST.GOKRB5", c.DomainRealm["test.gokrb5"])
 }
 
-// TestPasrseDuration ensures duration parsing works as expected.
-//
-// See Also: https://web.mit.edu/kerberos/krb5-latest/doc/basic/date_format.html#duration.
 func TestParseDuration(t *testing.T) {
 	t.Parallel()
 
@@ -254,11 +251,7 @@ func TestJSON(t *testing.T) {
 	t.Log(j)
 }
 
-// TestParseETypesShouldFollowCryptoRegistry asserts the crypto registry, not a list fixed at compile time, decides
-// which encryption types reach the KDC. An application that unregisters one must not have it advertised, and one that
-// registers an additional implementation must be able to name it in krb5.conf.
 func TestParseETypesShouldFollowCryptoRegistry(t *testing.T) {
-	// The registry is process wide so this test cannot run in parallel with anything that reads it.
 	t.Run("ShouldExcludeUnregistered", func(t *testing.T) {
 		crypto.DeleteEType(etypeID.AES128_CTS_HMAC_SHA1_96)
 

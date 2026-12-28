@@ -216,7 +216,6 @@ func TestGetPACType_PACNotFirstInIfRelevant(t *testing.T) {
 	require.NoError(t, inner.Unmarshal(a[0].ADData))
 	require.NotEmpty(t, inner)
 
-	// Push the PAC behind an element this library does not recognise.
 	inner = append(types.AuthorizationData{
 		{ADType: adtype.ADIntendedForServer, ADData: []byte{0x01, 0x02, 0x03}},
 	}, inner...)
@@ -274,8 +273,6 @@ func TestGetPACType_NilLogger(t *testing.T) {
 	})
 }
 
-// appendToSequence returns b, an [APPLICATION n] wrapping a SEQUENCE, with extra appended inside that SEQUENCE. It
-// is how a peer smuggles an element the type does not define past a decoder that tolerates trailing data.
 func TestTicketWithUTF8NamesRoundTrips(t *testing.T) {
 	t.Parallel()
 
@@ -358,8 +355,6 @@ func TestTicketUnmarshalShouldNotAcceptADecryptedEncPart(t *testing.T) {
 
 	var got Ticket
 
-	// Whether the trailing element is rejected or ignored is the decoder's business; what matters is that it
-	// never becomes the ticket's decrypted part.
 	if err := got.Unmarshal(appendToSequence(t, b, forged)); err == nil {
 		assert.Empty(t, got.DecryptedEncPart.CName.NameString,
 			"a client name appended to the wire ticket became its decrypted part")

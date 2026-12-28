@@ -13,7 +13,6 @@ import (
 	"github.com/go-krb5/krb5/iana/etypeID"
 )
 
-// Encryption type and checksum type ID 0 is reserved by RFC 3961 and must never resolve to an implementation.
 const (
 	etypeIDReserved      int32 = 0
 	chksumtypeIDReserved int32 = 0
@@ -25,9 +24,6 @@ var (
 	// ASVS v5.0.0-15.4.1: Shared state is synchronized. The registry is only accessed while holding this lock.
 	muRegistryEType sync.RWMutex
 
-	// registryEType holds only the encryption types RFC 8429 does not deprecate. des3-cbc-sha1-kd and rc4-hmac are
-	// implemented by this library but are not registered by default; see the RegisterDeprecated* helpers.
-	//
 	// ASVS v5.0.0-9.1.2, v5.0.0-11.3.1, v5.0.0-11.4.1: The default allowlist has neither single DES, triple DES, RC4,
 	// MD4 nor MD5.
 	registryEType = map[int32]etype.EType{
@@ -53,8 +49,6 @@ var (
 	// ASVS v5.0.0-15.4.1: Shared state is synchronized. The registry is only accessed while holding this lock.
 	muRegistryChecksumEType sync.RWMutex
 
-	// registryChecksumEType mirrors registryEType: the checksum types belonging to the deprecated encryption types are
-	// not registered by default.
 	registryChecksumEType = map[int32]etype.EType{
 		// DEFAULT MISS ASVS v5.0.0-11.2.3, v5.0.0-11.4.1: HMAC-SHA1 truncated to 96 bits is below 128 bits of security,
 		// and SHA-1 is not an approved hash function. Disable it with DeleteChecksumEType.

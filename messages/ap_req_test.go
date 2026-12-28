@@ -62,9 +62,6 @@ func TestMarshalAPReq(t *testing.T) {
 	assert.Equal(t, b, mb)
 }
 
-// TestDecryptAuthenticatorShouldNotPanicOnAnEmptySName guards a remotely reachable panic. A ticket's plaintext
-// SName sits outside EncPart and PrincipalName.NameString may legally be empty, so a client holding any valid
-// service ticket can blank it and still reach DecryptAuthenticator; nothing on that path may index it.
 func TestDecryptAuthenticatorShouldNotPanicOnAnEmptySName(t *testing.T) {
 	t.Parallel()
 
@@ -94,8 +91,6 @@ func TestNewAPReqShouldUseTheAPREQKeyUsageForATGT(t *testing.T) {
 	require.NoError(t, err, "an AP-REQ authenticator takes key usage 11 whatever its ticket names")
 }
 
-// TestNewAPReqPATGSReqShouldUseTheTGSREQKeyUsageForAServiceTicket is the converse: the pre-authentication position
-// takes key usage 7, and renewal presents the service ticket being renewed rather than a TGT.
 func TestNewAPReqPATGSReqShouldUseTheTGSREQKeyUsageForAServiceTicket(t *testing.T) {
 	t.Parallel()
 

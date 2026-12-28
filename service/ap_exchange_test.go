@@ -79,7 +79,6 @@ func TestVerifyAPREQ(t *testing.T) {
 	assert.True(t, ok)
 	assert.NoError(t, err)
 
-	// The authenticated identity must be the one sealed into the ticket by the KDC.
 	require.NotNil(t, creds)
 	assert.Equal(t, "TEST.GOKRB5", creds.Domain())
 	assert.Equal(t, cl.Credentials.CName(), creds.CName())
@@ -481,10 +480,6 @@ func TestVerifyAPREQ_ExpiredTicket(t *testing.T) {
 	}
 }
 
-// TestVerifyAPREQWithChannelBindingConfigured exercises the s.RequireChannelBinding() guard inside VerifyAPREQ end
-// to end, against a real AP_REQ sealed against the test keytab: a matching binding is accepted, a mismatched one is
-// rejected with KRB_AP_ERR_BADMATCH, and leaving the requirement unset (the guard's false branch) reproduces the
-// unchanged, no-verification behaviour of TestVerifyAPREQ.
 func TestVerifyAPREQWithChannelBindingConfigured(t *testing.T) {
 	t.Parallel()
 
@@ -579,7 +574,6 @@ func TestVerifyAPREQWithChannelBindingConfigured(t *testing.T) {
 	})
 }
 
-// testAPReqWithChecksum builds the minimum AP_REQ needed to exercise channel binding verification.
 func testAPReqWithChecksum(cksumType int32, checksum []byte) *messages.APReq {
 	return &messages.APReq{
 		Ticket: messages.Ticket{
@@ -592,7 +586,6 @@ func testAPReqWithChecksum(cksumType int32, checksum []byte) *messages.APReq {
 	}
 }
 
-// testGSSAPIChecksum builds an RFC 4121 Section 4.1.1 checksum carrying the binding provided.
 func testGSSAPIChecksum(cb *gssapi.ChannelBinding) []byte {
 	c := make([]byte, 24)
 	binary.LittleEndian.PutUint32(c[:4], 16)
@@ -666,8 +659,6 @@ func TestVerifyChannelBindingShouldRejectAMalformedChecksum(t *testing.T) {
 		{"WrongType", chksumtype.HMAC_SHA1_96_AES256, make([]byte, 24), wantMsgNoGSSAPIChecksum},
 		{"TooShort", chksumtype.GSSAPI, make([]byte, 23), wantMsgNoGSSAPIChecksum},
 		{"Empty", chksumtype.GSSAPI, nil, wantMsgNoGSSAPIChecksum},
-		// A zero, short or oversized Lgth must be rejected on its own terms even when the Bnd octets that follow
-		// would have matched, so that a malformed checksum is never reported as a binding mismatch.
 		{"ZeroLgth", chksumtype.GSSAPI, lgthChecksum(0), "declares a Bnd length of 0 rather than 16"},
 		{"ShortLgth", chksumtype.GSSAPI, lgthChecksum(8), "declares a Bnd length of 8 rather than 16"},
 		{"LongLgth", chksumtype.GSSAPI, lgthChecksum(32), "declares a Bnd length of 32 rather than 16"},
@@ -696,8 +687,6 @@ func TestSettingsRequireChannelBindingShouldRoundTrip(t *testing.T) {
 	assert.Same(t, cb, NewSettings(nil, RequireChannelBinding(cb)).RequireChannelBinding())
 }
 
-// testDelegatedAPReq builds an AP_REQ carrying a KRB_CRED for the principal given, encrypted under key, in the
-// Deleg field of its RFC 4121 Section 4.1.1 checksum.
 func testDelegatedAPReq(t *testing.T, cname types.PrincipalName, crealm string, key types.EncryptionKey, subkey types.EncryptionKey) *messages.APReq {
 	t.Helper()
 
@@ -757,9 +746,6 @@ func TestExtractDelegatedCredentialShouldDecryptWithTheSessionKey(t *testing.T) 
 	require.Len(t, cc.Credentials, 1)
 }
 
-// TestExtractDelegatedCredentialShouldFallBackToTheSubkey asserts we accept a peer that encrypts with the
-// authenticator subkey. MIT's rd_cred.c tries the receiving subkey first and falls back to the session key, so
-// tolerating both is what interoperating means here even though we always send the session key.
 func TestExtractDelegatedCredentialShouldFallBackToTheSubkey(t *testing.T) {
 	t.Parallel()
 
@@ -775,8 +761,6 @@ func TestExtractDelegatedCredentialShouldFallBackToTheSubkey(t *testing.T) {
 	assert.True(t, ok)
 }
 
-// TestExtractDelegatedCredentialShouldIgnoreARequestWithoutDelegation asserts the ordinary path costs nothing and
-// sets nothing.
 func TestExtractDelegatedCredentialShouldIgnoreARequestWithoutDelegation(t *testing.T) {
 	t.Parallel()
 
@@ -788,10 +772,6 @@ func TestExtractDelegatedCredentialShouldIgnoreARequestWithoutDelegation(t *test
 	assert.False(t, ok)
 }
 
-// TestExtractDelegatedCredentialShouldIgnoreAnUninterpretableChecksum asserts a checksum whose Lgth moves every
-// field is not treated as a delegation failure. The parser cannot locate Flags, so it cannot know delegation was
-// claimed; reporting a delegation error would be a guess. This is also the property that keeps AP_REQs which
-// succeed today succeeding.
 func TestExtractDelegatedCredentialShouldIgnoreAnUninterpretableChecksum(t *testing.T) {
 	t.Parallel()
 
@@ -806,9 +786,6 @@ func TestExtractDelegatedCredentialShouldIgnoreAnUninterpretableChecksum(t *test
 	assert.False(t, ok)
 }
 
-// TestExtractDelegatedCredentialShouldRejectABrokenDelegation asserts that a checksum which claims a delegation and
-// then fails to deliver one is fatal. An acceptor has no ret_flags channel on which to tell the initiator that its
-// credential was discarded, so continuing would leave the initiator believing a delegation happened.
 func TestExtractDelegatedCredentialShouldRejectABrokenDelegation(t *testing.T) {
 	t.Parallel()
 
@@ -833,11 +810,6 @@ func TestExtractDelegatedCredentialShouldRejectABrokenDelegation(t *testing.T) {
 			wantMsg: "could not decrypt",
 		},
 		{
-			// The last octet falls inside the HMAC that AES256-CTS-HMAC-SHA1-96 appends to the ciphertext, so
-			// flipping it reliably fails the integrity check regardless of how large the fixture's KRB_CRED is.
-			// An earlier fixed offset (such as 30) landed inside the outer KRB_CRED length octets instead, which
-			// this library's ASN.1 codec does not validate against the buffer size, so corrupting it changed
-			// nothing and the test passed the corrupted credential through undetected.
 			name: "CorruptCredential",
 			mutate: func(r *messages.APReq) {
 				cksum := r.Authenticator.Cksum.Checksum
@@ -901,7 +873,6 @@ func TestDelegationShouldRoundTripFromInitiatorToAcceptor(t *testing.T) {
 	deleg, err := cred.Marshal()
 	require.NoError(t, err)
 
-	// The initiator half: the same layout spnego.newAuthenticatorChksum produces.
 	cksum, err := (&gssapi.AuthenticatorChecksum{Flags: gssapi.ContextFlagInteg, Deleg: deleg}).Marshal()
 	require.NoError(t, err)
 
@@ -916,7 +887,6 @@ func TestDelegationShouldRoundTripFromInitiatorToAcceptor(t *testing.T) {
 		},
 	}
 
-	// The acceptor half.
 	creds := credentials.NewFromPrincipalName(cname, "TEST.GOKRB5")
 	require.NoError(t, extractDelegatedCredential(APReq, creds))
 
@@ -952,8 +922,6 @@ func getClient(t *testing.T) *client.Client {
 	return cl
 }
 
-// testAPReqAdvertisingCBT builds an AP_REQ whose checksum carries the binding given and whose authenticator
-// advertises KERB_AP_OPTIONS_CBT, as MS-KILE Section 3.2.5.2 has a binding-capable client do.
 func testAPReqAdvertisingCBT(t *testing.T, cb *gssapi.ChannelBinding) *messages.APReq {
 	t.Helper()
 
@@ -986,7 +954,6 @@ func TestVerifyChannelBindingSupportShouldRejectOnlyWhenBothConditionsHold(t *te
 	t.Run("UnboundButAdvertisedIsAccepted", func(t *testing.T) {
 		t.Parallel()
 
-		// This is the case that separates this mode from RequireChannelBinding, which refuses it.
 		assert.NoError(t, verifyChannelBindingSupport(testAPReqAdvertisingCBT(t, nil)))
 	})
 
@@ -1003,9 +970,6 @@ func TestVerifyChannelBindingSupportShouldRejectOnlyWhenBothConditionsHold(t *te
 	})
 }
 
-// TestVerifyChannelBindingShouldStillRefuseAnAdvertisedButUnboundRequest is the guard on the distinction between
-// the two modes. The strict setting must NOT inherit MS-KILE's leniency: a peer that advertises CBT and then sends
-// no binding is the stripped-binding downgrade RequireChannelBinding exists to prevent.
 func TestVerifyChannelBindingShouldStillRefuseAnAdvertisedButUnboundRequest(t *testing.T) {
 	t.Parallel()
 
@@ -1017,7 +981,6 @@ func TestVerifyChannelBindingShouldStillRefuseAnAdvertisedButUnboundRequest(t *t
 	assert.Contains(t, err.Error(), "channel binding mismatch")
 }
 
-// TestSettingsRequireChannelBindingSupportShouldDefaultToFalse asserts the weaker mode is opt-in.
 func TestSettingsRequireChannelBindingSupportShouldDefaultToFalse(t *testing.T) {
 	t.Parallel()
 
@@ -1065,7 +1028,7 @@ func TestVerifyAPREQWithUnparseableAuthorizationDataAndNoLogger(t *testing.T) {
 	require.NoError(t, err)
 
 	h, _ := types.GetHostAddress("127.0.0.1:1234")
-	s := NewSettings(kt, ClientAddress(h)) // no Logger option: the documented default
+	s := NewSettings(kt, ClientAddress(h))
 
 	require.NotPanics(t, func() {
 		ok, _, err := VerifyAPREQ(&APReq, s)
@@ -1111,8 +1074,6 @@ func TestVerifyAPREQ_ReplayWithRewrittenTicketSName(t *testing.T) {
 	kt := keytab.New()
 	require.NoError(t, kt.Unmarshal(b))
 
-	// A client name of this test's own, so that the process wide replay cache singleton cannot be perturbed by
-	// another test presenting an authenticator for the same principal.
 	cname := types.NewPrincipalName(nametype.KRB_NT_PRINCIPAL, "replayrewriteuser")
 
 	st := time.Now().UTC()
@@ -1136,7 +1097,6 @@ func TestVerifyAPREQ_ReplayWithRewrittenTicketSName(t *testing.T) {
 	apReq, err := messages.NewAPReq(tkt, sessionKey, auth)
 	require.NoError(t, err)
 
-	// Captured off the wire before anything decrypts it, which is what an attacker replays.
 	wire, err := apReq.Marshal()
 	require.NoError(t, err)
 
@@ -1162,8 +1122,6 @@ func TestVerifyAPREQ_ReplayWithRewrittenTicketSName(t *testing.T) {
 	require.False(t, ok)
 	require.EqualError(t, err, "KRB Error: (34) KRB_AP_ERR_REPEAT Request is a replay - replay detected")
 
-	// The same AP_REQ with the ticket's plaintext service name rewritten. The override means the keytab lookup
-	// never consults it, so the ticket still decrypts and the authenticator is still the one already presented.
 	var tampered messages.APReq
 	require.NoError(t, tampered.Unmarshal(wire))
 
@@ -1176,7 +1134,6 @@ func TestVerifyAPREQ_ReplayWithRewrittenTicketSName(t *testing.T) {
 	assert.False(t, ok, "rewriting the ticket's unauthenticated SName must not defeat replay detection")
 	assert.EqualError(t, err, "KRB Error: (34) KRB_AP_ERR_REPEAT Request is a replay - replay detected")
 
-	// And the original must still be recognised: answering the rewritten one must not have displaced its entry.
 	ok, err = verify(t, wire)
 	assert.False(t, ok, "the entry for the original presentation must survive a presentation under another name")
 	assert.EqualError(t, err, "KRB Error: (34) KRB_AP_ERR_REPEAT Request is a replay - replay detected")

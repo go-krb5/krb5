@@ -5,7 +5,6 @@
 
 package messages
 
-// testKrbtgt and testHTTPService name the two ticket kinds an AP_REQ can carry, a TGT and a service ticket.
 const (
 	testKrbtgt      = "krbtgt"
 	testHTTPService = "HTTP"

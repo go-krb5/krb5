@@ -530,8 +530,6 @@ func TestNewFromCCache(t *testing.T) {
 	assert.NoError(t, err)
 }
 
-// Login to the TEST.GOKRB5 domain and request service ticket for resource in the RESDOM.GOKRB5 domain.
-// There is a trust between the two domains.
 func TestClient_GetServiceTicket_Trusted_Resource_Domain(t *testing.T) {
 	test.Integration(t)
 
@@ -580,8 +578,6 @@ func TestClient_GetServiceTicket_Trusted_Resource_Domain(t *testing.T) {
 	assert.NoError(t, tkt.DecryptEncPart(skt, nil))
 }
 
-// Login to the SUB.TEST.GOKRB5 domain and request service ticket for resource in the RESDOM.GOKRB5 domain.
-// There is only trust between parent domain (TEST.GOKRB5) and the service domain (RESDOM.GOKRB5).
 func TestClient_GetServiceTicket_Trusted_Resource_SubDomain(t *testing.T) {
 	test.Integration(t)
 

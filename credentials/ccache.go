@@ -42,7 +42,6 @@ type headerField struct {
 	value  []byte
 }
 
-// Credential cache entry principal struct.
 type principal struct {
 	Realm         string
 	PrincipalName types.PrincipalName
@@ -230,7 +229,6 @@ func parseHeader(b []byte, p *int, c *CCache, e *binary.ByteOrder) error {
 	return nil
 }
 
-// Parse the Keytab bytes of a principal into a Keytab entry's principal.
 func parsePrincipal(b []byte, p *int, c *CCache, e *binary.ByteOrder) (princ principal, err error) {
 	if c.Version != 1 {
 		// Name Type is omitted in version 1.
@@ -455,8 +453,6 @@ func (c *CCache) GetEntries() []*Credential {
 	return creds
 }
 
-// Reference: https://web.mit.edu/kerberos/krb5-latest/doc/formats/ccache_file_format.html
-//
 // ASVS v5.0.0-2.2.1: The fields of the header are validated.
 func (h *headerField) valid() bool {
 	switch h.tag {
@@ -471,7 +467,6 @@ func (h *headerField) valid() bool {
 	return false
 }
 
-// readData reads a length prefixed byte string.
 func readData(b []byte, p *int, e *binary.ByteOrder) ([]byte, error) {
 	l, err := readInt32(b, p, e)
 	if err != nil {
@@ -515,7 +510,6 @@ func readAuthDataEntry(b []byte, p *int, e *binary.ByteOrder) (types.Authorizati
 	return a, nil
 }
 
-// Read bytes representing a timestamp.
 func readTimestamp(b []byte, p *int, e *binary.ByteOrder) (time.Time, error) {
 	t, err := readBytes(b, p, 4, e)
 	if err != nil {
@@ -525,7 +519,6 @@ func readTimestamp(b []byte, p *int, e *binary.ByteOrder) (time.Time, error) {
 	return time.Unix(int64((*e).Uint32(t)), 0), nil
 }
 
-// Read bytes representing an eight bit integer.
 func readInt8(b []byte, p *int, e *binary.ByteOrder) (i int8, err error) {
 	if err = checkBounds(b, *p, 1); err != nil {
 		return 0, err
@@ -541,7 +534,6 @@ func readInt8(b []byte, p *int, e *binary.ByteOrder) (i int8, err error) {
 	return i, nil
 }
 
-// Read bytes representing a sixteen bit integer.
 func readInt16(b []byte, p *int, e *binary.ByteOrder) (i int16, err error) {
 	if err = checkBounds(b, *p, 2); err != nil {
 		return 0, err
@@ -557,7 +549,6 @@ func readInt16(b []byte, p *int, e *binary.ByteOrder) (i int16, err error) {
 	return i, nil
 }
 
-// Read bytes representing a thirty two bit integer.
 func readInt32(b []byte, p *int, e *binary.ByteOrder) (i int32, err error) {
 	if err = checkBounds(b, *p, 4); err != nil {
 		return 0, err
@@ -586,8 +577,6 @@ func readBytes(b []byte, p *int, s int, e *binary.ByteOrder) ([]byte, error) {
 	return r, nil
 }
 
-// checkBounds reports whether n bytes can be read from b at offset p.
-//
 // ASVS v5.0.0-1.4.1, v5.0.0-1.4.2: Reads outside of the data and negative lengths are refused, without the sum
 // overflowing.
 func checkBounds(b []byte, p, n int) error {
@@ -603,7 +592,6 @@ func checkBounds(b []byte, p, n int) error {
 	return nil
 }
 
-// TODO: Investigate why this is used and determine if it's necessary and safe.
 func isNativeEndianLittle() bool {
 	var (
 		x = 0x012345678

@@ -11,8 +11,6 @@ import (
 	"time"
 )
 
-// defaultJanitorInterval is the interval used when a caller asks for a non-positive one. It matches the floor
-// Settings.MaxClockSkew applies, because an entry has to outlive the skew it is protecting against.
 const defaultJanitorInterval = 5 * time.Minute
 
 var (

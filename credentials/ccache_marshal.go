@@ -205,7 +205,6 @@ func (c *CCache) writeCredential(cred *Credential, endian *binary.ByteOrder) ([]
 	return b.Bytes(), nil
 }
 
-// writePrincipalTo serializes p and appends it to b.
 func (c *CCache) writePrincipalTo(b *bytes.Buffer, p principal, endian *binary.ByteOrder) error {
 	pb, err := c.writePrincipal(p, endian)
 	if err != nil {
@@ -217,10 +216,6 @@ func (c *CCache) writePrincipalTo(b *bytes.Buffer, p principal, endian *binary.B
 	return err
 }
 
-// writeKeyblock serializes a credential's encryption key: a 16-bit key type
-// (repeated as a second 16-bit value in version 3), then a length-prefixed key
-// value. This mirrors parseCredential, which reads the key type as two 16-bit
-// integers for version 3.
 func (c *CCache) writeKeyblock(b *bytes.Buffer, key types.EncryptionKey, endian *binary.ByteOrder) error {
 	if err := binary.Write(b, *endian, uint16(key.KeyType)); err != nil {
 		return err
@@ -235,8 +230,6 @@ func (c *CCache) writeKeyblock(b *bytes.Buffer, key types.EncryptionKey, endian 
 	return writeData(b, *endian, key.KeyValue)
 }
 
-// writeAddresses serializes a credential's host addresses: a uint32 count
-// followed by each address's 16-bit type and length-prefixed value.
 func writeAddresses(b *bytes.Buffer, endian binary.ByteOrder, addrs []types.HostAddress) error {
 	if err := binary.Write(b, endian, uint32(len(addrs))); err != nil {
 		return err
@@ -255,8 +248,6 @@ func writeAddresses(b *bytes.Buffer, endian binary.ByteOrder, addrs []types.Host
 	return nil
 }
 
-// writeAuthData serializes a credential's authorization data: a uint32 count
-// followed by each entry's 16-bit type and length-prefixed data.
 func writeAuthData(b *bytes.Buffer, endian binary.ByteOrder, ad []types.AuthorizationDataEntry) error {
 	if err := binary.Write(b, endian, uint32(len(ad))); err != nil {
 		return err
@@ -275,7 +266,6 @@ func writeAuthData(b *bytes.Buffer, endian binary.ByteOrder, ad []types.Authoriz
 	return nil
 }
 
-// writeData writes a uint32 length prefix followed by the data.
 func writeData(b *bytes.Buffer, endian binary.ByteOrder, data []byte) error {
 	if err := binary.Write(b, endian, uint32(len(data))); err != nil {
 		return err
@@ -286,8 +276,6 @@ func writeData(b *bytes.Buffer, endian binary.ByteOrder, data []byte) error {
 	return err
 }
 
-// getEndian mirrors Unmarshal's byte-order choice: versions 1 and 2 use the
-// machine's native order; versions 3 and 4 are always big-endian.
 func (c *CCache) getEndian() *binary.ByteOrder {
 	var endian binary.ByteOrder = binary.BigEndian
 	if (c.Version == 1 || c.Version == 2) && isNativeEndianLittle() {

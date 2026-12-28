@@ -14,10 +14,6 @@ import (
 	"github.com/go-krb5/krb5/crypto/rfc4757"
 )
 
-// TestDecryptMessageShouldRejectAShortCiphertext covers the length guard, matching the ones in rfc3961, rfc3962 and
-// rfc8009. RC4 puts its checksum first rather than last, but the exposure is the same: the length of the
-// EncryptedData is chosen by whoever encoded it, and splitting a message shorter than the checksum plus a
-// confounder used to index out of range.
 func TestDecryptMessageShouldRejectAShortCiphertext(t *testing.T) {
 	t.Parallel()
 
@@ -35,8 +31,6 @@ func TestDecryptMessageShouldRejectAShortCiphertext(t *testing.T) {
 	}
 }
 
-// TestVerifyIntegrityShouldRejectAShortMessage covers the same exposure on the exported integrity check, which
-// reads the checksum out of the message directly.
 func TestVerifyIntegrityShouldRejectAShortMessage(t *testing.T) {
 	t.Parallel()
 

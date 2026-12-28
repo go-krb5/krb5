@@ -187,7 +187,6 @@ func testCredKey() types.EncryptionKey {
 	return types.EncryptionKey{KeyType: 18, KeyValue: bytes.Repeat([]byte{0x0B}, 32)}
 }
 
-// testKrbCredInfo returns a KrbCredInfo with every field this library populates set to a distinguishable value.
 func testKrbCredInfo() KrbCredInfo {
 	return KrbCredInfo{
 		Key:      types.EncryptionKey{KeyType: 18, KeyValue: bytes.Repeat([]byte{0x0C}, 32)},
@@ -200,8 +199,6 @@ func testKrbCredInfo() KrbCredInfo {
 	}
 }
 
-// TestKRBCredShouldRoundTrip asserts a KRB_CRED this library builds can be read back by the unmarshalling that
-// already existed, which is the only in-tree evidence that the encoding is right.
 func TestKRBCredShouldRoundTrip(t *testing.T) {
 	t.Parallel()
 
@@ -294,10 +291,6 @@ func TestKRBCredDecryptEncPartShouldAcceptAnUnencryptedEncPart(t *testing.T) {
 	assert.Equal(t, info.PName, cred.DecryptedEncPart.TicketInfo[0].PName)
 }
 
-// TestKRBCredDecryptEncPartShouldRejectAShortCipher pins the acceptor side of the delegation path against a peer
-// that sends a KRB_CRED whose EncPart declares a real encryption type over a few bytes of Cipher. Any client
-// holding a valid service ticket can send one, and the ciphertext used to be sliced to strip its integrity hash
-// with no length check, panicking the acceptor process. Found by fuzzing.
 func TestKRBCredDecryptEncPartShouldRejectAShortCipher(t *testing.T) {
 	t.Parallel()
 
@@ -340,8 +333,6 @@ func TestNewKrbCredInfoShouldCopyTheTicketFields(t *testing.T) {
 	assert.True(t, dep.EndTime.Equal(info.EndTime))
 }
 
-// TestKRBCredCCacheShouldPairTicketsWithTheirInfo asserts the conversion an acceptor uses to turn a delegated
-// credential into something client.NewFromCCache can consume.
 func TestKRBCredCCacheShouldPairTicketsWithTheirInfo(t *testing.T) {
 	t.Parallel()
 
@@ -388,8 +379,6 @@ func TestKRBCredCCacheShouldRejectAMismatchedCount(t *testing.T) {
 	assert.Contains(t, err.Error(), "they must correspond")
 }
 
-// TestKRBCredCCacheShouldRejectAnEmptyCredential asserts a KRB_CRED conveying nothing is an error rather than an
-// empty cache, which a caller would otherwise use as though a delegation had happened.
 func TestKRBCredCCacheShouldRejectAnEmptyCredential(t *testing.T) {
 	t.Parallel()
 

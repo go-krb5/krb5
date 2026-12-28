@@ -335,7 +335,6 @@ func (cl *Client) AffirmLogin() (err error) {
 	return nil
 }
 
-// realmLogin obtains or renews a TGT and establishes a session for the realm specified.
 func (cl *Client) realmLogin(realm string) (err error) {
 	if realm == cl.principal().realm {
 		if err = cl.Login(); err != nil {

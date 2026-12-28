@@ -93,7 +93,6 @@ func (cl *Client) SetPasswd(targName types.PrincipalName, targRealm, newPasswd s
 	return true, nil
 }
 
-// kpasswdASExchange obtains an initial ticket for the kadmin/changepw service.
 func (cl *Client) kpasswdASExchange() (messages.ASRep, error) {
 	ASReq, err := messages.NewASReqForChgPasswd(cl.Credentials.Domain(), cl.Config, cl.Credentials.CName())
 	if err != nil {
@@ -103,8 +102,6 @@ func (cl *Client) kpasswdASExchange() (messages.ASRep, error) {
 	return cl.ASExchange(cl.Credentials.Domain(), ASReq, 0)
 }
 
-// exchangeWithKPasswd sends the request to the kpasswd server of the realm and checks the result code of the reply, which is
-// decrypted with key.
 func (cl *Client) exchangeWithKPasswd(msg kadmin.Request, realm string, key types.EncryptionKey) error {
 	r, err := cl.sendToKPasswd(msg, realm)
 	if err != nil {
@@ -143,9 +140,6 @@ func (cl *Client) sendToKPasswd(msg kadmin.Request, realm string) (r kadmin.Repl
 	return r, err
 }
 
-// dialSendKPasswd sends a request over the transport that udp_preference_limit prefers and then over the other, as
-// sendToKDC does for a KDC. RFC 3244 Section 2 has the service on both, but the kpasswdd of Heimdal only listens on UDP.
-// The servers are looked up for each, since DNS lists them separately.
 func (cl *Client) dialSendKPasswd(servers func(tcp bool) (int, map[int]string, error), b []byte) ([]byte, error) {
 	limit := cl.Config.LibDefaults.UDPPreferenceLimit
 

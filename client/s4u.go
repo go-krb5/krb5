@@ -197,8 +197,6 @@ func (cl *Client) S4U2Proxy(evidence messages.Ticket, user types.PrincipalName, 
 	return rep.Ticket, rep.DecryptedEncPart, nil
 }
 
-// onBehalfOfExchange sends an S4U request and checks that the reply is a ticket in the user's name. Unlike TGSExchange it follows no referrals, refusing a reply that is one (see TGSRep.VerifyOnBehalfOf),
-// and does not touch the cache.
 func (cl *Client) onBehalfOfExchange(req messages.TGSReq, realm string, sessionKey types.EncryptionKey, user types.PrincipalName, userRealm string) (messages.TGSRep, error) {
 	var rep messages.TGSRep
 

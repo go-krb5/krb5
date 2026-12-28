@@ -4,7 +4,6 @@
 
 package pac_test
 
-// ntlmHasNTHash is the N flag of MS-PAC Section 2.6.4.
 const ntlmHasNTHash uint32 = 2
 
 const (

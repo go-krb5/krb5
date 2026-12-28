@@ -79,8 +79,6 @@ func TestPAC_SignatureData_Unmarshal_CMAC_Camellia256_Signature(t *testing.T) {
 func TestPAC_SignatureData_Unmarshal_Unknown_Signature_Type(t *testing.T) {
 	t.Parallel()
 
-	// 0x7fffffff is not a checksum type in iana/chksumtype, and is in the range the IANA registry
-	// leaves unassigned.
 	b, err := hex.DecodeString("ffffff7f0011223344556677")
 	require.NoError(t, err)
 
@@ -94,8 +92,6 @@ func TestPAC_SignatureData_Unmarshal_Unknown_Signature_Type(t *testing.T) {
 
 	assert.Equal(t, uint32(0x7fffffff), k.SignatureType)
 	assert.Equal(t, sig, k.Signature)
-	// No RODC identifier: with no known length there is nothing to tell a trailing identifier from
-	// signature bytes, so the whole remainder is taken as the signature.
 	assert.Equal(t, uint16(0), k.RODCIdentifier)
 	assert.Equal(t, zeroed, bz)
 }

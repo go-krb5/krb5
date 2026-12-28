@@ -45,7 +45,6 @@ type WrapToken struct {
 	CheckSum []byte
 }
 
-// Return the 2 bytes identifying a GSS API Wrap token.
 func getGssWrapTokenId() *[2]byte {
 	return &[2]byte{0x05, 0x04}
 }
@@ -103,8 +102,6 @@ func (wt *WrapToken) SetCheckSum(key types.EncryptionKey, keyUsage uint32) error
 	return nil
 }
 
-// ComputeCheckSum computes and returns the checksum of this token, computed using the passed key and key usage.
-// Note: This will NOT update the struct's Checksum field.
 func (wt *WrapToken) computeCheckSum(key types.EncryptionKey, keyUsage uint32) ([]byte, error) {
 	if wt.Payload == nil {
 		return nil, errors.New("cannot compute checksum with uninitialized payload")
@@ -122,7 +119,6 @@ func (wt *WrapToken) computeCheckSum(key types.EncryptionKey, keyUsage uint32) (
 	return encType.GetChecksumHash(key.KeyValue, checksumMe, keyUsage)
 }
 
-// Build the 16 byte Wrap Token header described in RFC 4121 section 4.2.6.2.
 func wrapTokenHeader(flags byte, ec, rrc uint16, senderSeqNum uint64) []byte {
 	header := make([]byte, HdrLen)
 	copy(header[0:], getGssWrapTokenId()[:])
@@ -135,8 +131,6 @@ func wrapTokenHeader(flags byte, ec, rrc uint16, senderSeqNum uint64) []byte {
 	return header
 }
 
-// Build a header suitable for a checksum computation.
-// RFC 4121 section 4.2.4 requires both the EC and the RRC field to be zeroed for this purpose.
 func getChecksumHeader(flags byte, senderSeqNum uint64) []byte {
 	return wrapTokenHeader(flags, 0, 0, senderSeqNum)
 }

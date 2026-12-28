@@ -67,8 +67,6 @@ func (k *UPNDNSInfo) Unmarshal(b []byte) (err error) {
 	return nil
 }
 
-// utf16StringAt reads the UTF-16 string of length octets that begins at offset within b.
-//
 // ASVS v5.0.0-1.4.1, v5.0.0-1.4.2: A string has to lie within the data.
 func utf16StringAt(b []byte, offset, length uint16, name string) (string, error) {
 	if int(offset)+int(length) > len(b) {

@@ -181,7 +181,7 @@ func TestAnotherRealmIsRefusedWithoutAskingTheKDC(t *testing.T) {
 func TestAReferralIsNotTakenForTheTicket(t *testing.T) {
 	t.Parallel()
 
-	const unplaced = "HTTP/host.unplaced.example" // no [domain_realm] entry covers it
+	const unplaced = "HTTP/host.unplaced.example"
 
 	kdc := newS4UKDC(t, func(n int, req messages.TGSReq) []byte {
 		if n == 1 {

@@ -165,7 +165,6 @@ func TestDeriveKey(t *testing.T) {
 
 func TestEncryptDecrypt_AES128(t *testing.T) {
 	t.Parallel()
-	// RFC 8009 input-key value/HMAC-SHA256 key. Page 18.
 	protocolBaseKey, _ := hex.DecodeString("3705d96080c17728a0e800eab6e0d23c")
 	testUsage := uint32(2)
 
@@ -267,7 +266,6 @@ func TestEncryptDecrypt_AES128(t *testing.T) {
 
 func TestEncryptDecrypt_AES256(t *testing.T) {
 	t.Parallel()
-	// RFC 8009 input-key value/HMAC-SHA384 key. Page 18.
 	protocolBaseKey, _ := hex.DecodeString("6d404d37faf79f9df0d33568d320669800eb4836472ea8a026d16b7182460c52")
 	testUsage := uint32(2)
 
@@ -586,9 +584,6 @@ func TestDecryptData_InvalidKeySize_AES128(t *testing.T) {
 	}
 }
 
-// TestDecryptMessageShouldRejectAShortCiphertext covers the length guard, matching the one in rfc3961 and rfc3962:
-// an EncryptedData shorter than a confounder plus an integrity hash cannot be an encrypted message, and slicing the
-// hash off it used to index out of range.
 func TestDecryptMessageShouldRejectAShortCiphertext(t *testing.T) {
 	t.Parallel()
 
@@ -606,8 +601,6 @@ func TestDecryptMessageShouldRejectAShortCiphertext(t *testing.T) {
 	}
 }
 
-// TestVerifyIntegrityShouldRejectAShortCiphertext covers the same exposure on the exported integrity check, which
-// reads the trailing hash out of the ciphertext directly.
 func TestVerifyIntegrityShouldRejectAShortCiphertext(t *testing.T) {
 	t.Parallel()
 

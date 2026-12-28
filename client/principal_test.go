@@ -126,7 +126,6 @@ func TestPrincipalOfTheRealmByAnotherName(t *testing.T) {
 			cl.Config.LibDefaults.Canonicalize = true
 			cl.Config.Realms = append(cl.Config.Realms, config.Realm{Realm: realm, KDC: []string{kdc.addr}})
 
-			// Without a login before, and without asking for a ticket to the realm by the name that was given.
 			home, err := cl.home()
 			require.NoError(t, err)
 			assert.Equal(t, realm, home.realm)
@@ -227,7 +226,6 @@ func TestSetPasswdShouldNotGuessTheRealmOfTheTarget(t *testing.T) {
 				return
 			}
 
-			// The server above never answers, but it was asked.
 			assert.NotContains(t, err.Error(), guessed)
 			assert.Eventually(t, func() bool { return len(asked) == 1 }, time.Second, time.Millisecond)
 		})

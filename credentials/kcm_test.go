@@ -58,7 +58,6 @@ func TestResolveCCache(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, os.WriteFile(file, want, 0o600))
 
-	// A KCM daemon serving c as the default cache, 1000.
 	endian := c.getEndian()
 	princ, err := c.writePrincipal(c.DefaultPrincipal, endian)
 	require.NoError(t, err)

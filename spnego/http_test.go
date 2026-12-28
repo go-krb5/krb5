@@ -65,7 +65,6 @@ func TestClient_SetSPNEGOHeader(t *testing.T) {
 
 	paths := []string{
 		"/modkerb/index.html",
-		// "/modgssapi/index.html",.
 	}
 	for _, url := range urls {
 		for _, p := range paths {
@@ -455,7 +454,6 @@ func testAppHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		defer file.Close()
 
-		// write out to /dev/null.
 		_, err = io.Copy(io.Discard, file)
 		if err != nil {
 			http.Error(w, "WRITE_ERR", http.StatusInternalServerError)
@@ -498,7 +496,7 @@ type SessionMgr struct {
 }
 
 func NewSessionMgr(cookieName string) SessionMgr {
-	skey := []byte("thisistestsecret") // Best practice is to load this key from a secure location.
+	skey := []byte("thisistestsecret")
 
 	return SessionMgr{
 		skey:       skey,
@@ -561,8 +559,6 @@ func TestClientShouldDeriveChannelBindingFromResponseTLS(t *testing.T) {
 	assert.Equal(t, expected.ApplicationData, newKRB5TokenOptions(opts...).channelBinding.ApplicationData)
 }
 
-// TestClientShouldNotDeriveChannelBindingWithoutTLS asserts a plaintext request proceeds unbound rather than
-// failing, because there is no channel to bind to.
 func TestClientShouldNotDeriveChannelBindingWithoutTLS(t *testing.T) {
 	t.Parallel()
 
@@ -589,7 +585,6 @@ func TestClientShouldNotDeriveChannelBindingWhenNotConfigured(t *testing.T) {
 	assert.Empty(t, c.requestTokenOptions(resp))
 }
 
-// TestClientExplicitChannelBindingShouldWinOverAutoDerivation asserts the precedence rule from the spec.
 func TestClientExplicitChannelBindingShouldWinOverAutoDerivation(t *testing.T) {
 	t.Parallel()
 

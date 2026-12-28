@@ -332,7 +332,6 @@ func NewS4U2ProxyTGSReq(cname types.PrincipalName, paRealm, kdcRealm string, c *
 	return a, err
 }
 
-// tgsReq populates the fields for a TGS_REQ.
 func tgsReq(cname, sname types.PrincipalName, kdcRealm string, renewal bool, c *config.Config) (TGSReq, error) {
 	// UNAVOIDABLE MISS ASVS v5.0.0-11.5.1: A nonce should have at least 128 bits of entropy. This is from a CSPRNG but
 	// only has 31 bits, as RFC 4120 has a nonce of 32 bits. The integrity of a reply doesn't depend on it.
@@ -396,7 +395,6 @@ func tgsReq(cname, sname types.PrincipalName, kdcRealm string, renewal bool, c *
 	}, nil
 }
 
-// clientName returns the name of the client that makes the request.
 func (k *TGSReq) clientName() types.PrincipalName {
 	if len(k.client.NameString) > 0 {
 		return k.client
@@ -560,9 +558,6 @@ func (k *KDCReqBody) Unmarshal(b []byte) error {
 	return nil
 }
 
-// omitEmpty returns nil for an empty sequence, so that an optional one is left out. RFC 4120 Section 5.1.3:
-// "Implementations SHOULD NOT send empty SEQUENCE OF encodings that are marked OPTIONAL",
-// https://www.rfc-editor.org/rfc/rfc4120#section-5.1.3
 func omitEmpty[S ~[]E, E any](s S) S {
 	if len(s) == 0 {
 		return nil

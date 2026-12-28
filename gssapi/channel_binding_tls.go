@@ -59,9 +59,6 @@ func NewChannelBindingTLSServerEndPointFromState(cs *tls.ConnectionState) (*Chan
 	return NewChannelBindingTLSServerEndPoint(cs.PeerCertificates[0])
 }
 
-// tlsServerEndPointHash returns the hash to digest the certificate with, per RFC 5929 Section 4.1: a signature
-// algorithm based on MD5 or SHA-1 is upgraded to SHA-256, any other single hash function is used as is, and an
-// algorithm using no single hash function leaves the binding undefined.
 func tlsServerEndPointHash(alg x509.SignatureAlgorithm) (hash.Hash, error) {
 	switch alg {
 	// ASVS v5.0.0-11.4.1, v5.0.0-11.4.3: A certificate with a disallowed hash function still has its binding made with
@@ -81,8 +78,6 @@ func tlsServerEndPointHash(alg x509.SignatureAlgorithm) (hash.Hash, error) {
 	}
 }
 
-// newChannelBindingApplicationData builds a ChannelBinding whose application data is the binding type, a colon and
-// the binding data, with the address fields left unset as is standard for the TLS binding types.
 func newChannelBindingApplicationData(cbType string, data []byte) *ChannelBinding {
 	d := make([]byte, 0, len(cbType)+1+len(data))
 	d = append(d, cbType...)

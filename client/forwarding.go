@@ -14,13 +14,6 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-// errNotForwardable wraps ErrNotForwardable with the operator-actionable causes, so callers matching with
-// errors.Is still see them in err.Error().
-//
-// Both causes are named because the local one is not the likelier one in a domain. Against Active Directory the
-// KDC withholds FORWARDABLE regardless of what the client asks for when the account carries the
-// ADS_UF_NOT_DELEGATED bit of MS-ADTS Section 2.2.16, or is in Protected Users; naming only the krb5.conf setting
-// would send an operator to change something that is already correct.
 func errNotForwardable() error {
 	return fmt.Errorf("%w: the KDC will not honour a FORWARDED request against it. Either forwardable = true is not set in the libdefaults section of krb5.conf, or the account is barred from delegation: in Active Directory by the ADS_UF_NOT_DELEGATED bit (\"Account is sensitive and cannot be delegated\") or by membership of Protected Users, both of which withhold the FORWARDABLE flag however it is requested", ErrNotForwardable)
 }
@@ -94,16 +87,12 @@ func (cl *Client) ForwardedTGT(spn types.PrincipalName, svcKey types.EncryptionK
 	return cl.forwardedTGSExchange(realm, tgt, sessionKey, addrs, nil, supported)
 }
 
-// kdcRefused reports whether the error carries a KRB_ERROR, meaning the KDC answered and declined, as opposed to a
-// local or network failure that a retry would only repeat.
 func kdcRefused(err error) bool {
 	var krberr messages.KRBError
 
 	return errors.As(err, &krberr)
 }
 
-// forwardedTGSExchange performs one forwarding request. It is separate from ForwardedTGT so that the encryption
-// type fallback can run it twice without duplicating the exchange, and it deliberately does not touch cl.cache.
 func (cl *Client) forwardedTGSExchange(realm string, tgt messages.Ticket, sessionKey types.EncryptionKey, addrs types.HostAddresses, etypes []int32, supported types.SupportedETypes) (tkt messages.Ticket, dep messages.EncKDCRepPart, err error) {
 	req, err := messages.NewForwardedTGSReq(cl.principal().name, realm, realm, cl.Config, tgt, sessionKey, addrs, etypes, supported)
 	if err != nil {
@@ -142,12 +131,6 @@ func (cl *Client) forwardedTGSExchange(realm string, tgt messages.Ticket, sessio
 	return rep.Ticket, rep.DecryptedEncPart, nil
 }
 
-// spnHostAddresses resolves the addresses of the host a service principal names, for the addresses field of a
-// forwarding request. RFC 4120 Section 3.3 describes these as "the address(es) of the host from which the resulting
-// ticket is to be valid".
-//
-// MIT derives the same host from the service principal's second component, and fails with KRB5_FWD_BAD_PRINCIPAL
-// when the principal is not host based, which is what the length check mirrors.
 func spnHostAddresses(spn types.PrincipalName) (types.HostAddresses, error) {
 	if len(spn.NameString) < 2 {
 		return nil, fmt.Errorf("cannot determine the host to forward a ticket to from service principal %s: it is not host based", spn.PrincipalNameString())

@@ -40,12 +40,10 @@ type MICToken struct {
 	Checksum []byte
 }
 
-// Return the 2 bytes identifying a GSS API MIC token.
 func getGSSMICTokenID() *[2]byte {
 	return &[2]byte{0x04, 0x04}
 }
 
-// Return the filler bytes used in header.
 func fillerBytes() *[5]byte {
 	return &[5]byte{0xFF, 0xFF, 0xFF, 0xFF, 0xFF}
 }
@@ -83,8 +81,6 @@ func (mt *MICToken) SetChecksum(key types.EncryptionKey, keyUsage uint32) error 
 	return nil
 }
 
-// Compute and return the checksum of this token, computed using the passed key and key usage.
-// Note: This will NOT update the struct's Checksum field.
 func (mt *MICToken) checksum(key types.EncryptionKey, keyUsage uint32) (sum []byte, err error) {
 	if mt.Payload == nil {
 		return nil, errors.New("cannot compute checksum with uninitialized payload")
@@ -103,7 +99,6 @@ func (mt *MICToken) checksum(key types.EncryptionKey, keyUsage uint32) (sum []by
 	return encType.GetChecksumHash(key.KeyValue, d, keyUsage)
 }
 
-// Build a header suitable for a checksum computation.
 func (mt *MICToken) getMICChecksumHeader() []byte {
 	header := make([]byte, micHdrLen)
 

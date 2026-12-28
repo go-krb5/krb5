@@ -73,8 +73,6 @@ func (c *NTLMSupplementalCred) Unmarshal(b []byte) (err error) {
 	return nil
 }
 
-// isFlagSet tests if a flag is set, where i is the position of its bit in the diagrams of MS-PAC, which number the most
-// significant bit 0.
 func isFlagSet(f uint32, i uint32) bool {
 	return i < 32 && f&(1<<(31-i)) != 0
 }

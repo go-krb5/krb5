@@ -274,8 +274,6 @@ func TestEncryptDecryptMessage(t *testing.T) {
 	}
 }
 
-// Error handling tests.
-
 func TestEncryptData_InvalidKeySize(t *testing.T) {
 	t.Parallel()
 
@@ -370,10 +368,6 @@ func decodeHex(s string) string {
 	return s
 }
 
-// TestDecryptMessageShouldRejectAShortCiphertext covers the length guard. The EncryptedData being decrypted is
-// chosen by whoever encoded it: a peer can send a KRB_CRED, or a ticket, whose Cipher is a handful of bytes, and
-// slicing the integrity hash off it used to index out of range and take the process down. Found by fuzzing the
-// delegated credential path.
 func TestDecryptMessageShouldRejectAShortCiphertext(t *testing.T) {
 	t.Parallel()
 

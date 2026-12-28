@@ -140,7 +140,6 @@ func LocalHostAddresses() (ha HostAddresses, err error) {
 	return ha, nil
 }
 
-// permittedHostAddress reports whether RFC 4120 Section 7.1 lets the address appear in a message.
 func permittedHostAddress(ip net.IP) bool {
 	if ip.IsLoopback() || ip.IsUnspecified() {
 		return false

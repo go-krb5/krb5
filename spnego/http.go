@@ -326,20 +326,6 @@ func (c *Client) verifyAcceptor(resp *http.Response) error {
 	return nil
 }
 
-// checkRedirectHost refuses a redirect that leaves the host the configured service principal name belongs to.
-//
-// Deleting the Authorization header before following a redirect closes only half of the hazard: the negotiation
-// then starts again against the new host, and a configured name is used verbatim there. The client would obtain a
-// ticket for the host the caller named and send it to whichever host the redirect points at, in an AP_REQ the real
-// service has never seen and so will not have in its replay cache. Nothing binds an AP_REQ to the connection that
-// carried it unless channel bindings are configured, so that ticket is enough for the redirect target to
-// authenticate as the user against the service the caller meant to reach.
-//
-// The name is compared on the host alone: setRequestSPN builds "HTTP/<host>" with no port, so two ports on one
-// host are one service principal, and a redirect between them stays with the service the caller named. Where no
-// name is configured there is nothing to leave, and the SPN derived per request already follows the host being
-// addressed.
-//
 // ASVS v5.0.0-13.2.4, v5.0.0-15.3.2: A ticket for one service isn't sent to another host.
 func (c *Client) checkRedirectHost(from, to *http.Request) error {
 	if c.spn == "" || strings.EqualFold(from.URL.Hostname(), to.URL.Hostname()) {
@@ -349,10 +335,6 @@ func (c *Client) checkRedirectHost(from, to *http.Request) error {
 	return fmt.Errorf("stopped at the redirect from %s to %s: the service principal name %s the client is configured with does not name the redirect target", from.URL.Hostname(), to.URL.Hostname(), c.spn)
 }
 
-// nextNegotiationLeg sets the Authorization header answering a challenge, reporting whether there is a leg to send.
-//
-// The legs already spent bound the exchange. Without a bound a target that answers every token with another
-// challenge, which the bare Negotiate of RFC 4559 Section 4 is, keeps this client answering it indefinitely.
 func (c *Client) nextNegotiationLeg(req *http.Request, resp *http.Response, token []byte) (bool, error) {
 	// ASVS v5.0.0-15.2.2, v5.0.0-16.5.2: A server cannot keep the client answering challenges forever.
 	if c.legs >= MaxNegotiationLegs {
@@ -364,7 +346,6 @@ func (c *Client) nextNegotiationLeg(req *http.Request, resp *http.Response, toke
 	return c.negotiate(req, resp, token)
 }
 
-// endNegotiation clears the state held for the exchange that has finished.
 func (c *Client) endNegotiation() {
 	c.reqs = c.reqs[:0]
 	c.legs = 0
@@ -372,9 +353,6 @@ func (c *Client) endNegotiation() {
 	c.pending = nil
 }
 
-// requestTokenOptions returns the token options to use for the response that challenged the client, deriving a
-// channel binding from its TLS state when the client is configured to. Derived options come first so that anything
-// configured explicitly overrides them.
 func (c *Client) requestTokenOptions(resp *http.Response) []KRB5TokenOption {
 	var opts []KRB5TokenOption
 
@@ -429,12 +407,6 @@ func (c *Client) Head(url string) (resp *http.Response, err error) {
 	return c.Do(req)
 }
 
-// setRequestSPN derives the service principal name for the request and updates the request's Host to match.
-//
-// canonicalize is the dns_canonicalize_hostname setting of krb5.conf. It is a security control as much as a
-// convenience: the service principal name decides which service key the KDC encrypts the ticket to, so a client
-// that canonicalizes is letting DNS choose that principal. An attacker able to influence the answer can steer the
-// ticket to a principal it holds a key for, which is why the setting exists and why MIT moved its default.
 func setRequestSPN(r *http.Request, canonicalize bool) (types.PrincipalName, error) {
 	h := strings.TrimSuffix(r.URL.Host, ".")
 
@@ -762,22 +734,6 @@ func spnegoResponseAcceptCompleted(s *SPNEGO, st *SPNEGOToken, w http.ResponseWr
 	return nil
 }
 
-// spnegoAcceptCompletedHeader returns the WWW-Authenticate value ending a successful negotiation.
-//
-// RFC 4178 Section 5(c)(I) has the reply carry a mechListMIC whenever the initiator sent one, and the initiator MUST
-// verify it, so the token has to be built for that exchange. RFC 4120 Section 3.2.4 likewise has an AP-REQ that asks
-// for mutual authentication answered with an AP-REP, which RFC 4178 Section 4.2.2 carries as the responseToken. The
-// constant covers every other exchange, which is the common one and the reason it is a constant: the same
-// accept-completed state and Kerberos supportedMech, with nothing variable in it.
-//
-// A failure to build the token is returned rather than answered with the constant. Replying accept-completed without
-// the MIC or the AP-REP that was asked for would leave the initiator terminating a negotiation this acceptor had
-// already completed, having decided a request was authentic and then told the client it was not.
-//
-// An initiator that sent a bare Kerberos token established a Kerberos context, as RFC 2743 Section 3.1 has the mechanism
-// named by the initial token decide, and RFC 4559 Section 4.2 carries any such InitialContextToken. Its reply is the
-// Kerberos AP-REP itself rather than a NegTokenResp it cannot read, or no token at all when it asked for none, in which
-// case the returned value is empty and no header is sent.
 func spnegoAcceptCompletedHeader(s *SPNEGO, st *SPNEGOToken) (string, error) {
 	rep, err := acceptorAPRep(st.verifiedMechToken())
 	if err != nil {

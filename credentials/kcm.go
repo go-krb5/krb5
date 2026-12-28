@@ -15,14 +15,10 @@ import (
 	"time"
 )
 
-// kcmConn is a connection to a KCM daemon, such as sssd-kcm.
 type kcmConn struct {
 	net.Conn
 }
 
-// call sends an operation and returns the payload of its reply. A request
-// holds its length, version 2.0, the operation and its arguments, a reply
-// its length, the transport status, then the operation status and payload.
 func (k kcmConn) call(op uint16, args ...[]byte) ([]byte, error) {
 	req := binary.BigEndian.AppendUint16([]byte{0, 0, 0, 0, 2, 0}, op)
 	for _, a := range args {
@@ -62,9 +58,6 @@ func (k kcmConn) call(op uint16, args ...[]byte) ([]byte, error) {
 	}
 }
 
-// loadKCMCCache loads a cache of the KCM daemon on socket, or the default
-// cache of the user if name is empty.
-//
 // ASVS v5.0.0-13.3.1: The tickets are kept by a daemon that controls who can access them, rather than in a file.
 func loadKCMCCache(socket, name string) (*CCache, error) {
 	if socket == "-" {

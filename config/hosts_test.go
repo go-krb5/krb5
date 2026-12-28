@@ -16,7 +16,6 @@ import (
 	"github.com/go-krb5/krb5/test/testdata"
 )
 
-// TestConfig_GetKDCsUsesConfiguredKDC is meant to cover the fix for https://github.com/jcmturner/gokrb5/issues/332,
 func TestConfig_GetKDCsUsesConfiguredKDC(t *testing.T) {
 	t.Parallel()
 
@@ -45,7 +44,6 @@ func TestResolveKDC(t *testing.T) {
 	c, err := NewFromString(testdata.KRB5_CONF)
 	require.NoError(t, err)
 
-	// KDCs when they're not provided and we should be looking them up.
 	c.LibDefaults.DNSLookupKDC = true
 	c.Realms = make([]Realm, 0)
 

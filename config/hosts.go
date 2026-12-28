@@ -156,12 +156,6 @@ func srvServers(service, proto, realm string, port int) (int, map[int]string) {
 	return n, servers
 }
 
-// randServOrder returns the servers keyed by a randomised preference order.
-//
-// The shuffle works on a copy. The slice a caller passes is the Config's own, and a *Config is documented as
-// shareable between clients with every exchange calling GetKDCs, so permuting it in place would both reorder the
-// configured servers permanently and race with any concurrent call reading the same array.
-//
 // ASVS v5.0.0-15.4.1: It works on a copy, since the configuration is shared by the clients that use it.
 func randServOrder(ks []string) map[int]string {
 	ks = append([]string(nil), ks...)

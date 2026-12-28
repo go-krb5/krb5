@@ -17,8 +17,6 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-// testTicket returns a ticket and session key usable for building a kpasswd request. The ticket's encrypted part is
-// never decrypted when building a request so it does not need to be populated.
 func testTicket(t *testing.T) (messages.Ticket, types.EncryptionKey) {
 	t.Helper()
 
@@ -49,11 +47,8 @@ func TestChangePasswdMsg(t *testing.T) {
 	b, err := r.Marshal()
 	require.NoError(t, err)
 
-	// The original change password protocol is version 0x0001. Version 0xff80 is RFC 3244 set password, which asks
-	// the KDC to set a principal's password administratively rather than change the requestor's own.
 	assert.Equal(t, []byte{0x00, 0x01}, b[2:4], "change password must use protocol version 0x0001")
 
-	// For version 0x0001 the KRB_PRIV user data is the cleartext password with no ASN.1 wrapping.
 	require.NoError(t, r.KRBPriv.DecryptEncPart(k))
 	assert.Equal(t, []byte("newpassword"), r.KRBPriv.DecryptedEncPart.UserData)
 }
@@ -73,7 +68,6 @@ func TestSetPasswdMsg(t *testing.T) {
 
 	assert.Equal(t, []byte{0xff, 0x80}, b[2:4], "set password must use protocol version 0xff80")
 
-	// For version 0xff80 the KRB_PRIV user data is a marshaled ChangePasswdData naming the target principal.
 	require.NoError(t, r.KRBPriv.DecryptEncPart(k))
 
 	var d ChangePasswdData

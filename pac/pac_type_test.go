@@ -187,8 +187,8 @@ func TestPACTypeVerifyShouldAcceptAMissingLogonInfoOnlyWhenAllowed(t *testing.T)
 func pacWithBuffer(total int, ulType, size uint32, offset uint64) []byte {
 	b := make([]byte, total)
 
-	binary.LittleEndian.PutUint32(b[0:4], 1) // cBuffers
-	binary.LittleEndian.PutUint32(b[4:8], 0) // Version
+	binary.LittleEndian.PutUint32(b[0:4], 1)
+	binary.LittleEndian.PutUint32(b[4:8], 0)
 	binary.LittleEndian.PutUint32(b[8:12], ulType)
 	binary.LittleEndian.PutUint32(b[12:16], size)
 	binary.LittleEndian.PutUint64(b[16:24], offset)
@@ -201,8 +201,8 @@ func TestProcessPACInfoBuffersWithNilLogger(t *testing.T) {
 
 	b := make([]byte, 32)
 
-	binary.LittleEndian.PutUint32(b[0:4], 1) // cBuffers
-	binary.LittleEndian.PutUint32(b[4:8], 0) // Version
+	binary.LittleEndian.PutUint32(b[0:4], 1)
+	binary.LittleEndian.PutUint32(b[4:8], 0)
 	binary.LittleEndian.PutUint32(b[8:12], infoTypeUPNDNSInfo)
 	binary.LittleEndian.PutUint32(b[12:16], 8)
 	binary.LittleEndian.PutUint64(b[16:24], 24)
@@ -233,7 +233,6 @@ func TestPACTypeUnmarshalRejectsImplausibleBufferCount(t *testing.T) {
 
 	assert.ErrorContains(t, err, "declares 4294967295 info buffers")
 
-	// 4294967295 InfoBuffer values are about 68GB. The guard has to fire before the allocation, not after it.
 	assert.Less(t, after.TotalAlloc-before.TotalAlloc, uint64(1<<20),
 		"the buffer count was allocated before it was validated")
 }

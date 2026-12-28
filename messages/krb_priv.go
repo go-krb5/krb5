@@ -21,8 +21,6 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-// marshalKRBPriv is the wire form of a KRBPriv: the fields RFC 4120 Section 5.7.1 defines, and nothing else. See
-// marshalTicket in ticket.go for why the decrypted part cannot be a tagged field of the type callers hold.
 type marshalKRBPriv struct {
 	PVNO int `asn1:"explicit,tag:0"`
 

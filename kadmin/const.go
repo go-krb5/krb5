@@ -18,9 +18,6 @@ const (
 	VersionSetPassword uint16 = 0xff80
 )
 
-// replyHeaderLen is the width of the fixed part of a kpasswd reply: the message length, the protocol version
-// number and the AP-REP length, each a two octet big-endian integer. RFC 3244 Section 2.
 const replyHeaderLen = 6
 
-// resultCodeLen is the width of the result code that begins the user data of a kpasswd reply. RFC 3244 Section 2.
 const resultCodeLen = 2

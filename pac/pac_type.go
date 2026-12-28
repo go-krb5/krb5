@@ -44,9 +44,6 @@ type InfoBuffer struct {
 	Offset       uint64 // A 64-bit unsigned integer in little-endian format that contains the offset to the beginning of the buffer, in bytes, from the beginning of the PACTYPE structure. The data offset MUST be a multiple of eight. The following sections specify the format of each type of element.
 }
 
-// bounds returns the start and end offsets of the buffer within a PACTYPE structure of n bytes, and reports
-// whether the buffer lies within it.
-//
 // ASVS v5.0.0-1.4.1, v5.0.0-1.4.2: A buffer has to lie within the data, and the check cannot overflow.
 func (i InfoBuffer) bounds(n int) (start, end int, ok bool) {
 	if n < 0 || i.Offset > uint64(n) || uint64(i.CBBufferSize) > uint64(n)-i.Offset {
@@ -56,7 +53,6 @@ func (i InfoBuffer) bounds(n int) (start, end int, ok bool) {
 	return int(i.Offset), int(i.Offset) + int(i.CBBufferSize), true
 }
 
-// outsideErr describes a buffer whose offset and size do not lie within the PAC.
 func (i InfoBuffer) outsideErr(n, index int) error {
 	return fmt.Errorf("PAC info buffer %d of type %d lies outside the PAC: offset %d, size %d, PAC is %d bytes",
 		index, i.ULType, i.Offset, i.CBBufferSize, n)

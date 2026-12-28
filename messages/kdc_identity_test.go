@@ -21,7 +21,6 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-// A reply is only proof of a login if it is encrypted with the key of the principal that logs in, whoever it names.
 func TestASRepShouldOnlyUseTheKeyOfTheRequestedPrincipal(t *testing.T) {
 	const realm = "TEST.GOKRB5"
 

@@ -13,8 +13,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestAuthenticatorChecksumMarshalShouldProduce24OctetsWithoutDelegation pins the default path: the checksum an
-// initiator that is not delegating emits must be byte for byte what it was before delegation existed.
 func TestAuthenticatorChecksumMarshalShouldProduce24OctetsWithoutDelegation(t *testing.T) {
 	t.Parallel()
 
@@ -50,9 +48,6 @@ func TestAuthenticatorChecksumMarshalShouldAppendDelegation(t *testing.T) {
 	assert.Equal(t, deleg, b[28:])
 }
 
-// TestAuthenticatorChecksumMarshalShouldRefuseTheFlagWithoutTheField pins the defect this type exists to make
-// unrepresentable: a 28 octet checksum claiming a delegation with all its delegation fields zeroed. MIT rejects
-// that with GSS_S_FAILURE on reading DlgOpt as 0.
 func TestAuthenticatorChecksumMarshalShouldRefuseTheFlagWithoutTheField(t *testing.T) {
 	t.Parallel()
 
@@ -64,9 +59,6 @@ func TestAuthenticatorChecksumMarshalShouldRefuseTheFlagWithoutTheField(t *testi
 	assert.Nil(t, b)
 }
 
-// TestAuthenticatorChecksumMarshalShouldRefuseAnOversizeDelegation asserts the MIT interoperability bound. MIT's
-// init_sec_context.c rejects credmsg.length+28 > KRB5_INT16_MAX, so a KRB_CRED larger than 32739 octets is one no
-// MIT acceptor is prepared to read even though the two octet Dlgth field could express it.
 func TestAuthenticatorChecksumMarshalShouldRefuseAnOversizeDelegation(t *testing.T) {
 	t.Parallel()
 
@@ -101,7 +93,6 @@ func TestAuthenticatorChecksumExtsShouldFollowWhicheverFieldIsLast(t *testing.T)
 	assert.Equal(t, exts, b[32:])
 }
 
-// TestAuthenticatorChecksumShouldRoundTrip covers both regimes through Marshal then Unmarshal.
 func TestAuthenticatorChecksumShouldRoundTrip(t *testing.T) {
 	t.Parallel()
 
@@ -131,9 +122,6 @@ func TestAuthenticatorChecksumShouldRoundTrip(t *testing.T) {
 	}
 }
 
-// TestAuthenticatorChecksumUnmarshalShouldTolerateAShortChecksum asserts the leniency that keeps this parser from
-// rejecting AP_REQs that succeed today. VerifyAPREQ now parses unconditionally to discover whether delegation is
-// claimed, parsing more often must not reject more often.
 func TestAuthenticatorChecksumUnmarshalShouldTolerateAShortChecksum(t *testing.T) {
 	t.Parallel()
 
@@ -156,9 +144,6 @@ func TestAuthenticatorChecksumUnmarshalShouldTolerateAShortChecksum(t *testing.T
 	}
 }
 
-// TestAuthenticatorChecksumUnmarshalShouldRejectAnUnsupportedLgth asserts the parser reports a layout it cannot
-// interpret rather than reading fixed offsets anyway. Lgth is the width of Bnd, so any value other than 16 moves
-// Flags and everything after it.
 func TestAuthenticatorChecksumUnmarshalShouldRejectAnUnsupportedLgth(t *testing.T) {
 	t.Parallel()
 
@@ -177,12 +162,9 @@ func TestAuthenticatorChecksumUnmarshalShouldRejectAnUnsupportedLgth(t *testing.
 	assert.False(t, c.Delegated(), "the struct is left zeroed when the layout cannot be interpreted")
 }
 
-// TestAuthenticatorChecksumUnmarshalShouldRejectMalformedDelegation asserts that once a checksum claims delegation,
-// strictness applies. A checksum that says it carries a credential and then does not is defective.
 func TestAuthenticatorChecksumUnmarshalShouldRejectMalformedDelegation(t *testing.T) {
 	t.Parallel()
 
-	// delegChecksum builds a well formed delegating checksum, then applies mutate to it.
 	delegChecksum := func(mutate func([]byte)) []byte {
 		c := &AuthenticatorChecksum{Deleg: []byte("cred")}
 		b, err := c.Marshal()
@@ -274,7 +256,6 @@ func TestAuthenticatorChecksumMarshalShouldPreserveTheVendorFlagRange(t *testing
 		})
 	}
 
-	// The bit immediately above the reserved range is not vendor space and must go.
 	c := &AuthenticatorChecksum{Flags: ContextFlagInteg | (1 << 20)}
 
 	b, err := c.Marshal()
@@ -282,9 +263,6 @@ func TestAuthenticatorChecksumMarshalShouldPreserveTheVendorFlagRange(t *testing
 	assert.Equal(t, uint32(ContextFlagInteg), binary.LittleEndian.Uint32(b[20:24]))
 }
 
-// TestAuthenticatorChecksumMarshalShouldStillRefuseDelegationAfterMasking asserts the mask does not defeat the
-// flag-without-field guard: ContextFlagDeleg survives the mask, so a caller setting it with an empty Deleg is
-// still refused rather than quietly emitting a 24 octet checksum.
 func TestAuthenticatorChecksumMarshalShouldStillRefuseDelegationAfterMasking(t *testing.T) {
 	t.Parallel()
 
