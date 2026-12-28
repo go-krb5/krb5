@@ -172,7 +172,7 @@ func TestNegotiationNext(t *testing.T) {
 		},
 		{
 			name:  "ANegTokenInitIsNotAReplyFromATarget",
-			token: func(t *testing.T) []byte { return negTokenInitBytes(t) },
+			token: negTokenInitBytes,
 			err:   "not a negotiation response",
 		},
 		{

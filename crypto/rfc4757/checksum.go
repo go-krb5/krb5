@@ -8,8 +8,9 @@ package rfc4757
 import (
 	"bytes"
 	"crypto/hmac"
-	"crypto/md5"
+	"crypto/md5" //nolint:gosec // G501: RFC 4757 defines the encryption type with it.
 	"io"
+	"slices"
 )
 
 // Checksum returns a hash of the data in accordance with RFC 4757.
@@ -25,8 +26,8 @@ func Checksum(key []byte, usage uint32, data []byte) ([]byte, error) {
 
 	// Format data.
 	tb := UsageToMSMsgType(usage)
-	p := append(tb, data...)
-	h := md5.New()
+	p := slices.Concat(tb, data)
+	h := md5.New() //nolint:gosec // G401: see the import.
 	rb := bytes.NewReader(p)
 
 	_, err := io.Copy(h, rb)

@@ -18,18 +18,18 @@ import (
 )
 
 // ASExchange performs an AS exchange for the client to retrieve a TGT.
-func (cl *Client) ASExchange(realm string, ASReq messages.ASReq, referral int) (messages.ASRep, error) {
+func (cl *Client) ASExchange(realm string, asReq messages.ASReq, referral int) (messages.ASRep, error) {
 	if ok, err := cl.IsConfigured(); !ok {
 		return messages.ASRep{}, krberror.Errorf(err, krberror.ConfigError, "AS Exchange cannot be performed")
 	}
 
 	// Set PAData if required.
-	err := setPAData(cl, nil, &ASReq)
+	err := setPAData(cl, nil, &asReq)
 	if err != nil {
 		return messages.ASRep{}, krberror.Errorf(err, krberror.KRBMsgError, "AS Exchange Error: issue with setting PAData on AS_REQ")
 	}
 
-	b, err := ASReq.Marshal()
+	b, err := asReq.Marshal()
 	if err != nil {
 		return messages.ASRep{}, krberror.Errorf(err, krberror.EncodingError, "AS Exchange Error: failed marshaling AS_REQ")
 	}
@@ -44,12 +44,12 @@ func (cl *Client) ASExchange(realm string, ASReq messages.ASReq, referral int) (
 				// From now on assume this client will need to do this pre-auth and set the PAData.
 				cl.settings.assumePreAuthentication.Store(true)
 
-				err = setPAData(cl, &e, &ASReq)
+				err = setPAData(cl, &e, &asReq)
 				if err != nil {
 					return messages.ASRep{}, krberror.Errorf(err, krberror.KRBMsgError, "AS Exchange Error: failed setting AS_REQ PAData for pre-authentication required")
 				}
 
-				b, err := ASReq.Marshal()
+				b, err := asReq.Marshal()
 				if err != nil {
 					return messages.ASRep{}, krberror.Errorf(err, krberror.EncodingError, "AS Exchange Error: failed marshaling AS_REQ with PAData")
 				}
@@ -76,7 +76,7 @@ func (cl *Client) ASExchange(realm string, ASReq messages.ASReq, referral int) (
 
 				referral++
 
-				return cl.ASExchange(e.CRealm, referralASReq(ASReq, e.CRealm), referral)
+				return cl.ASExchange(e.CRealm, referralASReq(asReq, e.CRealm), referral)
 			default:
 				return messages.ASRep{}, krberror.Errorf(err, krberror.KDCError, "AS Exchange Error: kerberos error response from KDC")
 			}
@@ -92,7 +92,7 @@ func (cl *Client) ASExchange(realm string, ASReq messages.ASReq, referral int) (
 
 	// ASVS v5.0.0-9.1.1, v5.0.0-12.3.5: The reply is only used once it has been decrypted with the key of the client,
 	// which authenticates the KDC, and its contents match the request.
-	if ok, err := ASRep.Verify(cl.Config, cl.Credentials, ASReq); !ok {
+	if ok, err := ASRep.Verify(cl.Config, cl.Credentials, asReq); !ok {
 		return messages.ASRep{}, krberror.Errorf(err, krberror.KRBMsgError, "AS Exchange Error: AS_REP is not valid or client password/keytab incorrect")
 	}
 
@@ -143,7 +143,7 @@ func setPAData(cl *Client, krberr *messages.KRBError, req *messages.ASReq) error
 		if krberr == nil {
 			etn := cl.settings.preAuthEType.Load()
 			if etn == 0 {
-				etn = int32(cl.Config.LibDefaults.PreferredPreauthTypes[0])
+				etn = int32(cl.Config.LibDefaults.PreferredPreauthTypes[0]) //nolint:gosec // G115: an encryption type number.
 			}
 
 			et, err = crypto.GetEType(etn)

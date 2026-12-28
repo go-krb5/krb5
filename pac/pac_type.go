@@ -50,7 +50,7 @@ func (i InfoBuffer) bounds(n int) (start, end int, ok bool) {
 		return 0, 0, false
 	}
 
-	return int(i.Offset), int(i.Offset) + int(i.CBBufferSize), true
+	return int(i.Offset), int(i.Offset) + int(i.CBBufferSize), true //nolint:gosec // G115: checked above.
 }
 
 func (i InfoBuffer) outsideErr(n, index int) error {
@@ -360,7 +360,7 @@ func (pac *PACType) verify(key types.EncryptionKey, o processOptions) (bool, err
 	//
 	// MISS ASVS v5.0.0-9.1.2: The algorithm should not be chosen by the token. That it is the one of the key isn't
 	// checked.
-	etype, err := crypto.GetChecksumEType(int32(pac.ServerChecksum.SignatureType))
+	etype, err := crypto.GetChecksumEType(int32(pac.ServerChecksum.SignatureType)) //nolint:gosec // G115: the same 32 bits, which MS-PAC has as a signed number.
 	if err != nil {
 		return false, err
 	}

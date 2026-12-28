@@ -33,8 +33,10 @@ const (
 	Renew                  = 30
 	Validate               = 31
 
-	// AP Option Flags
+	// AP option flags.
+
 	// 0 Reserved for future use.
+
 	APOptionUseSessionKey  = 1
 	APOptionMutualRequired = 2
 	// 3-31 Reserved for future use.

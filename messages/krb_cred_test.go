@@ -246,7 +246,7 @@ func TestKRBCredDecryptEncPartShouldRejectAShortCipher(t *testing.T) {
 
 // TestNewKrbCredInfoShouldCopyTheTicketFields asserts the KrbCredInfo mirrors the TGS_REP, as RFC 4120 Section
 // 5.8.1 requires: "These fields contain the values of the corresponding fields from the ticket found in the ticket
-// field."
+// field".
 func TestNewKrbCredInfoShouldCopyTheTicketFields(t *testing.T) {
 	t.Parallel()
 

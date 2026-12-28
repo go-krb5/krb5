@@ -20,14 +20,14 @@ import (
 // Long form: Two to 127 octets. Bit 8 of first octet has value "1" and bits 7-1 give the number of additional length octets. Second and following octets give the length, base 256, most significant digit first.
 func MarshalLengthBytes(l int) []byte {
 	if l <= 127 {
-		return []byte{byte(l)}
+		return []byte{byte(l)} //nolint:gosec // G115: at most 127.
 	}
 
 	var b []byte
 
 	p := 1
 	for i := 1; i < 127; {
-		b = append([]byte{byte((l % (p * 256)) / p)}, b...)
+		b = append([]byte{byte((l % (p * 256)) / p)}, b...) //nolint:gosec // G115: a remainder below 256.
 		p *= 256
 
 		l -= l % p
@@ -36,7 +36,7 @@ func MarshalLengthBytes(l int) []byte {
 		}
 	}
 
-	return append([]byte{byte(128 + len(b))}, b...)
+	return append([]byte{byte(128 + len(b))}, b...) //nolint:gosec // G115: at most eight more.
 }
 
 // GetLengthFromASN returns the length of a slice of ASN1 encoded bytes from the ASN1 length header it contains.

@@ -264,7 +264,7 @@ func (cl *Client) IsConfigured() (bool, error) {
 	}
 	// Client needs to have either a password, keytab or a session already (later when loading from CCache).
 	if !cl.Credentials.HasPassword() && !cl.Credentials.HasKeytab() {
-		authTime, _, _, _, err := cl.sessionTimes(cl.Credentials.Domain())
+		authTime, _, _, err := cl.sessionTimes(cl.Credentials.Domain())
 		if err != nil || authTime.IsZero() {
 			return false, errors.New("client has neither a keytab nor a password set and no session")
 		}
@@ -292,7 +292,7 @@ func (cl *Client) Login() error {
 	}
 
 	if !cl.Credentials.HasPassword() && !cl.Credentials.HasKeytab() {
-		_, endTime, _, _, err := cl.sessionTimes(cl.Credentials.Domain())
+		_, endTime, _, err := cl.sessionTimes(cl.Credentials.Domain())
 		if err != nil {
 			return krberror.Errorf(err, krberror.KRBMsgError, "no user credentials available and error getting any existing session")
 		}
@@ -325,7 +325,7 @@ func (cl *Client) Login() error {
 
 // AffirmLogin will only perform an AS exchange with the KDC if the client does not already have a TGT.
 func (cl *Client) AffirmLogin() (err error) {
-	_, endTime, _, _, err := cl.sessionTimes(cl.principal().realm)
+	_, endTime, _, err := cl.sessionTimes(cl.principal().realm)
 	if err != nil || time.Now().UTC().After(endTime) {
 		if err = cl.Login(); err != nil {
 			return fmt.Errorf("could not get valid TGT for client's realm: %w", err)
@@ -391,7 +391,7 @@ func (cl *Client) Destroy() {
 	cl.Log("client destroyed")
 }
 
-// Diagnostics runs a set of checks that the client is properly configured and writes details to the io.Writer provided.
+// Diagnostics runs a set of checks that the client is properly configured and writes details to the [io.Writer] provided.
 func (cl *Client) Diagnostics(w io.Writer) error {
 	cl.Print(w)
 
@@ -407,28 +407,13 @@ func (cl *Client) Diagnostics(w io.Writer) error {
 		}
 
 		for _, et := range cl.Config.LibDefaults.DefaultTktEnctypeIDs {
-			var etInKt bool
-
-			if slices.Contains(loginRealmEncTypes, et) {
-				etInKt = true
-			}
-
-			if !etInKt {
+			if !slices.Contains(loginRealmEncTypes, et) {
 				errs = append(errs, fmt.Sprintf("default_tkt_enctypes specifies %d but this enctype is not available in the client's keytab", et))
 			}
 		}
 
 		for _, et := range cl.Config.LibDefaults.PreferredPreauthTypes {
-			var etInKt bool
-
-			for _, val := range loginRealmEncTypes {
-				if int(val) == et {
-					etInKt = true
-					break
-				}
-			}
-
-			if !etInKt {
+			if !slices.ContainsFunc(loginRealmEncTypes, func(val int32) bool { return int(val) == et }) {
 				errs = append(errs, fmt.Sprintf("preferred_preauth_types specifies %d but this enctype is not available in the client's keytab", et))
 			}
 		}
@@ -465,7 +450,7 @@ func (cl *Client) Diagnostics(w io.Writer) error {
 	return nil
 }
 
-// Print writes the details of the client to the io.Writer provided.
+// Print writes the details of the client to the [io.Writer] provided.
 //
 // ASVS v5.0.0-14.2.6, v5.0.0-16.2.5: Passwords, keys and tickets are left out of the diagnostics.
 func (cl *Client) Print(w io.Writer) {

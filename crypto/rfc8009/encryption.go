@@ -52,7 +52,7 @@ func EncryptMessage(key, message []byte, usage uint32, e etype.EType) ([]byte, [
 		return []byte{}, []byte{}, fmt.Errorf("could not generate random confounder: %w", err)
 	}
 
-	plainBytes := append(c, message...)
+	plainBytes := slices.Concat(c, message)
 
 	// RFC 4120 Section 7.5.1 assigns no key usage number zero, and decryption derives unconditionally, so a
 	// message encrypted without deriving could never be decrypted by this library.
@@ -154,7 +154,7 @@ func VerifyIntegrity(key, ct []byte, usage uint32, etype etype.EType) bool {
 	h := make([]byte, etype.GetHMACBitLength()/8)
 	copy(h, ct[len(ct)-etype.GetHMACBitLength()/8:])
 	ivz := make([]byte, etype.GetConfounderByteSize())
-	ib := append(ivz, ct[:len(ct)-(etype.GetHMACBitLength()/8)]...)
+	ib := slices.Concat(ivz, ct[:len(ct)-(etype.GetHMACBitLength()/8)])
 	expectedMAC, _ := common.GetIntegrityHash(ib, key, usage, etype)
 
 	// ASVS v5.0.0-11.2.4: MACs are compared in constant time.

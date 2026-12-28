@@ -7,6 +7,7 @@ package rfc8009_test
 import (
 	"bytes"
 	"encoding/hex"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -300,7 +301,7 @@ func TestEncryptDecrypt(t *testing.T) {
 			protocolBaseKey, err := hex.DecodeString(tc.key)
 			require.NoError(t, err)
 
-			confPlaintext := append(confounder, plaintext...)
+			confPlaintext := slices.Concat(confounder, plaintext)
 
 			_, encryptedData, err := tc.etype.EncryptData(ke, confPlaintext)
 			require.NoError(t, err)
@@ -324,7 +325,7 @@ func TestEncryptDecrypt(t *testing.T) {
 			assert.Equal(t, plaintext, decryptedMessage)
 
 			ivz := make([]byte, tc.etype.GetConfounderByteSize())
-			integrityInput := append(ivz, aesOutput...)
+			integrityInput := slices.Concat(ivz, aesOutput)
 
 			mac, err := common.GetIntegrityHash(integrityInput, protocolBaseKey, testUsage, tc.etype)
 			require.NoError(t, err)

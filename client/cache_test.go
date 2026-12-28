@@ -66,7 +66,7 @@ func TestCacheAddEntryGetEntryRemoveClear(t *testing.T) {
 			assert.Equal(t, time.Unix(int64(20+i), 0).UTC(), e.EndTime)
 			assert.Equal(t, time.Unix(int64(30+i), 0).UTC(), e.RenewTill)
 			assert.Equal(t, []string{fmt.Sprintf("%d", i), "test.cache"}, e.Ticket.SName.NameString)
-			assert.Equal(t, []byte{byte(i)}, e.SessionKey.KeyValue)
+			assert.Equal(t, []byte{byte(i)}, e.SessionKey.KeyValue) //nolint:gosec // G115: a small index.
 			wg.Done()
 		}(i)
 	}
@@ -102,7 +102,7 @@ func TestCacheAddEntryGetEntryRemoveClear(t *testing.T) {
 				assert.Equal(t, time.Unix(int64(20+i), 0).UTC(), e.EndTime)
 				assert.Equal(t, time.Unix(int64(30+i), 0).UTC(), e.RenewTill)
 				assert.Equal(t, []string{fmt.Sprintf("%d", i), "test.cache"}, e.Ticket.SName.NameString)
-				assert.Equal(t, []byte{byte(i)}, e.SessionKey.KeyValue)
+				assert.Equal(t, []byte{byte(i)}, e.SessionKey.KeyValue) //nolint:gosec // G115: a small index.
 			}
 
 			wg.Done()

@@ -58,10 +58,10 @@ type teeReadCloser struct {
 }
 
 // NewClient returns a SPNEGO enabled HTTP client.
-// Be careful when passing in the *http.Client if it is being reused in multiple calls to this function.
-// Ensure reuse of the provided *http.Client is for the same user as a session cookie may have been added to
-// http.Client's cookie jar.
-// Incorrect reuse of the provided *http.Client could lead to access to the wrong user's session.
+// Be careful when passing in the [http.Client] if it is being reused in multiple calls to this function.
+// Ensure reuse of the provided [http.Client] is for the same user as a session cookie may have been added to
+// [http.Client]'s cookie jar.
+// Incorrect reuse of the provided [http.Client] could lead to access to the wrong user's session.
 //
 // DEFAULT MISS ASVS v5.0.0-12.3.5: The server should be authenticated as well. This is only so with the
 // MutualAuthentication option or with TLS.
@@ -155,7 +155,7 @@ func ChannelBindingTLSServerEndPoint() func(*Client) {
 	}
 }
 
-// Do is the SPNEGO enabled HTTP client's equivalent of the http.Client's Do method.
+// Do is the SPNEGO enabled HTTP client's equivalent of the [http.Client]'s Do method.
 func (c *Client) Do(req *http.Request) (resp *http.Response, err error) {
 	var body bytes.Buffer
 	if req.Body != nil {
@@ -370,7 +370,7 @@ func (c *Client) requestTokenOptions(resp *http.Response) []KRB5TokenOption {
 	return append(opts, c.tokenOptions...)
 }
 
-// Get is the SPNEGO enabled HTTP client's equivalent of the http.Client's Get method.
+// Get is the SPNEGO enabled HTTP client's equivalent of the [http.Client]'s Get method.
 func (c *Client) Get(url string) (resp *http.Response, err error) {
 	req, err := http.NewRequest("GET", url, nil)
 	if err != nil {
@@ -380,7 +380,7 @@ func (c *Client) Get(url string) (resp *http.Response, err error) {
 	return c.Do(req)
 }
 
-// Post is the SPNEGO enabled HTTP client's equivalent of the http.Client's Post method.
+// Post is the SPNEGO enabled HTTP client's equivalent of the [http.Client]'s Post method.
 func (c *Client) Post(url, contentType string, body io.Reader) (resp *http.Response, err error) {
 	req, err := http.NewRequest("POST", url, body)
 	if err != nil {
@@ -392,12 +392,12 @@ func (c *Client) Post(url, contentType string, body io.Reader) (resp *http.Respo
 	return c.Do(req)
 }
 
-// PostForm is the SPNEGO enabled HTTP client's equivalent of the http.Client's PostForm method.
+// PostForm is the SPNEGO enabled HTTP client's equivalent of the [http.Client]'s PostForm method.
 func (c *Client) PostForm(url string, data url.Values) (resp *http.Response, err error) {
 	return c.Post(url, "application/x-www-form-urlencoded", strings.NewReader(data.Encode()))
 }
 
-// Head is the SPNEGO enabled HTTP client's equivalent of the http.Client's Head method.
+// Head is the SPNEGO enabled HTTP client's equivalent of the [http.Client]'s Head method.
 func (c *Client) Head(url string) (resp *http.Response, err error) {
 	req, err := http.NewRequest("HEAD", url, nil)
 	if err != nil {

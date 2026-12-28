@@ -114,7 +114,7 @@ func (c *CCache) writeV4Header() ([]byte, error) {
 func (c *CCache) writePrincipal(p principal, endian *binary.ByteOrder) ([]byte, error) {
 	var b bytes.Buffer
 	if c.Version != 1 { // version 1 has no name-type field.
-		if err := binary.Write(&b, *endian, uint32(p.PrincipalName.NameType)); err != nil {
+		if err := binary.Write(&b, *endian, uint32(p.PrincipalName.NameType)); err != nil { //nolint:gosec // G115: the same 32 bits.
 			return nil, err
 		}
 	}
@@ -124,7 +124,7 @@ func (c *CCache) writePrincipal(p principal, endian *binary.ByteOrder) ([]byte, 
 		count++
 	}
 
-	if err := binary.Write(&b, *endian, uint32(count)); err != nil {
+	if err := binary.Write(&b, *endian, uint32(count)); err != nil { //nolint:gosec // G115: the length of data in memory, for which the format has 32 bits.
 		return nil, err
 	}
 
@@ -157,7 +157,7 @@ func (c *CCache) writeCredential(cred *Credential, endian *binary.ByteOrder) ([]
 	}
 
 	for _, t := range []time.Time{cred.AuthTime, cred.StartTime, cred.EndTime, cred.RenewTill} {
-		if err := binary.Write(&b, *endian, uint32(t.Unix())); err != nil {
+		if err := binary.Write(&b, *endian, uint32(t.Unix())); err != nil { //nolint:gosec // G115: the format has 32 bits for a time.
 			return nil, err
 		}
 	}
@@ -217,12 +217,12 @@ func (c *CCache) writePrincipalTo(b *bytes.Buffer, p principal, endian *binary.B
 }
 
 func (c *CCache) writeKeyblock(b *bytes.Buffer, key types.EncryptionKey, endian *binary.ByteOrder) error {
-	if err := binary.Write(b, *endian, uint16(key.KeyType)); err != nil {
+	if err := binary.Write(b, *endian, uint16(key.KeyType)); err != nil { //nolint:gosec // G115: the format has 16 bits for a type.
 		return err
 	}
 
 	if c.Version == 3 {
-		if err := binary.Write(b, *endian, uint16(key.KeyType)); err != nil {
+		if err := binary.Write(b, *endian, uint16(key.KeyType)); err != nil { //nolint:gosec // G115: the format has 16 bits for a type.
 			return err
 		}
 	}
@@ -231,12 +231,12 @@ func (c *CCache) writeKeyblock(b *bytes.Buffer, key types.EncryptionKey, endian 
 }
 
 func writeAddresses(b *bytes.Buffer, endian binary.ByteOrder, addrs []types.HostAddress) error {
-	if err := binary.Write(b, endian, uint32(len(addrs))); err != nil {
+	if err := binary.Write(b, endian, uint32(len(addrs))); err != nil { //nolint:gosec // G115: the length of data in memory, for which the format has 32 bits.
 		return err
 	}
 
 	for _, addr := range addrs {
-		if err := binary.Write(b, endian, uint16(addr.AddrType)); err != nil {
+		if err := binary.Write(b, endian, uint16(addr.AddrType)); err != nil { //nolint:gosec // G115: the format has 16 bits for a type.
 			return err
 		}
 
@@ -249,12 +249,12 @@ func writeAddresses(b *bytes.Buffer, endian binary.ByteOrder, addrs []types.Host
 }
 
 func writeAuthData(b *bytes.Buffer, endian binary.ByteOrder, ad []types.AuthorizationDataEntry) error {
-	if err := binary.Write(b, endian, uint32(len(ad))); err != nil {
+	if err := binary.Write(b, endian, uint32(len(ad))); err != nil { //nolint:gosec // G115: the length of data in memory, for which the format has 32 bits.
 		return err
 	}
 
 	for _, entry := range ad {
-		if err := binary.Write(b, endian, uint16(entry.ADType)); err != nil {
+		if err := binary.Write(b, endian, uint16(entry.ADType)); err != nil { //nolint:gosec // G115: the format has 16 bits for a type.
 			return err
 		}
 
@@ -267,7 +267,7 @@ func writeAuthData(b *bytes.Buffer, endian binary.ByteOrder, ad []types.Authoriz
 }
 
 func writeData(b *bytes.Buffer, endian binary.ByteOrder, data []byte) error {
-	if err := binary.Write(b, endian, uint32(len(data))); err != nil {
+	if err := binary.Write(b, endian, uint32(len(data))); err != nil { //nolint:gosec // G115: the length of data in memory, for which the format has 32 bits.
 		return err
 	}
 

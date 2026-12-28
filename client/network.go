@@ -205,8 +205,7 @@ func sendTCP(conn net.Conn, b []byte) ([]byte, error) {
 
 	var r []byte
 	// RFC 4120 7.2.2 specifies the first 4 bytes indicate the length of the message in big endian order.
-	hb := make([]byte, lengthHeaderLen)
-	binary.BigEndian.PutUint32(hb, uint32(len(b)))
+	hb := binary.BigEndian.AppendUint32(make([]byte, 0, lengthHeaderLen+len(b)), uint32(len(b))) //nolint:gosec // G115: the length of a request.
 	b = append(hb, b...)
 
 	_, err := conn.Write(b)

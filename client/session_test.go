@@ -76,7 +76,7 @@ func TestMultiThreadedClientSession(t *testing.T) {
 				t.Logf("error getting session: %v", err)
 			}
 
-			_, _, _, r, _ := cl.sessionTimes("TEST.GOKRB5")
+			_, _, r, _ := cl.sessionTimes("TEST.GOKRB5")
 			fmt.Fprintf(io.Discard, "%v", r)
 		}()
 
@@ -112,7 +112,7 @@ func TestClientAutoRenewGoroutine(t *testing.T) {
 	for range 24 {
 		time.Sleep(time.Second * 5)
 
-		_, endTime, _, _, err := cl.sessionTimes("TEST.GOKRB5")
+		_, endTime, _, err := cl.sessionTimes("TEST.GOKRB5")
 		assert.NoError(t, err)
 
 		require.False(t, time.Now().UTC().After(endTime))

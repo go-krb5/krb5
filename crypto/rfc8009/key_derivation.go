@@ -83,7 +83,7 @@ func StringToPBKDF2(secret, salt string, iterations int, e etype.EType) []byte {
 func KDF_HMAC_SHA2(protocolKey, label, context []byte, kl int, e etype.EType) []byte {
 	//k: Length in bits of the key to be outputted, expressed in big-endian binary representation in 4 bytes.
 	k := make([]byte, 4)
-	binary.BigEndian.PutUint32(k, uint32(kl))
+	binary.BigEndian.PutUint32(k, uint32(kl)) //nolint:gosec // G115: the length of a key in bits.
 
 	c := make([]byte, 4)
 	binary.BigEndian.PutUint32(c, uint32(1))

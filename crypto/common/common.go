@@ -20,11 +20,11 @@ import (
 // ZeroPad pads bytes with zeros to nearest multiple of message size m.
 func ZeroPad(b []byte, m int) ([]byte, error) {
 	if m <= 0 {
-		return nil, errors.New("Invalid message block size when padding")
+		return nil, errors.New("invalid message block size when padding")
 	}
 
 	if len(b) == 0 {
-		return nil, errors.New("Data not valid to pad: Zero size")
+		return nil, errors.New("data not valid to pad: Zero size")
 	}
 
 	if l := len(b) % m; l != 0 {
@@ -38,17 +38,17 @@ func ZeroPad(b []byte, m int) ([]byte, error) {
 // PKCS7Pad pads bytes according to RFC 2315 to nearest multiple of message size m.
 func PKCS7Pad(b []byte, m int) ([]byte, error) {
 	if m <= 0 {
-		return nil, errors.New("Invalid message block size when padding")
+		return nil, errors.New("invalid message block size when padding")
 	}
 
 	if len(b) == 0 {
-		return nil, errors.New("Data not valid to pad: Zero size")
+		return nil, errors.New("data not valid to pad: Zero size")
 	}
 
 	n := m - (len(b) % m)
 	pb := make([]byte, len(b)+n)
 	copy(pb, b)
-	copy(pb[len(b):], bytes.Repeat([]byte{byte(n)}, n))
+	copy(pb[len(b):], bytes.Repeat([]byte{byte(n)}, n)) //nolint:gosec // G115: the padding of RFC 2315 is below 256.
 
 	return pb, nil
 }
@@ -117,7 +117,7 @@ func GetIntegrityHash(b, key []byte, usage uint32, etype etype.EType) ([]byte, e
 // VerifyChecksum compares the checksum of the msg bytes is the same as the checksum provided.
 //
 // A checksum that could not be computed fails verification rather than being compared. Discarding the error left
-// the expected checksum nil, and hmac.Equal reports two empty slices as equal, so a caller supplying an empty
+// the expected checksum nil, and [hmac.Equal] reports two empty slices as equal, so a caller supplying an empty
 // checksum was told it verified.
 //
 // ASVS v5.0.0-16.5.3: A checksum that cannot be computed fails verification rather than passing it.
@@ -153,10 +153,7 @@ func GetUsageKi(un uint32) []byte {
 }
 
 func getUsage(un uint32, o byte) []byte {
-	var buf bytes.Buffer
-	binary.Write(&buf, binary.BigEndian, un)
-
-	return append(buf.Bytes(), o)
+	return append(binary.BigEndian.AppendUint32(nil, un), o)
 }
 
 // IterationsToS2Kparams converts the number of iterations as an integer to a string representation.

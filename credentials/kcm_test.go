@@ -20,7 +20,7 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-func TestResolveCCache(t *testing.T) {
+func TestResolveCCache(t *testing.T) { //nolint:gocyclo // One table, whose cases share the setup.
 	const realm = "TEST.GOKRB5"
 
 	var (

@@ -171,3 +171,31 @@ const (
 )
 
 var channelBindingExporterContext = []byte{}
+
+var statusDescriptions = map[int]string{ //nolint:gosec // G101: descriptions of the status codes.
+	StatusBadBindings:         "channel binding mismatch",
+	StatusBadMech:             "unsupported mechanism requested",
+	StatusBadName:             "invalid name provided",
+	StatusBadNameType:         "name of unsupported type provided",
+	StatusBadStatus:           "invalid input status selector",
+	StatusBadSig:              "token had invalid integrity check",
+	StatusBadMIC:              "preferred alias for GSS_S_BAD_SIG",
+	StatusContextExpired:      "specified security context expired",
+	StatusCredentialsExpired:  "expired credentials detected",
+	StatusDefectiveCredential: "defective credential detected",
+	StatusDefectiveToken:      "defective token detected",
+	StatusFailure:             "failure, unspecified at GSS-API level",
+	StatusNoContext:           "no valid security context specified",
+	StatusNoCred:              "no valid credentials provided",
+	StatusBadQOP:              "unsupported QOP value",
+	StatusUnauthorized:        "operation unauthorized",
+	StatusUnavailable:         "operation unavailable",
+	StatusDuplicateElement:    "duplicate credential element requested",
+	StatusNameNotMN:           "name contains multi-mechanism elements",
+	StatusComplete:            "normal completion",
+	StatusContinueNeeded:      "continuation call to routine required",
+	StatusDuplicateToken:      "duplicate per-message token detected",
+	StatusOldToken:            "timed-out per-message token detected",
+	StatusUnseqToken:          "reordered (early) per-message token detected",
+	StatusGapToken:            "skipped predecessor token(s) detected",
+}

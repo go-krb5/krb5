@@ -9,6 +9,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/go-krb5/x/aescts"
 
@@ -52,7 +53,7 @@ func EncryptMessage(key, message []byte, usage uint32, e etype.EType) ([]byte, [
 		return []byte{}, []byte{}, fmt.Errorf("could not generate random confounder: %w", err)
 	}
 
-	plainBytes := append(c, message...)
+	plainBytes := slices.Concat(c, message)
 
 	// RFC 4120 Section 7.5.1 assigns no key usage number zero, and decryption derives unconditionally, so a
 	// message encrypted without deriving could never be decrypted by this library.

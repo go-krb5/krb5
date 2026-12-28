@@ -185,7 +185,7 @@ func TestCCacheUnmarshalRejectsImplausibleCounts(t *testing.T) {
 		0x00, 0x00, 0x00, 0x00,
 	}
 
-	b := []byte{0x05, 0x04, 0x00, 0x00}
+	b := append(make([]byte, 0, 64), 0x05, 0x04, 0x00, 0x00)
 	b = append(b, principal...)
 	b = append(b, principal...)
 	b = append(b, principal...)

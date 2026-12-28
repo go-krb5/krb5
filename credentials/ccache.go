@@ -82,7 +82,7 @@ func LoadCCache(cpath string) (*CCache, error) {
 	}
 
 	if len(b) < 10 {
-		return c, errors.New("Invalid credential cache data: file too short")
+		return c, errors.New("invalid credential cache data: file too short")
 	}
 
 	err = c.Unmarshal(b)
@@ -126,8 +126,8 @@ func (c *CCache) Unmarshal(b []byte) error {
 		return fmt.Errorf("invalid credential cache data: %d bytes is shorter than the two byte version header", len(b))
 	}
 
-	if int8(b[p]) != 5 {
-		return errors.New("Invalid credential cache data. First byte does not equal 5")
+	if b[p] != 5 {
+		return errors.New("invalid credential cache data. First byte does not equal 5")
 	}
 
 	p++
@@ -135,7 +135,7 @@ func (c *CCache) Unmarshal(b []byte) error {
 	c.Version = b[p]
 	// ASVS v5.0.0-2.2.1: Only known versions of the format are accepted.
 	if c.Version < 1 || c.Version > 4 {
-		return errors.New("Invalid credential cache data. Keytab version is not within 1 to 4")
+		return errors.New("invalid credential cache data. Keytab version is not within 1 to 4")
 	}
 
 	p++
@@ -174,7 +174,7 @@ func (c *CCache) Unmarshal(b []byte) error {
 
 func parseHeader(b []byte, p *int, c *CCache, e *binary.ByteOrder) error {
 	if c.Version != 4 {
-		return errors.New("Credentials cache version is not 4 so there is no header to parse.")
+		return errors.New("credentials cache version is not 4 so there is no header to parse")
 	}
 
 	h := header{}
@@ -184,7 +184,7 @@ func parseHeader(b []byte, p *int, c *CCache, e *binary.ByteOrder) error {
 		return err
 	}
 
-	h.length = uint16(l)
+	h.length = uint16(l) //nolint:gosec // G115: the same 16 bits.
 
 	endOfHeader := *p + int(h.length)
 	// ASVS v5.0.0-1.4.1: The header cannot extend beyond the data.
@@ -200,14 +200,14 @@ func parseHeader(b []byte, p *int, c *CCache, e *binary.ByteOrder) error {
 			return err
 		}
 
-		f.tag = uint16(t)
+		f.tag = uint16(t) //nolint:gosec // G115: the same 16 bits.
 
 		fl, err := readInt16(b, p, e)
 		if err != nil {
 			return err
 		}
 
-		f.length = uint16(fl)
+		f.length = uint16(fl) //nolint:gosec // G115: the same 16 bits.
 
 		// ASVS v5.0.0-1.4.1: A field cannot extend beyond the header.
 		if *p+int(f.length) > endOfHeader {
@@ -218,7 +218,7 @@ func parseHeader(b []byte, p *int, c *CCache, e *binary.ByteOrder) error {
 
 		*p += int(f.length)
 		if !f.valid() {
-			return errors.New("Invalid credential cache header found")
+			return errors.New("invalid credential cache header found")
 		}
 
 		h.fields = append(h.fields, f)
@@ -278,7 +278,7 @@ func parsePrincipal(b []byte, p *int, c *CCache, e *binary.ByteOrder) (princ pri
 	return princ, nil
 }
 
-func parseCredential(b []byte, p *int, c *CCache, e *binary.ByteOrder) (cred *Credential, err error) {
+func parseCredential(b []byte, p *int, c *CCache, e *binary.ByteOrder) (cred *Credential, err error) { //nolint:gocyclo // One step per field of the format.
 	cred = new(Credential)
 
 	if cred.Client, err = parsePrincipal(b, p, c, e); err != nil {
@@ -457,16 +457,7 @@ func (c *CCache) GetEntries() []*Credential {
 
 // ASVS v5.0.0-2.2.1: The fields of the header are validated.
 func (h *headerField) valid() bool {
-	switch h.tag {
-	case headerFieldTagKDCOffset:
-		if h.length != 8 || len(h.value) != 8 {
-			return false
-		}
-
-		return true
-	}
-
-	return false
+	return h.tag == headerFieldTagKDCOffset && h.length == 8 && len(h.value) == 8
 }
 
 func readData(b []byte, p *int, e *binary.ByteOrder) ([]byte, error) {
@@ -475,7 +466,7 @@ func readData(b []byte, p *int, e *binary.ByteOrder) ([]byte, error) {
 		return nil, err
 	}
 
-	return readBytes(b, p, int(l), e)
+	return readBytes(b, p, int(l))
 }
 
 func readAddress(b []byte, p *int, e *binary.ByteOrder) (types.HostAddress, error) {
@@ -513,7 +504,7 @@ func readAuthDataEntry(b []byte, p *int, e *binary.ByteOrder) (types.Authorizati
 }
 
 func readTimestamp(b []byte, p *int, e *binary.ByteOrder) (time.Time, error) {
-	t, err := readBytes(b, p, 4, e)
+	t, err := readBytes(b, p, 4)
 	if err != nil {
 		return time.Time{}, err
 	}
@@ -566,7 +557,7 @@ func readInt32(b []byte, p *int, e *binary.ByteOrder) (i int32, err error) {
 	return i, nil
 }
 
-func readBytes(b []byte, p *int, s int, e *binary.ByteOrder) ([]byte, error) {
+func readBytes(b []byte, p *int, s int) ([]byte, error) {
 	if err := checkBounds(b, *p, s); err != nil {
 		return nil, err
 	}

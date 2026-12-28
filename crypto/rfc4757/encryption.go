@@ -8,9 +8,10 @@ package rfc4757
 import (
 	"crypto/hmac"
 	"crypto/rand"
-	"crypto/rc4"
+	"crypto/rc4" //nolint:gosec // G503: RFC 4757 defines the encryption type with it.
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/go-krb5/krb5/crypto/etype"
 )
@@ -24,7 +25,7 @@ func EncryptData(key, data []byte, e etype.EType) ([]byte, error) {
 		return []byte{}, fmt.Errorf("incorrect keysize: expected: %v actual: %v", e.GetKeyByteSize(), len(key))
 	}
 
-	rc4Cipher, err := rc4.NewCipher(key)
+	rc4Cipher, err := rc4.NewCipher(key) //nolint:gosec // G405: see the import.
 	if err != nil {
 		return []byte{}, fmt.Errorf("error creating RC4 cipher: %w", err)
 	}
@@ -34,7 +35,6 @@ func EncryptData(key, data []byte, e etype.EType) ([]byte, error) {
 	copy(ed, data)
 
 	rc4Cipher.XORKeyStream(ed, ed)
-	rc4Cipher.Reset()
 
 	return ed, nil
 }
@@ -66,7 +66,7 @@ func EncryptMessage(key, data []byte, usage uint32, export bool, e etype.EType) 
 	k1 := key
 	k2 := HMAC(k1, UsageToMSMsgType(usage))
 
-	toenc := append(confounder, data...)
+	toenc := slices.Concat(confounder, data)
 	chksum := HMAC(k2, toenc)
 	k3 := HMAC(k2, chksum)
 
@@ -75,7 +75,7 @@ func EncryptMessage(key, data []byte, usage uint32, export bool, e etype.EType) 
 		return []byte{}, fmt.Errorf("error encrypting data: %w", err)
 	}
 
-	msg := append(chksum, ed...)
+	msg := slices.Concat(chksum, ed)
 
 	return msg, nil
 }
@@ -94,7 +94,7 @@ func DecryptMessage(key, data []byte, usage uint32, export bool, e etype.EType) 
 
 	checksum := data[:e.GetHMACBitLength()/8]
 	ct := data[e.GetHMACBitLength()/8:]
-	_, k2, k3 := deriveKeys(key, checksum, usage, export)
+	_, k2, k3 := deriveKeys(key, checksum, usage)
 
 	pt, err := DecryptData(k3, ct, e)
 	if err != nil {

@@ -487,7 +487,7 @@ func (k *TGSRep) VerifyOnBehalfOf(cfg *config.Config, tgsReq TGSReq, user types.
 }
 
 // Verify checks the validity of the TGS_REP message.
-func (k *TGSRep) Verify(cfg *config.Config, tgsReq TGSReq) (bool, error) {
+func (k *TGSRep) Verify(cfg *config.Config, tgsReq TGSReq) (bool, error) { //nolint:gocyclo // One check after the other, which are easier to audit together.
 	// ASVS v5.0.0-2.2.3: The reply has to name the client that asked.
 	if cname := tgsReq.clientName(); !k.CName.Equal(cname) {
 		return false, krberror.NewErrorf(krberror.KRBMsgError, "CName in response does not match what was requested. Requested: %+v; Reply: %+v", cname, k.CName)

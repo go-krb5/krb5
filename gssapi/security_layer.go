@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net"
 	"sync"
 	"time"
@@ -223,7 +224,7 @@ func rotatableEType(id int32) bool {
 // To encrypt with an RC4-HMAC key, both InitialSendSequenceNumber and InitialReceiveSequenceNumber have to be given and
 // have to differ. ErrSharedKeystream is returned otherwise, see AllowSharedKeystream. Messages can't be only signed with
 // such a key, and ErrReplayableIntegrity is returned for the integrity layer, see AllowReplayableIntegrity.
-func NewSecurityLayerSession(key types.EncryptionKey, layer SecurityLayer, isInitiator bool, maxBufferSize int, opts ...SecurityLayerOption) (*SecurityLayerSession, error) {
+func NewSecurityLayerSession(key types.EncryptionKey, layer SecurityLayer, isInitiator bool, maxBufferSize int, opts ...SecurityLayerOption) (*SecurityLayerSession, error) { //nolint:gocyclo // One check after the other, which are easier to audit together.
 	switch layer {
 	case SecurityLayerNone, SecurityLayerIntegrity, SecurityLayerConfidentiality:
 	default:
@@ -412,7 +413,7 @@ func (s *SecurityLayerSession) Wrap(message []byte) ([]byte, error) {
 func (s *SecurityLayerSession) wrapSigned(flags byte, message []byte) ([]byte, error) {
 	token := WrapToken{
 		Flags:     flags,
-		EC:        uint16(s.encType.GetHMACBitLength() / 8),
+		EC:        uint16(s.encType.GetHMACBitLength() / 8), //nolint:gosec // G115: a few octets.
 		RRC:       0,
 		SndSeqNum: s.sendSeqNum,
 		Payload:   message,
@@ -484,7 +485,7 @@ func (s *SecurityLayerSession) fillerLen(messageLen int) int {
 // security layer does (sealed for confidentiality, sealed or signed for integrity) and come from the other end of
 // the context, its checksum must verify or its payload must decrypt, and its sequence number must be the one that
 // follows the sequence number of the previous token.
-func (s *SecurityLayerSession) Unwrap(token []byte) ([]byte, error) {
+func (s *SecurityLayerSession) Unwrap(token []byte) ([]byte, error) { //nolint:gocyclo // One check after the other, which are easier to audit together.
 	if s.layer == SecurityLayerNone {
 		return token, nil
 	}
@@ -700,8 +701,8 @@ func unrotate(data []byte, rrc int) []byte {
 	}
 
 	unrotated := make([]byte, len(data))
-	copy(unrotated, data[n:])
-	copy(unrotated[len(data)-n:], data[:n])
+	copy(unrotated, data[n:])               //nolint:gosec // G602: n is below the length of the data.
+	copy(unrotated[len(data)-n:], data[:n]) //nolint:gosec // G602: n is below the length of the data.
 
 	return unrotated
 }
@@ -722,7 +723,7 @@ func (s *SecurityLayerSession) WrapWithSASLFraming(message []byte) ([]byte, erro
 	}
 
 	frame := make([]byte, SASLFrameHeaderLen+len(token))
-	binary.BigEndian.PutUint32(frame[:SASLFrameHeaderLen], uint32(len(token)))
+	binary.BigEndian.PutUint32(frame[:SASLFrameHeaderLen], uint32(len(token))) //nolint:gosec // G115: the length of a token, for which RFC 4422 has 32 bits.
 	copy(frame[SASLFrameHeaderLen:], token)
 
 	return frame, nil
@@ -747,7 +748,7 @@ func (s *SecurityLayerSession) UnwrapFromSASLFraming(r io.Reader) ([]byte, error
 
 	limit := uint32(MaxSASLBufferSize)
 	if s.maxBufferSize > 0 {
-		limit = uint32(s.maxBufferSize)
+		limit = uint32(min(uint64(s.maxBufferSize), math.MaxUint32))
 	}
 
 	// ASVS v5.0.0-1.4.2, v5.0.0-15.2.2: The length from the peer is checked before memory is allocated for it.
@@ -763,11 +764,11 @@ func (s *SecurityLayerSession) UnwrapFromSASLFraming(r io.Reader) ([]byte, error
 	return s.Unwrap(token)
 }
 
-// SecureConn is a net.Conn that applies a SASL security layer to everything written to and read from the
+// SecureConn is a [net.Conn] that applies a SASL security layer to everything written to and read from the
 // connection it wraps. Data written is protected and framed as described in RFC 4422 section 3.7, and data read is
 // unframed and verified.
 //
-// A connection is safe for concurrent use to the extent net.Conn is: one reader and one writer at a time.
+// A connection is safe for concurrent use to the extent [net.Conn] is: one reader and one writer at a time.
 //
 // ASVS v5.0.0-12.3.1: A connection without TLS is encrypted with this when confidentiality was negotiated.
 type SecureConn struct {

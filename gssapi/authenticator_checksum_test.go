@@ -44,7 +44,7 @@ func TestAuthenticatorChecksumMarshalShouldAppendDelegation(t *testing.T) {
 	assert.Equal(t, uint32(ContextFlagInteg|ContextFlagDeleg), binary.LittleEndian.Uint32(b[20:24]),
 		"a non-empty Deleg must set GSS_C_DELEG_FLAG so the field and the flag cannot disagree")
 	assert.Equal(t, uint16(1), binary.LittleEndian.Uint16(b[24:26]), "DlgOpt is the delegation option identifier 1")
-	assert.Equal(t, uint16(len(deleg)), binary.LittleEndian.Uint16(b[26:28]))
+	assert.Equal(t, uint16(len(deleg)), binary.LittleEndian.Uint16(b[26:28])) //nolint:gosec // G115: a few octets.
 	assert.Equal(t, deleg, b[28:])
 }
 
@@ -84,7 +84,7 @@ func TestAuthenticatorChecksumMarshalShouldAcceptTheLargestDelegation(t *testing
 }
 
 // TestAuthenticatorChecksumExtsShouldFollowWhicheverFieldIsLast asserts the placement RFC 4121 Section 4.1.1 gives
-// Exts: "When delegation is not used, but the Exts field is present, the Exts field starts at octet 24."
+// Exts: "When delegation is not used, but the Exts field is present, the Exts field starts at octet 24".
 func TestAuthenticatorChecksumExtsShouldFollowWhicheverFieldIsLast(t *testing.T) {
 	t.Parallel()
 

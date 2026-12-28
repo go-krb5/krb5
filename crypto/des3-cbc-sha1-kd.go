@@ -6,9 +6,9 @@
 package crypto
 
 import (
-	"crypto/des"
+	"crypto/des" //nolint:gosec // G502: RFC 3961 defines the encryption type with it.
 	"crypto/hmac"
-	"crypto/sha1"
+	"crypto/sha1" //nolint:gosec // G505: RFC 3961 and RFC 3962 define the encryption type with it.
 	"errors"
 	"hash"
 

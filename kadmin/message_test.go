@@ -92,7 +92,7 @@ func TestReplyUnmarshalRejectsErrorReplyWithShortEData(t *testing.T) {
 	require.NoError(t, err)
 
 	b := make([]byte, 6, 6+len(eb))
-	binary.BigEndian.PutUint16(b[0:2], uint16(6+len(eb)))
+	binary.BigEndian.PutUint16(b[0:2], uint16(6+len(eb))) //nolint:gosec // G115: a few octets.
 	binary.BigEndian.PutUint16(b[2:4], 1)
 	binary.BigEndian.PutUint16(b[4:6], 0)
 	b = append(b, eb...)

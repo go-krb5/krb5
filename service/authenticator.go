@@ -57,7 +57,7 @@ type KRB5BasicAuthenticator struct {
 //
 // MISS ASVS v5.0.0-16.3.1: Authentication attempts should be logged. Neither success nor failure is, so the caller has
 // to.
-func (a KRB5BasicAuthenticator) Authenticate() (i identity.Identity, ok bool, err error) {
+func (a KRB5BasicAuthenticator) Authenticate() (i identity.Identity, ok bool, err error) { //nolint:gocyclo // One check after the other, which are easier to audit together.
 	a.realm, a.username, a.password, err = parseBasicHeaderValue(a.BasicHeaderValue)
 	if err != nil {
 		err = fmt.Errorf("could not parse basic authentication header: %w", err)

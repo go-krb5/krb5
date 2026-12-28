@@ -209,7 +209,7 @@ func IgnoreTicketAddressesWithoutClientAddress() VerifyOption {
 //
 // ASVS v5.0.0-7.2.1, v5.0.0-8.3.1: The client is authenticated by the service with its own key, and nothing the client
 // claims is trusted.
-func (a *APReq) Verify(kt *keytab.Keytab, d time.Duration, cAddr types.HostAddress, snameOverride *types.PrincipalName, opts ...VerifyOption) (bool, error) {
+func (a *APReq) Verify(kt *keytab.Keytab, d time.Duration, cAddr types.HostAddress, snameOverride *types.PrincipalName, opts ...VerifyOption) (bool, error) { //nolint:gocyclo // One check after the other, which are easier to audit together.
 	var o verifyOptions
 
 	for _, opt := range opts {
