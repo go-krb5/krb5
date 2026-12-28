@@ -469,7 +469,7 @@ func forEachMITRealm(t *testing.T, run func(t *testing.T, r mitRealm)) {
 		crypto.DeleteChecksumEType(chksumtype.CMAC_CAMELLIA256)
 	})
 
-	b, err := os.ReadFile("../test/testdata/mit/kdc.json")
+	b, err := os.ReadFile("../test/fixtures/mit/kdc.json")
 	require.NoError(t, err)
 
 	var fixture struct {

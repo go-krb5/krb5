@@ -149,7 +149,7 @@ type mitServiceLeg struct {
 func loadMITServiceFixture(t *testing.T) *mitServiceFixture {
 	t.Helper()
 
-	b, err := os.ReadFile("../test/testdata/mit/contexts.json")
+	b, err := os.ReadFile("../test/fixtures/mit/contexts.json")
 	require.NoError(t, err)
 
 	var f mitServiceFixture

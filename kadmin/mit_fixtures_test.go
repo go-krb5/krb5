@@ -21,7 +21,7 @@ import (
 func TestMITChangePasswordExchange(t *testing.T) {
 	t.Parallel()
 
-	b, err := os.ReadFile("../test/testdata/mit/kpasswd.json")
+	b, err := os.ReadFile("../test/fixtures/mit/kpasswd.json")
 	require.NoError(t, err)
 
 	var fixture struct {

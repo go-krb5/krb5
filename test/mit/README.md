@@ -11,7 +11,7 @@ a real peer rather than only against itself. The container builds MIT krb5 from 
 and SHA-256 in the `Dockerfile`, rather than using a distribution package, so that the fixtures follow current MIT
 behavior.
 
-Run `./generate.sh` to rebuild the container and regenerate the fixtures in `test/testdata/mit`, or name
+Run `./generate.sh` to rebuild the container and regenerate the fixtures in `test/fixtures/mit`, or name
 those to regenerate, as `./generate.sh crypto kdc`:
 
 | Fixture           | What MIT krb5 recorded                                                                                     |

@@ -155,7 +155,7 @@ type mitKeytabPrincipal struct {
 func loadMITKeytabs(t *testing.T) []mitKeytabFixture {
 	t.Helper()
 
-	b, err := os.ReadFile("../test/testdata/mit/keytab.json")
+	b, err := os.ReadFile("../test/fixtures/mit/keytab.json")
 	require.NoError(t, err)
 
 	var fixture struct {

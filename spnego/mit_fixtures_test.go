@@ -200,7 +200,7 @@ type mitLeg struct {
 func loadMITContexts(t *testing.T) *mitContexts {
 	t.Helper()
 
-	b, err := os.ReadFile("../test/testdata/mit/contexts.json")
+	b, err := os.ReadFile("../test/fixtures/mit/contexts.json")
 	require.NoError(t, err)
 
 	var f mitContexts

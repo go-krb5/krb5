@@ -276,7 +276,7 @@ type sambaPAC struct {
 func loadSambaPAC(t *testing.T) (f sambaPAC) {
 	t.Helper()
 
-	b, err := os.ReadFile("../test/testdata/samba/pac.json")
+	b, err := os.ReadFile("../test/fixtures/samba/pac.json")
 	require.NoError(t, err)
 	require.NoError(t, json.Unmarshal(b, &f))
 	require.NotEmpty(t, f.NTLMCredentials)

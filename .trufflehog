@@ -9,3 +9,4 @@
 ^graphify-out\/
 ^.*_test\.go$
 ^specs\/
+^test\/fixtures\/

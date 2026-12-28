@@ -403,7 +403,7 @@ type mitPrincipal struct {
 func mitMessageKeys(t *testing.T) []mitMessageKey {
 	t.Helper()
 
-	b, err := os.ReadFile("../test/testdata/mit/messages.json")
+	b, err := os.ReadFile("../test/fixtures/mit/messages.json")
 	require.NoError(t, err)
 
 	var file mitMessagesFile

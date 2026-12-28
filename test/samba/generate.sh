@@ -4,11 +4,11 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-# Regenerates the fixtures in test/testdata/samba with Samba in a container.
+# Regenerates the fixtures in test/fixtures/samba with Samba in a container.
 set -eu
 
 dir=$(cd "$(dirname "$0")" && pwd)
-out="${dir}/../testdata/samba"
+out="${dir}/../fixtures/samba"
 
 mkdir -p "${out}"
 docker build -q -t go-krb5-samba-fixtures "${dir}" >/dev/null

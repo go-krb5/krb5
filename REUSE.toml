@@ -17,9 +17,9 @@ path = [
 	".github/assets/**",
 	".github/logo.png",
 	".renovaterc",
-	"test/testdata/mit/**",
+	"test/fixtures/mit/**",
+	"test/fixtures/samba/**",
 	"test/interop/sspi-rs/Cargo.lock",
-	"test/testdata/samba/**",
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 The go-krb5 Authors"
@@ -29,7 +29,7 @@ SPDX-License-Identifier = "Apache-2.0"
 path = [
 	"go.mod",
 	"go.sum",
-	"test/testdata/testuser1.testtab",
+	"test/fixtures/mit/testuser1.testtab",
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = [

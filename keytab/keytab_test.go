@@ -71,7 +71,7 @@ func TestMarshal(t *testing.T) {
 func TestLoad(t *testing.T) {
 	t.Parallel()
 
-	f := "test/testdata/testuser1.testtab"
+	f := "test/fixtures/mit/testuser1.testtab"
 	cwd, _ := os.Getwd()
 
 	dir := os.Getenv("TRAVIS_BUILD_DIR")

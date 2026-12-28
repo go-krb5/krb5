@@ -54,5 +54,6 @@ extend-exclude = [
     ".claude/",
     "graphify-out/",
     "specs/",
+    "test/fixtures/",
     "go.sum",
 ]
