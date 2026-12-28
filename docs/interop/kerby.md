@@ -35,6 +35,7 @@ h := spnego.SPNEGOKRB5Authenticate(handler, kt,
 // The messages from those clients.
 session, err := gssapi.NewSecurityLayerSession(key, gssapi.SecurityLayerConfidentiality, false, 0,
 	gssapi.InitialReceiveSequenceNumber(math.MaxUint32), // Without this, any first number is accepted.
+	gssapi.SequenceNumbersOf32Bits(),                    // Without this, its second message is refused.
 )
 ```
 
@@ -50,6 +51,9 @@ session, err := gssapi.NewSecurityLayerSession(key, gssapi.SecurityLayerConfiden
   the delegated credentials, so there are none of these. Services that require a channel binding still refuse it.
 
   **Spec violation:** the checksum is required, and so is the sequence number, which isn't sent either: [RFC 4121 Section 4.1.1](https://datatracker.ietf.org/doc/html/rfc4121#section-4.1.1). Its messages start from 4294967295.
+- **Set `gssapi.SequenceNumbersOf32Bits` for services.** The second message of its client has the number 0.
+
+  **Spec violation:** the numbers have 64 bits: [RFC 4121 Section 4.2.1](https://datatracker.ietf.org/doc/html/rfc4121#section-4.2.1).
 - **Set `service.AnswerWithoutMutualRequest` for services.** Its client waits for a reply even though it didn't ask for one.
 
   **Spec violation:** a client that wants a reply sets `MUTUAL-REQUIRED`: [RFC 4120 Section 3.2.4](https://datatracker.ietf.org/doc/html/rfc4120#section-3.2.4).
@@ -65,6 +69,20 @@ session, err := gssapi.NewSecurityLayerSession(key, gssapi.SecurityLayerConfiden
 - **Use AES for messages.** Those with RC4 can't be read by either side. There is no setting for it, as RC4 shouldn't be used anyway.
 
   **Spec violation:** the checksum of these messages has 8 bytes, not 16: [RFC 4757 Section 7.3](https://datatracker.ietf.org/doc/html/rfc4757#section-7.3).
+
+- **Its KDC lets a ticket be renewed forever.** Each renewal moves the time that renewals end at, and the time of the login. Whoever steals such a
+  ticket can keep it. Don't let it issue renewable tickets where that matters.
+
+  **Spec violation:** both stay the same: [RFC 4120 Section 2.3](https://datatracker.ietf.org/doc/html/rfc4120#section-2.3).
+- **User-to-user authentication doesn't work.** The KDC ignores the request for it, and encrypts the ticket with the key of the service.
+
+  **Spec violation:** it is encrypted with the session key of the additional ticket: [RFC 4120 Section 3.3.3](https://datatracker.ietf.org/doc/html/rfc4120#section-3.3.3).
+- **Forwarded tickets aren't marked,** so services can't tell. They work.
+
+  **Spec violation:** they have the flag `FORWARDED`: [RFC 4120 Section 2.6](https://datatracker.ietf.org/doc/html/rfc4120#section-2.6).
+- **A wrong password gives another error,** `KRB_AP_ERR_BAD_INTEGRITY`. `Login` fails either way.
+
+  **Spec violation:** it is `KDC_ERR_PREAUTH_FAILED`: [RFC 4120 Section 3.1.3](https://datatracker.ietf.org/doc/html/rfc4120#section-3.1.3).
 
 #### Allowed, but good to know
 

@@ -28,6 +28,11 @@ This was the package of Debian 13, `7.8.git20221117`. Everything works without s
 
   **Spec violation:** it has to be `PA-ETYPE-INFO2` if the client lists such an encryption type: [RFC 4120 Section 3.1.3](https://datatracker.ietf.org/doc/html/rfc4120#section-3.1.3).
 
+- **Use AES for separate signatures.** Those of `GSS_GetMIC` with triple DES have 2 bytes too many, and the library refuses them. Encrypted and
+  signed messages with triple DES work.
+
+  **Spec violation:** the token ends with the checksum: [RFC 1964 Section 1.2.1](https://datatracker.ietf.org/doc/html/rfc1964#section-1.2.1).
+
 #### Allowed, but good to know
 
 - **Aliases need `canonicalize = true`.** Without it the KDC says that there is no such client. [RFC 6806 Section 6](https://datatracker.ietf.org/doc/html/rfc6806#section-6) allows that.
