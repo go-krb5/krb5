@@ -12,7 +12,10 @@ RUN apt-get update \
       ca-certificates curl gcc g++ make bison libc6-dev libldap-dev libssl-dev python3 python3-venv \
  && rm -rf /var/lib/apt/lists/*
 
-RUN curl -fsSL --retry 5 --retry-connrefused --connect-timeout 20 -o /tmp/krb5.tar.gz "https://kerberos.org/dist/krb5/${KRB5_VERSION%.*}/krb5-${KRB5_VERSION}.tar.gz" \
+# Both are hosts of MIT. kerberos.org often doesn't answer.
+RUN for url in https://web.mit.edu/kerberos/dist https://kerberos.org/dist; do \
+      curl -fsSL --retry 3 --retry-connrefused --connect-timeout 20 -o /tmp/krb5.tar.gz "$url/krb5/${KRB5_VERSION%.*}/krb5-${KRB5_VERSION}.tar.gz" && break; \
+    done \
  && echo "$KRB5_SHA256  /tmp/krb5.tar.gz" | sha256sum -c - \
  && tar -xzf /tmp/krb5.tar.gz -C /tmp \
  && cd /tmp/krb5-${KRB5_VERSION}/src \
