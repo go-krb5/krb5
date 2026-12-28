@@ -20,7 +20,17 @@ structures that it writes: see [test/samba](../../test/samba/README.md).
 h := spnego.SPNEGOKRB5Authenticate(handler, kt) // GetADCredentials of the credentials has the groups.
 ```
 
-It was also tested with a trust in both directions with a realm of [MIT krb5](mit.md) 1.22.3. Users of the domain could use services of that
+It was also tested with a forest trust between two domains of Samba, with AES. In both directions, users could use the services of the other domain and
+delegate their credentials, without settings. `GetADCredentials` has their domain, their groups there, and the domain local groups of the
+service's domain that they are in:
+
+```go
+creds.Realm()                                // The realm of the user, such as PARTNER.TEST.
+creds.GetADCredentials().LogonDomainName     // Its short name, such as PARTNER. A user name is only unique together with one of these.
+creds.GetADCredentials().GroupMembershipSIDs // The groups of both domains.
+```
+
+And with a trust in both directions with a realm of [MIT krb5](mit.md) 1.22.3. Users of the domain could use services of that
 realm: the client got tickets by itself, also without knowing which realm the service is in, and services saw `user@INTEROP.TEST`. Users of the
 MIT realm couldn't use services of the domain.
 
