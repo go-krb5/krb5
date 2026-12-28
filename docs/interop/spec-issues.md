@@ -42,7 +42,11 @@ All of these are fixed. The tests name the section that they check.
 | The flags of `NTLM_SUPPLEMENTAL_CREDENTIAL` were reversed, and hashes that weren't set were left out | [MS-PAC Section 2.6.4](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-pac/39f588d6-21e3-4e09-a9f2-d8f7b9b998bf) | `pac` |
 | `PAC_CREDENTIAL_DATA` couldn't be decoded | MS-PAC Section 2.6.2 | `pac` |
 
-One more isn't about a specification: the basic authenticator of `service` didn't compare the session key of the ticket with that of the reply.
+Three more aren't about a specification:
+
+- The basic authenticator of `service` didn't compare the session key of the ticket with that of the reply.
+- It also ignored `service.AcceptPACWithoutLogonInfo` and `service.DecodePAC`, so it couldn't be used with the KDC of MIT krb5.
+- Times that a ticket doesn't have were written to a credential cache as a date in 2042 rather than as 0, so Heimdal took the ticket for one that isn't valid yet.
 
 These aren't violations, but are missing: FAST ([RFC 6113](https://datatracker.ietf.org/doc/html/rfc6113)), and message protection for the acceptor of a context in `spnego`, which has to be set up with `gssapi`.
 
@@ -63,6 +67,18 @@ These aren't violations, but are missing: FAST ([RFC 6113](https://datatracker.i
 | [Kerberos.NET](kerberosnet.md#spec-violations) | The AP-REP has neither the framing of the GSS-API nor that of SPNEGO | [RFC 4121 Section 4.1](https://datatracker.ietf.org/doc/html/rfc4121#section-4.1) | `spnego.AcceptUnframedAPRep` |
 | [Kerberos.NET](kerberosnet.md#spec-violations) | `negState` is an `INTEGER` rather than an `ENUMERATED` | [RFC 4178 Section 4.2.2](https://datatracker.ietf.org/doc/html/rfc4178#section-4.2.2) | Its client has to take the AP-REP out of the reply without `NegotiationToken` |
 | [Kerberos.NET](kerberosnet.md#spec-violations) | The KDC doesn't listen on UDP | [RFC 4120 Section 7.2.1](https://datatracker.ietf.org/doc/html/rfc4120#section-7.2.1) | Nothing, as the client falls back to TCP |
+| [Heimdal](heimdal.md#spec-violations) | `GSS_GetMIC` with triple DES gives 2 bytes too many | [RFC 1964 Section 1.2.1](https://datatracker.ietf.org/doc/html/rfc1964#section-1.2.1) | Use AES |
+| [OpenJDK](java.md#spec-violations) | Sequence numbers only have 32 bits | [RFC 4121 Section 4.2.1](https://datatracker.ietf.org/doc/html/rfc4121#section-4.2.1) | `gssapi.SequenceNumbersOf32Bits`, for very long contexts |
+| [Apache Kerby](kerby.md#spec-violations) | Sequence numbers only have 32 bits | [RFC 4121 Section 4.2.1](https://datatracker.ietf.org/doc/html/rfc4121#section-4.2.1) | `gssapi.SequenceNumbersOf32Bits` |
+| [Apache Kerby](kerby.md#spec-violations) | Each renewal moves the end of renewals and the time of the login, so a ticket can be renewed forever | [RFC 4120 Section 2.3](https://datatracker.ietf.org/doc/html/rfc4120#section-2.3) | Don't issue renewable tickets where that matters |
+| [Apache Kerby](kerby.md#spec-violations) | A ticket for user-to-user authentication is encrypted with the key of the service | [RFC 4120 Section 3.3.3](https://datatracker.ietf.org/doc/html/rfc4120#section-3.3.3) | Nothing helps |
+| [Apache Kerby](kerby.md#spec-violations) | Forwarded tickets don't have the flag for it | [RFC 4120 Section 2.6](https://datatracker.ietf.org/doc/html/rfc4120#section-2.6) | Nothing |
+| [Apache Kerby](kerby.md#spec-violations) | A wrong password gives `KRB_AP_ERR_BAD_INTEGRITY` | [RFC 4120 Section 3.1.3](https://datatracker.ietf.org/doc/html/rfc4120#section-3.1.3) | Nothing |
+| [Kerberos.NET](kerberosnet.md#spec-violations) | The AP-REP is encrypted with the subkey of the client | [RFC 4120 Section 3.2.5](https://datatracker.ietf.org/doc/html/rfc4120#section-3.2.5) | `spnego.AcceptAPRepUnderSubkey` |
+| [Kerberos.NET](kerberosnet.md#spec-violations) | A renewed ticket has a new time of login and can't be renewed again | [RFC 4120 Section 2.3](https://datatracker.ietf.org/doc/html/rfc4120#section-2.3) | Nothing, as the client logs in again |
+| [Kerberos.NET](kerberosnet.md#spec-violations) | A ticket for user-to-user authentication names another server | [RFC 4120 Section 3.3.3](https://datatracker.ietf.org/doc/html/rfc4120#section-3.3.3) | Nothing helps |
+| [Kerberos.NET](kerberosnet.md#spec-violations) | Forwarded tickets don't have the flag for it | [RFC 4120 Section 2.6](https://datatracker.ietf.org/doc/html/rfc4120#section-2.6) | Nothing |
+| [Kerberos.NET](kerberosnet.md#spec-violations) | A wrong password gives `KRB_ERR_GENERIC` | [RFC 4120 Section 3.1.3](https://datatracker.ietf.org/doc/html/rfc4120#section-3.1.3) | Nothing |
 
 ## The specifications
 

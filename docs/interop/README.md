@@ -25,7 +25,9 @@ tested. The pages mark each **spec violation**, with a link to the section of th
 
 With each of them, the client logged in with every encryption type that both have, with a password and with a keytab, over UDP and TCP,
 and then got a service ticket. It asked for renewable tickets and for canonicalization, and used a credential cache that the other
-implementation had written. Where the KDC has a service for it, the client changed its own password, one that had expired, and that of another user as an administrator.
+implementation had written. It renewed and forwarded its ticket, got one for another user with user-to-user authentication, and checked
+passwords for HTTP Basic authentication. Each of them read a keytab, and all but Apache Kerby a credential cache, that this library had
+written. Wrong passwords and unknown names were refused. Where the KDC has a service for it, the client changed its own password, one that had expired, and that of another user as an administrator.
 
 ## GSS-API peers, for `spnego`, `gssapi` and `service`
 
@@ -39,7 +41,9 @@ implementation had written. Where the KDC has a service for it, the client chang
 | [OpenJDK](java.md)    | 21.0.13.1 | Yes                   | With the setting for the KDC       |
 
 With each of them and every encryption type, except as Apache Kerby and Kerberos.NET say, both sides authenticated each other, exchanged encrypted messages in both directions and
-delegated credentials. As a service, this library took Kerberos tokens and SPNEGO tokens. The tickets for OpenJDK came from the KDC of MIT
+delegated credentials. The messages were also of different
+sizes, only signed, or had a separate signature, and the keys were the subkeys of either side. Channel bindings had to match. As a service,
+this library took Kerberos tokens and SPNEGO tokens. The tickets for OpenJDK came from the KDC of MIT
 krb5, and the GSS-API of the domain controller was that of MIT krb5 1.21.3.
 
 ## Settings
@@ -51,8 +55,10 @@ By default the library does as the RFCs say, including what they only recommend.
 | [MIT krb5](mit.md)                    | `service.AcceptPACWithoutLogonInfo`           | **Services refuse the tickets** of its KDC                  |
 | [MIT krb5](mit.md)                    | `service.PermitTransitedRealms`               | Services refuse clients that came through a realm that isn't on the hierarchical path, if the KDC didn't check it |
 | [Apache Kerby](kerby.md)              | `spnego.AcceptAPRepUnderSubkey` and `spnego.AcceptorSequenceFromInitiator` | Clients refuse its reply, and then its messages |
-| [Apache Kerby](kerby.md)              | `service.AcceptMissingGSSAPIChecksum`, `service.AnswerWithoutMutualRequest` and `gssapi.InitialReceiveSequenceNumber` | **Services refuse its tokens**, then it waits for a reply, and then its messages are refused |
+| [Apache Kerby](kerby.md)              | `service.AcceptMissingGSSAPIChecksum`, `service.AnswerWithoutMutualRequest`, `gssapi.InitialReceiveSequenceNumber` and `gssapi.SequenceNumbersOf32Bits` | **Services refuse its tokens**, then it waits for a reply, and then its messages are refused |
 | [Kerberos.NET](kerberosnet.md)        | `spnego.AcceptUnframedAPRep`                  | Clients refuse its reply                                    |
+| [Kerberos.NET](kerberosnet.md)        | `spnego.AcceptAPRepUnderSubkey` with `spnego.InitiatorSubkey` | Clients refuse its reply               |
+| [OpenJDK](java.md)                    | Address types of 255 in `gssapi.ChannelBinding` | Channel bindings that a program sets don't match, except those of TLS |
 | [Heimdal](heimdal.md)                 | `udp_preference_limit` other than 1           | Passwords can't be changed                                  |
 | All, for RC4 without mutual authentication | `gssapi.AllowSharedKeystream`, which has a warning, except with [Heimdal](heimdal.md) | Messages can't be encrypted. Use `spnego.MutualAuthentication` rather than this setting |
 | All, for RC4 messages that are only signed | `gssapi.AllowReplayableIntegrity`, which has a warning | Messages can only be encrypted. Negotiate the confidentiality layer rather than this setting |

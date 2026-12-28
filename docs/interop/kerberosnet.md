@@ -39,6 +39,23 @@ Services need no setting for its clients.
 
   **Spec violation:** a KDC has to accept UDP: [RFC 4120 Section 7.2.1](https://datatracker.ietf.org/doc/html/rfc4120#section-7.2.1).
 
+- **Set `spnego.AcceptAPRepUnderSubkey` if you use `spnego.InitiatorSubkey`.** Its services encrypt the reply with the subkey.
+
+  **Spec violation:** the subkey isn't used for that: [RFC 4120 Section 3.2.5](https://datatracker.ietf.org/doc/html/rfc4120#section-3.2.5).
+- **Its KDC only renews a ticket once.** The new ticket has a new time of login, and can't be renewed. The client logs in again when it ends.
+
+  **Spec violation:** everything but the end and the key stay the same: [RFC 4120 Section 2.3](https://datatracker.ietf.org/doc/html/rfc4120#section-2.3).
+- **User-to-user authentication doesn't work.** The KDC answers with a ticket for `plain/INTEROP.TEST` when the client asks for one for `plain`, which
+  the library refuses.
+
+  **Spec violation:** the ticket is for the server that was asked for: [RFC 4120 Section 3.3.3](https://datatracker.ietf.org/doc/html/rfc4120#section-3.3.3).
+- **Forwarded tickets aren't marked,** so services can't tell. They work.
+
+  **Spec violation:** they have the flag `FORWARDED`: [RFC 4120 Section 2.6](https://datatracker.ietf.org/doc/html/rfc4120#section-2.6).
+- **A wrong password gives another error,** `KRB_ERR_GENERIC`. `Login` fails either way.
+
+  **Spec violation:** it is `KDC_ERR_PREAUTH_FAILED`: [RFC 4120 Section 3.1.3](https://datatracker.ietf.org/doc/html/rfc4120#section-3.1.3).
+
 #### Allowed, but good to know
 
 - **`KdcServiceListener` stops to answer everyone** once a client has closed its connection. The tests have a listener of their own because of that.

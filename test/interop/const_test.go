@@ -5,6 +5,7 @@
 package interop
 
 import (
+	"bytes"
 	"math"
 
 	"github.com/go-krb5/krb5/gssapi"
@@ -29,21 +30,28 @@ const (
 var (
 	everyEType = []string{aes256, aes128, aes256sha2, aes128sha2, des3, rc4}
 
+	spnegoMutual = spnego.MutualAuthentication()
+
+	layerNames = map[gssapi.SecurityLayer]string{gssapi.SecurityLayerConfidentiality: "Confidentiality", gssapi.SecurityLayerIntegrity: "Integrity"}
+
+	messageSizes = [][]byte{[]byte("one"), {}, bytes.Repeat([]byte{0x02}, 16), bytes.Repeat([]byte{0x03}, 17), bytes.Repeat([]byte{0x04}, 70000), []byte("last")}
+
 	implementations = []implementation{
 		{name: "mit", etypes: everyEType, kdc: true, passwords: true, ccache: true, aliases: true, transited: true, s4u2self: true},
 		{name: "mit-ldap", etypes: everyEType, kdc: true, passwords: true, ccache: true, aliases: true, transited: true, s4u2self: true, s4u2proxy: true},
-		{name: "heimdal", etypes: everyEType, kdc: true, passwords: true, ccache: true, aliases: true, s4u2self: true, s4u2proxy: true, passwordOverUDP: true, startsAtZero: true},
+		{name: "heimdal", etypes: everyEType, kdc: true, passwords: true, ccache: true, aliases: true, s4u2self: true, s4u2proxy: true, passwordOverUDP: true, startsAtZero: true, longMIC: true},
 		{name: "samba", etypes: []string{aes256, aes128, rc4}, kdc: true, passwords: true, ccache: true, s4u2self: true, s4u2proxy: true, pac: true},
 		{
-			name: "kerby", etypes: []string{aes256, aes128, des3, rc4}, kdc: true, ccache: true, withoutDelegation: true, withoutLegacyMessages: true, reports: servicePrincipal + "@" + realm + "||hello",
+			name: "kerby", refusal: "KRB_AP_ERR_BAD_INTEGRITY", changesRenewal: true, withoutUserToUser: true, withoutForwarded: true, etypes: []string{aes256, aes128, des3, rc4}, kdc: true, ccache: true, withoutDelegation: true, withoutLegacyMessages: true, withoutCache: true, withoutChannelBinding: true, reports: servicePrincipal + "@" + realm + "||hello",
 			initiator:     []spnego.KRB5TokenOption{spnego.AcceptAPRepUnderSubkey(), spnego.AcceptorSequenceFromInitiator()},
 			acceptor:      []func(*service.Settings){service.AcceptMissingGSSAPIChecksum(true), service.AnswerWithoutMutualRequest(true)},
-			acceptorLayer: []gssapi.SecurityLayerOption{gssapi.InitialReceiveSequenceNumber(math.MaxUint32)},
+			acceptorLayer: []gssapi.SecurityLayerOption{gssapi.InitialReceiveSequenceNumber(math.MaxUint32), gssapi.SequenceNumbersOf32Bits()},
 		},
 		{
-			name: "kerberosnet", etypes: []string{aes256, aes128, aes256sha2, aes128sha2}, kdc: true, ccache: true, pac: true, withoutMessages: true, withoutDelegation: true,
+			name: "kerberosnet", refusal: "KRB_ERR_GENERIC", changesRenewal: true, withoutUserToUser: true, withoutForwarded: true, etypes: []string{aes256, aes128, aes256sha2, aes128sha2}, kdc: true, ccache: true, pac: true, withoutMessages: true, withoutChannelBinding: true, withoutDelegation: true,
 			initiator: []spnego.KRB5TokenOption{spnego.AcceptUnframedAPRep()},
+			subkey:    []spnego.KRB5TokenOption{spnego.AcceptAPRepUnderSubkey()},
 		},
-		{name: "java", etypes: everyEType, limitsETypes: true},
+		{name: "java", etypes: everyEType, limitsETypes: true, bindingAddressType: 255},
 	}
 )
