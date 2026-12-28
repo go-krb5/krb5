@@ -26,10 +26,16 @@ jobs:
         include:
           - name: 'MIT krb5'
             implementation: 'mit'
+          - name: 'MIT krb5 with LDAP'
+            implementation: 'mit-ldap'
           - name: 'Heimdal'
             implementation: 'heimdal'
           - name: 'Samba'
             implementation: 'samba'
+          - name: 'Apache Kerby'
+            implementation: 'kerby'
+          - name: 'Kerberos.NET'
+            implementation: 'kerberosnet'
           - name: 'OpenJDK'
             implementation: 'java'
       fail-fast: false

@@ -1,0 +1,19 @@
+#!/bin/sh
+
+# SPDX-FileCopyrightText: 2026 The go-krb5 Authors
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# Takes the arguments that the tests give to the kinit of MIT krb5: -f, -c FILE:name and the user.
+set -eu
+
+cc=/tmp/krb5cc_0
+
+while [ $# -gt 1 ]; do
+  case $1 in
+    -c) cc=${2#FILE:}; shift ;;
+  esac
+  shift
+done
+
+exec dotnet /opt/peer/peer.dll kinit "$cc" "$1"

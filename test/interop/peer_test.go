@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"os/exec"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -33,12 +34,29 @@ import (
 )
 
 type implementation struct {
-	name            string
-	etypes          []string
-	passwordOverUDP bool
-	startsAtZero    bool
-	s4u2proxy       bool
-	pac             bool
+	name   string
+	etypes []string
+
+	kdc       bool
+	passwords bool
+	ccache    bool
+	aliases   bool
+	transited bool
+	s4u2self  bool
+	s4u2proxy bool
+	pac       bool
+
+	passwordOverUDP       bool
+	startsAtZero          bool
+	limitsETypes          bool
+	withoutDelegation     bool
+	withoutMessages       bool
+	withoutLegacyMessages bool
+	reports               string
+
+	initiator     []spnego.KRB5TokenOption
+	acceptor      []func(*service.Settings)
+	acceptorLayer []gssapi.SecurityLayerOption
 }
 
 type peer struct {
@@ -53,6 +71,15 @@ type conversation struct {
 	out    io.Reader
 	stderr *bytes.Buffer
 	cmd    *exec.Cmd
+}
+
+// RFC 4121 Section 1 has the older encryption types keep the messages of RFC 1964 and RFC 4757.
+func (i implementation) messageETypes() []string {
+	if !i.withoutLegacyMessages {
+		return i.etypes
+	}
+
+	return slices.DeleteFunc(slices.Clone(i.etypes), func(etype string) bool { return etype == rc4 || etype == des3 })
 }
 
 func start(t *testing.T, i implementation) *peer {
@@ -187,7 +214,7 @@ func (p *peer) initiate(t *testing.T, cl *client.Client, opts ...spnego.KRB5Toke
 	t.Helper()
 
 	c := p.converse(t, "accept")
-	s := spnego.SPNEGOClient(cl, servicePrincipal, opts...)
+	s := spnego.SPNEGOClient(cl, servicePrincipal, append(opts, p.initiator...)...)
 
 	token, err := s.InitSecContext()
 	require.NoError(t, err)
@@ -197,6 +224,12 @@ func (p *peer) initiate(t *testing.T, cl *client.Client, opts ...spnego.KRB5Toke
 
 	c.put(t, b)
 	require.NoError(t, s.VerifyMutual(c.get(t)))
+
+	if p.withoutMessages {
+		require.NoError(t, c.cmd.Wait(), c.stderr.String())
+
+		return strings.TrimSpace(c.stderr.String())
+	}
 
 	session, err := s.NewSecurityLayerSession(gssapi.SecurityLayerConfidentiality, 0)
 	require.NoError(t, err)
@@ -238,7 +271,7 @@ func (p *peer) accept(t *testing.T, etype string, args []string) *credentials.Cr
 		require.NoError(t, st.Unmarshal(have))
 	}
 
-	ok, ctx, status := spnego.SPNEGOService(kt, service.AcceptPACWithoutLogonInfo(!p.pac)).AcceptSecContext(&st)
+	ok, ctx, status := spnego.SPNEGOService(kt, append(p.acceptor, service.AcceptPACWithoutLogonInfo(!p.pac))...).AcceptSecContext(&st)
 	require.True(t, ok, status.Error())
 
 	reply, err := st.ResponseToken()
@@ -253,7 +286,17 @@ func (p *peer) accept(t *testing.T, etype string, args []string) *credentials.Cr
 
 	c.put(t, reply)
 
-	session := acceptorSession(t, kt, st.NegTokenInit.MechTokenBytes, resp.ResponseToken)
+	creds, ok := ctx.Value(spnego.CTXKey).(*credentials.Credentials)
+	require.True(t, ok)
+
+	if p.withoutMessages {
+		require.NoError(t, c.cmd.Wait(), c.stderr.String())
+		assert.Contains(t, c.stderr.String(), "goodbye")
+
+		return creds
+	}
+
+	session := p.acceptorSession(t, kt, st.NegTokenInit.MechTokenBytes, resp.ResponseToken)
 
 	b, err := session.Unwrap(c.get(t))
 	require.NoError(t, err)
@@ -265,9 +308,6 @@ func (p *peer) accept(t *testing.T, etype string, args []string) *credentials.Cr
 	c.put(t, b)
 	require.NoError(t, c.cmd.Wait(), c.stderr.String())
 	assert.Contains(t, c.stderr.String(), "goodbye")
-
-	creds, ok := ctx.Value(spnego.CTXKey).(*credentials.Credentials)
-	require.True(t, ok)
 
 	return creds
 }
@@ -283,7 +323,7 @@ cat /tmp/krb5.conf > /etc/krb5.conf`, "sh", etype)
 	p.exec(t, "Passw0rd-user\n", "sh", "-c", "if command -v kinit.heimdal; then kinit.heimdal -f --password-file=STDIN user; else kinit -f user; fi")
 }
 
-func acceptorSession(t *testing.T, kt *keytab.Keytab, request, reply []byte) *gssapi.SecurityLayerSession {
+func (p *peer) acceptorSession(t *testing.T, kt *keytab.Keytab, request, reply []byte) *gssapi.SecurityLayerSession {
 	t.Helper()
 
 	var req, rep spnego.KRB5Token
@@ -309,7 +349,7 @@ func acceptorSession(t *testing.T, kt *keytab.Keytab, request, reply []byte) *gs
 		opts = append(opts, gssapi.AcceptorSubkey())
 	}
 
-	session, err := gssapi.NewSecurityLayerSession(key, gssapi.SecurityLayerConfidentiality, false, 0, opts...)
+	session, err := gssapi.NewSecurityLayerSession(key, gssapi.SecurityLayerConfidentiality, false, 0, append(opts, p.acceptorLayer...)...)
 	require.NoError(t, err)
 
 	return session

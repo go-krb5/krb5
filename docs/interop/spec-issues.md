@@ -24,6 +24,7 @@ All of these are fixed. The tests name the section that they check.
 | Realms transited weren't checked, so any realm on the way could claim to be a client of another | [RFC 4120 Section 2.7](https://datatracker.ietf.org/doc/html/rfc4120#section-2.7) | `messages` |
 | A salt in `PA-PW-SALT` of an error was used | [RFC 4120 Section 5.2.7.3](https://datatracker.ietf.org/doc/html/rfc4120#section-5.2.7.3) | `client` |
 | The key was made with the first entry of `ETYPE-INFO2`, whatever its encryption type | [RFC 4120 Section 5.2.7.5](https://datatracker.ietf.org/doc/html/rfc4120#section-5.2.7.5) | `crypto` |
+| The salt in the error that asks for preauthentication was forgotten if the reply had none, so clients with another salt or a canonicalized name couldn't log in | [RFC 4120 Section 3.1.3](https://datatracker.ietf.org/doc/html/rfc4120#section-3.1.3) | `client` |
 | Service names had the type of a user | [RFC 4120 Section 6.2](https://datatracker.ietf.org/doc/html/rfc4120#section-6.2) | `client` |
 | `HostAddress` was given as text rather than octets | [RFC 4120 Section 7.1](https://datatracker.ietf.org/doc/html/rfc4120#section-7.1) | `types` |
 | Link-local addresses were sent to the KDC | [RFC 4120 Section 7.1](https://datatracker.ietf.org/doc/html/rfc4120#section-7.1) | `types` |
@@ -36,6 +37,7 @@ All of these are fixed. The tests name the section that they check.
 | The pseudo-random function of AES and triple DES used too much of the hash | [RFC 3961 Section 5.3](https://datatracker.ietf.org/doc/html/rfc3961#section-5.3) | `crypto` |
 | Random keys for RC4 were hashed | [RFC 6113 Appendix A](https://datatracker.ietf.org/doc/html/rfc6113#appendix-A) | `crypto` |
 | RC4 and triple DES messages had the format for AES, which no one else could read | [RFC 4121 Section 1](https://datatracker.ietf.org/doc/html/rfc4121#section-1) | `gssapi` |
+| A token without the checksum of the GSS-API was accepted | [RFC 4121 Section 4.1.1](https://datatracker.ietf.org/doc/html/rfc4121#section-4.1.1) | `spnego` |
 | Password changes weren't sent over the other transport if one failed | [RFC 3244 Section 2](https://datatracker.ietf.org/doc/html/rfc3244#section-2) | `client` |
 | The flags of `NTLM_SUPPLEMENTAL_CREDENTIAL` were reversed, and hashes that weren't set were left out | [MS-PAC Section 2.6.4](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-pac/39f588d6-21e3-4e09-a9f2-d8f7b9b998bf) | `pac` |
 | `PAC_CREDENTIAL_DATA` couldn't be decoded | MS-PAC Section 2.6.2 | `pac` |
@@ -51,6 +53,16 @@ These aren't violations, but are missing: FAST ([RFC 6113](https://datatracker.i
 | [MIT krb5](mit.md#spec-violations) | The PAC has no logon information | [MS-PAC Section 2.4](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-pac/3341cfa2-6ef5-42e0-b7bc-4544884bf399) | `service.AcceptPACWithoutLogonInfo` |
 | [Heimdal](heimdal.md#spec-violations) | `kpasswdd` doesn't listen on TCP | [RFC 3244 Section 2](https://datatracker.ietf.org/doc/html/rfc3244#section-2) | Nothing, unless `udp_preference_limit` is 1 |
 | [Heimdal](heimdal.md#spec-violations) | The salt is in `PA-PW-SALT` | [RFC 4120 Section 3.1.3](https://datatracker.ietf.org/doc/html/rfc4120#section-3.1.3) | Nothing |
+| [Apache Kerby](kerby.md#spec-violations) | The authenticator has no checksum of the GSS-API and no sequence number | [RFC 4121 Section 4.1.1](https://datatracker.ietf.org/doc/html/rfc4121#section-4.1.1) | `service.AcceptMissingGSSAPIChecksum`, and `gssapi.InitialReceiveSequenceNumber(math.MaxUint32)` |
+| [Apache Kerby](kerby.md#spec-violations) | The client waits for an AP-REP that it didn't ask for | [RFC 4120 Section 3.2.4](https://datatracker.ietf.org/doc/html/rfc4120#section-3.2.4) | `service.AnswerWithoutMutualRequest` |
+| [Apache Kerby](kerby.md#spec-violations) | The AP-REP is encrypted with the subkey of the client | [RFC 4120 Section 3.2.5](https://datatracker.ietf.org/doc/html/rfc4120#section-3.2.5) | `spnego.AcceptAPRepUnderSubkey` |
+| [Apache Kerby](kerby.md#spec-violations) | The service sends a subkey, but its messages don't have the flag for it | [RFC 4121 Section 4.2.2](https://datatracker.ietf.org/doc/html/rfc4121#section-4.2.2) | `spnego.AcceptAPRepUnderSubkey` |
+| [Apache Kerby](kerby.md#spec-violations) | The messages of the service don't start from the sequence number in its AP-REP | [RFC 4120 Section 5.5.1](https://datatracker.ietf.org/doc/html/rfc4120#section-5.5.1) | `spnego.AcceptorSequenceFromInitiator` |
+| [Apache Kerby](kerby.md#spec-violations) | The service gets its own name as that of the client | [RFC 2743 Section 2.2.2](https://datatracker.ietf.org/doc/html/rfc2743#section-2.2.2) | Nothing helps. Don't use its GSS-API to find out who a client is |
+| [Apache Kerby](kerby.md#spec-violations) | RC4 messages have a checksum of 16 bytes rather than 8 | [RFC 4757 Section 7.3](https://datatracker.ietf.org/doc/html/rfc4757#section-7.3) | Use AES |
+| [Kerberos.NET](kerberosnet.md#spec-violations) | The AP-REP has neither the framing of the GSS-API nor that of SPNEGO | [RFC 4121 Section 4.1](https://datatracker.ietf.org/doc/html/rfc4121#section-4.1) | `spnego.AcceptUnframedAPRep` |
+| [Kerberos.NET](kerberosnet.md#spec-violations) | `negState` is an `INTEGER` rather than an `ENUMERATED` | [RFC 4178 Section 4.2.2](https://datatracker.ietf.org/doc/html/rfc4178#section-4.2.2) | Its client has to take the AP-REP out of the reply without `NegotiationToken` |
+| [Kerberos.NET](kerberosnet.md#spec-violations) | The KDC doesn't listen on UDP | [RFC 4120 Section 7.2.1](https://datatracker.ietf.org/doc/html/rfc4120#section-7.2.1) | Nothing, as the client falls back to TCP |
 
 ## The specifications
 
