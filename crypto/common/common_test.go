@@ -45,3 +45,15 @@ func TestVerifyChecksum(t *testing.T) {
 		})
 	}
 }
+
+func TestZeroPadShouldNotWriteToItsInput(t *testing.T) {
+	t.Parallel()
+
+	have := []byte{1, 2, 3, 4, 5, 6, 7, 8}
+
+	actual, err := common.ZeroPad(have[:3], 8)
+
+	require.NoError(t, err)
+	assert.Equal(t, []byte{1, 2, 3, 0, 0, 0, 0, 0}, actual)
+	assert.Equal(t, []byte{1, 2, 3, 4, 5, 6, 7, 8}, have)
+}

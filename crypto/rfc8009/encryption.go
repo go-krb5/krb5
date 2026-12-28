@@ -11,6 +11,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/go-krb5/x/aescts"
 
@@ -135,7 +136,8 @@ func GetIntegrityHash(iv, c, key []byte, usage uint32, e etype.EType) ([]byte, e
 	// Generate and append integrity hash
 	// Rather than calculating the hash over the confounder and plaintext
 	// it is calculated over the iv concatenated with the AES cipher output.
-	ib := append(iv, c...)
+	ib := slices.Concat(iv, c)
+
 	return common.GetIntegrityHash(ib, key, usage, e)
 }
 

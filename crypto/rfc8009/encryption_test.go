@@ -5,6 +5,7 @@
 package rfc8009_test
 
 import (
+	"bytes"
 	"encoding/hex"
 	"testing"
 
@@ -529,6 +530,18 @@ func TestVerifyIntegrityShouldRejectAShortCiphertext(t *testing.T) {
 			assert.False(t, rfc8009.VerifyIntegrity(key, make([]byte, size), 2, &e))
 		}, "a %d byte ciphertext must verify false, not panic", size)
 	}
+}
+
+func TestGetIntegrityHashShouldNotWriteToItsInput(t *testing.T) {
+	t.Parallel()
+
+	b := []byte("an initial vector and what follows it")
+	have := bytes.Clone(b)
+
+	_, err := rfc8009.GetIntegrityHash(have[:16], []byte("ciphertext"), make([]byte, 16), 1, crypto.Aes128CtsHmacSha256128{})
+
+	require.NoError(t, err)
+	assert.Equal(t, b, have)
 }
 
 func TestPseudoRandom(t *testing.T) {

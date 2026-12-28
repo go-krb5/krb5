@@ -12,6 +12,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/go-krb5/krb5/crypto/etype"
 )
@@ -28,8 +29,7 @@ func ZeroPad(b []byte, m int) ([]byte, error) {
 
 	if l := len(b) % m; l != 0 {
 		n := m - l
-		z := make([]byte, n)
-		b = append(b, z...)
+		b = append(slices.Clip(b), make([]byte, n)...)
 	}
 
 	return b, nil
