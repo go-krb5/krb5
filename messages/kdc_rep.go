@@ -225,7 +225,7 @@ func (e *EncKDCRepPart) Unmarshal(b []byte) error {
 	_, err := asn1.UnmarshalWithParams(b, e, fmt.Sprintf("application,explicit,tag:%v", asn1apptag.EncASRepPart))
 	if err != nil {
 		// Try using tag 26
-		// Ref: RFC 4120 - mentions that some implementations use application tag number 26 wether or not the reply is
+		// Ref: RFC 4120 - mentions that some implementations use application tag number 26 whether or not the reply is
 		// a AS-REP or a TGS-REP.
 		_, err = asn1.UnmarshalWithParams(b, e, fmt.Sprintf("application,explicit,tag:%v", asn1apptag.EncTGSRepPart))
 		if err != nil {
@@ -557,7 +557,7 @@ func (k *TGSRep) Verify(cfg *config.Config, tgsReq TGSReq) (bool, error) {
 
 	if len(k.DecryptedEncPart.CAddr) > 0 {
 		// When TGS_REQ has both IPv4s and IPv6s, it's possible that TGS_REP only has IPv4s.
-		// Adresses in TGS_REQ != TGS_REP in the case and equality check fails.
+		// Addresses in TGS_REQ != TGS_REP in the case and equality check fails.
 		// We only check all the TGS_REP's addresses are included in TGS_REQ here.
 		for _, a := range k.DecryptedEncPart.CAddr {
 			// ASVS v5.0.0-2.2.3: The addresses of the ticket have to be among those that were asked for.

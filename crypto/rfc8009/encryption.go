@@ -140,7 +140,7 @@ func GetIntegityHash(iv, c, key []byte, usage uint32, e etype.EType) ([]byte, er
 	return common.GetIntegrityHash(ib, key, usage, e)
 }
 
-// VerifyIntegrity verifies the integrity of cipertext bytes ct.
+// VerifyIntegrity verifies the integrity of ciphertext bytes ct.
 //
 // A ct too short to carry an integrity hash fails verification rather than indexing past its end.
 //

@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="title desc">
+  <title id="title">Kerberos Gopher</title>
+  <desc id="desc">A three-headed Go gopher, after Cerberus, in front of a shield, with flames on its heads and spiked collars, holding out a golden ticket.</desc>
+  <defs>
+    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d2452b"/>
+      <stop offset="1" stop-color="#4a0f24"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a7bea"/>
+      <stop offset="1" stop-color="#1d4aa6"/>
+    </linearGradient>
+    <path id="ribbonText" d="M92 451Q256 481 420 451"/>
+    <radialGradient id="glow" cx="0.5" cy="0.42" r="0.5">
+      <stop offset="0" stop-color="#ffb35c" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#ffb35c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="fur" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9be3f2"/>
+      <stop offset="1" stop-color="#5ec4dc"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffe07a"/>
+      <stop offset="1" stop-color="#e79a12"/>
+    </linearGradient>
+    <linearGradient id="fire" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff7a1f"/>
+      <stop offset="1" stop-color="#ffc53d"/>
+    </linearGradient>
+
+    <!-- what is behind a head: the flame and the ears -->
+    <g id="back">
+      <path d="M-40 -70C-58 -98 -42 -116 -38 -134C-28 -126 -22 -118 -20 -108C-16 -128 -8 -146 6 -158C6 -140 14 -130 20 -114C24 -122 28 -128 36 -134C38 -114 56 -98 40 -70Z" fill="url(#fire)" stroke="#7a1d10"/>
+      <path d="M-22 -72C-30 -92 -20 -100 -16 -108C-10 -102 -8 -98 -6 -94C-2 -106 0 -114 6 -122C8 -108 14 -102 14 -94C18 -98 20 -100 24 -104C26 -92 30 -84 22 -72Z" fill="#fff0a3" stroke="none"/>
+      <circle cx="-66" cy="-62" r="18" fill="url(#fur)"/>
+      <circle cx="66" cy="-62" r="18" fill="url(#fur)"/>
+      <circle cx="-66" cy="-62" r="8" fill="#4aa9c1" stroke="none"/>
+      <circle cx="66" cy="-62" r="8" fill="#4aa9c1" stroke="none"/>
+    </g>
+
+    <!-- the face, without its pupils -->
+    <g id="face">
+      <path d="M-42 -72C-55 -65 -63 -56 -67 -44" fill="none" stroke="#e6f9fd" stroke-width="7" opacity="0.8"/>
+      <circle cx="-38" cy="-22" r="31" fill="#fff"/>
+      <circle cx="38" cy="-22" r="31" fill="#fff"/>
+      <ellipse cx="-56" cy="22" rx="12" ry="7" fill="#ff8fa3" opacity="0.5" stroke="none"/>
+      <ellipse cx="56" cy="22" rx="12" ry="7" fill="#ff8fa3" opacity="0.5" stroke="none"/>
+      <path d="M-24 30L-18 49L-11 34ZM24 30L18 49L11 34Z" fill="#fff" stroke-width="4"/>
+      <path d="M-8 32h16v14a3 3 0 0 1-3 3h-10a3 3 0 0 1-3-3Z" fill="#fff" stroke-width="4"/>
+      <path d="M0 34v14" stroke-width="3"/>
+      <ellipse cy="23" rx="29" ry="17" fill="#f6d2a2"/>
+      <ellipse cy="14" rx="12" ry="8" fill="#3b2a20"/>
+    </g>
+
+    <g id="pupils">
+      <circle cx="-38" cy="-22" r="12" fill="#16323a" stroke="none"/>
+      <circle cx="38" cy="-22" r="12" fill="#16323a" stroke="none"/>
+      <circle cx="-34" cy="-26" r="4" fill="#fff" stroke="none"/>
+      <circle cx="42" cy="-26" r="4" fill="#fff" stroke="none"/>
+    </g>
+
+    <g id="collar">
+      <path d="M-66 78L-62 100L-48 84ZM-38 86L-30 108L-20 90ZM66 78L62 100L48 84ZM38 86L30 108L20 90Z" fill="#dfe6ee" stroke-width="4"/>
+      <path d="M-79 62Q0 88 79 62V80Q0 106 -79 80Z" fill="#3a2f45"/>
+      <path d="M-70 71Q0 93 70 71" fill="none" stroke="#6d5c80" stroke-width="3"/>
+    </g>
+  </defs>
+
+  <!-- shield -->
+  <path d="M256 24C330 58 400 64 456 64V250C456 370 370 440 256 488C142 440 56 370 56 250V64C112 64 182 58 256 24Z" fill="url(#shield)" stroke="#3b0a18" stroke-width="16" stroke-linejoin="round"/>
+  <path d="M256 24C330 58 400 64 456 64V250C456 370 370 440 256 488C142 440 56 370 56 250V64C112 64 182 58 256 24Z" fill="none" stroke="#ffb27a" stroke-width="5" stroke-linejoin="round"/>
+  <ellipse cx="256" cy="220" rx="190" ry="175" fill="url(#glow)"/>
+
+  <g stroke="#16323a" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <!-- left head -->
+    <g transform="translate(134 238) rotate(-16) scale(0.72)" stroke-width="7">
+      <use href="#back"/>
+      <path d="M0 -92C62 -92 78 -52 79 0C84 100 100 200 120 300H-84C-96 210 -80 100 -79 0C-78 -52 -62 -92 0 -92Z" fill="url(#fur)"/>
+      <use href="#face"/>
+      <use href="#pupils" x="-11" y="4"/>
+      <use href="#collar"/>
+    </g>
+
+    <!-- right head -->
+    <g transform="translate(378 238) rotate(16) scale(0.72)" stroke-width="7">
+      <use href="#back"/>
+      <path d="M0 -92C62 -92 78 -52 79 0C80 100 96 210 84 300H-120C-100 200 -84 100 -79 0C-78 -52 -62 -92 0 -92Z" fill="url(#fur)"/>
+      <use href="#face"/>
+      <use href="#pupils" x="11" y="4"/>
+      <use href="#collar"/>
+    </g>
+
+    <!-- middle head and body -->
+    <use href="#back" x="256" y="206"/>
+    <path d="M256 114C318 114 334 154 335 206L337 290C358 316 368 350 368 388C368 430 320 450 256 450C192 450 144 430 144 388C144 350 154 316 175 290L177 206C178 154 194 114 256 114Z" fill="url(#fur)"/>
+    <g transform="translate(256 206)">
+      <use href="#face"/>
+      <use href="#pupils"/>
+      <use href="#collar"/>
+    </g>
+
+    <!-- tag of the collar -->
+    <circle cx="256" cy="313" r="15" fill="url(#gold)"/>
+    <circle cx="256" cy="310" r="4" fill="#16323a" stroke="none"/>
+    <path d="M253.5 311h5l2 10h-9Z" fill="#16323a" stroke="none"/>
+
+    <!-- ticket -->
+    <g transform="rotate(-4 256 374)">
+      <path d="M190 344H322V362A11 11 0 0 0 322 384V402H190V384A11 11 0 0 0 190 362Z" fill="url(#gold)"/>
+      <path d="M286 351V396" fill="none" stroke="#b86d00" stroke-width="3" stroke-dasharray="3 7"/>
+      <path d="M214 358H270M214 388H252" fill="none" stroke="#b86d00" stroke-width="5"/>
+      <path d="M214 373H262" fill="none" stroke="#b86d00" stroke-width="5"/>
+      <path d="M304 361l3.5 8 8.5 1-6.5 5.5 2 8.5-7.5-4.5-7.5 4.5 2-8.5-6.5-5.5 8.5-1Z" fill="#fff6c9" stroke="#b86d00" stroke-width="2"/>
+    </g>
+
+    <!-- arms holding the ticket -->
+    <path d="M168 330C156 352 164 374 184 380" fill="none" stroke="#16323a" stroke-width="30"/>
+    <path d="M168 330C156 352 164 374 184 380" fill="none" stroke="#6fcbe0" stroke-width="20"/>
+    <circle cx="192" cy="381" r="13" fill="#f6d2a2"/>
+    <path d="M344 330C356 348 348 366 328 370" fill="none" stroke="#16323a" stroke-width="30"/>
+    <path d="M344 330C356 348 348 366 328 370" fill="none" stroke="#6fcbe0" stroke-width="20"/>
+    <circle cx="321" cy="371" r="13" fill="#f6d2a2"/>
+  </g>
+
+  <!-- ribbon -->
+  <g stroke="#0e2a5c" stroke-width="5" stroke-linejoin="round">
+    <path d="M100 430L52 438L74 462L56 488L116 478Z" fill="#173d8f"/>
+    <path d="M412 430L460 438L438 462L456 488L396 478Z" fill="#173d8f"/>
+    <path d="M96 424Q256 454 416 424V470Q256 500 96 470Z" fill="url(#ribbon)"/>
+  </g>
+  <path d="M104 432Q256 461 408 432" fill="none" stroke="#9ec5ff" stroke-width="2" opacity="0.7"/>
+  <text font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="17.5" font-weight="800" letter-spacing="0.6" fill="#fff" text-anchor="middle">
+    <textPath href="#ribbonText" startOffset="50%">Kerberos 5 · SPNEGO · GSS-API</textPath>
+  </text>
+
+  <!-- embers -->
+  <g fill="#ffd27a">
+    <path d="M462 92l5 14 14 5-14 5-5 14-5-14-14-5 14-5Z"/>
+    <path d="M334 84l3 9 9 3-9 3-3 9-3-9-9-3 9-3Z"/>
+    <path d="M176 82l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z"/>
+    <path d="M98 338l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z"/>
+    <path d="M414 330l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z"/>
+  </g>
+</svg>
