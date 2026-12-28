@@ -422,7 +422,7 @@ func (s *SecurityLayerSession) wrapSigned(flags byte, message []byte) ([]byte, e
 		token.RRC = token.EC
 	}
 
-	if err := token.SetCheckSum(s.key, s.keyUsage(true)); err != nil {
+	if err := token.SetChecksum(s.key, s.keyUsage(true)); err != nil {
 		return nil, fmt.Errorf("could not compute the wrap token checksum: %w", err)
 	}
 
@@ -619,7 +619,7 @@ func (s *SecurityLayerSession) unwrapSigned(flags byte, ec uint16, seq uint64, d
 		RRC:       0,
 		SndSeqNum: seq,
 		Payload:   data[:len(data)-int(ec)],
-		CheckSum:  data[len(data)-int(ec):],
+		Checksum:  data[len(data)-int(ec):],
 	}
 
 	// ASVS v5.0.0-11.3.3: The checksum is verified before the message is used.

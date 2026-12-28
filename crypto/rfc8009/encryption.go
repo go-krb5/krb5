@@ -74,7 +74,7 @@ func EncryptMessage(key, message []byte, usage uint32, e etype.EType) ([]byte, [
 
 	ivz := make([]byte, e.GetConfounderByteSize())
 
-	ih, err := GetIntegityHash(ivz, b, key, usage, e)
+	ih, err := GetIntegrityHash(ivz, b, key, usage, e)
 	if err != nil {
 		return iv, b, fmt.Errorf("error encrypting data: %w", err)
 	}
@@ -128,10 +128,10 @@ func DecryptMessage(key, ciphertext []byte, usage uint32, e etype.EType) ([]byte
 	return b[e.GetConfounderByteSize():], nil
 }
 
-// GetIntegityHash returns a keyed integrity hash of the bytes provided as defined in RFC 8009.
+// GetIntegrityHash returns a keyed integrity hash of the bytes provided as defined in RFC 8009.
 //
 // ASVS v5.0.0-11.3.5: The MAC is over the initial vector and the ciphertext, which is encrypt-then-MAC.
-func GetIntegityHash(iv, c, key []byte, usage uint32, e etype.EType) ([]byte, error) {
+func GetIntegrityHash(iv, c, key []byte, usage uint32, e etype.EType) ([]byte, error) {
 	// Generate and append integrity hash
 	// Rather than calculating the hash over the confounder and plaintext
 	// it is calculated over the iv concatenated with the AES cipher output.

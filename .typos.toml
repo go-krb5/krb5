@@ -22,13 +22,11 @@ credetials = "credetials"
 mashalling = "mashalling"
 
 [default.extend-identifiers]
-# Exported names, which can't change without breaking users
+# Former names, which BREAKING.md lists
 ConfigKeyK5LoginAuthorative = "ConfigKeyK5LoginAuthorative"
-KDC_PORT_TEST_GOKRB5_LASTEST = "KDC_PORT_TEST_GOKRB5_LASTEST"
 S2KparamsToItertions = "S2KparamsToItertions"
-TestS2KparamsToItertions = "TestS2KparamsToItertions"
-TestS2KparamsToItertionsBounds = "TestS2KparamsToItertionsBounds"
-TestS2KparamsToItertionsZeroMeansTwoToThe32 = "TestS2KparamsToItertionsZeroMeansTwoToThe32"
+# Exported by the test data
+KDC_PORT_TEST_GOKRB5_LASTEST = "KDC_PORT_TEST_GOKRB5_LASTEST"
 
 [files]
 ignore-hidden = false

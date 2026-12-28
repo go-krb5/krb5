@@ -13,7 +13,7 @@ import (
 	"github.com/go-krb5/krb5/crypto/common"
 )
 
-func TestS2KparamsToItertions(t *testing.T) {
+func TestS2KparamsToIterations(t *testing.T) {
 	t.Parallel()
 
 	testCases := []struct {
@@ -36,7 +36,7 @@ func TestS2KparamsToItertions(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			i, err := S2KparamsToItertions(tc.have)
+			i, err := S2KparamsToIterations(tc.have)
 
 			if tc.expectedErr != "" {
 				assert.ErrorContains(t, err, tc.expectedErr)

@@ -45,12 +45,12 @@ func checkIterationCount(e etype.EType, s2kparams string) error {
 		return nil
 	}
 
-	i, err := rfc3962.S2KparamsToItertions(s2kparams)
+	i, err := rfc3962.S2KparamsToIterations(s2kparams)
 	if err != nil {
 		return err
 	}
 
-	d, err := rfc3962.S2KparamsToItertions(e.GetDefaultStringToKeyParams())
+	d, err := rfc3962.S2KparamsToIterations(e.GetDefaultStringToKeyParams())
 	if err != nil {
 		return err
 	}
