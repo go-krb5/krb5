@@ -44,6 +44,9 @@ context are given to `NewSecurityLayerSession`:
 session, err := gssapi.NewSecurityLayerSession(key, gssapi.SecurityLayerConfidentiality, true, 65536)
 ```
 
+Each end tells the other how much it can receive, so the two sizes can differ. The one given is that of the peer then, and
+the `MaxReceiveBufferSize` option has the one that was told to the peer.
+
 The third argument distinguishes the initiator of the context, which for SASL is the client, from the acceptor. It
 selects the key usage values and the token direction flag of RFC 4121, so the two ends of a context must not agree on
 the same value. Where the sequence numbers of the context are known from the authenticator of the AP_REQ, or from the

@@ -596,6 +596,58 @@ func TestSecurityLayerSessionUnrotate(t *testing.T) {
 	assert.Empty(t, unrotate([]byte{}, 9))
 }
 
+// RFC 4752 Section 3.1.
+func TestSecurityLayerSessionMaxReceiveBufferSize(t *testing.T) {
+	testCases := []struct {
+		name string
+		have []SecurityLayerOption
+		size int
+		err  string
+	}{
+		{name: "Default", size: 128, err: "exceeds the maximum buffer size of 64 bytes"},
+		{name: "Larger", have: []SecurityLayerOption{MaxReceiveBufferSize(256)}, size: 128},
+		{name: "TooLarge", have: []SecurityLayerOption{MaxReceiveBufferSize(256)}, size: 512, err: "exceeds the maximum buffer size of 256 bytes"},
+		{name: "Unlimited", have: []SecurityLayerOption{MaxReceiveBufferSize(0)}, size: 512},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			key := testSecurityLayerKey(t, etypeID.AES256_CTS_HMAC_SHA1_96)
+			message := bytes.Repeat([]byte{0x01}, tc.size)
+
+			initiator, err := NewSecurityLayerSession(key, SecurityLayerIntegrity, true, 0)
+			require.NoError(t, err)
+
+			acceptor, err := NewSecurityLayerSession(key, SecurityLayerIntegrity, false, 64, tc.have...)
+			require.NoError(t, err)
+			assert.Equal(t, 64, acceptor.MaxBufferSize())
+			assert.Equal(t, 64-acceptor.tokenOverhead(), acceptor.WrapSizeLimit())
+
+			token, err := initiator.Wrap(message)
+			require.NoError(t, err)
+
+			_, unframed := acceptor.Unwrap(token)
+			frame := append(binary.BigEndian.AppendUint32(nil, uint32(len(token))), token...) //nolint:gosec // G115: the token is short.
+			_, framed := acceptor.UnwrapFromSASLFraming(bytes.NewReader(frame))
+
+			if tc.err != "" {
+				assert.ErrorContains(t, unframed, tc.err)
+				assert.ErrorContains(t, framed, tc.err)
+
+				return
+			}
+
+			assert.NoError(t, unframed)
+			assert.ErrorContains(t, framed, "sequence number")
+		})
+	}
+
+	t.Run("Negative", func(t *testing.T) {
+		_, err := NewSecurityLayerSession(testSecurityLayerKey(t, etypeID.AES256_CTS_HMAC_SHA1_96), SecurityLayerIntegrity, false, 64, MaxReceiveBufferSize(-1))
+		assert.EqualError(t, err, "invalid maximum receive buffer size: -1")
+	})
+}
+
 func TestSecurityLayerSessionSASLFraming(t *testing.T) {
 	initiator, acceptor := testSecurityLayerPair(t, etypeID.AES256_CTS_HMAC_SHA1_96, SecurityLayerConfidentiality, 0)
 

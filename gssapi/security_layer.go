@@ -62,11 +62,12 @@ func (l SecurityLayer) String() string {
 // the resulting tokens on the wire in the order they were produced, otherwise the receiver rejects them as out of
 // sequence. SecureConn does this for its callers.
 type SecurityLayerSession struct {
-	key           types.EncryptionKey
-	encType       etype.EType
-	layer         SecurityLayer
-	isInitiator   bool
-	maxBufferSize int
+	key                  types.EncryptionKey
+	encType              etype.EType
+	layer                SecurityLayer
+	isInitiator          bool
+	maxBufferSize        int
+	maxReceiveBufferSize int
 
 	acceptorSubkey bool
 	rotateTrailer  bool
@@ -107,6 +108,18 @@ func InitialReceiveSequenceNumber(n uint64) SecurityLayerOption {
 	return func(s *SecurityLayerSession) {
 		s.recvSeqNum = n
 		s.recvSeqSet = true
+	}
+}
+
+// MaxReceiveBufferSize sets the largest buffer of protected data that the session accepts, where that isn't the size given
+// to NewSecurityLayerSession, which is then only that of the buffers it produces. Zero means unlimited.
+//
+// RFC 4752 Section 3.1 has each end tell the other "the maximum size output_message" that it "is able to receive",
+// https://www.rfc-editor.org/rfc/rfc4752#section-3.1, so the two can differ. With the GSS-SPNEGO mechanism neither end tells
+// the other. Cyrus SASL, which OpenLDAP uses, then sends slightly more than the 65536 bytes that it accepts.
+func MaxReceiveBufferSize(n int) SecurityLayerOption {
+	return func(s *SecurityLayerSession) {
+		s.maxReceiveBufferSize = n
 	}
 }
 
@@ -236,7 +249,7 @@ func rotatableEType(id int32) bool {
 //
 // maxBufferSize is the largest buffer of protected data either end will handle, as negotiated per RFC 4752
 // section 3.1. It bounds the size of the tokens the session produces and of those it accepts, and excludes the
-// length prefix of RFC 4422 section 3.7. Zero means unlimited.
+// length prefix of RFC 4422 section 3.7. Zero means unlimited. MaxReceiveBufferSize sets another size for those it accepts.
 //
 // To encrypt with an RC4-HMAC key, both InitialSendSequenceNumber and InitialReceiveSequenceNumber have to be given and
 // have to differ. ErrSharedKeystream is returned otherwise, see AllowSharedKeystream. Messages can't be only signed with
@@ -259,16 +272,21 @@ func NewSecurityLayerSession(key types.EncryptionKey, layer SecurityLayer, isIni
 	}
 
 	s := &SecurityLayerSession{
-		key:           key,
-		encType:       et,
-		layer:         layer,
-		isInitiator:   isInitiator,
-		maxBufferSize: maxBufferSize,
-		seqMask:       math.MaxUint64,
+		key:                  key,
+		encType:              et,
+		layer:                layer,
+		isInitiator:          isInitiator,
+		maxBufferSize:        maxBufferSize,
+		maxReceiveBufferSize: maxBufferSize,
+		seqMask:              math.MaxUint64,
 	}
 
 	for _, opt := range opts {
 		opt(s)
+	}
+
+	if s.maxReceiveBufferSize < 0 {
+		return nil, fmt.Errorf("invalid maximum receive buffer size: %d", s.maxReceiveBufferSize)
 	}
 
 	if s.rotateTrailer && !rotatableEType(key.KeyType) {
@@ -315,8 +333,8 @@ func (s *SecurityLayerSession) Layer() SecurityLayer {
 	return s.layer
 }
 
-// MaxBufferSize returns the largest buffer of protected data the session produces and accepts, excluding the length
-// prefix of RFC 4422 section 3.7. Zero means unlimited.
+// MaxBufferSize returns the largest buffer of protected data the session produces, and accepts unless MaxReceiveBufferSize
+// was given, excluding the length prefix of RFC 4422 section 3.7. Zero means unlimited.
 func (s *SecurityLayerSession) MaxBufferSize() int {
 	return s.maxBufferSize
 }
@@ -512,8 +530,8 @@ func (s *SecurityLayerSession) Unwrap(token []byte) ([]byte, error) { //nolint:g
 	defer s.mu.Unlock()
 
 	// ASVS v5.0.0-15.2.2: The size of a message is limited to what was negotiated.
-	if s.maxBufferSize > 0 && len(token) > s.maxBufferSize {
-		return nil, fmt.Errorf("wrap token of %d bytes exceeds the maximum buffer size of %d bytes", len(token), s.maxBufferSize)
+	if s.maxReceiveBufferSize > 0 && len(token) > s.maxReceiveBufferSize {
+		return nil, fmt.Errorf("wrap token of %d bytes exceeds the maximum buffer size of %d bytes", len(token), s.maxReceiveBufferSize)
 	}
 
 	if UsesRFC1964Tokens(s.key.KeyType) {
@@ -765,8 +783,8 @@ func (s *SecurityLayerSession) UnwrapFromSASLFraming(r io.Reader) ([]byte, error
 	n := binary.BigEndian.Uint32(header[:])
 
 	limit := uint32(MaxSASLBufferSize)
-	if s.maxBufferSize > 0 {
-		limit = uint32(min(uint64(s.maxBufferSize), math.MaxUint32))
+	if s.maxReceiveBufferSize > 0 {
+		limit = uint32(min(uint64(s.maxReceiveBufferSize), math.MaxUint32))
 	}
 
 	// ASVS v5.0.0-1.4.2, v5.0.0-15.2.2: The length from the peer is checked before memory is allocated for it.
