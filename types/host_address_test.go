@@ -32,3 +32,30 @@ func TestGetHostAddress(t *testing.T) {
 		assert.Equal(t, test.hex, hex.EncodeToString(h.Address))
 	}
 }
+
+func TestHostAddressesEqual(t *testing.T) {
+	t.Parallel()
+
+	a := HostAddress{AddrType: addrtype.IPv4, Address: []byte{127, 0, 0, 1}}
+	b := HostAddress{AddrType: addrtype.IPv4, Address: []byte{127, 0, 0, 2}}
+
+	testCases := []struct {
+		name     string
+		have     []HostAddress
+		other    []HostAddress
+		expected bool
+	}{
+		{name: "Same", have: []HostAddress{a, b}, other: []HostAddress{a, b}, expected: true},
+		{name: "OtherOrder", have: []HostAddress{a, b}, other: []HostAddress{b, a}, expected: true},
+		{name: "OtherAddress", have: []HostAddress{a}, other: []HostAddress{b}},
+		{name: "OtherLength", have: []HostAddress{a}, other: []HostAddress{a, b}},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tc.expected, HostAddressesEqual(tc.have, tc.other))
+		})
+	}
+}
