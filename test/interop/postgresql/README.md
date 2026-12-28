@@ -7,7 +7,7 @@ SPDX-License-Identifier: Apache-2.0
 # PostgreSQL
 
 [PostgreSQL](https://www.postgresql.org) can authenticate users with Kerberos, and encrypt the connection with it instead of TLS. It uses the
-GSS-API of [MIT krb5](mit.md) here.
+GSS-API of [MIT krb5](../mit/README.md) here.
 
 No spec violations were found.
 
@@ -26,7 +26,7 @@ session, err := gssapi.NewSecurityLayerSession(key, gssapi.SecurityLayerConfiden
 conn = gssapi.NewSecureConn(conn, session)
 ```
 
-The [test](../../test/interop/postgres_test.go) shows all of the steps.
+The [test](../internal/suite/postgres_test.go) shows all of the steps.
 
 ### Things to know
 

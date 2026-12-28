@@ -13,7 +13,7 @@ Where OpenJDK departs from the RFCs, this page says **spec violation** and links
 ## Version 21.0.13.1
 
 Tested as both sides of the GSS-API with `spnego` and `service`, with all six encryption types. It has no KDC, so the tickets came from
-[MIT krb5](mit.md), and services need the setting for that. Its HTTP client, `HttpURLConnection`, was tested with `spnego.SPNEGOKRB5Authenticate`.
+[MIT krb5](../mit/README.md), and services need the setting for that. Its HTTP client, `HttpURLConnection`, was tested with `spnego.SPNEGOKRB5Authenticate`.
 
 ### Things to know
 

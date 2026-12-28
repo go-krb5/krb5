@@ -15,7 +15,7 @@ Where Impacket departs from the RFCs, this page says **spec violation** and link
 
 Tested with Python 3.13, as a client of `service` with `spnego` and `gssapi`: the token of `getKerberosType1` with the messages of its GSS-API classes, and
 its LDAP client with and without encryption. The encryption types were `aes256-cts-hmac-sha1-96`, `aes128-cts-hmac-sha1-96` and RC4, which are all that it has
-for messages. The tickets came from the KDC of [MIT krb5](mit.md), through `kinit` and `kvno`. Impacket read a credential cache that this library had written, and
+for messages. The tickets came from the KDC of [MIT krb5](../mit/README.md), through `kinit` and `kvno`. Impacket read a credential cache that this library had written, and
 the other way around.
 
 The LDAP client needs this for `GSS-SPNEGO`. Encrypted messages use the session key of the ticket:
@@ -31,7 +31,7 @@ session, err := gssapi.NewSecurityLayerSession(ticket.DecryptedEncPart.Key, gssa
 )
 ```
 
-The [test](../../test/interop/ldap_test.go) shows all of the steps.
+The [test](../internal/suite/ldap_test.go) shows all of the steps.
 
 ### Things to know
 
@@ -57,6 +57,6 @@ The [test](../../test/interop/ldap_test.go) shows all of the steps.
   [RFC 4120 Section 5.4.2](https://datatracker.ietf.org/doc/html/rfc4120#section-5.4.2) says that clients may accept that, as this library does.
 - **Set `service.AssertAcceptorSubkey` with `getKerberosType1`,** as its AES messages say that they use the subkey of the service. RC4 doesn't need it.
 - **`getKerberosType3` can't read the reply.** It is for the DCE style of RPC, which has no framing, and which this library doesn't have.
-  [peer.py](../../test/interop/impacket/peer.py) reads the reply with other classes of Impacket.
+  [peer.py](peer.py) reads the reply with other classes of Impacket.
 - **It doesn't notice when a message is sent again,** or out of order. [RFC 2743 Section 1.2.3](https://datatracker.ietf.org/doc/html/rfc2743#section-1.2.3) has that as optional.
 - **It only reads encrypted messages.**

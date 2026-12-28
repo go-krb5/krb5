@@ -13,7 +13,7 @@ Where sspi-rs departs from the RFCs, this page says **spec violation** and links
 
 ## Version 0.24.0
 
-Tested on Linux, as both sides of the context with `spnego`, `gssapi` and `service`, with tickets of the KDC of [MIT krb5](mit.md) and the encryption
+Tested on Linux, as both sides of the context with `spnego`, `gssapi` and `service`, with tickets of the KDC of [MIT krb5](../mit/README.md) and the encryption
 types `aes256-cts-hmac-sha1-96` and `aes128-cts-hmac-sha1-96`, which are the only ones that it has. Clients need no setting for its services.
 Services do:
 

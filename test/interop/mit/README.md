@@ -13,7 +13,7 @@ Where MIT krb5 departs from the RFCs, this page says **spec violation** and link
 ## Version 1.22.3
 
 Tested as a KDC with `client`, and as both sides of the GSS-API with `spnego` and `service`, with all eight encryption types that both have.
-The library also reads what it recorded: see [test/mit](../../test/mit/README.md).
+The library also reads what it recorded: see [the fixtures](FIXTURES.md).
 
 ```go
 h := spnego.SPNEGOKRB5Authenticate(handler, kt,
@@ -48,4 +48,4 @@ the services that it may get tickets for. Everything else is the same with both.
 - **`starttime` is missing** from tickets that start right away, and `authtime` is the start. [RFC 4120 Section 5.3](https://datatracker.ietf.org/doc/html/rfc4120#section-5.3) allows that.
 - **S4U2Proxy needs the LDAP database.** With DB2 its KDC refuses it, as nothing can allow a service to use it. S4U2Self works with both.
 - **Aliases in other realms** can't be created, so its KDC never refers a client that logs in to another realm.
-- **A trust with Samba** works for the users of Samba only: see [Samba](samba.md).
+- **A trust with Samba** works for the users of Samba only: see [Samba](../samba/README.md).

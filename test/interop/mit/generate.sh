@@ -9,8 +9,8 @@
 set -eu
 
 dir=$(cd "$(dirname "$0")" && pwd)
-out="${dir}/../fixtures/mit"
+out="${dir}/../../fixtures/mit"
 
 mkdir -p "${out}"
-docker build -q -t go-krb5-mit-fixtures "${dir}" >/dev/null
+docker build -q -t go-krb5-mit-fixtures -f "${dir}/Dockerfile.base" "${dir}" >/dev/null
 docker run --rm -v "${out}:/out" go-krb5-mit-fixtures "$@"

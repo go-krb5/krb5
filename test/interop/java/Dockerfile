@@ -10,6 +10,6 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends default-jdk-headless \
  && rm -rf /var/lib/apt/lists/*
 
-COPY peer/GssPeer.java java/HttpPeer.java java/jaas.conf /src/
+COPY internal/peer/GssPeer.java java/HttpPeer.java java/jaas.conf /src/
 COPY java/gsspeer java/httppeer /usr/local/bin/
 RUN javac -d /src /src/*.java && java -version 2>/etc/java-version

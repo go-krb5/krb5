@@ -125,7 +125,7 @@ The official documentation of this library is its
 
 | Document                                                                         | Has                                                                                                            |
 | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| [Interoperability](docs/interop/README.md)                                       | What the library was tested with, the settings which each implementation needs, and how to run the tests       |
+| [Interoperability](test/interop/README.md)                                       | What the library was tested with, the settings which each implementation needs, and how to run the tests       |
 | [OWASP ASVS](https://pkg.go.dev/github.com/go-krb5/krb5#hdr-OWASP_ASVS)          | For an audit: the requirements which are met, the defaults to change, and what is left for the application     |
 | [Breaking Changes](BREAKING.md)                                                  | What to change when upgrading, or when migrating from gokrb5                                                   |
 | [References](REFERENCE.md)                                                       | The specifications, and other reading                                                                          |
@@ -134,7 +134,7 @@ The official documentation of this library is its
 ## Interoperability
 
 The library is tested with MIT krb5, Heimdal, Samba and OpenJDK, both as a client and as a service. The
-[interoperability documentation](docs/interop/README.md) has the versions, the results and the settings, and the tests
+[interoperability documentation](test/interop/README.md) has the versions, the results and the settings, and the tests
 are in [test/interop](test/interop).
 
 ## Go Version Support Policy

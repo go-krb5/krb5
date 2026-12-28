@@ -14,7 +14,7 @@ Where Heimdal departs from the RFCs, this page says **spec violation** and links
 ## Version 7.8.0
 
 Tested as a KDC with `client`, and as both sides of the GSS-API with `spnego` and `service`, with all six encryption types that both have.
-This was the package of Debian 13, `7.8.git20221117`. Everything works without settings, once RC4 and triple DES are [registered](README.md#settings).
+This was the package of Debian 13, `7.8.git20221117`. Everything works without settings, once RC4 and triple DES are [registered](../README.md#settings).
 
 ### Things to know
 

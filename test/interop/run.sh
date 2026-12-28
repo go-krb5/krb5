@@ -22,7 +22,7 @@ failed=
 
 for name in "$@"; do
   echo "=== ${name}"
-  if ! ./build.sh "${name}" || ! INTEROP=1 go test -count=1 -run "/^${name}\$" .; then
+  if ! ./build.sh "${name}" || ! INTEROP=1 go test -count=1 -run "/^${name}\$" ./internal/suite; then
     failed="${failed} ${name}"
   fi
 done

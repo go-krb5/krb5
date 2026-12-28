@@ -9,17 +9,17 @@ SPDX-License-Identifier: Apache-2.0
 What this library has been tried with, and what to know when you use it with each. Every page has a section for each version that was
 tested. The pages mark each **spec violation**, with a link to the section of the RFC. Other versions may differ.
 
-[Spec issues](spec-issues.md) lists everything that was found, and which side it is on.
+[Spec issues](SPEC_ISSUES.md) lists everything that was found, and which side it is on.
 
 ## KDCs, for `client`
 
 | KDC                       | Versions | Login | Password changes            | Impersonation        | Other realms                |
 | ------------------------- | -------- | ----- | --------------------------- | -------------------- | --------------------------- |
-| [MIT krb5](mit.md)        | 1.22.3   | Yes   | Yes                         | Yes, with LDAP[^1]   | Yes                         |
-| [Heimdal](heimdal.md)     | 7.8.0    | Yes   | Yes, but only over UDP      | Yes                  | Not tried                   |
-| [Samba](samba.md)         | 4.22.11  | Yes   | Yes                         | Yes                  | Yes, with Samba, and with MIT krb5[^2] |
-| [Apache Kerby](kerby.md)  | 2.1.2    | Yes   | It has no service for them  | It doesn't have it   | Not tried                   |
-| [Kerberos.NET](kerberosnet.md) | 4.6.168 | Yes, over TCP | It has no service for them | It doesn't have it | Not tried               |
+| [MIT krb5](mit/README.md)        | 1.22.3   | Yes   | Yes                         | Yes, with LDAP[^1]   | Yes                         |
+| [Heimdal](heimdal/README.md)     | 7.8.0    | Yes   | Yes, but only over UDP      | Yes                  | Not tried                   |
+| [Samba](samba/README.md)         | 4.22.11  | Yes   | Yes                         | Yes                  | Yes, with Samba, and with MIT krb5[^2] |
+| [Apache Kerby](kerby/README.md)  | 2.1.2    | Yes   | It has no service for them  | It doesn't have it   | Not tried                   |
+| [Kerberos.NET](kerberosnet/README.md) | 4.6.168 | Yes, over TCP | It has no service for them | It doesn't have it | Not tried               |
 
 [^1]: S4U2Proxy needs the LDAP database of MIT krb5. With its other database only S4U2Self works.
 [^2]: With MIT krb5, users of Samba can use services of the MIT realm, but not the other way around.
@@ -34,14 +34,14 @@ written. Wrong passwords and unknown names were refused. Where the KDC has a ser
 
 | Peer                  | Versions  | As a client of theirs | As a service for theirs            |
 | --------------------- | --------- | --------------------- | ---------------------------------- |
-| [MIT krb5](mit.md)    | 1.22.3    | Yes                   | With a setting                     |
-| [Heimdal](heimdal.md) | 7.8.0     | Yes                   | Yes                                |
-| [Samba](samba.md)     | 4.22.11   | Yes                   | Yes, with the user from the PAC    |
-| [Apache Kerby](kerby.md) | 2.1.0  | With settings, and only AES | With settings, and only AES  |
-| [Kerberos.NET](kerberosnet.md) | 4.6.168 | With a setting, and without messages | Only up to the reply, without messages |
-| [OpenJDK](java.md)    | 21.0.13.1 | Yes                   | With the setting for the KDC       |
-| [sspi-rs](sspi-rs.md) | 0.24.0    | Yes, and only AES     | With settings, and only AES        |
-| [Impacket](impacket.md) | 0.13.1  | It has no services    | With settings                      |
+| [MIT krb5](mit/README.md)    | 1.22.3    | Yes                   | With a setting                     |
+| [Heimdal](heimdal/README.md) | 7.8.0     | Yes                   | Yes                                |
+| [Samba](samba/README.md)     | 4.22.11   | Yes                   | Yes, with the user from the PAC    |
+| [Apache Kerby](kerby/README.md) | 2.1.0  | With settings, and only AES | With settings, and only AES  |
+| [Kerberos.NET](kerberosnet/README.md) | 4.6.168 | With a setting, and without messages | Only up to the reply, without messages |
+| [OpenJDK](java/README.md)    | 21.0.13.1 | Yes                   | With the setting for the KDC       |
+| [sspi-rs](sspi-rs/README.md) | 0.24.0    | Yes, and only AES     | With settings, and only AES        |
+| [Impacket](impacket/README.md) | 0.13.1  | It has no services    | With settings                      |
 
 With each of them and every encryption type, except as the pages of Apache Kerby, Kerberos.NET, sspi-rs and Impacket say, both sides authenticated each other, exchanged encrypted messages in both directions and
 delegated credentials. The messages were also of different
@@ -53,10 +53,10 @@ krb5, and the GSS-API of the domain controller was that of MIT krb5 1.21.3.
 
 | Peer                                       | Versions          | As a client of theirs | As a service for theirs |
 | ------------------------------------------ | ----------------- | --------------------- | ----------------------- |
-| [Apache httpd](httpd.md) with mod_auth_gssapi | 2.4.72, 1.6.4  | Yes                   | It is only a server     |
-| [curl](httpd.md)                           | 8.14.1            | It is only a client   | Yes                     |
-| [.NET](kerberosnet.md#web-client-and-server-of-net), with ASP.NET Core | 10.0 | Yes   | Yes                     |
-| [OpenJDK](java.md)                         | 21.0.13.1         | It has no server      | Yes                     |
+| [Apache httpd](httpd/README.md) with mod_auth_gssapi | 2.4.72, 1.6.4  | Yes                   | It is only a server     |
+| [curl](httpd/README.md)                           | 8.14.1            | It is only a client   | Yes                     |
+| [.NET](kerberosnet/README.md#web-client-and-server-of-net), with ASP.NET Core | 10.0 | Yes   | Yes                     |
+| [OpenJDK](java/README.md)                         | 21.0.13.1         | It has no server      | Yes                     |
 
 Each of them used `Negotiate` authentication ([RFC 4559](https://datatracker.ietf.org/doc/html/rfc4559)) with `spnego.NewClient` or `spnego.SPNEGOKRB5Authenticate`, over HTTP and
 HTTPS, and sent the body of a request again after the challenge. Over HTTPS, this library required the channel binding of the certificate
@@ -67,9 +67,9 @@ tickets were AES-256 ones of the KDC of MIT krb5, or of Kerberos.NET for .NET.
 
 | Peer                                       | Versions          | As a client of theirs | As a service for theirs |
 | ------------------------------------------ | ----------------- | --------------------- | ----------------------- |
-| [OpenLDAP](openldap.md) with Cyrus SASL    | 2.6.10, 2.1.28    | Yes                   | Yes                     |
-| [PostgreSQL](postgresql.md)                | 17.12             | Yes                   | Yes                     |
-| [LDAP client of Impacket](impacket.md)     | 0.13.1            | It is only a client   | With settings           |
+| [OpenLDAP](openldap/README.md) with Cyrus SASL    | 2.6.10, 2.1.28    | Yes                   | Yes                     |
+| [PostgreSQL](postgresql/README.md)                | 17.12             | Yes                   | Yes                     |
+| [LDAP client of Impacket](impacket/README.md)     | 0.13.1            | It is only a client   | With settings           |
 
 The first two authenticated and protected their connection with every encryption type of MIT krb5, whose KDC and GSS-API they used. These have a protocol
 of their own around the tokens, which the tests implement as far as they need it.
@@ -80,22 +80,22 @@ By default the library does as the RFCs say, including what they only recommend.
 
 | With                                  | Setting                                       | Without it                                                  |
 | ------------------------------------- | --------------------------------------------- | ----------------------------------------------------------- |
-| [MIT krb5](mit.md)                    | `service.AcceptPACWithoutLogonInfo`           | **Services refuse the tickets** of its KDC                  |
-| [MIT krb5](mit.md)                    | `service.PermitTransitedRealms`               | Services refuse clients that came through a realm that isn't on the hierarchical path, if the KDC didn't check it |
-| [Apache Kerby](kerby.md)              | `spnego.AcceptAPRepUnderSubkey` and `spnego.AcceptorSequenceFromInitiator` | Clients refuse its reply, and then its messages |
-| [Apache Kerby](kerby.md)              | `service.AcceptMissingGSSAPIChecksum`, `service.AnswerWithoutMutualRequest`, `gssapi.InitialReceiveSequenceNumber` and `gssapi.SequenceNumbersOf32Bits` | **Services refuse its tokens**, then it waits for a reply, and then its messages are refused |
-| [Kerberos.NET](kerberosnet.md)        | `spnego.AcceptUnframedAPRep`                  | Clients refuse its reply                                    |
-| [Kerberos.NET](kerberosnet.md)        | `spnego.AcceptAPRepUnderSubkey` with `spnego.InitiatorSubkey` | Clients refuse its reply               |
-| [OpenJDK](java.md)                    | Address types of 255 in `gssapi.ChannelBinding` | Channel bindings that a program sets don't match, except those of TLS |
-| [OpenLDAP](openldap.md)               | `gssapi.MaxReceiveBufferSize`, with `GSS-SPNEGO` | Long replies are refused                                 |
-| [sspi-rs](sspi-rs.md)                 | `service.AssertAcceptorSubkey` and `service.IgnoreNetBIOSTicketAddresses` | Its clients refuse the reply, and **services refuse its tickets** |
-| [Impacket](impacket.md)               | `service.AcceptUnframedAPReq` and `gssapi.AcceptorSubkey`, with its LDAP client | **Services refuse its token**, and then its messages |
-| [Impacket](impacket.md)               | `service.AssertAcceptorSubkey`, with `getKerberosType1` | Its AES messages are refused          |
-| [Heimdal](heimdal.md)                 | `udp_preference_limit` other than 1           | Passwords can't be changed                                  |
-| All, for RC4 without mutual authentication | `gssapi.AllowSharedKeystream`, which has a warning, except with [Heimdal](heimdal.md) | Messages can't be encrypted. Use `spnego.MutualAuthentication` rather than this setting |
+| [MIT krb5](mit/README.md)                    | `service.AcceptPACWithoutLogonInfo`           | **Services refuse the tickets** of its KDC                  |
+| [MIT krb5](mit/README.md)                    | `service.PermitTransitedRealms`               | Services refuse clients that came through a realm that isn't on the hierarchical path, if the KDC didn't check it |
+| [Apache Kerby](kerby/README.md)              | `spnego.AcceptAPRepUnderSubkey` and `spnego.AcceptorSequenceFromInitiator` | Clients refuse its reply, and then its messages |
+| [Apache Kerby](kerby/README.md)              | `service.AcceptMissingGSSAPIChecksum`, `service.AnswerWithoutMutualRequest`, `gssapi.InitialReceiveSequenceNumber` and `gssapi.SequenceNumbersOf32Bits` | **Services refuse its tokens**, then it waits for a reply, and then its messages are refused |
+| [Kerberos.NET](kerberosnet/README.md)        | `spnego.AcceptUnframedAPRep`                  | Clients refuse its reply                                    |
+| [Kerberos.NET](kerberosnet/README.md)        | `spnego.AcceptAPRepUnderSubkey` with `spnego.InitiatorSubkey` | Clients refuse its reply               |
+| [OpenJDK](java/README.md)                    | Address types of 255 in `gssapi.ChannelBinding` | Channel bindings that a program sets don't match, except those of TLS |
+| [OpenLDAP](openldap/README.md)               | `gssapi.MaxReceiveBufferSize`, with `GSS-SPNEGO` | Long replies are refused                                 |
+| [sspi-rs](sspi-rs/README.md)                 | `service.AssertAcceptorSubkey` and `service.IgnoreNetBIOSTicketAddresses` | Its clients refuse the reply, and **services refuse its tickets** |
+| [Impacket](impacket/README.md)               | `service.AcceptUnframedAPReq` and `gssapi.AcceptorSubkey`, with its LDAP client | **Services refuse its token**, and then its messages |
+| [Impacket](impacket/README.md)               | `service.AssertAcceptorSubkey`, with `getKerberosType1` | Its AES messages are refused          |
+| [Heimdal](heimdal/README.md)                 | `udp_preference_limit` other than 1           | Passwords can't be changed                                  |
+| All, for RC4 without mutual authentication | `gssapi.AllowSharedKeystream`, which has a warning, except with [Heimdal](heimdal/README.md) | Messages can't be encrypted. Use `spnego.MutualAuthentication` rather than this setting |
 | All, for RC4 messages that are only signed | `gssapi.AllowReplayableIntegrity`, which has a warning | Messages can only be encrypted. Negotiate the confidentiality layer rather than this setting |
 | All, for RC4 and triple DES           | `crypto.RegisterDeprecatedRC4HMAC` and `crypto.RegisterDeprecatedDes3CbcSha1Kd` | These encryption types aren't used |
-| [MIT krb5](mit.md), for Camellia      | `crypto.RegisterCamellia`                     | These encryption types aren't used                          |
+| [MIT krb5](mit/README.md), for Camellia      | `crypto.RegisterCamellia`                     | These encryption types aren't used                          |
 
 ## Do it yourself
 
@@ -147,7 +147,7 @@ Use that address in the `krb5.conf` of your program:
 | Administrator         | `admin`, or `Administrator` with Samba, with `Passw0rd-admin`                                             |
 | Service               | `HTTP/web.interop.test`, with the keytab `/var/krb5/service.keytab` in the container                      |
 | Keytab of `user`      | `/var/krb5/user.keytab`                                                                                   |
-| Peer of the GSS-API   | `gsspeer`, which [gsspeer.c](../../test/interop/peer/gsspeer.c) describes. It reads and writes tokens with their length in front |
+| Peer of the GSS-API   | `gsspeer`, which [gsspeer.c](internal/peer/gsspeer.c) describes. It reads and writes tokens with their length in front |
 | Web client            | `httppeer` with a URL, in the images `httpd`, `java` and `kerberosnet`. It sends its standard input          |
 | Web server            | Ports 80 and 443, in the images `httpd` and `kerberosnet`                                                    |
 

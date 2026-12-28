@@ -8,7 +8,7 @@ FROM maven:3-eclipse-temurin-8
 COPY kerby/pom.xml /src/
 RUN mvn -q -B -f /src/pom.xml dependency:copy-dependencies -DoutputDirectory=/opt/kerby
 
-COPY peer/GssPeer.java kerby/*.java kerby/jaas.conf /src/
+COPY internal/peer/GssPeer.java kerby/*.java kerby/jaas.conf /src/
 RUN javac -cp '/opt/kerby/*' -d /src /src/*.java
 
 COPY kerby/gsspeer kerby/kinit /usr/local/bin/

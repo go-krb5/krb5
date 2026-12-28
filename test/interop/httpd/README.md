@@ -7,7 +7,7 @@ SPDX-License-Identifier: Apache-2.0
 # Apache httpd and curl
 
 [Apache httpd](https://httpd.apache.org) takes `Negotiate` authentication with [mod_auth_gssapi](https://github.com/gssapi/mod_auth_gssapi), and
-[curl](https://curl.se) is the usual client for it. Both use the GSS-API of [MIT krb5](mit.md).
+[curl](https://curl.se) is the usual client for it. Both use the GSS-API of [MIT krb5](../mit/README.md).
 
 No spec violations were found.
 
@@ -24,7 +24,7 @@ c := spnego.NewClient(cl, nil, "HTTP/web.interop.test",
 )
 ```
 
-A service for curl, where the first setting is for the [KDC of MIT krb5](mit.md):
+A service for curl, where the first setting is for the [KDC of MIT krb5](../mit/README.md):
 
 ```go
 h := spnego.SPNEGOKRB5Authenticate(inner, kt,

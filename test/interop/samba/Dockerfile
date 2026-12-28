@@ -9,7 +9,7 @@ RUN apt-get update \
       gcc libc6-dev krb5-user ldb-tools libkrb5-dev python3-samba samba samba-ad-dc samba-ad-provision samba-dsdb-modules winbind \
  && rm -rf /var/lib/apt/lists/*
 
-COPY peer/gsspeer.c /src/
+COPY internal/peer/gsspeer.c /src/
 RUN gcc -Wall -Werror -o /usr/local/bin/gsspeer /src/gsspeer.c $(krb5-config --cflags --libs gssapi)
 
 COPY samba/trust.py /usr/local/bin/trust
