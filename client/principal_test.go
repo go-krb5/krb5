@@ -287,14 +287,14 @@ func TestDialSendKPasswd(t *testing.T) {
 			cl := asClient(t, "")
 			cl.Config.LibDefaults.UDPPreferenceLimit = tc.have
 
-			got, err := cl.dialSendKPasswd(func(tcp bool) (int, map[int]string, error) {
+			actual, err := cl.dialSendKPasswd(func(tcp bool) (int, map[int]string, error) {
 				if tcp && tc.onlyUDP {
 					return 0, nil, errors.New("no servers for TCP")
 				}
 
 				return 1, map[int]string{1: pc.LocalAddr().String()}, nil
 			}, []byte("request"))
-			assert.Equal(t, tc.expected, string(got))
+			assert.Equal(t, tc.expected, string(actual))
 
 			if tc.err != "" {
 				assert.ErrorContains(t, err, tc.err)

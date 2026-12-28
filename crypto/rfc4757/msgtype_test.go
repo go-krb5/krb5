@@ -26,9 +26,9 @@ func TestUsageToMSMsgTypeShouldFollowRFC4757Table(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct {
-		name  string
-		usage uint32
-		want  uint32
+		name     string
+		usage    uint32
+		expected uint32
 	}{
 		{"AsReqPaEncTimestamp", 1, 1},
 		{"AsRepTicket", 2, 2},
@@ -52,7 +52,7 @@ func TestUsageToMSMsgTypeShouldFollowRFC4757Table(t *testing.T) {
 			tb := UsageToMSMsgType(tc.usage)
 
 			require.Len(t, tb, 4, "T is a four octet field")
-			assert.Equal(t, tc.want, binary.LittleEndian.Uint32(tb))
+			assert.Equal(t, tc.expected, binary.LittleEndian.Uint32(tb))
 		})
 	}
 }
@@ -98,9 +98,9 @@ func TestUsageToMSMsgTypeGSSAPIUsages(t *testing.T) {
 	t.Parallel()
 
 	for _, tc := range []struct {
-		name  string
-		usage uint32
-		want  uint32
+		name     string
+		usage    uint32
+		expected uint32
 	}{
 		{"AcceptorSeal", keyusage.GSSAPI_ACCEPTOR_SEAL, 22},
 		{"AcceptorSign", keyusage.GSSAPI_ACCEPTOR_SIGN, 13},
@@ -110,7 +110,7 @@ func TestUsageToMSMsgTypeGSSAPIUsages(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			assert.Equal(t, tc.want, binary.LittleEndian.Uint32(UsageToMSMsgType(tc.usage)))
+			assert.Equal(t, tc.expected, binary.LittleEndian.Uint32(UsageToMSMsgType(tc.usage)))
 		})
 	}
 }

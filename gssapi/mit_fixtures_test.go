@@ -37,9 +37,9 @@ func TestMITWrapTokensUnwrap(t *testing.T) {
 					append(f.options(tok), InitialReceiveSequenceNumber(binary.BigEndian.Uint64(token[8:16])))...)
 				require.NoError(t, err)
 
-				got, err := session.Unwrap(token)
+				actual, err := session.Unwrap(token)
 				require.NoError(t, err, "token %d: %s from the %s", i, tok.Kind, tok.Sender)
-				assert.Equal(t, tok.message(t), got, "token %d", i)
+				assert.Equal(t, tok.message(t), actual, "token %d", i)
 			}
 		})
 	}
@@ -92,8 +92,8 @@ func TestMITTokensConsumeOneSequenceNumberEach(t *testing.T) {
 			for i, tok := range f.Tokens {
 				seq := binary.BigEndian.Uint64(tok.bytes(t)[8:16])
 
-				if want, ok := next[tok.Sender]; ok {
-					assert.Equal(t, want, seq, "token %d: %s from the %s", i, tok.Kind, tok.Sender)
+				if expected, ok := next[tok.Sender]; ok {
+					assert.Equal(t, expected, seq, "token %d: %s from the %s", i, tok.Kind, tok.Sender)
 				}
 
 				next[tok.Sender] = seq + 1

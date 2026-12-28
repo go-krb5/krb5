@@ -166,14 +166,14 @@ func TestTicketFlagsShouldUseTheByteOrderOfTheCacheVersion(t *testing.T) {
 			require.NoError(t, c2.Unmarshal(b))
 			require.Len(t, c2.Credentials, 1)
 
-			got := c2.Credentials[0].TicketFlags
-			assert.Equal(t, flags.Bytes, got.Bytes)
+			actual := c2.Credentials[0].TicketFlags
+			assert.Equal(t, flags.Bytes, actual.Bytes)
 
 			for _, f := range []int{flagsbits.Forwardable, flagsbits.Renewable, flagsbits.Initial, flagsbits.PreAuthent} {
-				assert.True(t, types.IsFlagSet(&got, f))
+				assert.True(t, types.IsFlagSet(&actual, f))
 			}
 
-			assert.False(t, types.IsFlagSet(&got, flagsbits.Proxiable))
+			assert.False(t, types.IsFlagSet(&actual, flagsbits.Proxiable))
 		})
 	}
 }

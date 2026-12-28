@@ -175,24 +175,24 @@ func TestAuthenticatorChecksumUnmarshalShouldRejectMalformedDelegation(t *testin
 	}
 
 	for _, tc := range []struct {
-		name    string
-		in      []byte
-		wantMsg string
+		name        string
+		in          []byte
+		expectedMsg string
 	}{
 		{
-			name:    "TruncatedBeforeDlgth",
-			in:      delegChecksum(func(b []byte) {})[:26],
-			wantMsg: "too short to carry the delegation fields",
+			name:        "TruncatedBeforeDlgth",
+			in:          delegChecksum(func(b []byte) {})[:26],
+			expectedMsg: "too short to carry the delegation fields",
 		},
 		{
-			name:    "WrongDlgOpt",
-			in:      delegChecksum(func(b []byte) { binary.LittleEndian.PutUint16(b[24:26], 2) }),
-			wantMsg: "delegation option identifier 2 rather than 1",
+			name:        "WrongDlgOpt",
+			in:          delegChecksum(func(b []byte) { binary.LittleEndian.PutUint16(b[24:26], 2) }),
+			expectedMsg: "delegation option identifier 2 rather than 1",
 		},
 		{
-			name:    "DlgthPastTheEnd",
-			in:      delegChecksum(func(b []byte) { binary.LittleEndian.PutUint16(b[26:28], 4096) }),
-			wantMsg: "declares a Deleg length of 4096",
+			name:        "DlgthPastTheEnd",
+			in:          delegChecksum(func(b []byte) { binary.LittleEndian.PutUint16(b[26:28], 4096) }),
+			expectedMsg: "declares a Deleg length of 4096",
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -203,7 +203,7 @@ func TestAuthenticatorChecksumUnmarshalShouldRejectMalformedDelegation(t *testin
 			err := c.Unmarshal(tc.in)
 
 			require.ErrorIs(t, err, ErrDelegationMalformed)
-			assert.Contains(t, err.Error(), tc.wantMsg)
+			assert.Contains(t, err.Error(), tc.expectedMsg)
 		})
 	}
 }

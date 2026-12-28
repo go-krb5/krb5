@@ -152,8 +152,8 @@ func TestEncKrbCredPartMarshalsSRealmAsAGeneralString(t *testing.T) {
 	b, err := (&EncKrbCredPart{TicketInfo: []KrbCredInfo{info}}).Marshal()
 	require.NoError(t, err)
 
-	want := append([]byte{0xa8, byte(len(utf8Realm) + 2), 0x1b, byte(len(utf8Realm))}, utf8Realm...)
-	assert.True(t, bytes.Contains(b, want), "srealm is not an explicitly tagged GeneralString of its octets")
+	expected := append([]byte{0xa8, byte(len(utf8Realm) + 2), 0x1b, byte(len(utf8Realm))}, utf8Realm...)
+	assert.True(t, bytes.Contains(b, expected), "srealm is not an explicitly tagged GeneralString of its octets")
 
 	var back EncKrbCredPart
 
@@ -205,13 +205,13 @@ func TestKRBCredShouldRoundTrip(t *testing.T) {
 	require.NoError(t, out.DecryptEncPart(key))
 
 	require.Len(t, out.DecryptedEncPart.TicketInfo, 1)
-	got := out.DecryptedEncPart.TicketInfo[0]
-	assert.Equal(t, info.PRealm, got.PRealm)
-	assert.Equal(t, info.PName, got.PName)
-	assert.Equal(t, info.SRealm, got.SRealm)
-	assert.Equal(t, info.SName, got.SName)
-	assert.Equal(t, info.Key, got.Key)
-	assert.True(t, info.EndTime.Equal(got.EndTime))
+	actual := out.DecryptedEncPart.TicketInfo[0]
+	assert.Equal(t, info.PRealm, actual.PRealm)
+	assert.Equal(t, info.PName, actual.PName)
+	assert.Equal(t, info.SRealm, actual.SRealm)
+	assert.Equal(t, info.SName, actual.SName)
+	assert.Equal(t, info.Key, actual.Key)
+	assert.True(t, info.EndTime.Equal(actual.EndTime))
 }
 
 // TestKRBCredEncPartShouldUseKeyUsage14 asserts RFC 4120 Section 5.8.1: the enc-part is "encrypted under the
@@ -338,12 +338,12 @@ func TestKRBCredCCacheShouldPairTicketsWithTheirInfo(t *testing.T) {
 	assert.Equal(t, info.PRealm, cc.GetClientRealm())
 
 	require.Len(t, cc.Credentials, 1)
-	got := cc.Credentials[0]
-	assert.Equal(t, info.Key, got.Key)
-	assert.Equal(t, info.SName, got.Server.PrincipalName)
-	assert.Equal(t, info.SRealm, got.Server.Realm)
-	assert.True(t, info.EndTime.Equal(got.EndTime))
-	assert.NotEmpty(t, got.Ticket, "the marshalled ticket must be carried so the cache is usable")
+	actual := cc.Credentials[0]
+	assert.Equal(t, info.Key, actual.Key)
+	assert.Equal(t, info.SName, actual.Server.PrincipalName)
+	assert.Equal(t, info.SRealm, actual.Server.Realm)
+	assert.True(t, info.EndTime.Equal(actual.EndTime))
+	assert.NotEmpty(t, actual.Ticket, "the marshalled ticket must be carried so the cache is usable")
 }
 
 // TestKRBCredCCacheShouldRejectAMismatchedCount asserts the pairing RFC 4120 Section 5.8.1 requires is checked

@@ -270,12 +270,12 @@ func TestKRBPrivBuiltWithMITKeyMatchesMITLayout(t *testing.T) {
 				assert.Equal(t, sortedTags(theirs), sortedTags(mitFields(t, outer[3].FullBytes, 0)),
 					"message %d: the enc-part carries the fields MIT's does", i)
 
-				var got KRBPriv
+				var actual KRBPriv
 
-				require.NoError(t, got.Unmarshal(b), "message %d", i)
-				assert.Equal(t, k.KeyType, got.EncPart.EType, "message %d", i)
+				require.NoError(t, actual.Unmarshal(b), "message %d", i)
+				assert.Equal(t, k.KeyType, actual.EncPart.EType, "message %d", i)
 
-				plain, err := crypto.DecryptEncPart(got.EncPart, k.key(t), keyusage.KRB_PRIV_ENCPART)
+				plain, err := crypto.DecryptEncPart(actual.EncPart, k.key(t), keyusage.KRB_PRIV_ENCPART)
 				require.NoError(t, err, "message %d", i)
 
 				var mitPriv KRBPriv
@@ -288,8 +288,8 @@ func TestKRBPrivBuiltWithMITKeyMatchesMITLayout(t *testing.T) {
 				assert.Equal(t, sortedTags(mitFields(t, mitPlain, asn1apptag.EncKrbPrivPart)),
 					sortedTags(mitFields(t, plain, asn1apptag.EncKrbPrivPart)), "message %d: %s mode", i, m.Mode)
 
-				require.NoError(t, got.DecryptEncPart(k.key(t)), "message %d", i)
-				assert.Equal(t, m.Payload, string(got.DecryptedEncPart.UserData), "message %d", i)
+				require.NoError(t, actual.DecryptEncPart(k.key(t)), "message %d", i)
+				assert.Equal(t, m.Payload, string(actual.DecryptedEncPart.UserData), "message %d", i)
 			}
 		})
 	}
@@ -324,12 +324,12 @@ func TestKRBCredBuiltWithMITKeyMatchesMITLayout(t *testing.T) {
 				sortedTags(mitFields(t, outer[3].FullBytes, 0)))
 			assert.Equal(t, mitOuter[2].FullBytes, outer[2].FullBytes)
 
-			var got KRBCred
+			var actual KRBCred
 
-			require.NoError(t, got.Unmarshal(b))
-			assert.Equal(t, k.KeyType, got.EncPart.EType)
+			require.NoError(t, actual.Unmarshal(b))
+			assert.Equal(t, k.KeyType, actual.EncPart.EType)
 
-			plain, err := crypto.DecryptEncPart(got.EncPart, k.key(t), keyusage.KRB_CRED_ENCPART)
+			plain, err := crypto.DecryptEncPart(actual.EncPart, k.key(t), keyusage.KRB_CRED_ENCPART)
 			require.NoError(t, err)
 
 			mitPlain, err := crypto.DecryptEncPart(theirs.EncPart, k.key(t), keyusage.KRB_CRED_ENCPART)
@@ -350,10 +350,10 @@ func TestKRBCredBuiltWithMITKeyMatchesMITLayout(t *testing.T) {
 			assert.Equal(t, sortedTags(mitFields(t, mitInfos[0].FullBytes, 0)),
 				sortedTags(mitFields(t, infos[0].FullBytes, 0)))
 
-			require.NoError(t, got.DecryptEncPart(k.key(t)))
-			require.Len(t, got.DecryptedEncPart.TicketInfo, 1)
+			require.NoError(t, actual.DecryptEncPart(k.key(t)))
+			require.Len(t, actual.DecryptedEncPart.TicketInfo, 1)
 
-			info := got.DecryptedEncPart.TicketInfo[0]
+			info := actual.DecryptedEncPart.TicketInfo[0]
 
 			assert.Equal(t, k.Cred.sessionKey(t), info.Key.KeyValue)
 			assert.Equal(t, k.Cred.Client.name(), info.PName)
@@ -466,31 +466,31 @@ func (m mitMessage) assertReplayFields(t *testing.T, i int, fields map[int]asn1.
 		require.Contains(t, fields, usecTag, "message %d", i)
 
 		var (
-			wantTS   time.Time
-			wantUsec int
+			expectedTS   time.Time
+			expectedUsec int
 		)
 
-		_, err := asn1.UnmarshalWithParams(fields[tsTag].FullBytes, &wantTS, "generalized")
+		_, err := asn1.UnmarshalWithParams(fields[tsTag].FullBytes, &expectedTS, "generalized")
 		require.NoError(t, err, "message %d", i)
 
-		_, err = asn1.Unmarshal(fields[usecTag].FullBytes, &wantUsec)
+		_, err = asn1.Unmarshal(fields[usecTag].FullBytes, &expectedUsec)
 		require.NoError(t, err, "message %d", i)
 
 		assert.False(t, ts.IsZero(), "message %d", i)
-		assert.True(t, wantTS.Equal(ts), "message %d: timestamp %v, MIT sent %v", i, ts, wantTS)
-		assert.Equal(t, wantUsec, usec, "message %d", i)
+		assert.True(t, expectedTS.Equal(ts), "message %d: timestamp %v, MIT sent %v", i, ts, expectedTS)
+		assert.Equal(t, expectedUsec, usec, "message %d", i)
 		assert.GreaterOrEqual(t, usec, 0, "message %d", i)
 		assert.Less(t, usec, 1000000, "message %d", i)
 		assert.Zero(t, seq, "message %d", i)
 	case mitModeSeq:
-		var want int64
+		var expected int64
 
 		if raw, ok := fields[seqTag]; ok {
-			_, err := asn1.Unmarshal(raw.FullBytes, &want)
+			_, err := asn1.Unmarshal(raw.FullBytes, &expected)
 			require.NoError(t, err, "message %d", i)
 		}
 
-		assert.Equal(t, want, seq, "message %d", i)
+		assert.Equal(t, expected, seq, "message %d", i)
 		assert.True(t, ts.IsZero(), "message %d", i)
 		assert.Zero(t, usec, "message %d", i)
 	default:

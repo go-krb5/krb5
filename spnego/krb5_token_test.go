@@ -544,7 +544,7 @@ func TestKRB5TokenVerifyShouldReportChannelBindingFailuresAsBadBindings(t *testi
 	require.NoError(t, kt.Unmarshal(b))
 
 	sent := &gssapi.ChannelBinding{ApplicationData: []byte("tls-server-end-point:sent")}
-	want := &gssapi.ChannelBinding{ApplicationData: []byte("tls-server-end-point:want")}
+	expected := &gssapi.ChannelBinding{ApplicationData: []byte("tls-server-end-point:want")}
 
 	newTokenWithTicketTimes := func(t *testing.T, cb *gssapi.ChannelBinding, start, end time.Time) *KRB5Token {
 		t.Helper()
@@ -576,7 +576,7 @@ func TestKRB5TokenVerifyShouldReportChannelBindingFailuresAsBadBindings(t *testi
 		return &KRB5Token{
 			tokID:    tb,
 			APReq:    apreq,
-			settings: service.NewSettings(kt, service.RequireChannelBinding(want)),
+			settings: service.NewSettings(kt, service.RequireChannelBinding(expected)),
 		}
 	}
 
@@ -608,7 +608,7 @@ func TestKRB5TokenVerifyShouldReportChannelBindingFailuresAsBadBindings(t *testi
 	t.Run("MatchingBinding", func(t *testing.T) {
 		t.Parallel()
 
-		ok, status := newToken(t, want).Verify()
+		ok, status := newToken(t, expected).Verify()
 		assert.True(t, ok)
 		assert.Equal(t, gssapi.StatusComplete, status.Code)
 	})
@@ -618,7 +618,7 @@ func TestKRB5TokenVerifyShouldReportChannelBindingFailuresAsBadBindings(t *testi
 
 		past := time.Now().UTC().Add(-24 * time.Hour)
 
-		ok, status := newTokenWithTicketTimes(t, want, past, past.Add(time.Hour)).Verify()
+		ok, status := newTokenWithTicketTimes(t, expected, past, past.Add(time.Hour)).Verify()
 		assert.False(t, ok)
 		assert.Equal(t, gssapi.StatusDefectiveToken, status.Code)
 		assert.NotEqual(t, gssapi.StatusBadBindings, status.Code)
@@ -656,7 +656,7 @@ func TestKRB5TokenUnmarshalAcceptsTheMechanismsSPNEGONegotiates(t *testing.T) {
 		oid  asn1.ObjectIdentifier
 	}{
 		{"KRB5", gssapi.OIDKRB5.OID()},
-		{"MS legacy KRB5", gssapi.OIDMSLegacyKRB5.OID()},
+		{"MSLegacyKRB5", gssapi.OIDMSLegacyKRB5.OID()},
 	}
 
 	for _, tc := range testCases {

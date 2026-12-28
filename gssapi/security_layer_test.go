@@ -126,9 +126,9 @@ func TestSecurityLayerSessionRoundTrip(t *testing.T) {
 						t.Run(name, func(t *testing.T) {
 							initiator, acceptor := testSecurityLayerPair(t, id, layer, 0)
 
-							want := message
-							if want == nil {
-								want = []byte{}
+							expected := message
+							if expected == nil {
+								expected = []byte{}
 							}
 
 							token, err := initiator.Wrap(message)
@@ -138,16 +138,16 @@ func TestSecurityLayerSessionRoundTrip(t *testing.T) {
 								assert.NotContains(t, string(token), string(message))
 							}
 
-							got, err := acceptor.Unwrap(token)
+							actual, err := acceptor.Unwrap(token)
 							require.NoError(t, err)
-							assert.Equal(t, want, got, "the unwrapped message must match the original")
+							assert.Equal(t, expected, actual, "the unwrapped message must match the original")
 
 							reply, err := acceptor.Wrap(message)
 							require.NoError(t, err)
 
-							got, err = initiator.Unwrap(reply)
+							actual, err = initiator.Unwrap(reply)
 							require.NoError(t, err)
-							assert.Equal(t, want, got)
+							assert.Equal(t, expected, actual)
 						})
 					}
 				})
@@ -214,9 +214,9 @@ func TestSecurityLayerSessionPaddingIsRemoved(t *testing.T) {
 		token, err := initiator.Wrap(message)
 		require.NoError(t, err)
 
-		got, err := acceptor.Unwrap(token)
+		actual, err := acceptor.Unwrap(token)
 		require.NoError(t, err)
-		assert.Equal(t, message, got, "message of %d bytes", messageLen)
+		assert.Equal(t, message, actual, "message of %d bytes", messageLen)
 	}
 }
 
@@ -393,9 +393,9 @@ func TestSecurityLayerSessionUnwrapRejections(t *testing.T) {
 		token, err := initiator.Wrap(message)
 		require.NoError(t, err)
 
-		got, err := acceptor.Unwrap(token)
+		actual, err := acceptor.Unwrap(token)
 		require.NoError(t, err)
-		assert.Equal(t, message, got)
+		assert.Equal(t, message, actual)
 
 		signer, err := NewSecurityLayerSession(key, SecurityLayerIntegrity, true, 0, InitialSendSequenceNumber(1))
 		require.NoError(t, err)
@@ -403,9 +403,9 @@ func TestSecurityLayerSessionUnwrapRejections(t *testing.T) {
 		next, err := signer.Wrap(message)
 		require.NoError(t, err)
 
-		got, err = acceptor.Unwrap(next)
+		actual, err = acceptor.Unwrap(next)
 		require.NoError(t, err)
-		assert.Equal(t, message, got)
+		assert.Equal(t, message, actual)
 	})
 
 	t.Run("ShouldRejectATamperedSealedTokenWhenIntegrityWasNegotiated", func(t *testing.T) {
@@ -543,9 +543,9 @@ func TestSecurityLayerSessionRotatedToken(t *testing.T) {
 
 				rotated := rotateSecurityLayerToken(t, token, rrc)
 
-				got, err := acceptor.Unwrap(rotated)
+				actual, err := acceptor.Unwrap(rotated)
 				require.NoError(t, err, "rotation count %d", rrc)
-				assert.Equal(t, message, got, "rotation count %d", rrc)
+				assert.Equal(t, message, actual, "rotation count %d", rrc)
 			}
 		})
 	}
@@ -576,9 +576,9 @@ func TestSecurityLayerSessionSASLFraming(t *testing.T) {
 
 	r := bytes.NewReader(frame)
 
-	got, err := acceptor.UnwrapFromSASLFraming(r)
+	actual, err := acceptor.UnwrapFromSASLFraming(r)
 	require.NoError(t, err)
-	assert.Equal(t, message, got)
+	assert.Equal(t, message, actual)
 	assert.Zero(t, r.Len(), "the reader must be left at the end of the buffer")
 }
 
@@ -646,22 +646,22 @@ func TestSecureConn(t *testing.T) {
 				errs <- err
 			}()
 
-			got := make([]byte, len(message))
-			_, err := io.ReadFull(server, got)
+			actual := make([]byte, len(message))
+			_, err := io.ReadFull(server, actual)
 			require.NoError(t, err)
 			require.NoError(t, <-errs)
-			assert.Equal(t, message, got)
+			assert.Equal(t, message, actual)
 
 			go func() {
 				_, err := server.Write(message)
 				errs <- err
 			}()
 
-			got = make([]byte, len(message))
-			_, err = io.ReadFull(client, got)
+			actual = make([]byte, len(message))
+			_, err = io.ReadFull(client, actual)
 			require.NoError(t, err)
 			require.NoError(t, <-errs)
-			assert.Equal(t, message, got)
+			assert.Equal(t, message, actual)
 		})
 	}
 }
@@ -675,12 +675,12 @@ func TestSecureConnPartialRead(t *testing.T) {
 		_, _ = client.Write(message)
 	}()
 
-	got := make([]byte, 4)
+	actual := make([]byte, 4)
 
-	n, err := server.Read(got)
+	n, err := server.Read(actual)
 	require.NoError(t, err)
 	assert.Equal(t, 4, n)
-	assert.Equal(t, []byte("0123"), got)
+	assert.Equal(t, []byte("0123"), actual)
 
 	rest := make([]byte, 6)
 	_, err = io.ReadFull(server, rest)
@@ -701,10 +701,10 @@ func TestSecureConnSplitsLargeWrites(t *testing.T) {
 		assert.Equal(t, len(message), n)
 	}()
 
-	got := make([]byte, len(message))
-	_, err := io.ReadFull(server, got)
+	actual := make([]byte, len(message))
+	_, err := io.ReadFull(server, actual)
 	require.NoError(t, err)
-	assert.Equal(t, message, got)
+	assert.Equal(t, message, actual)
 }
 
 func TestSecureConnEmptyWrite(t *testing.T) {
@@ -803,27 +803,27 @@ func TestSecurityLayerSessionInteroperability(t *testing.T) {
 		s, err := NewSecurityLayerSession(getSessionKey(), SecurityLayerIntegrity, true, 0)
 		require.NoError(t, err)
 
-		got, err := s.Unwrap(fromAcceptor)
+		actual, err := s.Unwrap(fromAcceptor)
 		require.NoError(t, err)
-		assert.Equal(t, payload, got)
+		assert.Equal(t, payload, actual)
 	})
 
 	t.Run("ShouldWrapTheTokenTheInitiatorReplied", func(t *testing.T) {
 		s, err := NewSecurityLayerSession(getSessionKey(), SecurityLayerIntegrity, true, 0)
 		require.NoError(t, err)
 
-		got, err := s.Wrap(payload)
+		actual, err := s.Wrap(payload)
 		require.NoError(t, err)
-		assert.Equal(t, fromInitiator, got)
+		assert.Equal(t, fromInitiator, actual)
 	})
 
 	t.Run("ShouldUnwrapTheTokenTheInitiatorReplied", func(t *testing.T) {
 		s, err := NewSecurityLayerSession(getSessionKey(), SecurityLayerIntegrity, false, 0)
 		require.NoError(t, err)
 
-		got, err := s.Unwrap(fromInitiator)
+		actual, err := s.Unwrap(fromInitiator)
 		require.NoError(t, err)
-		assert.Equal(t, payload, got)
+		assert.Equal(t, payload, actual)
 	})
 }
 

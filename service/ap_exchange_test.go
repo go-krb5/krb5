@@ -532,10 +532,10 @@ func TestVerifyAPREQWithChannelBindingConfigured(t *testing.T) {
 
 		APReq := newSealedAPReq(t)
 
-		wantBinding := &gssapi.ChannelBinding{ApplicationData: []byte("tls-server-end-point:want")}
+		expectedBinding := &gssapi.ChannelBinding{ApplicationData: []byte("tls-server-end-point:want")}
 
 		h, _ := types.GetHostAddress("127.0.0.1:1234")
-		s := NewSettings(kt, ClientAddress(h), RequireChannelBinding(wantBinding))
+		s := NewSettings(kt, ClientAddress(h), RequireChannelBinding(expectedBinding))
 
 		ok, _, err := VerifyAPREQ(&APReq, s)
 		require.False(t, ok)
@@ -577,9 +577,9 @@ func TestVerifyChannelBindingShouldRejectAMismatchedBinding(t *testing.T) {
 	t.Parallel()
 
 	sent := &gssapi.ChannelBinding{ApplicationData: []byte("tls-server-end-point:sent")}
-	want := &gssapi.ChannelBinding{ApplicationData: []byte("tls-server-end-point:want")}
+	expected := &gssapi.ChannelBinding{ApplicationData: []byte("tls-server-end-point:want")}
 
-	err := verifyChannelBinding(testAPReqWithChecksum(chksumtype.GSSAPI, testGSSAPIChecksum(sent)), want)
+	err := verifyChannelBinding(testAPReqWithChecksum(chksumtype.GSSAPI, testGSSAPIChecksum(sent)), expected)
 	require.ErrorIs(t, err, ErrBadChannelBinding)
 	assert.Contains(t, err.Error(), "channel binding mismatch")
 }
@@ -594,13 +594,13 @@ func TestVerifyChannelBindingShouldRejectAMismatchedBinding(t *testing.T) {
 func TestVerifyChannelBindingShouldRejectAnUnboundRequest(t *testing.T) {
 	t.Parallel()
 
-	want := &gssapi.ChannelBinding{ApplicationData: []byte("tls-server-end-point:want")}
+	expected := &gssapi.ChannelBinding{ApplicationData: []byte("tls-server-end-point:want")}
 
 	cksum := testGSSAPIChecksum(nil)
 	require.Equal(t, uint32(16), binary.LittleEndian.Uint32(cksum[:4]))
 	require.Equal(t, make([]byte, 16), cksum[4:20])
 
-	err := verifyChannelBinding(testAPReqWithChecksum(chksumtype.GSSAPI, cksum), want)
+	err := verifyChannelBinding(testAPReqWithChecksum(chksumtype.GSSAPI, cksum), expected)
 	require.ErrorIs(t, err, ErrBadChannelBinding)
 	assert.Contains(t, err.Error(), "channel binding mismatch")
 }
@@ -608,26 +608,26 @@ func TestVerifyChannelBindingShouldRejectAnUnboundRequest(t *testing.T) {
 func TestVerifyChannelBindingShouldRejectAMalformedChecksum(t *testing.T) {
 	t.Parallel()
 
-	want := &gssapi.ChannelBinding{ApplicationData: []byte("tls-server-end-point:want")}
+	expected := &gssapi.ChannelBinding{ApplicationData: []byte("tls-server-end-point:want")}
 
 	// lgthChecksum builds an otherwise well formed checksum whose four octet Lgth field declares the width given
 	// rather than the 16 RFC 4121 Section 4.1.1 fixes.
 	lgthChecksum := func(lgth uint32) []byte {
-		c := testGSSAPIChecksum(want)
+		c := testGSSAPIChecksum(expected)
 		binary.LittleEndian.PutUint32(c[:4], lgth)
 
 		return c
 	}
 
 	for _, tc := range []struct {
-		name      string
-		cksumType int32
-		checksum  []byte
-		wantMsg   string
+		name        string
+		cksumType   int32
+		checksum    []byte
+		expectedMsg string
 	}{
-		{"WrongType", chksumtype.HMAC_SHA1_96_AES256, make([]byte, 24), wantMsgNoGSSAPIChecksum},
-		{"TooShort", chksumtype.GSSAPI, make([]byte, 23), wantMsgNoGSSAPIChecksum},
-		{"Empty", chksumtype.GSSAPI, nil, wantMsgNoGSSAPIChecksum},
+		{"WrongType", chksumtype.HMAC_SHA1_96_AES256, make([]byte, 24), expectedMsgNoGSSAPIChecksum},
+		{"TooShort", chksumtype.GSSAPI, make([]byte, 23), expectedMsgNoGSSAPIChecksum},
+		{"Empty", chksumtype.GSSAPI, nil, expectedMsgNoGSSAPIChecksum},
 		{"ZeroLgth", chksumtype.GSSAPI, lgthChecksum(0), "declares a Bnd length of 0 rather than 16"},
 		{"ShortLgth", chksumtype.GSSAPI, lgthChecksum(8), "declares a Bnd length of 8 rather than 16"},
 		{"LongLgth", chksumtype.GSSAPI, lgthChecksum(32), "declares a Bnd length of 32 rather than 16"},
@@ -635,9 +635,9 @@ func TestVerifyChannelBindingShouldRejectAMalformedChecksum(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			err := verifyChannelBinding(testAPReqWithChecksum(tc.cksumType, tc.checksum), want)
+			err := verifyChannelBinding(testAPReqWithChecksum(tc.cksumType, tc.checksum), expected)
 			require.ErrorIs(t, err, ErrBadChannelBinding)
-			assert.Contains(t, err.Error(), tc.wantMsg)
+			assert.Contains(t, err.Error(), tc.expectedMsg)
 		})
 	}
 }
@@ -722,21 +722,21 @@ func TestExtractDelegatedCredentialShouldRejectABrokenDelegation(t *testing.T) {
 	cname := types.PrincipalName{NameType: nametype.KRB_NT_PRINCIPAL, NameString: []string{"testuser1"}}
 
 	for _, tc := range []struct {
-		name    string
-		mutate  func(*messages.APReq)
-		wantMsg string
+		name        string
+		mutate      func(*messages.APReq)
+		expectedMsg string
 	}{
 		{
-			name:    "WrongDlgOpt",
-			mutate:  func(r *messages.APReq) { binary.LittleEndian.PutUint16(r.Authenticator.Cksum.Checksum[24:26], 2) },
-			wantMsg: "delegation option identifier",
+			name:        "WrongDlgOpt",
+			mutate:      func(r *messages.APReq) { binary.LittleEndian.PutUint16(r.Authenticator.Cksum.Checksum[24:26], 2) },
+			expectedMsg: "delegation option identifier",
 		},
 		{
 			name: "UndecryptableCredential",
 			mutate: func(r *messages.APReq) {
 				r.Ticket.DecryptedEncPart.Key = types.EncryptionKey{KeyType: 18, KeyValue: bytes.Repeat([]byte{0x01}, 32)}
 			},
-			wantMsg: "could not decrypt",
+			expectedMsg: "could not decrypt",
 		},
 		{
 			name: "CorruptCredential",
@@ -744,7 +744,7 @@ func TestExtractDelegatedCredentialShouldRejectABrokenDelegation(t *testing.T) {
 				cksum := r.Authenticator.Cksum.Checksum
 				cksum[len(cksum)-1] ^= 0xFF
 			},
-			wantMsg: "delegated credential",
+			expectedMsg: "delegated credential",
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -758,7 +758,7 @@ func TestExtractDelegatedCredentialShouldRejectABrokenDelegation(t *testing.T) {
 			err := extractDelegatedCredential(APReq, creds)
 
 			require.ErrorIs(t, err, ErrBadDelegation)
-			assert.Contains(t, err.Error(), tc.wantMsg)
+			assert.Contains(t, err.Error(), tc.expectedMsg)
 
 			var krberr messages.KRBError
 
@@ -867,9 +867,9 @@ func TestVerifyChannelBindingSupportShouldRejectOnlyWhenBothConditionsHold(t *te
 func TestVerifyChannelBindingShouldStillRefuseAnAdvertisedButUnboundRequest(t *testing.T) {
 	t.Parallel()
 
-	want := &gssapi.ChannelBinding{ApplicationData: []byte("tls-server-end-point:want")}
+	expected := &gssapi.ChannelBinding{ApplicationData: []byte("tls-server-end-point:want")}
 
-	err := verifyChannelBinding(testAPReqAdvertisingCBT(t, nil), want)
+	err := verifyChannelBinding(testAPReqAdvertisingCBT(t, nil), expected)
 
 	require.ErrorIs(t, err, ErrBadChannelBinding)
 	assert.Contains(t, err.Error(), "channel binding mismatch")

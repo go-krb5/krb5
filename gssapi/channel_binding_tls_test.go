@@ -155,17 +155,17 @@ func TestNewChannelBindingTLSExporterShouldUseZeroLengthContextPerRFC9266(t *tes
 	c, err := NewChannelBindingTLSExporter(&cs)
 	require.NoError(t, err)
 
-	wantZeroLength, err := cs.ExportKeyingMaterial(channelBindingExporterLabel, []byte{}, channelBindingExporterLength)
+	expectedZeroLength, err := cs.ExportKeyingMaterial(channelBindingExporterLabel, []byte{}, channelBindingExporterLength)
 	require.NoError(t, err)
 
 	nilContext, err := cs.ExportKeyingMaterial(channelBindingExporterLabel, nil, channelBindingExporterLength)
 	require.NoError(t, err)
 
-	require.NotEqual(t, nilContext, wantZeroLength,
+	require.NotEqual(t, nilContext, expectedZeroLength,
 		"TLS 1.2 exporter output is expected to differ between a nil and a zero-length context; if this fails, "+
 			"Go's ExportKeyingMaterial behaviour changed and the regression guard below no longer proves anything")
 
-	assert.Equal(t, append([]byte("tls-exporter:"), wantZeroLength...), c.ApplicationData)
+	assert.Equal(t, append([]byte("tls-exporter:"), expectedZeroLength...), c.ApplicationData)
 	assert.NotEqual(t, append([]byte("tls-exporter:"), nilContext...), c.ApplicationData)
 }
 

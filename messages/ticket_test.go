@@ -313,13 +313,13 @@ func TestTicketUnmarshalShouldNotAcceptADecryptedEncPart(t *testing.T) {
 	}, asn1.WithMarshalSlicePreserveTypes(true), asn1.WithMarshalSliceAllowStrings(true))
 	require.NoError(t, err)
 
-	var got Ticket
+	var actual Ticket
 
-	if err := got.Unmarshal(appendToSequence(t, b, forged)); err == nil {
-		assert.Empty(t, got.DecryptedEncPart.CName.NameString,
+	if err := actual.Unmarshal(appendToSequence(t, b, forged)); err == nil {
+		assert.Empty(t, actual.DecryptedEncPart.CName.NameString,
 			"a client name appended to the wire ticket became its decrypted part")
-		assert.Empty(t, got.DecryptedEncPart.CRealm)
-		assert.Empty(t, got.DecryptedEncPart.Key.KeyValue,
+		assert.Empty(t, actual.DecryptedEncPart.CRealm)
+		assert.Empty(t, actual.DecryptedEncPart.Key.KeyValue,
 			"a session key appended to the wire ticket became its decrypted part")
 	}
 }

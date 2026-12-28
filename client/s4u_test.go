@@ -124,14 +124,14 @@ func TestAReplyThatIsNotTheTicketAskedForIsRefused(t *testing.T) {
 	t.Parallel()
 
 	for name, tc := range map[string]struct {
-		answer func(t *testing.T, req messages.TGSReq, sessionKey types.EncryptionKey) []byte
-		want   string
+		answer   func(t *testing.T, req messages.TGSReq, sessionKey types.EncryptionKey) []byte
+		expected string
 	}{
 		"in the service's own name": {
 			answer: func(t *testing.T, req messages.TGSReq, sessionKey types.EncryptionKey) []byte {
 				return reply(t, req, s4uSessionKey(), types.NewPrincipalName(nametype.KRB_NT_PRINCIPAL, s4uService), true)
 			},
-			want: "not in the name it was requested for",
+			expected: "not in the name it was requested for",
 		},
 		"under another key": {
 			answer: func(t *testing.T, req messages.TGSReq, _ types.EncryptionKey) []byte {
@@ -139,13 +139,13 @@ func TestAReplyThatIsNotTheTicketAskedForIsRefused(t *testing.T) {
 
 				return reply(t, req, other, alice(), true)
 			},
-			want: "decrypt",
+			expected: "decrypt",
 		},
 		"not a reply": {
 			answer: func(*testing.T, messages.TGSReq, types.EncryptionKey) []byte {
 				return []byte{0x30, 0x03, 0x02, 0x01, 0x05}
 			},
-			want: "process the TGS_REP",
+			expected: "process the TGS_REP",
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -156,7 +156,7 @@ func TestAReplyThatIsNotTheTicketAskedForIsRefused(t *testing.T) {
 
 			_, _, err := cl.S4U2Self(alice(), s4uRealm)
 			require.Error(t, err)
-			assert.Contains(t, err.Error(), tc.want)
+			assert.Contains(t, err.Error(), tc.expected)
 		})
 	}
 }

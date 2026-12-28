@@ -41,12 +41,12 @@ func TestS2KparamsToItertionsBounds(t *testing.T) {
 		iterations int64
 		err        bool
 	}{
-		{name: "the RFC 3962 default of 4096", s2kparams: "00001000", iterations: 4096},
-		{name: "the minimum expressible count", s2kparams: "00000001", iterations: 1},
-		{name: "the maximum accepted count", s2kparams: common.IterationsToS2Kparams(common.MaxS2KIterations), iterations: int64(common.MaxS2KIterations)},
-		{name: "one past the maximum", s2kparams: common.IterationsToS2Kparams(common.MaxS2KIterations + 1), err: true},
-		{name: "not eight hex digits", s2kparams: "0000", err: true},
-		{name: "not hex", s2kparams: "zzzzzzzz", err: true},
+		{name: "TheRFC3962DefaultOf4096", s2kparams: "00001000", iterations: 4096},
+		{name: "TheMinimumExpressibleCount", s2kparams: "00000001", iterations: 1},
+		{name: "TheMaximumAcceptedCount", s2kparams: common.IterationsToS2Kparams(common.MaxS2KIterations), iterations: int64(common.MaxS2KIterations)},
+		{name: "OnePastTheMaximum", s2kparams: common.IterationsToS2Kparams(common.MaxS2KIterations + 1), err: true},
+		{name: "NotEightHexDigits", s2kparams: "0000", err: true},
+		{name: "NotHex", s2kparams: "zzzzzzzz", err: true},
 	}
 
 	for _, tc := range testCases {

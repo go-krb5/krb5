@@ -45,8 +45,8 @@ func TestPreAuthETypeRejectsEmptyETypeInfo(t *testing.T) {
 		patyp int32
 		value any
 	}{
-		{"empty ETYPE-INFO2", patype.PA_ETYPE_INFO2, types.ETypeInfo2{}},
-		{"empty ETYPE-INFO", patype.PA_ETYPE_INFO, types.ETypeInfo{}},
+		{"EmptyETYPEINFO2", patype.PA_ETYPE_INFO2, types.ETypeInfo2{}},
+		{"EmptyETYPEINFO", patype.PA_ETYPE_INFO, types.ETypeInfo{}},
 	}
 
 	for _, tc := range testCases {

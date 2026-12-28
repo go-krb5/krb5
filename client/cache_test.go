@@ -180,7 +180,7 @@ func TestCacheJSON(t *testing.T) {
 func TestCacheShouldRetainTheServerSupportedEncryptionTypes(t *testing.T) {
 	t.Parallel()
 
-	want := types.NewSupportedETypesFromIDs([]int32{etypeID.AES256_CTS_HMAC_SHA1_96})
+	expected := types.NewSupportedETypesFromIDs([]int32{etypeID.AES256_CTS_HMAC_SHA1_96})
 
 	c := NewCache()
 	tkt := messages.Ticket{
@@ -188,11 +188,11 @@ func TestCacheShouldRetainTheServerSupportedEncryptionTypes(t *testing.T) {
 	}
 
 	c.addEntry(tkt, time.Unix(0, 0).UTC(), time.Unix(10, 0).UTC(), time.Unix(20, 0).UTC(), time.Unix(30, 0).UTC(),
-		types.EncryptionKey{}, want, asn1.BitString{})
+		types.EncryptionKey{}, expected, asn1.BitString{})
 
 	e, ok := c.getEntry("HTTP/host.test.gokrb5")
 	require.True(t, ok)
-	assert.Equal(t, want, e.SupportedETypes)
+	assert.Equal(t, expected, e.SupportedETypes)
 }
 
 func TestOKAsDelegateShouldReportTheCachedTicketFlag(t *testing.T) {

@@ -368,11 +368,11 @@ func TestTGSRepVerifyChecksTheServiceName(t *testing.T) {
 		replied types.PrincipalName
 		ok      bool
 	}{
-		{"the service requested", asked, true},
-		{"a referral to another realm", types.NewPrincipalName(nametype.KRB_NT_SRV_INST, "krbtgt/OTHER.GOKRB5"), true},
-		{"a different service", types.NewPrincipalName(nametype.KRB_NT_SRV_INST, "HTTP/elsewhere.test.gokrb5"), false},
-		{"a different service on the same host", types.NewPrincipalName(nametype.KRB_NT_SRV_INST, "ldap/host.test.gokrb5"), false},
-		{"no service name at all", types.PrincipalName{NameType: nametype.KRB_NT_SRV_INST}, false},
+		{"TheServiceRequested", asked, true},
+		{"AReferralToAnotherRealm", types.NewPrincipalName(nametype.KRB_NT_SRV_INST, "krbtgt/OTHER.GOKRB5"), true},
+		{"ADifferentService", types.NewPrincipalName(nametype.KRB_NT_SRV_INST, "HTTP/elsewhere.test.gokrb5"), false},
+		{"ADifferentServiceOnTheSameHost", types.NewPrincipalName(nametype.KRB_NT_SRV_INST, "ldap/host.test.gokrb5"), false},
+		{"NoServiceNameAtAll", types.PrincipalName{NameType: nametype.KRB_NT_SRV_INST}, false},
 	}
 
 	for _, tc := range testCases {

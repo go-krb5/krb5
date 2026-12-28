@@ -162,25 +162,25 @@ func TestSambaDeviceClaimsInfo(t *testing.T) {
 				assert.Equal(t, expected.ID, entries[i].ID)
 				assert.Equal(t, expected.Type, entries[i].Type)
 
-				var got any
+				var actual any
 
 				switch entries[i].Type {
 				case mstypes.ClaimTypeIDInt64:
-					got = entries[i].TypeInt64.Value
+					actual = entries[i].TypeInt64.Value
 				case mstypes.ClaimTypeIDUInt64:
-					got = entries[i].TypeUInt64.Value
+					actual = entries[i].TypeUInt64.Value
 				case mstypes.ClaimsTypeIDBoolean:
-					got = entries[i].TypeBool.Value
+					actual = entries[i].TypeBool.Value
 				case mstypes.ClaimTypeIDString:
 					values := make([]string, 0, len(entries[i].TypeString.Value))
 					for _, v := range entries[i].TypeString.Value {
 						values = append(values, v.Value)
 					}
 
-					got = values
+					actual = values
 				}
 
-				b, err := json.Marshal(got)
+				b, err := json.Marshal(actual)
 				require.NoError(t, err)
 				assert.Equal(t, exactJSON(t, expected.Values), exactJSON(t, b))
 			}

@@ -54,9 +54,9 @@ func TestResolveCCache(t *testing.T) {
 			Ticket:      []byte(s[0]),
 		})
 	}
-	want, err := c.Marshal()
+	expected, err := c.Marshal()
 	require.NoError(t, err)
-	require.NoError(t, os.WriteFile(file, want, 0o600))
+	require.NoError(t, os.WriteFile(file, expected, 0o600))
 
 	endian := c.getEndian()
 	princ, err := c.writePrincipal(c.DefaultPrincipal, endian)
@@ -123,11 +123,11 @@ func TestResolveCCache(t *testing.T) {
 	cfg, err := config.NewFromString("[libdefaults]\nkcm_socket = " + socket)
 	require.NoError(t, err)
 	for _, name := range []string{"FILE:" + file, file, "KCM:", "KCM:1000"} {
-		got, err := ResolveCCache(name, cfg)
+		actual, err := ResolveCCache(name, cfg)
 		require.NoError(t, err, name)
-		b, err := got.Marshal()
+		b, err := actual.Marshal()
 		require.NoError(t, err, name)
-		require.Equal(t, want, b, name)
+		require.Equal(t, expected, b, name)
 	}
 	_, err = ResolveCCache("KCM:1001", cfg)
 	require.EqualError(

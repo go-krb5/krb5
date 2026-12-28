@@ -45,12 +45,12 @@ func TestDelegatedCredentialsShouldRoundTrip(t *testing.T) {
 	assert.Nil(t, cc)
 	assert.False(t, ok, "credentials with no delegation must report none")
 
-	want := NewV4CCache()
-	c.SetDelegatedCredentials(want)
+	expected := NewV4CCache()
+	c.SetDelegatedCredentials(expected)
 
 	cc, ok = c.DelegatedCredentials()
 	require.True(t, ok)
-	assert.Same(t, want, cc)
+	assert.Same(t, expected, cc)
 }
 
 func TestMarshalWithDelegatedCredentials(t *testing.T) {

@@ -144,14 +144,14 @@ func TestCCacheUnmarshalRejectsMalformedData(t *testing.T) {
 		name string
 		b    []byte
 	}{
-		{"empty", []byte{}},
-		{"first byte only", valid[:1]},
-		{"version byte only", valid[:2]},
-		{"truncated header length", valid[:3]},
-		{"truncated header field", valid[:6]},
-		{"truncated default principal", valid[:20]},
-		{"truncated mid credential", valid[:len(valid)/2]},
-		{"truncated one byte short", valid[:len(valid)-1]},
+		{"Empty", []byte{}},
+		{"FirstByteOnly", valid[:1]},
+		{"VersionByteOnly", valid[:2]},
+		{"TruncatedHeaderLength", valid[:3]},
+		{"TruncatedHeaderField", valid[:6]},
+		{"TruncatedDefaultPrincipal", valid[:20]},
+		{"TruncatedMidCredential", valid[:len(valid)/2]},
+		{"TruncatedOneByteShort", valid[:len(valid)-1]},
 	}
 
 	for _, tc := range testCases {

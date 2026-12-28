@@ -82,10 +82,10 @@ func TestPACTypeUnmarshalRejectsBufferOutsideData(t *testing.T) {
 		size   uint32
 		offset uint64
 	}{
-		{"offset beyond the data", 64, 0xFFFF, 0xFFFFFF},
-		{"offset within the data but size runs past the end", 64, 0xFFFF, 24},
-		{"offset at the very end of the address space", 64, 8, ^uint64(0)},
-		{"offset and size sum wraps", 64, 0xFFFFFFFF, ^uint64(0) - 16},
+		{"OffsetBeyondTheData", 64, 0xFFFF, 0xFFFFFF},
+		{"OffsetWithinTheDataButSizeRunsPastTheEnd", 64, 0xFFFF, 24},
+		{"OffsetAtTheVeryEndOfTheAddressSpace", 64, 8, ^uint64(0)},
+		{"OffsetAndSizeSumWraps", 64, 0xFFFFFFFF, ^uint64(0) - 16},
 	}
 
 	for _, tc := range testCases {

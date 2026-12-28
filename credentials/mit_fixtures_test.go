@@ -51,34 +51,34 @@ func TestMITCCacheCredentials(t *testing.T) {
 			c := f.parse(t)
 			require.Len(t, c.Credentials, len(f.MIT.Credentials))
 
-			for i, want := range f.MIT.Credentials {
-				got := c.Credentials[i]
-				msg := "credential " + strconv.Itoa(i) + " for " + want.Server.Unparsed
+			for i, expected := range f.MIT.Credentials {
+				actual := c.Credentials[i]
+				msg := "credential " + strconv.Itoa(i) + " for " + expected.Server.Unparsed
 
-				want.Client.assertEqual(t, got.Client, msg+": client")
-				want.Server.assertEqual(t, got.Server, msg+": server")
-				assert.Equal(t, want.KeyType, got.Key.KeyType, msg+": key type")
-				assert.Equal(t, mitHex(t, want.Key), nonNil(got.Key.KeyValue), msg+": key")
-				assert.Equal(t, want.AuthTime, got.AuthTime.Unix(), msg+": authtime")
-				assert.Equal(t, want.StartTime, got.StartTime.Unix(), msg+": starttime")
-				assert.Equal(t, want.EndTime, got.EndTime.Unix(), msg+": endtime")
-				assert.Equal(t, want.RenewTill, got.RenewTill.Unix(), msg+": renew_till")
-				assert.Equal(t, want.IsSKey, got.IsSKey, msg+": is_skey")
-				assert.Equal(t, mitHex(t, want.Ticket), nonNil(got.Ticket), msg+": ticket")
-				assert.Equal(t, mitHex(t, want.SecondTicket), nonNil(got.SecondTicket), msg+": second ticket")
+				expected.Client.assertEqual(t, actual.Client, msg+": client")
+				expected.Server.assertEqual(t, actual.Server, msg+": server")
+				assert.Equal(t, expected.KeyType, actual.Key.KeyType, msg+": key type")
+				assert.Equal(t, mitHex(t, expected.Key), nonNil(actual.Key.KeyValue), msg+": key")
+				assert.Equal(t, expected.AuthTime, actual.AuthTime.Unix(), msg+": authtime")
+				assert.Equal(t, expected.StartTime, actual.StartTime.Unix(), msg+": starttime")
+				assert.Equal(t, expected.EndTime, actual.EndTime.Unix(), msg+": endtime")
+				assert.Equal(t, expected.RenewTill, actual.RenewTill.Unix(), msg+": renew_till")
+				assert.Equal(t, expected.IsSKey, actual.IsSKey, msg+": is_skey")
+				assert.Equal(t, mitHex(t, expected.Ticket), nonNil(actual.Ticket), msg+": ticket")
+				assert.Equal(t, mitHex(t, expected.SecondTicket), nonNil(actual.SecondTicket), msg+": second ticket")
 
-				require.Len(t, got.Addresses, len(want.Addresses), msg+": addresses")
+				require.Len(t, actual.Addresses, len(expected.Addresses), msg+": addresses")
 
-				for j, a := range want.Addresses {
-					assert.Equal(t, a.Type, got.Addresses[j].AddrType, msg+": address type")
-					assert.Equal(t, mitHex(t, a.Value), nonNil(got.Addresses[j].Address), msg+": address")
+				for j, a := range expected.Addresses {
+					assert.Equal(t, a.Type, actual.Addresses[j].AddrType, msg+": address type")
+					assert.Equal(t, mitHex(t, a.Value), nonNil(actual.Addresses[j].Address), msg+": address")
 				}
 
-				require.Len(t, got.AuthData, len(want.AuthData), msg+": authdata")
+				require.Len(t, actual.AuthData, len(expected.AuthData), msg+": authdata")
 
-				for j, a := range want.AuthData {
-					assert.Equal(t, a.Type, got.AuthData[j].ADType, msg+": authdata type")
-					assert.Equal(t, mitHex(t, a.Value), nonNil(got.AuthData[j].ADData), msg+": authdata")
+				for j, a := range expected.AuthData {
+					assert.Equal(t, a.Type, actual.AuthData[j].ADType, msg+": authdata type")
+					assert.Equal(t, mitHex(t, a.Value), nonNil(actual.AuthData[j].ADData), msg+": authdata")
 				}
 			}
 		})
@@ -95,26 +95,26 @@ func TestMITCCacheTicketFlags(t *testing.T) {
 			c := f.parse(t)
 			require.Len(t, c.Credentials, len(f.MIT.Credentials))
 
-			for i, want := range f.MIT.Credentials {
-				got := c.Credentials[i]
-				msg := "credential " + strconv.Itoa(i) + " for " + want.Server.Unparsed
+			for i, expected := range f.MIT.Credentials {
+				actual := c.Credentials[i]
+				msg := "credential " + strconv.Itoa(i) + " for " + expected.Server.Unparsed
 
-				require.Len(t, got.TicketFlags.Bytes, 4, msg)
-				assert.Equal(t, want.Flags, binary.BigEndian.Uint32(got.TicketFlags.Bytes), msg+": flags as a big-endian bit string")
+				require.Len(t, actual.TicketFlags.Bytes, 4, msg)
+				assert.Equal(t, expected.Flags, binary.BigEndian.Uint32(actual.TicketFlags.Bytes), msg+": flags as a big-endian bit string")
 
-				var wantBits, gotBits []int
+				var expectedBits, actualBits []int
 
 				for bit := range 32 {
-					if want.Flags&(uint32(1)<<(31-bit)) != 0 {
-						wantBits = append(wantBits, bit)
+					if expected.Flags&(uint32(1)<<(31-bit)) != 0 {
+						expectedBits = append(expectedBits, bit)
 					}
 
-					if types.IsFlagSet(&got.TicketFlags, bit) {
-						gotBits = append(gotBits, bit)
+					if types.IsFlagSet(&actual.TicketFlags, bit) {
+						actualBits = append(actualBits, bit)
 					}
 				}
 
-				assert.Equal(t, wantBits, gotBits, msg+": flags set")
+				assert.Equal(t, expectedBits, actualBits, msg+": flags set")
 			}
 		})
 	}
@@ -130,8 +130,8 @@ func TestMITCCacheConfigEntries(t *testing.T) {
 			c := f.parse(t)
 
 			var (
-				want    []string
-				configs int
+				expected []string
+				configs  int
 			)
 
 			for _, cred := range f.MIT.Credentials {
@@ -141,18 +141,18 @@ func TestMITCCacheConfigEntries(t *testing.T) {
 					continue
 				}
 
-				want = append(want, cred.Server.Unparsed)
+				expected = append(expected, cred.Server.Unparsed)
 			}
 
 			require.Positive(t, configs, "MIT writes at least one krb5_ccache_conf_data entry")
 
-			got := make([]string, 0, len(want))
+			actual := make([]string, 0, len(expected))
 
 			for _, cred := range c.GetEntries() {
-				got = append(got, mitUnparse(cred.Server))
+				actual = append(actual, mitUnparse(cred.Server))
 			}
 
-			assert.Equal(t, want, got)
+			assert.Equal(t, expected, actual)
 		})
 	}
 }
@@ -171,20 +171,20 @@ func TestMITCCacheLookups(t *testing.T) {
 			creds := c.GetClientCredentials()
 			f.MIT.Principal.assertEqual(t, principal{Realm: creds.Realm(), PrincipalName: creds.CName()}, "client credentials")
 
-			for _, want := range f.MIT.Credentials {
-				if want.Server.isConfig() {
+			for _, expected := range f.MIT.Credentials {
+				if expected.Server.isConfig() {
 					continue
 				}
 
-				name := types.PrincipalName{NameType: want.Server.Type, NameString: want.Server.Components}
+				name := types.PrincipalName{NameType: expected.Server.Type, NameString: expected.Server.Components}
 
-				assert.True(t, c.Contains(name), want.Server.Unparsed)
+				assert.True(t, c.Contains(name), expected.Server.Unparsed)
 
-				got, ok := c.GetEntry(name)
-				require.True(t, ok, want.Server.Unparsed)
-				want.Server.assertEqual(t, got.Server, want.Server.Unparsed)
-				assert.Equal(t, mitHex(t, want.Ticket), got.Ticket, want.Server.Unparsed)
-				assert.Equal(t, mitHex(t, want.Key), got.Key.KeyValue, want.Server.Unparsed)
+				actual, ok := c.GetEntry(name)
+				require.True(t, ok, expected.Server.Unparsed)
+				expected.Server.assertEqual(t, actual.Server, expected.Server.Unparsed)
+				assert.Equal(t, mitHex(t, expected.Ticket), actual.Ticket, expected.Server.Unparsed)
+				assert.Equal(t, mitHex(t, expected.Key), actual.Key.KeyValue, expected.Server.Unparsed)
 			}
 		})
 	}
@@ -321,12 +321,12 @@ func (f mitCCacheFixture) version() uint8 {
 	return 4
 }
 
-func (p mitPrincipal) assertEqual(t *testing.T, got principal, msg string) {
+func (p mitPrincipal) assertEqual(t *testing.T, actual principal, msg string) {
 	t.Helper()
 
-	assert.Equal(t, p.Realm, got.Realm, msg+": realm")
-	assert.Equal(t, p.Components, got.PrincipalName.NameString, msg+": components")
-	assert.Equal(t, p.Type, got.PrincipalName.NameType, msg+": name type")
+	assert.Equal(t, p.Realm, actual.Realm, msg+": realm")
+	assert.Equal(t, p.Components, actual.PrincipalName.NameString, msg+": components")
+	assert.Equal(t, p.Type, actual.PrincipalName.NameType, msg+": name type")
 }
 
 func (p mitPrincipal) isConfig() bool {

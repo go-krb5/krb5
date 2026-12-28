@@ -253,19 +253,19 @@ func TestMITKRBErrorsShouldCarryTheirCodes(t *testing.T) {
 	forEachMITRealm(t, func(t *testing.T, r mitRealm) {
 		for name, codes := range expected {
 			t.Run(name, func(t *testing.T) {
-				var got []int32
+				var actual []int32
 
 				for _, x := range r.client(t, name).Exchanges {
 					var kerr KRBError
 
 					if kerr.Unmarshal(x.Reply) == nil {
-						got = append(got, kerr.ErrorCode)
+						actual = append(actual, kerr.ErrorCode)
 						assert.Equal(t, r.Realm, kerr.Realm)
 						assert.NotEmpty(t, kerr.Error())
 					}
 				}
 
-				assert.Equal(t, codes, got)
+				assert.Equal(t, codes, actual)
 			})
 		}
 	})

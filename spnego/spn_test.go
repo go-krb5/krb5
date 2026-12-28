@@ -17,17 +17,29 @@ import (
 )
 
 func TestSetRequestSPNDoesNotConsultDNSWhenCanonicalizationIsDisabled(t *testing.T) {
-	asked := stubCNAME(t, "elsewhere.attacker.example.")
+	testCases := []struct {
+		name string
+		have string
+	}{
+		{name: "WithoutAPort", have: "host.test.gokrb5"},
+		{name: "WithAPort", have: "host.test.gokrb5:8080"},
+	}
 
-	r, err := http.NewRequest(http.MethodGet, "http://host.test.gokrb5/path", nil)
-	require.NoError(t, err)
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			asked := stubCNAME(t, "elsewhere.attacker.example.")
 
-	pn, err := setRequestSPN(r, false)
-	require.NoError(t, err)
+			r, err := http.NewRequest(http.MethodGet, "http://"+tc.have+"/path", nil)
+			require.NoError(t, err)
 
-	assert.Empty(t, *asked, "the resolver must not be consulted when canonicalization is disabled")
-	assert.Equal(t, "HTTP/host.test.gokrb5", pn.PrincipalNameString())
-	assert.Equal(t, "host.test.gokrb5", r.Host)
+			pn, err := setRequestSPN(r, false)
+			require.NoError(t, err)
+
+			assert.Empty(t, *asked, "the resolver must not be consulted when canonicalization is disabled")
+			assert.Equal(t, "HTTP/host.test.gokrb5", pn.PrincipalNameString())
+			assert.Equal(t, tc.have, r.Host)
+		})
+	}
 }
 
 func TestSetRequestSPNCanonicalizesWhenEnabled(t *testing.T) {
@@ -42,21 +54,6 @@ func TestSetRequestSPNCanonicalizesWhenEnabled(t *testing.T) {
 	assert.Equal(t, []string{"host.test.gokrb5"}, *asked)
 	assert.Equal(t, "HTTP/canonical.test.gokrb5", pn.PrincipalNameString())
 	assert.Equal(t, "canonical.test.gokrb5", r.Host)
-}
-
-func TestSetRequestSPNWithAPortDoesNotConsultDNSWhenDisabled(t *testing.T) {
-	asked := stubCNAME(t, "elsewhere.attacker.example.")
-
-	r, err := http.NewRequest(http.MethodGet, "http://host.test.gokrb5:8080/path", nil)
-	require.NoError(t, err)
-
-	pn, err := setRequestSPN(r, false)
-	require.NoError(t, err)
-
-	assert.Empty(t, *asked, "the resolver must not be consulted when canonicalization is disabled")
-
-	assert.Equal(t, "HTTP/host.test.gokrb5", pn.PrincipalNameString())
-	assert.Equal(t, "host.test.gokrb5:8080", r.Host)
 }
 
 func TestSetRequestSPNKeepsTheHostWhenTheLookupFails(t *testing.T) {

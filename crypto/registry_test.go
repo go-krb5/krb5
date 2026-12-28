@@ -23,9 +23,9 @@ func TestGetETypeShouldResolveDefaults(t *testing.T) {
 	restoreRegistries(t)
 
 	testCases := []struct {
-		name string
-		id   int32
-		want etype.EType
+		name     string
+		id       int32
+		expected etype.EType
 	}{
 		{"AES128_CTS_HMAC_SHA1_96", etypeID.AES128_CTS_HMAC_SHA1_96, &Aes128CtsHmacSha96{}},
 		{"AES256_CTS_HMAC_SHA1_96", etypeID.AES256_CTS_HMAC_SHA1_96, &Aes256CtsHmacSha96{}},
@@ -37,7 +37,7 @@ func TestGetETypeShouldResolveDefaults(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			e, err := GetEType(tc.id)
 			require.NoError(t, err)
-			assert.IsType(t, tc.want, e)
+			assert.IsType(t, tc.expected, e)
 			assert.Equal(t, tc.id, e.GetETypeID())
 		})
 	}
@@ -54,12 +54,12 @@ func TestGetETypeShouldNotResolveDeprecatedByDefault(t *testing.T) {
 	restoreRegistries(t)
 
 	for _, tc := range []struct {
-		name       string
-		id         int32
-		chksum     int32
-		register   func()
-		wantEType  etype.EType
-		wantChksum etype.EType
+		name           string
+		id             int32
+		chksum         int32
+		register       func()
+		expectedEType  etype.EType
+		expectedChksum etype.EType
 	}{
 		{"RC4_HMAC", etypeID.RC4_HMAC, chksumtype.KERB_CHECKSUM_HMAC_MD5, RegisterDeprecatedRC4HMAC, &RC4HMAC{}, &RC4HMAC{}},
 		{"DES3_CBC_SHA1_KD", etypeID.DES3_CBC_SHA1_KD, chksumtype.HMAC_SHA1_DES3_KD, RegisterDeprecatedDes3CbcSha1Kd, &Des3CbcSha1Kd{}, &Des3CbcSha1Kd{}},
@@ -77,11 +77,11 @@ func TestGetETypeShouldNotResolveDeprecatedByDefault(t *testing.T) {
 
 			e, err := GetEType(tc.id)
 			require.NoError(t, err)
-			assert.IsType(t, tc.wantEType, e)
+			assert.IsType(t, tc.expectedEType, e)
 
 			c, err := GetChecksumEType(tc.chksum)
 			require.NoError(t, err)
-			assert.IsType(t, tc.wantChksum, c)
+			assert.IsType(t, tc.expectedChksum, c)
 		})
 	}
 }
@@ -90,9 +90,9 @@ func TestGetChecksumETypeShouldResolveDefaults(t *testing.T) {
 	restoreRegistries(t)
 
 	testCases := []struct {
-		name string
-		id   int32
-		want etype.EType
+		name     string
+		id       int32
+		expected etype.EType
 	}{
 		{"HMAC_SHA1_96_AES128", chksumtype.HMAC_SHA1_96_AES128, &Aes128CtsHmacSha96{}},
 		{"HMAC_SHA1_96_AES256", chksumtype.HMAC_SHA1_96_AES256, &Aes256CtsHmacSha96{}},
@@ -104,7 +104,7 @@ func TestGetChecksumETypeShouldResolveDefaults(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			e, err := GetChecksumEType(tc.id)
 			require.NoError(t, err)
-			assert.IsType(t, tc.want, e)
+			assert.IsType(t, tc.expected, e)
 		})
 	}
 

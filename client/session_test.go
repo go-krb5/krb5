@@ -218,16 +218,16 @@ func TestSessionShouldRetainTheTicketAddresses(t *testing.T) {
 func TestSessionShouldRetainTheKDCSupportedEncryptionTypes(t *testing.T) {
 	t.Parallel()
 
-	want := types.NewSupportedETypesFromIDs([]int32{etypeID.AES256_CTS_HMAC_SHA1_96, etypeID.AES128_CTS_HMAC_SHA1_96})
+	expected := types.NewSupportedETypesFromIDs([]int32{etypeID.AES256_CTS_HMAC_SHA1_96, etypeID.AES128_CTS_HMAC_SHA1_96})
 
 	s := &session{}
 	s.update(messages.Ticket{}, messages.EncKDCRepPart{})
 	assert.True(t, s.supported().IsZero(), "a KDC that advertised nothing leaves the value unknown")
 
 	s.update(messages.Ticket{}, messages.EncKDCRepPart{
-		EncPAData: types.PADataSequence{want.PAData()},
+		EncPAData: types.PADataSequence{expected.PAData()},
 	})
-	assert.Equal(t, want, s.supported())
+	assert.Equal(t, expected, s.supported())
 }
 
 func TestSessionTGTDoesNotRenewARenewedTGTWithMostOfItsLifetimeLeft(t *testing.T) {

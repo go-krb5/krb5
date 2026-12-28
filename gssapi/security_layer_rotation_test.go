@@ -42,9 +42,9 @@ func TestSecurityLayerSessionRotateTrailerSealed(t *testing.T) {
 			acceptor, err := NewSecurityLayerSession(key, SecurityLayerConfidentiality, false, 0)
 			require.NoError(t, err)
 
-			got, err := acceptor.Unwrap(token)
+			actual, err := acceptor.Unwrap(token)
 			require.NoError(t, err)
-			assert.Equal(t, message, got)
+			assert.Equal(t, message, actual)
 		})
 	}
 }
@@ -70,9 +70,9 @@ func TestSecurityLayerSessionRotateTrailerSigned(t *testing.T) {
 			acceptor, err := NewSecurityLayerSession(key, SecurityLayerIntegrity, false, 0)
 			require.NoError(t, err)
 
-			got, err := acceptor.Unwrap(token)
+			actual, err := acceptor.Unwrap(token)
 			require.NoError(t, err)
-			assert.Equal(t, message, got)
+			assert.Equal(t, message, actual)
 		})
 	}
 }
@@ -103,16 +103,16 @@ func TestSecurityLayerSessionDCEStyle(t *testing.T) {
 			assert.Equal(t, make([]byte, 16), plaintext[len(message):len(message)+16])
 			assert.Equal(t, wrapTokenHeader(FlagSealed, 16, 0, 0), plaintext[len(message)+16:])
 
-			got, err := acceptor.Unwrap(token)
+			actual, err := acceptor.Unwrap(token)
 			require.NoError(t, err)
-			assert.Equal(t, message, got)
+			assert.Equal(t, message, actual)
 
 			reply, err := acceptor.Wrap(message)
 			require.NoError(t, err)
 
-			got, err = initiator.Unwrap(reply)
+			actual, err = initiator.Unwrap(reply)
 			require.NoError(t, err)
-			assert.Equal(t, message, got)
+			assert.Equal(t, message, actual)
 
 			t.Run("ShouldNotBeReadByASessionThatIsNotDCEStyle", func(t *testing.T) {
 				plain, err := NewSecurityLayerSession(key, SecurityLayerConfidentiality, false, 0)
@@ -135,9 +135,9 @@ func TestSecurityLayerSessionDCEStyle(t *testing.T) {
 				token, err := sealer.Wrap(message)
 				require.NoError(t, err)
 
-				got, err := verifier.Unwrap(token)
+				actual, err := verifier.Unwrap(token)
 				require.NoError(t, err)
-				assert.Equal(t, message, got)
+				assert.Equal(t, message, actual)
 			})
 		})
 	}
@@ -164,9 +164,9 @@ func TestSecurityLayerSessionDCEStyleEtypes(t *testing.T) {
 				require.NoError(t, err)
 				assert.NotZero(t, binary.BigEndian.Uint16(token[4:6]))
 
-				got, err := acceptor.Unwrap(token)
+				actual, err := acceptor.Unwrap(token)
 				require.NoError(t, err)
-				assert.Equal(t, message, got)
+				assert.Equal(t, message, actual)
 			}
 		})
 	}
@@ -215,17 +215,17 @@ func TestSecurityLayerSessionAcceptorSubkey(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, FlagAcceptorSubkey, token[2]&FlagAcceptorSubkey)
 
-			got, err := acceptor.Unwrap(token)
+			actual, err := acceptor.Unwrap(token)
 			require.NoError(t, err)
-			assert.Equal(t, message, got)
+			assert.Equal(t, message, actual)
 
 			reply, err := acceptor.Wrap(message)
 			require.NoError(t, err)
 			assert.Equal(t, FlagAcceptorSubkey|FlagSentByAcceptor, reply[2]&(FlagAcceptorSubkey|FlagSentByAcceptor))
 
-			got, err = initiator.Unwrap(reply)
+			actual, err = initiator.Unwrap(reply)
 			require.NoError(t, err)
-			assert.Equal(t, message, got)
+			assert.Equal(t, message, actual)
 		})
 	}
 

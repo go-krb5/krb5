@@ -181,9 +181,9 @@ func TestClientSecurityLayerSessionUsesTheAcceptorSubkey(t *testing.T) {
 	session, err := c.NewSecurityLayerSession(gssapi.SecurityLayerConfidentiality, 0, gssapi.RotateTrailer())
 	require.NoError(t, err)
 
-	got, err := session.Unwrap(body)
+	actual, err := session.Unwrap(body)
 	require.NoError(t, err)
-	assert.Equal(t, []byte("served"), got)
+	assert.Equal(t, []byte("served"), actual)
 
 	assertSessionsInteroperate(t, session, served())
 }
@@ -279,16 +279,16 @@ func assertSessionsInteroperate(t *testing.T, initiator, acceptor *gssapi.Securi
 		token, err := initiator.Wrap(message)
 		require.NoError(t, err)
 
-		got, err := acceptor.Unwrap(token)
+		actual, err := acceptor.Unwrap(token)
 		require.NoError(t, err)
-		assert.Equal(t, message, got)
+		assert.Equal(t, message, actual)
 
 		reply, err := acceptor.Wrap(message)
 		require.NoError(t, err)
 
-		got, err = initiator.Unwrap(reply)
+		actual, err = initiator.Unwrap(reply)
 		require.NoError(t, err)
-		assert.Equal(t, message, got)
+		assert.Equal(t, message, actual)
 	}
 }
 

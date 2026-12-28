@@ -375,9 +375,9 @@ func TestVerifyMutualRefusesMalformedReplies(t *testing.T) {
 	}
 
 	for _, tc := range []struct {
-		name  string
-		reply []byte
-		want  string
+		name     string
+		reply    []byte
+		expected string
 	}{
 		{"not a NegTokenResp at all", []byte{0x30, 0x00, 0xff}, "NegTokenResp"},
 		{"a response token that is not a KRB5 token", wrap(t, []byte("garbage")), "KRB5 token"},
@@ -389,7 +389,7 @@ func TestVerifyMutualRefusesMalformedReplies(t *testing.T) {
 
 			err := initiatorOf(key, auth).VerifyMutual(tc.reply)
 			require.Error(t, err)
-			assert.Contains(t, err.Error(), tc.want)
+			assert.Contains(t, err.Error(), tc.expected)
 		})
 	}
 }

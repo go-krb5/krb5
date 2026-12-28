@@ -516,21 +516,6 @@ func TestDecryptMessageInvalidKeySizeAES128(t *testing.T) {
 		"Gets integrity error before keysize check")
 }
 
-func TestDecryptMessageIntegrityVerificationFailAES128(t *testing.T) {
-	t.Parallel()
-
-	var e crypto.Aes128CtsHmacSha256128
-
-	wrongKey := make([]byte, 24)
-	fakeCiphertext := make([]byte, 32)
-	testUsage := uint32(2)
-
-	_, err := e.DecryptMessage(wrongKey, fakeCiphertext, testUsage)
-
-	assert.Error(t, err)
-	assert.Contains(t, err.Error(), "integrity verification fail", "Error message should mention integrity verification fail")
-}
-
 func TestEncryptMessageZeroUsage(t *testing.T) {
 	var e crypto.Aes128CtsHmacSha256128
 

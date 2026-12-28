@@ -56,9 +56,9 @@ func TestPrincipalNameMarshalsUTF8ComponentsAsTheirOctets(t *testing.T) {
 	require.NoError(t, err)
 
 	for _, c := range pn.NameString {
-		want := append([]byte{0x1b, byte(len(c))}, c...) //nolint:gosec
+		expected := append([]byte{0x1b, byte(len(c))}, c...) //nolint:gosec
 
-		assert.True(t, bytes.Contains(b, want), "component %q is not a GeneralString of its UTF-8 octets", c)
+		assert.True(t, bytes.Contains(b, expected), "component %q is not a GeneralString of its UTF-8 octets", c)
 	}
 
 	var back PrincipalName

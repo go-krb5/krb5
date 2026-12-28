@@ -43,12 +43,12 @@ func TestUPNDNSInfoUnmarshalRejectsFieldOutsideBuffer(t *testing.T) {
 		name   string
 		header []uint16
 	}{
-		{"UPN offset beyond the buffer", []uint16{0x0100, 0x0100, 0, 0}},
-		{"UPN length runs past the end", []uint16{0xFFFF, 16, 0, 0}},
-		{"UPN offset and length sum wraps a uint16", []uint16{0xFFF0, 0x0020, 0, 0}},
-		{"DNS domain name offset beyond the buffer", []uint16{0, 16, 0x0100, 0x0100}},
-		{"DNS domain name length runs past the end", []uint16{0, 16, 0xFFFF, 16}},
-		{"DNS domain name offset and length sum wraps a uint16", []uint16{0, 16, 0xFFF0, 0x0020}},
+		{"UPNOffsetBeyondTheBuffer", []uint16{0x0100, 0x0100, 0, 0}},
+		{"UPNLengthRunsPastTheEnd", []uint16{0xFFFF, 16, 0, 0}},
+		{"UPNOffsetAndLengthSumWrapsAUint16", []uint16{0xFFF0, 0x0020, 0, 0}},
+		{"DNSDomainNameOffsetBeyondTheBuffer", []uint16{0, 16, 0x0100, 0x0100}},
+		{"DNSDomainNameLengthRunsPastTheEnd", []uint16{0, 16, 0xFFFF, 16}},
+		{"DNSDomainNameOffsetAndLengthSumWrapsAUint16", []uint16{0, 16, 0xFFF0, 0x0020}},
 	}
 
 	for _, tc := range testCases {

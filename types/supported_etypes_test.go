@@ -118,20 +118,20 @@ func TestSupportedETypesIntersectShouldDropCapabilityBits(t *testing.T) {
 	server := SupportedETypes(SupportedETypeAES256CTSHMACSHA196 | SupportedETypeRC4HMAC |
 		SupportedETypeCompoundIdentity)
 
-	got := kdc.Intersect(server)
+	actual := kdc.Intersect(server)
 
-	assert.Equal(t, SupportedETypes(SupportedETypeAES256CTSHMACSHA196|SupportedETypeRC4HMAC), got)
-	assert.Equal(t, []int32{etypeID.AES256_CTS_HMAC_SHA1_96, etypeID.RC4_HMAC}, got.ETypeIDs())
+	assert.Equal(t, SupportedETypes(SupportedETypeAES256CTSHMACSHA196|SupportedETypeRC4HMAC), actual)
+	assert.Equal(t, []int32{etypeID.AES256_CTS_HMAC_SHA1_96, etypeID.RC4_HMAC}, actual.ETypeIDs())
 }
 
 func TestSupportedETypesIntersectShouldTreatZeroAsUnknown(t *testing.T) {
 	t.Parallel()
 
 	known := SupportedETypes(SupportedETypeAES256CTSHMACSHA196 | SupportedETypeFAST)
-	want := SupportedETypes(SupportedETypeAES256CTSHMACSHA196)
+	expected := SupportedETypes(SupportedETypeAES256CTSHMACSHA196)
 
-	assert.Equal(t, want, known.Intersect(0), "an unknown peer leaves our own types standing")
-	assert.Equal(t, want, SupportedETypes(0).Intersect(known), "and the same in the other direction")
+	assert.Equal(t, expected, known.Intersect(0), "an unknown peer leaves our own types standing")
+	assert.Equal(t, expected, SupportedETypes(0).Intersect(known), "and the same in the other direction")
 	assert.True(t, SupportedETypes(0).Intersect(0).IsZero())
 }
 

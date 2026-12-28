@@ -213,9 +213,9 @@ func TestResolveRealm(t *testing.T) {
 	c, err := NewFromString(krb5Conf)
 	require.NoError(t, err)
 
-	tests := []struct {
+	testCases := []struct {
 		domainName string
-		want       string
+		expected   string
 	}{
 		{"unknown.com", ""},
 		{"hostname1.example.com", "EXAMPLE.COM"},
@@ -224,10 +224,10 @@ func TestResolveRealm(t *testing.T) {
 		{".test.gokrb5", "TEST.GOKRB5"},
 		{"foo.testlowercase.org", "lowercase.org"},
 	}
-	for _, tt := range tests {
-		t.Run(tt.domainName, func(t *testing.T) {
-			have := c.ResolveRealm(tt.domainName)
-			assert.Equal(t, tt.want, have)
+	for _, tc := range testCases {
+		t.Run(tc.domainName, func(t *testing.T) {
+			have := c.ResolveRealm(tc.domainName)
+			assert.Equal(t, tc.expected, have)
 		})
 	}
 }

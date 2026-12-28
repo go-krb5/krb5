@@ -5,7 +5,7 @@
 
 package service
 
-const wantMsgNoGSSAPIChecksum = "does not contain a GSSAPI checksum"
+const expectedMsgNoGSSAPIChecksum = "does not contain a GSSAPI checksum"
 
 const (
 	basicRealm   = "TEST.GOKRB5"
