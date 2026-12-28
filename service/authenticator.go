@@ -57,7 +57,7 @@ type KRB5BasicAuthenticator struct {
 //
 // MISS ASVS v5.0.0-16.3.1: Authentication attempts should be logged. Neither success nor failure is, so the caller has
 // to.
-func (a KRB5BasicAuthenticator) Authenticate() (i identity.Identity, ok bool, err error) { //nolint:gocyclo // One check after the other, which are easier to audit together.
+func (a KRB5BasicAuthenticator) Authenticate() (i identity.Identity, ok bool, err error) {
 	a.realm, a.username, a.password, err = parseBasicHeaderValue(a.BasicHeaderValue)
 	if err != nil {
 		err = fmt.Errorf("could not parse basic authentication header: %w", err)
@@ -138,28 +138,9 @@ func (a KRB5BasicAuthenticator) Authenticate() (i identity.Identity, ok bool, er
 	cl.Credentials.SetAuthTime(time.Now().UTC())
 	cl.Credentials.SetAuthenticated(true)
 
-	// ASVS v5.0.0-6.8.2: The signature of the PAC is validated before its claims are used.
-	isPAC, pac, err := tkt.GetPACType(a.serviceSettings.Keytab, a.serviceSettings.KeytabPrincipal(), a.serviceSettings.Logger())
-	if isPAC && err != nil {
+	if err = setPACCredentials(&tkt, cl.Credentials, a.serviceSettings); err != nil {
 		err = fmt.Errorf("error processing PAC: %w", err)
 		return
-	}
-
-	if isPAC {
-		// There is a valid PAC. Adding attributes to creds.
-		cl.Credentials.SetADCredentials(credentials.ADCredentials{
-			GroupMembershipSIDs: pac.KerbValidationInfo.GetGroupMembershipSIDs(),
-			LogOnTime:           pac.KerbValidationInfo.LogOnTime.Time(),
-			LogOffTime:          pac.KerbValidationInfo.LogOffTime.Time(),
-			PasswordLastSet:     pac.KerbValidationInfo.PasswordLastSet.Time(),
-			EffectiveName:       pac.KerbValidationInfo.EffectiveName.Value,
-			FullName:            pac.KerbValidationInfo.FullName.Value,
-			UserID:              int(pac.KerbValidationInfo.UserID),
-			PrimaryGroupID:      int(pac.KerbValidationInfo.PrimaryGroupID),
-			LogonServer:         pac.KerbValidationInfo.LogonServer.Value,
-			LogonDomainName:     pac.KerbValidationInfo.LogonDomainName.Value,
-			LogonDomainID:       pac.KerbValidationInfo.LogonDomainID.String(),
-		})
 	}
 
 	ok = true
