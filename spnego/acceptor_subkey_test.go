@@ -103,6 +103,8 @@ func TestAcceptorSubkeyIsOnlyAssertedForTheAESEncryptionTypes(t *testing.T) {
 		{name: "AES256CTSHMACSHA196", have: etypeID.AES256_CTS_HMAC_SHA1_96, expected: true},
 		{name: "AES128CTSHMACSHA256128", have: etypeID.AES128_CTS_HMAC_SHA256_128, expected: true},
 		{name: "AES256CTSHMACSHA384192", have: etypeID.AES256_CTS_HMAC_SHA384_192, expected: true},
+		{name: "CAMELLIA128CTSCMAC", have: etypeID.CAMELLIA128_CTS_CMAC, expected: true},
+		{name: "CAMELLIA256CTSCMAC", have: etypeID.CAMELLIA256_CTS_CMAC, expected: true},
 	}
 
 	for _, tc := range testCases {

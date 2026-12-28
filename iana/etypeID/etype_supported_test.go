@@ -21,6 +21,7 @@ func TestETypeSupported(t *testing.T) {
 		expected int32
 	}{
 		{name: "Supported", have: "aes256-cts-hmac-sha1-96", expected: etypeID.AES256_CTS_HMAC_SHA1_96},
+		{name: "SupportedWhenRegistered", have: "camellia256-cts-cmac", expected: etypeID.CAMELLIA256_CTS_CMAC},
 		{name: "KnownButNotSupported", have: "des-cbc-crc"},
 		{name: "Unknown", have: "rot13"},
 	}

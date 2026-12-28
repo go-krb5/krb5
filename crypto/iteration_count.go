@@ -12,7 +12,7 @@ import (
 )
 
 // AllowIterationCountsBelowDefault sets whether string-to-key accepts a PBKDF2 iteration count below the encryption
-// type's default, 4096 for the RFC 3962 types and 32768 for the RFC 8009 types. It is false unless set, and such a
+// type's default, 4096 for the RFC 3962 types and 32768 for the RFC 6803 and RFC 8009 types. It is false unless set, and such a
 // count is then refused.
 //
 // The string-to-key parameters reach a client in PA-ETYPE-INFO2 before pre-authentication, where nothing authenticates
@@ -31,7 +31,7 @@ import (
 //   - https://www.rfc-editor.org/rfc/rfc3962#section-4
 //
 // Set this to true only to interoperate with a realm whose keys use a lower count. Call it during application start
-// up; it applies to every string-to-key of an RFC 3962 or RFC 8009 encryption type, including those for keytabs.
+// up; it applies to every string-to-key of an RFC 3962, RFC 6803 or RFC 8009 encryption type, including those for keytabs.
 //
 // ASVS v5.0.0-11.4.4: Weaker key stretching than the default of the encryption type has to be opted in to.
 func AllowIterationCountsBelowDefault(b bool) {
@@ -59,7 +59,7 @@ func checkIterationCount(e etype.EType, s2kparams string) error {
 	// the encryption type.
 	//
 	// MISS ASVS v5.0.0-11.4.4: The minimum should be 600,000 iterations or more. This one is 4096 or 32768, the
-	// defaults of RFC 3962 and RFC 8009, since KDCs use these and a higher minimum would refuse their keys. It cannot
+	// defaults of RFC 3962, RFC 6803 and RFC 8009, since KDCs use these and a higher minimum would refuse their keys. It cannot
 	// be raised.
 	if i < d {
 		return fmt.Errorf("s2kparams requests %d iterations, fewer than the default of %d for encryption type %d", i, d, e.GetETypeID())

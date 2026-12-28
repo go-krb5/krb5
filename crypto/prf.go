@@ -30,7 +30,8 @@ func PseudoRandom(key types.EncryptionKey, input []byte) ([]byte, error) {
 	switch key.KeyType {
 	case etypeID.RC4_HMAC:
 		return rfc4757.PseudoRandom(key.KeyValue, input), nil
-	case etypeID.AES128_CTS_HMAC_SHA256_128, etypeID.AES256_CTS_HMAC_SHA384_192:
+	case etypeID.AES128_CTS_HMAC_SHA256_128, etypeID.AES256_CTS_HMAC_SHA384_192,
+		etypeID.CAMELLIA128_CTS_CMAC, etypeID.CAMELLIA256_CTS_CMAC:
 		return et.DeriveRandom(key.KeyValue, input)
 	default:
 		return rfc3961.PseudoRandom(key.KeyValue, input, et)

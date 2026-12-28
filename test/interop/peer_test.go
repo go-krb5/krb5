@@ -124,6 +124,7 @@ func start(t *testing.T, i implementation) *peer {
 
 	crypto.RegisterDeprecatedDes3CbcSha1Kd()
 	crypto.RegisterDeprecatedRC4HMAC()
+	crypto.RegisterCamellia()
 
 	return run(t, i)
 }

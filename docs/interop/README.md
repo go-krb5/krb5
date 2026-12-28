@@ -89,6 +89,7 @@ By default the library does as the RFCs say, including what they only recommend.
 | All, for RC4 without mutual authentication | `gssapi.AllowSharedKeystream`, which has a warning, except with [Heimdal](heimdal.md) | Messages can't be encrypted. Use `spnego.MutualAuthentication` rather than this setting |
 | All, for RC4 messages that are only signed | `gssapi.AllowReplayableIntegrity`, which has a warning | Messages can only be encrypted. Negotiate the confidentiality layer rather than this setting |
 | All, for RC4 and triple DES           | `crypto.RegisterDeprecatedRC4HMAC` and `crypto.RegisterDeprecatedDes3CbcSha1Kd` | These encryption types aren't used |
+| [MIT krb5](mit.md), for Camellia      | `crypto.RegisterCamellia`                     | These encryption types aren't used                          |
 
 ## Do it yourself
 

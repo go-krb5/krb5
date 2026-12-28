@@ -12,7 +12,7 @@ Where MIT krb5 departs from the RFCs, this page says **spec violation** and link
 
 ## Version 1.22.3
 
-Tested as a KDC with `client`, and as both sides of the GSS-API with `spnego` and `service`, with all six encryption types that both have.
+Tested as a KDC with `client`, and as both sides of the GSS-API with `spnego` and `service`, with all eight encryption types that both have.
 The library also reads what it recorded: see [test/mit](../../test/mit/README.md).
 
 ```go
@@ -43,6 +43,8 @@ the services that it may get tickets for. Everything else is the same with both.
 - **An alias keeps its name** unless `canonicalize = true` is set. With it, `Client.Principal` returns the real name, and services see that
   either way: [RFC 6806 Section 6](https://datatracker.ietf.org/doc/html/rfc6806#section-6).
 - **`allow_rc4` and `allow_des3`** have to be set in its `krb5.conf` for these encryption types. [RFC 8429 Section 7](https://datatracker.ietf.org/doc/html/rfc8429#section-7) recommends to have them off.
+- **Camellia needs `crypto.RegisterCamellia`** in the application. MIT krb5 permits it by default, but a KDC only has such keys if
+  `supported_enctypes` names the types.
 - **`starttime` is missing** from tickets that start right away, and `authtime` is the start. [RFC 4120 Section 5.3](https://datatracker.ietf.org/doc/html/rfc4120#section-5.3) allows that.
 - **S4U2Proxy needs the LDAP database.** With DB2 its KDC refuses it, as nothing can allow a service to use it. S4U2Self works with both.
 - **Aliases in other realms** can't be created, so its KDC never refers a client that logs in to another realm.

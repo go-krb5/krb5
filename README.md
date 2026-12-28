@@ -163,7 +163,7 @@ Legend: ✅ supported, 🟡 partially supported or not enabled by default, ❌ n
 | [RFC 3962: AES Encryption for Kerberos 5](https://datatracker.ietf.org/doc/html/rfc3962)                                        |   ✅   |                                                                                                     |
 | [RFC 8009: AES Encryption with HMAC-SHA2 for Kerberos 5](https://datatracker.ietf.org/doc/html/rfc8009)                         |   ✅   |                                                                                                     |
 | [RFC 4757: The RC4-HMAC Kerberos Encryption Types](https://datatracker.ietf.org/doc/html/rfc4757)                               |   🟡   | Only when registered, and without `rc4-hmac-exp`                                                    |
-| [RFC 6803: Camellia Encryption for Kerberos 5](https://datatracker.ietf.org/doc/html/rfc6803)                                   |   ❌   |                                                                                                     |
+| [RFC 6803: Camellia Encryption for Kerberos 5](https://datatracker.ietf.org/doc/html/rfc6803)                                   |   🟡   | Only when registered                                                                                |
 | [RFC 6806: Kerberos Principal Name Canonicalization and Cross-Realm Referrals](https://datatracker.ietf.org/doc/html/rfc6806)   |   ✅   |                                                                                                     |
 | [RFC 6113: A Generalized Framework for Kerberos Pre-Authentication](https://datatracker.ietf.org/doc/html/rfc6113)              |   ❌   | FAST is not implemented                                                                             |
 | [RFC 4556: Public Key Cryptography for Initial Authentication (PKINIT)](https://datatracker.ietf.org/doc/html/rfc4556)          |   ❌   |                                                                                                     |
@@ -181,7 +181,7 @@ Legend: ✅ supported, 🟡 partially supported or not enabled by default, ❌ n
 ### Encryption and Checksum Types
 
 A type which is deprecated is only used after the application registers it, with `crypto.RegisterDeprecatedRC4HMAC` or
-`crypto.RegisterDeprecatedDes3CbcSha1Kd`.
+`crypto.RegisterDeprecatedDes3CbcSha1Kd`. Those of Camellia aren't deprecated, but need `crypto.RegisterCamellia`.
 
 | Type                           | Status | Encryption ID | Checksum ID | Specifications       | Notes                                         |
 | ------------------------------ | :----: | :-----------: | :---------: | -------------------- | --------------------------------------------- |
@@ -204,8 +204,8 @@ A type which is deprecated is only used after the application registers it, with
 | `aes256-cts-hmac-sha384-192`   |   ✅   | 20            | 20          | [RFC8009]            |                                               |
 | `rc4-hmac`                     |   🟡   | 23            | -138        | [RFC4757], [RFC8429] | Deprecated and insecure; only when registered |
 | `rc4-hmac-exp`                 |   ❌   | 24            | -138        | [RFC4757], [RFC6649] | Deprecated and insecure                       |
-| `camellia128-cts-cmac`         |   ❌   | 25            | 17          | [RFC6803]            |                                               |
-| `camellia256-cts-cmac`         |   ❌   | 26            | 18          | [RFC6803]            |                                               |
+| `camellia128-cts-cmac`         |   🟡   | 25            | 17          | [RFC6803]            | Only when registered                          |
+| `camellia256-cts-cmac`         |   🟡   | 26            | 18          | [RFC6803]            | Only when registered                          |
 
 [RFC3961]: https://datatracker.ietf.org/doc/html/rfc3961
 [RFC3962]: https://datatracker.ietf.org/doc/html/rfc3962

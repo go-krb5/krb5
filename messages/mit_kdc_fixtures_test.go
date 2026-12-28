@@ -456,12 +456,17 @@ func forEachMITRealm(t *testing.T, run func(t *testing.T, r mitRealm)) {
 
 	crypto.RegisterDeprecatedDes3CbcSha1Kd()
 	crypto.RegisterDeprecatedRC4HMAC()
+	crypto.RegisterCamellia()
 
 	t.Cleanup(func() {
 		crypto.DeleteEType(etypeID.DES3_CBC_SHA1_KD)
 		crypto.DeleteEType(etypeID.RC4_HMAC)
+		crypto.DeleteEType(etypeID.CAMELLIA128_CTS_CMAC)
+		crypto.DeleteEType(etypeID.CAMELLIA256_CTS_CMAC)
 		crypto.DeleteChecksumEType(chksumtype.HMAC_SHA1_DES3_KD)
 		crypto.DeleteChecksumEType(chksumtype.KERB_CHECKSUM_HMAC_MD5)
+		crypto.DeleteChecksumEType(chksumtype.CMAC_CAMELLIA128)
+		crypto.DeleteChecksumEType(chksumtype.CMAC_CAMELLIA256)
 	})
 
 	b, err := os.ReadFile("../test/testdata/mit/kdc.json")
@@ -472,7 +477,7 @@ func forEachMITRealm(t *testing.T, run func(t *testing.T, r mitRealm)) {
 	}
 
 	require.NoError(t, json.Unmarshal(b, &fixture))
-	require.Len(t, fixture.Realms, 6)
+	require.Len(t, fixture.Realms, 8)
 
 	for _, r := range fixture.Realms {
 		t.Run(r.Name, func(t *testing.T) {

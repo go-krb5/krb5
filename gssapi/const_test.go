@@ -43,6 +43,8 @@ var rotationLayouts = []struct {
 	{etypeID.AES256_CTS_HMAC_SHA1_96, 12},
 	{etypeID.AES128_CTS_HMAC_SHA256_128, 16},
 	{etypeID.AES256_CTS_HMAC_SHA384_192, 24},
+	{etypeID.CAMELLIA128_CTS_CMAC, 16},
+	{etypeID.CAMELLIA256_CTS_CMAC, 16},
 }
 
 var securityLayerEtypes = []int32{
@@ -50,6 +52,8 @@ var securityLayerEtypes = []int32{
 	etypeID.AES256_CTS_HMAC_SHA1_96,
 	etypeID.AES128_CTS_HMAC_SHA256_128,
 	etypeID.AES256_CTS_HMAC_SHA384_192,
+	etypeID.CAMELLIA128_CTS_CMAC,
+	etypeID.CAMELLIA256_CTS_CMAC,
 	etypeID.DES3_CBC_SHA1_KD,
 	etypeID.RC4_HMAC,
 }

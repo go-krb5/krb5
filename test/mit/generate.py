@@ -36,6 +36,8 @@ ENCTYPES = [
     ("aes256-cts-hmac-sha384-192", 20),
     ("des3-cbc-sha1", 16),
     ("arcfour-hmac", 23),
+    ("camellia128-cts-cmac", 25),
+    ("camellia256-cts-cmac", 26),
 ]
 
 TOKEN_CONTEXTS = [

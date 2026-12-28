@@ -169,6 +169,26 @@ func RegisterDeprecatedDes3CbcSha1Kd() {
 	_ = AddChecksumEType(chksumtype.HMAC_SHA1_DES3_KD, e)
 }
 
+// RegisterCamellia registers camellia128-cts-cmac and camellia256-cts-cmac of RFC 6803, and their cmac-camellia128 and
+// cmac-camellia256 checksum types, none of which are registered by default. Call this during application start up, before
+// the configuration is loaded, if a realm uses them.
+//
+// They are not deprecated, but RFC 6803 Section 8 advises against moving to them only because they are newer than AES.
+// They are also slower, since Camellia has no support in hardware here and is implemented without tables so that the
+// timing of the cache doesn't leak keys: https://www.rfc-editor.org/rfc/rfc6803#section-8
+//
+// MISS ASVS v5.0.0-11.3.2, v5.0.0-11.3.5, v5.0.0-11.4.1: Camellia isn't an approved cipher, its MAC is over the plaintext,
+// and keys are derived from passwords with SHA-1. An application that calls this no longer meets these requirements. It
+// is never called by the library.
+func RegisterCamellia() {
+	e128, e256 := &Camellia128CtsCmac{}, &Camellia256CtsCmac{}
+
+	_ = AddEType(etypeID.CAMELLIA128_CTS_CMAC, e128)
+	_ = AddEType(etypeID.CAMELLIA256_CTS_CMAC, e256)
+	_ = AddChecksumEType(chksumtype.CMAC_CAMELLIA128, e128)
+	_ = AddChecksumEType(chksumtype.CMAC_CAMELLIA256, e256)
+}
+
 func sortedKeys(registry map[int32]etype.EType) (ids []int32) {
 	ids = make([]int32, 0, len(registry))
 

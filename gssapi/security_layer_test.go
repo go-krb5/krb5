@@ -31,6 +31,7 @@ import (
 func TestMain(m *testing.M) {
 	crypto.RegisterDeprecatedDes3CbcSha1Kd()
 	crypto.RegisterDeprecatedRC4HMAC()
+	crypto.RegisterCamellia()
 
 	os.Exit(m.Run())
 }
