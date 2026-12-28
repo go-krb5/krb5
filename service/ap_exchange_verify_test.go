@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/go-krb5/krb5/asn1tools"
+	"github.com/go-krb5/krb5/iana/addrtype"
 	"github.com/go-krb5/krb5/iana/adtype"
 	"github.com/go-krb5/krb5/iana/errorcode"
 	"github.com/go-krb5/krb5/iana/nametype"
@@ -54,6 +55,56 @@ func TestVerifyAPREQShouldRefuseAnAddressedTicket(t *testing.T) {
 	}
 }
 
+// RFC 4120 Section 3.2.3 and Section 7.1.
+func TestVerifyAPREQShouldCheckNetBIOSAddresses(t *testing.T) {
+	t.Parallel()
+
+	netBIOS := types.HostAddress{AddrType: addrtype.NetBios, Address: []byte("WORKSTATION    \x00")}
+	client := types.HostAddressFromNetIP([]byte{198, 51, 100, 7})
+	other := types.HostAddressFromNetIP([]byte{192, 0, 2, 1})
+
+	testCases := []struct {
+		name    string
+		have    types.HostAddresses
+		ignore  bool
+		require bool
+		refused bool
+	}{
+		{name: "OnlyNetBIOS", have: types.HostAddresses{netBIOS}, refused: true},
+		{name: "OnlyNetBIOSWhenIgnoring", have: types.HostAddresses{netBIOS}, ignore: true},
+		{name: "OnlyNetBIOSWhenIgnoringAndRequired", have: types.HostAddresses{netBIOS}, ignore: true, require: true, refused: true},
+		{name: "WithThatOfTheClient", have: types.HostAddresses{netBIOS, client}, require: true},
+		{name: "WithThatOfTheClientWhenIgnoring", have: types.HostAddresses{netBIOS, client}, ignore: true, require: true},
+		{name: "WithAnotherWhenIgnoring", have: types.HostAddresses{netBIOS, other}, ignore: true, refused: true},
+		{name: "NoneWhenIgnoring", ignore: true},
+		{name: "NoneWhenIgnoringAndRequired", ignore: true, require: true, refused: true},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			req, kt := interopAPReq(t, func(etp *messages.EncTicketPart) { etp.CAddr = tc.have })
+
+			ok, creds, err := VerifyAPREQ(req, NewSettings(kt, ClientAddress(client), IgnoreNetBIOSTicketAddresses(tc.ignore), RequireHostAddr(tc.require)))
+			assert.Equal(t, !tc.refused, ok)
+
+			if !tc.refused {
+				require.NoError(t, err)
+				assert.True(t, creds.Authenticated())
+
+				return
+			}
+
+			assert.Nil(t, creds)
+
+			var kerr messages.KRBError
+			require.ErrorAs(t, err, &kerr)
+			assert.Equal(t, errorcode.KRB_AP_ERR_BADADDR, kerr.ErrorCode)
+		})
+	}
+}
+
 func TestVerifyAPREQShouldIgnoreTicketAddressesWithoutAClientAddressWhenSet(t *testing.T) {
 	t.Parallel()
 
@@ -90,12 +141,14 @@ func TestSettingsInteroperabilityOptionsShouldDefaultToTheSpecification(t *testi
 	s := NewSettings(keytab.New())
 	assert.False(t, s.AcceptPACWithoutLogonInfo())
 	assert.False(t, s.IgnoreTicketAddressesWithoutClientAddress())
+	assert.False(t, s.IgnoreNetBIOSTicketAddresses())
 	assert.False(t, s.AcceptDistinctAuthenticatorsWithSameTime())
 
 	s = NewSettings(keytab.New(), AcceptPACWithoutLogonInfo(true), IgnoreTicketAddressesWithoutClientAddress(true),
-		AcceptDistinctAuthenticatorsWithSameTime(true))
+		IgnoreNetBIOSTicketAddresses(true), AcceptDistinctAuthenticatorsWithSameTime(true))
 	assert.True(t, s.AcceptPACWithoutLogonInfo())
 	assert.True(t, s.IgnoreTicketAddressesWithoutClientAddress())
+	assert.True(t, s.IgnoreNetBIOSTicketAddresses())
 	assert.True(t, s.AcceptDistinctAuthenticatorsWithSameTime())
 }
 

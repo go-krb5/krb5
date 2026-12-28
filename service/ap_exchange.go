@@ -9,10 +9,12 @@ import (
 	"crypto/hmac"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/go-krb5/krb5/credentials"
 	"github.com/go-krb5/krb5/gssapi"
+	"github.com/go-krb5/krb5/iana/addrtype"
 	"github.com/go-krb5/krb5/iana/chksumtype"
 	"github.com/go-krb5/krb5/iana/errorcode"
 	"github.com/go-krb5/krb5/messages"
@@ -51,6 +53,11 @@ func VerifyAPREQ(apReq *messages.APReq, s *Settings) (bool, *credentials.Credent
 		opts = append(opts, messages.IgnoreTicketAddressesWithoutClientAddress())
 	}
 
+	if s.IgnoreNetBIOSTicketAddresses() {
+		// Interoperability with sspi-rs, not RFC 4120 Section 3.2.3 either.
+		opts = append(opts, messages.IgnoreNetBIOSTicketAddresses())
+	}
+
 	opts = append(opts, transitedOptions(s)...)
 
 	// ASVS v5.0.0-6.8.2, v5.0.0-9.1.1, v5.0.0-9.2.1, v5.0.0-9.2.3: The ticket has to be from the KDC, for this service
@@ -61,7 +68,9 @@ func VerifyAPREQ(apReq *messages.APReq, s *Settings) (bool, *credentials.Credent
 	}
 
 	// ASVS v5.0.0-8.2.4: A ticket that works from any address is refused if the service requires addresses.
-	if s.RequireHostAddr() && len(apReq.Ticket.DecryptedEncPart.CAddr) < 1 {
+	if s.RequireHostAddr() && !slices.ContainsFunc(apReq.Ticket.DecryptedEncPart.CAddr, func(h types.HostAddress) bool {
+		return h.AddrType != addrtype.NetBios || !s.IgnoreNetBIOSTicketAddresses()
+	}) {
 		return false, nil,
 			messages.NewKRBError(apReq.Ticket.SName, apReq.Ticket.Realm, errorcode.KRB_AP_ERR_BADADDR, "ticket does not contain HostAddress values required")
 	}
