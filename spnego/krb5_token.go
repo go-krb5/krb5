@@ -281,6 +281,7 @@ type krb5TokenOptions struct {
 	channelBinding                *gssapi.ChannelBinding
 	delegation                    bool
 	mutual                        bool
+	sequence                      bool
 	onBehalfOf                    *client.Impersonation
 	subkey                        bool
 	apRepUnderSubkey              bool
@@ -336,6 +337,16 @@ func Delegation() KRB5TokenOption {
 func MutualAuthentication() KRB5TokenOption {
 	return func(o *krb5TokenOptions) {
 		o.mutual = true
+	}
+}
+
+// SequenceDetection requests replay and sequence detection for protocols
+// that exchange ordered, protected messages after context establishment.
+// It sets GSS_C_REPLAY_FLAG and GSS_C_SEQUENCE_FLAG in the authenticator checksum (RFC 4121 Section 4.1.1.1).
+// It does not change how the session checks incoming messages.
+func SequenceDetection() KRB5TokenOption {
+	return func(o *krb5TokenOptions) {
+		o.sequence = true
 	}
 }
 
@@ -431,6 +442,15 @@ func newKRB5TokenOptions(opts ...KRB5TokenOption) *krb5TokenOptions {
 	return o
 }
 
+func (o *krb5TokenOptions) withSequenceFlags(flags []int) []int {
+	if !o.sequence {
+		return flags
+	}
+
+	// The caller may reuse the backing array, including its spare capacity.
+	return append(slices.Clone(flags), gssapi.ContextFlagReplay, gssapi.ContextFlagSequence)
+}
+
 // NewKRB5TokenAPREQ creates a new KRB5 token with AP_REQ.
 //
 // Delegation is requested either by the Delegation option or by gssapi.ContextFlagDeleg in flagsGSSAPI; the two are
@@ -451,6 +471,8 @@ func NewKRB5TokenAPREQ(cl *client.Client, tkt messages.Ticket, sessionKey types.
 	m.tokID = tb
 
 	opt := newKRB5TokenOptions(opts...)
+
+	flagsGSSAPI = opt.withSequenceFlags(flagsGSSAPI)
 
 	if opt.delegation && !delegationFlagged(flagsGSSAPI) {
 		// Copied rather than appended in place: flagsGSSAPI belongs to the caller and may have spare capacity.
