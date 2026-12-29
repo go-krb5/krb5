@@ -4,7 +4,7 @@
 
 ARG IMAGES=go-krb5-interop
 
-FROM rust:1.97-slim-trixie@sha256:8e8cf8f7fd54a2d23d5a743b3a03f56e26b6c774276c33fa0595111704ebb15c AS build
+FROM rust:1.101-slim-trixie@sha256:80ef3a39857119e38e07dec5b547e64e0834a0454a94786fd3b4addf82d18f97 AS build
 
 COPY sspi-rs/Cargo.toml sspi-rs/Cargo.lock /src/
 COPY sspi-rs/src /src/src
