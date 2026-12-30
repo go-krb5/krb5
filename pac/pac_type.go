@@ -411,16 +411,28 @@ func (pac *PACType) verify(key types.EncryptionKey, o processOptions) (bool, err
 		return false, errors.New("PAC Info Buffers does not contain a ClientInfo")
 	}
 
-	// ASVS v5.0.0-9.1.2 (L1 / PARTIAL): only registered checksum types are accepted, but the PAC chooses among them, as
-	// it isn't checked that the type is that of the key.
-	//
 	// MS-PAC §2.8.4 (MUST / PARTIAL): the signature type has to be registered, but is not limited to those of MS-PAC
 	// §2.8.
-	// MS-PAC §2.8.4 (INFO / NONE): it is not checked that the signature type is the one of the key.
-	// RFC3961 §4 (INFO / NONE): the checksum type should be one that is associated with the key, which is not checked.
-	etype, err := crypto.GetChecksumEType(int32(pac.ServerChecksum.SignatureType)) //nolint:gosec // G115: the same 32 bits, which MS-PAC has as a signed number.
+	signatureType := int32(pac.ServerChecksum.SignatureType) //nolint:gosec // G115: the same 32 bits, which MS-PAC has as a signed number.
+
+	etype, err := crypto.GetChecksumEType(signatureType)
 	if err != nil {
 		return false, err
+	}
+
+	want, err := crypto.GetEType(key.KeyType)
+	if err != nil {
+		return false, fmt.Errorf("could not get the encryption type of the key for the server checksum of the PAC: %w", err)
+	}
+
+	// ASVS v5.0.0-9.1.2 (L1 / FULL): the type of the checksum has to be the one of the key, so the PAC can't choose a
+	// weaker one.
+	//
+	// MS-PAC §2.8.4 (INFO / FULL): the signature type has to be the one of the key. The exception for DES keys doesn't
+	// apply, as DES is not supported.
+	// RFC3961 §4 (INFO / FULL): the checksum type has to be the one that is associated with the key.
+	if signatureType != want.GetHashID() {
+		return false, fmt.Errorf("the server checksum of the PAC has the type %d, but the key needs %d", signatureType, want.GetHashID())
 	}
 
 	// ASVS v5.0.0-9.1.1 (L1 / FULL): the signature is verified before the PAC is used.
