@@ -21,6 +21,7 @@ import (
 	"github.com/go-krb5/krb5/crypto"
 	"github.com/go-krb5/krb5/crypto/etype"
 	"github.com/go-krb5/krb5/iana/errorcode"
+	"github.com/go-krb5/krb5/iana/flags"
 	"github.com/go-krb5/krb5/iana/nametype"
 	"github.com/go-krb5/krb5/iana/patype"
 	"github.com/go-krb5/krb5/keytab"
@@ -130,13 +131,25 @@ func NewFromCCache(c *credentials.CCache, krb5conf *config.Config, settings ...f
 		sessionKey: cred.Key,
 		flags:      cred.TicketFlags,
 		addresses:  types.HostAddresses(cred.Addresses),
+
+		okAsDelegate: true,
 	}
+
+	issued := make(map[string][]crossRealmTicket)
+
 	for _, cred := range c.GetEntries() {
 		var tkt messages.Ticket
 
 		err = tkt.Unmarshal(cred.Ticket)
 		if err != nil {
 			return cl, fmt.Errorf("cache entry ticket bytes are not valid: %w", err)
+		}
+
+		if n := tkt.SName.NameString; len(n) == 2 && n[0] == tgsName && n[1] != tkt.Realm {
+			issued[n[1]] = append(issued[n[1]], crossRealmTicket{
+				issuer:       tkt.Realm,
+				okAsDelegate: types.IsFlagSet(&cred.TicketFlags, flags.OKAsDelegate),
+			})
 		}
 
 		cl.cache.addEntry(
@@ -150,10 +163,43 @@ func NewFromCCache(c *credentials.CCache, krb5conf *config.Config, settings ...f
 			// types are unknown for tickets loaded from one.
 			0,
 			cred.TicketFlags,
+			false,
 		)
 	}
 
+	allowed := map[string]bool{c.DefaultPrincipal.Realm: true}
+
+	for spn, e := range cl.cache.Entries {
+		e.okAsDelegatePath = okAsDelegatePath(issued, allowed, e.Ticket.Realm)
+		cl.cache.Entries[spn] = e
+	}
+
 	return cl, nil
+}
+
+type crossRealmTicket struct {
+	issuer       string
+	okAsDelegate bool
+}
+
+func okAsDelegatePath(issued map[string][]crossRealmTicket, allowed map[string]bool, realm string) bool {
+	if ok, found := allowed[realm]; found {
+		return ok
+	}
+
+	// This is also the answer for a path that comes back to the realm.
+	allowed[realm] = false
+
+	// A cache doesn't record how a ticket was obtained, so every path to its realm has to allow delegation.
+	for _, x := range issued[realm] {
+		if !x.okAsDelegate || !okAsDelegatePath(issued, allowed, x.issuer) {
+			return false
+		}
+	}
+
+	allowed[realm] = len(issued[realm]) > 0
+
+	return allowed[realm]
 }
 
 // Key returns the client's encryption key for the specified encryption type and its kvno (kvno of zero will find latest).
@@ -334,7 +380,7 @@ func (cl *Client) Login() error {
 	cl.setPrincipal(ASRep)
 
 	// The ticket granting service can be named by the realm that was asked for, where the client's realm has another name.
-	cl.addSessionFor(ASRep.CRealm, ASRep.Ticket, ASRep.DecryptedEncPart)
+	cl.addHomeSession(ASRep.CRealm, ASRep.Ticket, ASRep.DecryptedEncPart)
 
 	return nil
 }
@@ -366,7 +412,7 @@ func (cl *Client) realmLogin(realm string) (err error) {
 		return nil
 	}
 
-	tgt, skey, err := cl.sessionTGT(home)
+	tgt, skey, okAsDelegate, err := cl.sessionTGTPath(home)
 	if err != nil {
 		return err
 	}
@@ -378,12 +424,12 @@ func (cl *Client) realmLogin(realm string) (err error) {
 
 	// RFC4120 §1.2 (INFO / FULL): a ticket for the ticket granting service of another realm is requested from the KDC
 	// of the realm of the client.
-	_, tgsRep, err := cl.TGSREQGenerateAndExchange(spn, home, tgt, skey, false)
+	_, tgsRep, okAsDelegate, err := cl.requestTicket(spn, home, tgt, skey, false, okAsDelegate)
 	if err != nil {
 		return err
 	}
 
-	cl.addSession(tgsRep.Ticket, tgsRep.DecryptedEncPart)
+	cl.addSession(tgsRep.Ticket, tgsRep.DecryptedEncPart, okAsDelegate)
 
 	return nil
 }

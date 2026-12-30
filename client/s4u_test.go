@@ -16,6 +16,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/go-krb5/x/encoding/asn1"
+
 	"github.com/go-krb5/krb5/config"
 	"github.com/go-krb5/krb5/credentials"
 	"github.com/go-krb5/krb5/crypto"
@@ -467,6 +469,8 @@ func s4uClientWithPassword(t *testing.T, kdcAddr, password string) *Client {
 		},
 		sessionKey: s4uSessionKey(),
 		flags:      types.NewKrbFlags(),
+
+		okAsDelegate: true,
 	})
 
 	return cl
@@ -496,13 +500,19 @@ func replyNaming(t *testing.T, req messages.TGSReq, sessionKey types.EncryptionK
 func tgsRepNaming(t *testing.T, req messages.TGSReq, sessionKey types.EncryptionKey, cname, sname types.PrincipalName, forwardable bool) messages.TGSRep {
 	t.Helper()
 
-	kt := keytab.New()
-	require.NoError(t, kt.AddEntry(sname.PrincipalNameString(), req.ReqBody.Realm, s4uServiceKey, time.Now(), 1, etypeID.AES256_CTS_HMAC_SHA1_96))
-
 	tktFlags := types.NewKrbFlags()
 	if forwardable {
 		types.SetFlag(&tktFlags, flags.Forwardable)
 	}
+
+	return tgsRepFlagged(t, req, sessionKey, cname, sname, tktFlags)
+}
+
+func tgsRepFlagged(t *testing.T, req messages.TGSReq, sessionKey types.EncryptionKey, cname, sname types.PrincipalName, tktFlags asn1.BitString) messages.TGSRep {
+	t.Helper()
+
+	kt := keytab.New()
+	require.NoError(t, kt.AddEntry(sname.PrincipalNameString(), req.ReqBody.Realm, s4uServiceKey, time.Now(), 1, etypeID.AES256_CTS_HMAC_SHA1_96))
 
 	now := time.Now().UTC()
 	tkt, key, err := messages.NewTicket(cname, s4uRealm, sname, req.ReqBody.Realm, tktFlags, kt,

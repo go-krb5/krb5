@@ -6,6 +6,7 @@
 package client
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"maps"
@@ -55,6 +56,9 @@ type CacheEntry struct {
 	// the ticket itself, which is encrypted to the service, so the reply is the only source. Excluded from the
 	// JSON rendering for the same reason as the fields above.
 	TicketFlags asn1.BitString `json:"-"`
+
+	// Whether every cross-realm ticket on the way to the realm that issued this ticket has OK-AS-DELEGATE.
+	okAsDelegatePath bool
 }
 
 // NewCache creates a new client ticket cache instance.
@@ -73,6 +77,12 @@ func (c *Cache) getEntry(spn string) (CacheEntry, bool) {
 	e, ok := c.Entries[spn]
 
 	return e, ok
+}
+
+func (c *Cache) getTicket(tkt messages.Ticket) (CacheEntry, bool) {
+	e, ok := c.getEntry(tkt.SName.PrincipalNameString())
+
+	return e, ok && e.Ticket.Realm == tkt.Realm && bytes.Equal(e.Ticket.EncPart.Cipher, tkt.EncPart.Cipher)
 }
 
 // JSON returns information about the cached service tickets in a JSON format.
@@ -96,7 +106,7 @@ func (c *Cache) JSON() (string, error) {
 	return string(b), nil
 }
 
-func (c *Cache) addEntry(tkt messages.Ticket, authTime, startTime, endTime, renewTill time.Time, sessionKey types.EncryptionKey, supported types.SupportedETypes, ticketFlags asn1.BitString) CacheEntry {
+func (c *Cache) addEntry(tkt messages.Ticket, authTime, startTime, endTime, renewTill time.Time, sessionKey types.EncryptionKey, supported types.SupportedETypes, ticketFlags asn1.BitString, okAsDelegatePath bool) CacheEntry {
 	spn := tkt.SName.PrincipalNameString()
 
 	c.mux.Lock()
@@ -113,6 +123,8 @@ func (c *Cache) addEntry(tkt messages.Ticket, authTime, startTime, endTime, rene
 
 		SupportedETypes: supported,
 		TicketFlags:     ticketFlags,
+
+		okAsDelegatePath: okAsDelegatePath,
 	}
 
 	return c.Entries[spn]
@@ -178,7 +190,7 @@ func (cl *Client) GetCachedTicket(spn string) (messages.Ticket, types.Encryption
 func (cl *Client) renewTicket(e CacheEntry) (CacheEntry, error) {
 	spn := e.Ticket.SName
 
-	_, _, err := cl.TGSREQGenerateAndExchange(spn, e.Ticket.Realm, e.Ticket, e.SessionKey, true)
+	_, _, _, err := cl.requestTicket(spn, e.Ticket.Realm, e.Ticket, e.SessionKey, true, e.okAsDelegatePath)
 	if err != nil {
 		return e, err
 	}
@@ -195,12 +207,18 @@ func (cl *Client) renewTicket(e CacheEntry) (CacheEntry, error) {
 
 // OKAsDelegate reports whether the cached service ticket for the principal given was issued with the
 // OK-AS-DELEGATE flag, which RFC 4120 Section 2.8 defines and MS-KILE Section 3.3.1.1 has the KDC set when the
-// service account is trusted for delegation.
+// service account is trusted for delegation. If the service is in another realm, every cross-realm ticket on the way to
+// it needs the flag as well, as RFC 5896 Section 5 requires.
 //
 // A ticket that is not cached reports false. The flag gates handing a service the client's whole identity, so an
-// unknown answer is treated as a refusal rather than as permission.
+// unknown answer is treated as a refusal rather than as permission. That includes a ticket from a credential cache
+// which doesn't have the cross-realm tickets for it.
 //
-// ASVS v5.0.0-13.2.2 (L2 / FULL): a service only counts as trusted with delegation if the KDC flagged its ticket.
+// ASVS v5.0.0-13.2.2 (L2 / FULL): a service only counts as trusted with delegation if the KDC flagged its ticket, and
+// those of the realms on the way.
+//
+// RFC5896 §5 (MUST / FULL): the flag is required of the service ticket and of all cross-realm tickets on the way to it.
+//
 // ASVS v5.0.0-16.5.3 (L2 / FULL): a ticket that isn't in the cache counts as one without the flag.
 func (cl *Client) OKAsDelegate(spn types.PrincipalName) bool {
 	e, ok := cl.cache.getEntry(spn.PrincipalNameString())
@@ -208,5 +226,37 @@ func (cl *Client) OKAsDelegate(spn types.PrincipalName) bool {
 		return false
 	}
 
-	return types.IsFlagSet(&e.TicketFlags, flags.OKAsDelegate)
+	return e.okAsDelegate()
+}
+
+// OKAsDelegateTicket is OKAsDelegate for the ticket given, and reports false if the cache has another one for its
+// service, such as after a renewal.
+//
+// ASVS v5.0.0-15.4.2 (L3 / FULL): the answer is for the ticket that is sent, even if the cache changes in between.
+func (cl *Client) OKAsDelegateTicket(tkt messages.Ticket) bool {
+	e, ok := cl.cache.getTicket(tkt)
+
+	return ok && e.okAsDelegate()
+}
+
+func (cl *Client) okAsDelegateTGT(tgt messages.Ticket) bool {
+	if cl.sessions.okAsDelegate(tgt) {
+		return true
+	}
+
+	e, ok := cl.cache.getTicket(tgt)
+	if n := tgt.SName.NameString; !ok || len(n) != 2 || n[0] != tgsName {
+		return false
+	}
+
+	// The ticket of the home realm doesn't need the flag.
+	if tgt.SName.NameString[1] == tgt.Realm {
+		return e.okAsDelegatePath
+	}
+
+	return e.okAsDelegate()
+}
+
+func (e CacheEntry) okAsDelegate() bool {
+	return e.okAsDelegatePath && types.IsFlagSet(&e.TicketFlags, flags.OKAsDelegate)
 }
