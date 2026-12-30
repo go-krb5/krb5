@@ -26,7 +26,7 @@ type UPNDNSInfo struct {
 
 // Unmarshal bytes into the UPN_DNSInfo struct.
 //
-// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
+// ASVS v5.0.0-1.5.2 (L2 / FULL): the data is only decoded to this fixed type.
 func (k *UPNDNSInfo) Unmarshal(b []byte) (err error) {
 	// The UPN_DNS_INFO structure is a simple structure that is not NDR-encoded.
 	r := mstypes.NewReader(bytes.NewReader(b))
@@ -51,11 +51,14 @@ func (k *UPNDNSInfo) Unmarshal(b []byte) (err error) {
 		return err
 	}
 
+	// MS-PAC §2.10 (MUST / FULL): the bits that are not defined are ignored.
+	// MS-PAC §2.10 (INFO / NONE): the SAM name and the SID that follow when the S flag is set are not read.
 	k.Flags, err = r.Uint32()
 	if err != nil {
 		return err
 	}
 
+	// MS-PAC §2.10 (INFO / FULL): the UPN and the DNS domain name are read from their offsets as little-endian UTF-16.
 	if k.UPN, err = utf16StringAt(b, k.UPNOffset, k.UPNLength, "UPN"); err != nil {
 		return err
 	}
@@ -67,7 +70,8 @@ func (k *UPNDNSInfo) Unmarshal(b []byte) (err error) {
 	return nil
 }
 
-// ASVS v5.0.0-1.4.1, v5.0.0-1.4.2: A string has to lie within the data.
+// ASVS v5.0.0-1.4.1 (L2 / FULL): a string has to lie within the data.
+// ASVS v5.0.0-1.4.2 (L2 / FULL): the offset and length have 16 bits, and are added as larger numbers.
 func utf16StringAt(b []byte, offset, length uint16, name string) (string, error) {
 	if int(offset)+int(length) > len(b) {
 		return "", fmt.Errorf("UPN_DNS_INFO %s lies outside the buffer: offset %d, length %d, buffer is %d bytes",

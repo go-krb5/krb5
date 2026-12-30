@@ -46,39 +46,40 @@ libdefaults section of krb5.conf.
 
 ## Reading the comments
 
-A comment has a marker, the identifiers of the requirements, and a sentence about what is needed and what the code
-does. It is about the line, function or type that follows it. There are four markers:
+A comment has the identifier of the requirement, its level, a status, and a sentence about what the code does or lacks.
+It is about the line, function or type that follows it. There are four statuses:
 
-  - ASVS: the code meets the requirement, or does its part of it.
-  - DEFAULT MISS ASVS: the default doesn't meet it. The application can change that.
-  - MISS ASVS: the code doesn't meet it. The library could do better, or the application has to do it.
-  - UNAVOIDABLE MISS ASVS: the code doesn't meet it, and can't without departing from the RFC, the Microsoft
-    specification or the file format that it implements. This is about the code that follows. An algorithm that is
-    marked like this can still be left disabled.
+  - FULL: the code meets the requirement, or does its part of it.
+  - PARTIAL: a part of it is missing, or it depends on a setting, which the comment names.
+  - NONE: the code doesn't meet it. The comment says so if a specification or file format leaves no other choice.
+  - SCOPE: the application has to do it.
 
 This one is in the crypto package:
 
-	// UNAVOIDABLE MISS ASVS v5.0.0-11.2.3: A MAC of 96 bits has less than 128 bits of security. RFC 3962 fixes the
-	// length.
+	// ASVS v5.0.0-11.2.4 (L3 / FULL): the checksums are compared in constant time.
 
-Each line has its own comment, with full identifiers, so that searching for an identifier finds every place that has to
+Each requirement has its own comment, with the full identifier, so that searching for it finds every place that has to
 do with the requirement. Run this in the root of the repository:
 
-	grep -rnwF --include='*.go' 'v5.0.0-11.2.3' .
+	grep -rnwF --include='*.go' 'v5.0.0-11.2.4' .
 
-One requirement can have several markers, since code in one place can meet what code in another doesn't. Read all of the
-results before deciding. To list what isn't met, search for 'MISS ASVS', which finds three of the markers, or for
-'UNAVOIDABLE MISS ASVS' or 'DEFAULT MISS ASVS' to find only those. A requirement without any comment wasn't found to
-apply to the library, or is about the documentation of the application.
+One requirement can have several statuses, since code in one place can meet what code in another doesn't. Read all of
+the results before deciding.
+
+The comments for the RFCs and the specifications of Microsoft have the same form, such as RFC4120 §3.1.5 (MUST / FULL).
+LEDGER.md in the repository is generated from all of them. It has every requirement of ASVS and every section of the
+specifications, with the reason for each that no code refers to.
 
 ## What the library takes care of
 
-These are met by default, as far as a library can. The exceptions are in the lists further down.
+These are met by default, as far as a library can. The exceptions are in the lists further down, also for some of these.
 
   - Tokens (9.1.1, 9.1.3, 9.2.1 to 9.2.4): a service only accepts a ticket that decrypts with its own key, is for it,
     and is within its validity time, with 5 minutes of clock skew. The key comes from the keytab, never from the token.
+    A client doesn't check the end time of a ticket that a KDC gives it.
   - Identity (6.8.1 to 6.8.3): the realms that a client was authenticated through are checked, the signature that the
-    service can verify on a PAC is verified, and a replay to the same process is refused.
+    service can verify on a PAC is verified, and service.VerifyAPREQ refuses a replay to the same process. That needs
+    service.KeytabPrincipal if names in the keytab share a key, see Defaults to change.
   - Cryptography (9.1.2, 11.2.5, 11.3.1, 11.3.3, 11.5.1): only registered encryption types are used, and RC4 and triple
     DES aren't registered. Integrity is verified before plaintext is returned. Random values are from crypto/rand.
   - Input (1.4.1, 1.4.2, 1.5.2, 2.2.1): lengths and counts in messages, keytabs and credential caches are checked before
@@ -92,18 +93,19 @@ These settings give up part of that. An audit should look for each of them:
 
   - crypto.RegisterDeprecatedRC4HMAC and crypto.RegisterDeprecatedDes3CbcSha1Kd (11.2.3, 11.3.2, 11.3.5, 11.4.1,
     11.4.4). Deriving a triple DES key from a password isn't constant-time either (11.2.4).
-  - crypto.RegisterCamellia (11.3.2, 11.3.5, 11.4.1).
+  - crypto.RegisterCamellia (11.2.1, 11.3.2, 11.3.5, 11.4.1). The cipher is an implementation of this project.
   - crypto.AllowIterationCountsBelowDefault (11.4.4).
-  - gssapi.AllowSharedKeystream (11.3.4) and gssapi.AllowReplayableIntegrity (11.3.3).
+  - gssapi.AllowSharedKeystream (11.3.4) and gssapi.AllowReplayableIntegrity (4.1.5).
   - gssapi.SequenceNumbersOf32Bits (4.1.5), after 2^32 messages.
   - gssapi.SecurityLayerNone and gssapi.SecurityLayerIntegrity, which don't encrypt (12.3.1). Use them only over TLS.
   - AcceptUncheckedTransitedRealms in service and messages (6.8.1). PermitTransitedRealms names the realms to trust
     instead.
   - service.AcceptPACWithoutLogonInfo and pac.AllowMissingLogonInfo (2.2.1). Tickets of MIT krb5 need the first when the
     PAC is decoded. service.DecodePAC(false) avoids it, and then nothing in the PAC is verified or used (6.8.2).
+  - service.AcceptUnframedAPReq (2.2.1).
   - service.AcceptMissingGSSAPIChecksum (2.2.1). Such a client has no channel binding, but one that is required is still
     checked.
-  - IgnoreTicketAddressesWithoutClientAddress in service and messages (8.2.4).
+  - IgnoreTicketAddressesWithoutClientAddress in service and messages, and service.IgnoreNetBIOSTicketAddresses (8.2.4).
   - service.MaxClockSkew and clockskew, with more than 5 minutes (9.2.1).
 
 ## Defaults to change
@@ -111,7 +113,12 @@ These settings give up part of that. An audit should look for each of them:
 These defaults are for interoperability, or because the library can't know what the application needs. The most likely
 to matter are first.
 
-  - 16.3.1, 16.3.2, 16.3.3, 16.3.4: nothing is logged. Set service.Logger and client.Logger.
+  - 6.8.3: the names of one Active Directory account share a key. The name in a ticket isn't protected, so a ticket and
+    authenticator that were captured can be replayed once for each other name in the keytab that has the same key. Set
+    service.KeytabPrincipal, which makes the replay cache use that name.
+  - 16.3.1, 16.3.2, 16.3.3, 16.3.4: nothing is logged. Set service.Logger and client.Logger. These don't log everything:
+    the application has to log failed logins of a client, the results of service.VerifyAPREQ and
+    service.KRB5BasicAuthenticator, and its decisions on what a user may do.
   - 12.3.5: a service doesn't bind authentication to the TLS connection, so it can be relayed. Give
     service.RequireChannelBinding the result of gssapi.NewChannelBindingTLSServerEndPoint and check the error, since a
     nil binding turns the check off. service.RequireChannelBindingSupport isn't enough. Clients send a binding with
@@ -144,8 +151,8 @@ to matter are first.
 
 ## Not met
 
-No setting solves these. Consider them as risks of using Kerberos or this library. The first group can't be avoided, and
-has the marker UNAVOIDABLE MISS ASVS:
+No setting solves these. Consider them as risks of using Kerberos or this library. The first group can't be avoided, as
+a specification or file format leaves no other choice:
 
   - 11.3.2, 11.4.4: Kerberos has no encryption type with an approved mode such as GCM. The KDC chooses the iterations of
     PBKDF2, and the defaults of 4096 and 32768 are far below what ASVS asks for. Service accounts with random keys don't
@@ -165,6 +172,18 @@ The library could do better with these:
     aren't authenticated.
   - 6.3.3: neither PKINIT nor OTP is implemented, so a password or key is the only factor.
   - 11.7.2, 13.3.3, 14.2.7: keys and passwords are in the memory of the process, and aren't overwritten after use.
+  - 2.2.1: a ticket with authorization data that the library doesn't know, and that isn't marked as optional, is
+    accepted. Such data can restrict what the ticket is for.
+  - 9.1.2, 9.2.1: a client doesn't check that a reply has an encryption type it asked for, nor the end time of the
+    ticket. A forged error can make it choose a weaker type that is registered.
+  - 7.4.1, 15.4.3: a renewal that is in progress can make a session of a destroyed client.Client valid again, and
+    destroying one can block.
+  - 6.8.4: the credentials don't say how the client authenticated to the KDC, or when.
+  - 16.5.3: parts of a PAC that can't be decoded, such as the claims, are only logged.
+  - 1.4.2, 11.3.4: the sequence number of a gssapi.SecurityLayerSession wraps without an error. With RC4 that is after
+    2^32 messages, and the keystream repeats.
+  - 5.2.1: the sizes of keytab and credential cache files aren't limited.
+  - 11.2.1: the ciphertext stealing for AES is an implementation of this project.
   - 6.8.3, 15.2.2: the replay cache is in the memory of one process and has no limit. A replay to another instance, or
     after a restart, isn't detected. TLS keeps tokens from being recorded.
   - 9.1.2: permitted_enctypes doesn't limit what is accepted. Only crypto.DeleteEType and crypto.DeleteChecksumEType do.
@@ -172,7 +191,8 @@ The library could do better with these:
     checked, and neither is that the checksum type is the one of the key.
   - 13.2.2: a service can't refuse a ticket that a client delegates to it.
   - 13.2.6: service.KRB5BasicAuthenticator ignores the client settings it is given.
-  - 15.4.1: changing the password or destroying a client.Client isn't safe while other goroutines use it.
+  - 15.4.1: changing the password or destroying a client.Client isn't safe while other goroutines use it. Neither is
+    sharing a spnego.Client between goroutines, or changing a credentials.Credentials that is shared.
 
 ## Controls which the application owns
 
@@ -197,13 +217,13 @@ The library can't do these, or leaves them to the application:
     with the user that was authenticated, before acting with it.
   - 13.3.2: give keytabs and credential caches only to the account that needs them. The library doesn't check their
     permissions.
-  - 14.2.6, 16.2.5: never format or log a keytab.Keytab, which prints its keys. The session identifier is in the log of
-    the SPNEGO handler and in the output of credentials.Credentials.JSON.
+  - 14.2.6, 16.2.5: never format or log a keytab.Keytab or a types.EncryptionKey, which prints the keys. The session
+    identifier is in the log of the SPNEGO handler and in the output of credentials.Credentials.JSON.
   - 16.2.1, 16.2.4, 16.4.1: give the [log.Logger] a writer that adds the time and encodes control characters. Names from
     clients are logged as they are.
   - 16.3.1: log each result of service.KRB5BasicAuthenticator, which doesn't.
   - 6.3.8, 16.5.1: don't send errors of the library to a peer. They can say whether a user exists, and those for tokens
-    in gssapi have the correct checksum.
+    in gssapi have the correct checksum, with which a peer could forge a token.
   - 6.2.1, 6.2.4, 6.2.12: check the length of a new password, and look for common and breached ones, before
     client.Client.ChangePasswd or client.Client.SetPasswd, or set a policy in the KDC.
   - 14.3.2: set Cache-Control: no-store in the handler for sensitive responses.
@@ -212,8 +232,8 @@ The library can't do these, or leaves them to the application:
   - 15.3.4: behind a proxy, set RemoteAddr of the request to the address of the client if its address matters.
   - 4.1.5, 9.1.1: use a gssapi.SecurityLayerSession for messages. With gssapi.WrapToken and gssapi.MICToken on their
     own, call Verify and check the sequence number.
-  - 2.2.3, 9.1.1, 11.3.3: check the time, sequence number and addresses of a messages.KRBPriv, and the checksum of a
-    messages.KRBSafe. Nothing in the library does.
+  - 2.2.3, 4.1.5: check the time, sequence number and addresses of a messages.KRBPriv, and don't rely on a
+    messages.KRBSafe, whose checksum nothing in the library verifies.
   - 1.5.3, 2.2.1: parse names from users with types.ParsePrincipalName, which refuses ambiguous ones.
 */
 package krb5

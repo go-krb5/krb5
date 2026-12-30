@@ -76,6 +76,7 @@ The official documentation of this library is its
 | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | [Interoperability](test/interop/README.md)                                       | What the library was tested with, the settings which each implementation needs, and how to run the tests       |
 | [OWASP ASVS](https://pkg.go.dev/github.com/go-krb5/krb5#hdr-OWASP_ASVS)          | For an audit: the requirements which are met, the defaults to change, and what is left for the application     |
+| [Specification Ledger](LEDGER.md)                                                | How each section of the specifications and each requirement of ASVS is met, and what is missing                |
 | [Breaking Changes](BREAKING.md)                                                  | What to change when upgrading, or when migrating from gokrb5                                                   |
 | [To Do](TODO.md)                                                                 | What is planned                                                                                                |
 

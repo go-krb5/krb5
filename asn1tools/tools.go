@@ -41,8 +41,8 @@ func MarshalLengthBytes(l int) []byte {
 
 // GetLengthFromASN returns the length of a slice of ASN1 encoded bytes from the ASN1 length header it contains.
 //
-// MISS ASVS v5.0.0-1.4.2: Integer overflow has to be prevented. A header of more than seven length octets overflows the
-// result, which can then be negative. The library doesn't use this function.
+// ASVS v5.0.0-1.4.2 (L2 / NONE): a header with more than seven octets of length overflows the result, which can then be
+// negative. The library doesn't use this function.
 func GetLengthFromASN(b []byte) int {
 	if len(b) < 2 {
 		return 0
@@ -52,7 +52,7 @@ func GetLengthFromASN(b []byte) int {
 		return int(b[1])
 	}
 
-	// ASVS v5.0.0-1.4.1: The untrusted number of length octets is checked against the input before these are read.
+	// ASVS v5.0.0-1.4.1 (L2 / FULL): the number of length octets is checked against the input before they are read.
 	n := int(b[1]) - 128
 	if len(b) < 2+n {
 		return 0
@@ -81,7 +81,7 @@ func GetNumberBytesInLengthHeader(b []byte) int {
 		return 1
 	}
 
-	// ASVS v5.0.0-1.4.1: The untrusted number of length octets is checked against the input before it is returned.
+	// ASVS v5.0.0-1.4.1 (L2 / FULL): the number of length octets is checked against the input before it is returned.
 	n := 1 + int(b[1]) - 128
 	if len(b) < 1+n {
 		return 0
@@ -97,6 +97,12 @@ func GetNumberBytesInLengthHeader(b []byte) int {
 // last means a KerberosString carrying UTF-8, as MIT krb5 and Active Directory send and as unmarshalling already
 // accepts, is sent as those octets rather than refused as a non-IA5 string. RFC 4120 Section 5.2.1 permits this and
 // warns that it is an interoperability risk.
+//
+// RFC4120 §5.1.1 (INFO / FULL): every message is encoded with DER.
+// RFC4120 §5.2.1 (MAY / FULL): a string with characters outside of IA5String is sent as it is.
+// RFC4120 §5.2.3 (INFO / PARTIAL): times are written without fractions, but one that is not in UTC gets its offset
+// instead of Z. The library only sets times in UTC, so this is about those a caller gives. Fractions and offsets are
+// accepted in messages that are received.
 func Marshal(v any) ([]byte, error) {
 	return asn1.Marshal(v,
 		asn1.WithMarshalSlicePreserveTypes(true),

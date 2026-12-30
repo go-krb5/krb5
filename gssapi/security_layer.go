@@ -29,6 +29,7 @@ import (
 // GSSAPI SASL mechanism, so they can be used directly when reading or writing that bit-mask.
 type SecurityLayer byte
 
+// RFC4752 §3.3 (INFO / FULL): these are the bits of the three security layers.
 const (
 	// SecurityLayerNone provides authentication only. Messages are passed through unprotected.
 	SecurityLayerNone SecurityLayer = 1 << iota
@@ -61,6 +62,11 @@ func (l SecurityLayer) String() string {
 // A session is safe for concurrent use. Callers that wrap messages from more than one goroutine must, however, put
 // the resulting tokens on the wire in the order they were produced, otherwise the receiver rejects them as out of
 // sequence. SecureConn does this for its callers.
+//
+// RFC4422 §6.3 (SHOULD / NONE): a layer should be replaced by authenticating again before it expires. A session doesn't
+// know when the ticket ends, so that is left to the application.
+// RFC2743 §2.2.5 (INFO / NONE): a session doesn't know how long the context is valid, and can be used after the ticket
+// has ended.
 type SecurityLayerSession struct {
 	key                  types.EncryptionKey
 	encType              etype.EType
@@ -76,7 +82,7 @@ type SecurityLayerSession struct {
 	// rfc1964Overhead is only set for the encryption types that UsesRFC1964Tokens reports.
 	rfc1964Overhead int
 
-	// ASVS v5.0.0-15.4.1: Shared state is synchronized. The sequence numbers are only accessed while holding this lock.
+	// ASVS v5.0.0-15.4.1 (L3 / FULL): the sequence numbers are only read and changed while this lock is held.
 	mu         sync.Mutex
 	sendSeqNum uint64
 	recvSeqNum uint64
@@ -132,7 +138,10 @@ func MaxReceiveBufferSize(n int) SecurityLayerOption {
 // OpenJDK and Apache Kerby only count 32 bits. That matters where the initial number is close to the end, such as with
 // Apache Kerby, whose initiator starts from 4294967295 and sends 0 with its second message.
 //
-// MISS ASVS v5.0.0-4.1.5: A message could be replayed once 2^32 others have followed it. Establish a new context before.
+// ASVS v5.0.0-4.1.5 (L3 / PARTIAL): with this option a message can be replayed once 2^32 others have followed it.
+// Establish a new context before.
+//
+// RFC4121 §4.2.1 (MUST / PARTIAL): the number has 64 bits unless this is given.
 func SequenceNumbersOf32Bits() SecurityLayerOption {
 	return func(s *SecurityLayerSession) {
 		s.seqMask = math.MaxUint32
@@ -152,8 +161,7 @@ func SequenceNumbersOf32Bits() SecurityLayerOption {
 // records them and knows or guesses one can read as much of the other, without the key. Use mutual authentication, such
 // as spnego.MutualAuthentication, or an AES key instead, or protect the connection with TLS.
 //
-// MISS ASVS v5.0.0-11.3.4: A keystream should never be used twice. An application that uses this option can encrypt two
-// messages with the same one.
+// ASVS v5.0.0-11.3.4 (L3 / PARTIAL): with this option both ends can encrypt a message with the same RC4 keystream.
 func AllowSharedKeystream() SecurityLayerOption {
 	return func(s *SecurityLayerSession) {
 		s.allowSharedKeystream = true
@@ -173,8 +181,8 @@ func AllowSharedKeystream() SecurityLayerOption {
 // without the key. The session no longer rejects replayed messages. Negotiate the confidentiality layer or an AES key
 // instead, or protect the connection with TLS.
 //
-// MISS ASVS v5.0.0-11.3.3: Messages should be protected from modification. An application that uses this option cannot
-// detect that they are replayed or reflected.
+// ASVS v5.0.0-4.1.5 (L3 / PARTIAL): with this option messages are signed, but the session cannot detect one that is
+// replayed or reflected.
 func AllowReplayableIntegrity() SecurityLayerOption {
 	return func(s *SecurityLayerSession) {
 		s.allowReplayableIntegrity = true
@@ -223,6 +231,9 @@ func RotateTrailer() SecurityLayerOption {
 // from a peer that is not using the DCE style are misread by a session that is, and the other way round.
 //
 // Like RotateTrailer, the option is only accepted with the encryption types of RFC 3962, RFC 6803 and RFC 8009.
+//
+// MS-KILE §3.4.5.1 (MUST / PARTIAL): only the layout of the messages is supported. The client does not send the third
+// message, and its AP-REQ always has the GSS-API framing. A service only reads one without it with AcceptUnframedAPReq.
 func DCEStyle() SecurityLayerOption {
 	return func(s *SecurityLayerSession) {
 		s.rotateTrailer = true
@@ -266,7 +277,7 @@ func NewSecurityLayerSession(key types.EncryptionKey, layer SecurityLayer, isIni
 		return nil, fmt.Errorf("invalid maximum buffer size: %d", maxBufferSize)
 	}
 
-	// ASVS v5.0.0-9.1.2, v5.0.0-11.3.2: Only encryption types that are registered are used.
+	// ASVS v5.0.0-9.1.2 (L1 / FULL): an encryption type that isn't registered is refused.
 	et, err := crypto.GetEType(key.KeyType)
 	if err != nil {
 		return nil, fmt.Errorf("could not get the encryption type of the session key: %w", err)
@@ -300,13 +311,17 @@ func NewSecurityLayerSession(key types.EncryptionKey, layer SecurityLayer, isIni
 		}
 	}
 
+	// RFC4757 §8 (INFO / FULL): the sequence numbers of the two directions have to be different, as they decide the
+	// keystream. AllowSharedKeystream turns this off.
 	if s.sharesKeystream() && !s.allowSharedKeystream {
-		// ASVS v5.0.0-11.3.4: A session that would use the same keystream for two messages is refused by default.
+		// ASVS v5.0.0-11.3.4 (L3 / FULL): a session in which both ends would use the same RC4 keystream is refused,
+		// unless AllowSharedKeystream is given.
 		return nil, ErrSharedKeystream
 	}
 
 	if s.layer == SecurityLayerIntegrity && isRC4(key.KeyType) && !s.allowReplayableIntegrity {
-		// ASVS v5.0.0-11.3.3: A session that couldn't detect replayed messages is refused by default.
+		// ASVS v5.0.0-4.1.5 (L3 / FULL): a session that couldn't detect a replayed message is refused, unless
+		// AllowReplayableIntegrity is given.
 		return nil, ErrReplayableIntegrity
 	}
 
@@ -342,11 +357,14 @@ func (s *SecurityLayerSession) MaxBufferSize() int {
 
 // WrapSizeLimit returns the largest message Wrap will accept without exceeding the session's maximum buffer size.
 // It returns zero when the session has no maximum buffer size.
+//
+// RFC2743 §2.2.7 (INFO / FULL): a message of this size has a token that isn't larger than the maximum.
 func (s *SecurityLayerSession) WrapSizeLimit() int {
 	if s.maxBufferSize <= 0 {
 		return 0
 	}
 
+	// RFC3961 §9 (INFO / FULL): the largest message that fits in a buffer is computed for the application.
 	return s.maxBufferSize - s.tokenOverhead()
 }
 
@@ -390,11 +408,13 @@ func (s *SecurityLayerSession) tokenOverhead() int {
 // token carries the message, filler and a copy of the token header encrypted with the session key, which the
 // encryption type of RFC 3961 integrity protects as well.
 //
-// ASVS v5.0.0-4.1.5, v5.0.0-11.3.3: Every message has a keyed checksum or authenticated encryption of its own.
+// ASVS v5.0.0-4.1.5 (L3 / FULL): every message has a keyed checksum or authenticated encryption of its own, unless the
+// layer is SecurityLayerNone.
+//
+// RFC2743 §2.3.3 (INFO / FULL): a message is protected as GSS_Wrap does, also an empty one.
 func (s *SecurityLayerSession) Wrap(message []byte) ([]byte, error) {
 	if s.layer == SecurityLayerNone {
-		// MISS ASVS v5.0.0-12.3.1: Connections should be encrypted. Messages aren't protected at all when
-		// SecurityLayerNone was negotiated, so use it only with TLS.
+		// ASVS v5.0.0-12.3.1 (L2 / SCOPE): nothing is encrypted with SecurityLayerNone. Only use it over TLS.
 		return message, nil
 	}
 
@@ -405,11 +425,13 @@ func (s *SecurityLayerSession) Wrap(message []byte) ([]byte, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
+	// RFC4121 §4.2.2 (MUST / FULL): only flags that are defined are set.
 	flags := byte(0)
 	if !s.isInitiator {
 		flags |= FlagSentByAcceptor
 	}
 
+	// RFC4121 §2 (MUST / FULL): a token is flagged if it is protected with the subkey of the acceptor.
 	if s.acceptorSubkey {
 		flags |= FlagAcceptorSubkey
 	}
@@ -419,14 +441,17 @@ func (s *SecurityLayerSession) Wrap(message []byte) ([]byte, error) {
 		err   error
 	)
 
+	// RFC4121 §3 (INFO / FULL): the algorithms are always those of the key.
+	// RFC2743 §1.2.4 (INFO / PARTIAL): there is only the default quality of protection. The caller cannot choose
+	// another.
 	switch {
 	case UsesRFC1964Tokens(s.key.KeyType):
 		token, err = wrapRFC1964(message, s.key, !s.isInitiator, s.layer == SecurityLayerConfidentiality, uint32(s.sendSeqNum)) //nolint:gosec // G115: the numbers of RFC 1964 have 32 bits.
 	case s.layer == SecurityLayerConfidentiality:
 		token, err = s.wrapSealed(flags|FlagSealed, message)
 	default:
-		// MISS ASVS v5.0.0-12.3.1: Connections should be encrypted. With SecurityLayerIntegrity the messages are signed
-		// but can be read.
+		// ASVS v5.0.0-12.3.1 (L2 / SCOPE): messages can be read with SecurityLayerIntegrity. Use
+		// SecurityLayerConfidentiality or TLS if that matters.
 		token, err = s.wrapSigned(flags, message)
 	}
 
@@ -434,20 +459,26 @@ func (s *SecurityLayerSession) Wrap(message []byte) ([]byte, error) {
 		return nil, err
 	}
 
+	// RFC4422 §3.7 (MUST / FULL): a buffer isn't larger than the other side accepts.
 	if s.maxBufferSize > 0 && len(token) > s.maxBufferSize {
 		return nil, fmt.Errorf("wrap token of %d bytes exceeds the maximum buffer size of %d bytes", len(token), s.maxBufferSize)
 	}
 
-	// ASVS v5.0.0-11.3.4: A sequence number is only used once.
+	// ASVS v5.0.0-11.3.4 (L3 / PARTIAL): each message has a new number, but the tokens of RFC 1964 only have 32 bits of
+	// it, so an RC4 keystream repeats after 2^32 messages.
+	// ASVS v5.0.0-1.4.2 (L2 / NONE): the number isn't checked for a wrap around.
+	// RFC4757 §8 (RECOMMENDED / NONE): RC4 should not be used for connections with much data, but nothing limits how
+	// much is sent with a key.
 	//
-	// MISS ASVS v5.0.0-11.3.4, v5.0.0-1.4.2: The number isn't checked for a wrap around. The tokens of RFC 1964 only
-	// have 32 bits of it, so after 2^32 messages an RC4 keystream repeats.
+	// RFC4121 §4.2.1 (MUST / FULL): the number increases by one with every token.
+	// RFC1964 §1.2.2.2 (INFO / FULL): the number increases by one with every token.
 	s.sendSeqNum = (s.sendSeqNum + 1) & s.seqMask
 
 	return token, nil
 }
 
 func (s *SecurityLayerSession) wrapSigned(flags byte, message []byte) ([]byte, error) {
+	// RFC4121 §4.2.3 (MUST / FULL): without encryption, EC is the length of the checksum.
 	token := WrapToken{
 		Flags:     flags,
 		EC:        uint16(s.encType.GetHMACBitLength() / 8), //nolint:gosec // G115: a few octets.
@@ -468,7 +499,10 @@ func (s *SecurityLayerSession) wrapSigned(flags byte, message []byte) ([]byte, e
 }
 
 func (s *SecurityLayerSession) wrapSealed(flags byte, message []byte) ([]byte, error) {
+	// RFC4121 §4.2.3 (MUST / FULL): with encryption, EC is the number of filler octets.
 	ec := s.fillerLen(len(message))
+	// MS-KILE §3.4.5.4.1 (INFO / PARTIAL): with DCEStyle, EC is one block and the message is rotated by RRC and EC. A
+	// message is one buffer, so parts that are only signed are not possible.
 	if s.dceStyle && ec == 0 {
 		// Windows rejects a DCE style token whose EC is zero, so MIT krb5 fills one cipher block instead.
 		ec = s.encType.GetCypherBlockBitLength() / 8
@@ -478,11 +512,13 @@ func (s *SecurityLayerSession) wrapSealed(flags byte, message []byte) ([]byte, e
 	header := wrapTokenHeader(flags, ec16, 0, s.sendSeqNum)
 
 	// The filler octets are left as the zero value of the slice.
+	//
+	// RFC4121 §4.2.4 (MUST / FULL): the header is encrypted after the message and the filler, with an RRC of zero.
 	plaintext := make([]byte, len(message)+ec+HdrLen)
 	copy(plaintext, message)
 	copy(plaintext[len(message)+ec:], header)
 
-	// ASVS v5.0.0-11.3.3: The message and the header are encrypted and their integrity is protected.
+	// ASVS v5.0.0-11.3.3 (L2 / FULL): the message and the header are encrypted and their integrity is protected.
 	_, ciphertext, err := s.encType.EncryptMessage(s.key.KeyValue, plaintext, s.keyUsage(true))
 	if err != nil {
 		return nil, fmt.Errorf("could not encrypt the wrap token payload: %w", err)
@@ -507,6 +543,8 @@ func (s *SecurityLayerSession) wrapSealed(flags byte, message []byte) ([]byte, e
 	return token, nil
 }
 
+// RFC4121 §4.2.4 (MAY / FULL): there is only filler for the encryption types that need it.
+// RFC4121 §4.2.4 (MUST / FULL): the length is chosen so that decryption leaves no residue.
 func (s *SecurityLayerSession) fillerLen(messageLen int) int {
 	m := s.encType.GetMessageBlockByteSize()
 	if m <= 1 {
@@ -522,6 +560,8 @@ func (s *SecurityLayerSession) fillerLen(messageLen int) int {
 // security layer does (sealed for confidentiality, sealed or signed for integrity) and come from the other end of
 // the context, its checksum must verify or its payload must decrypt, and its sequence number must be the one that
 // follows the sequence number of the previous token.
+//
+// RFC2743 §2.3.4 (INFO / PARTIAL): a message is verified as GSS_Unwrap does. Whether it was encrypted isn't returned.
 func (s *SecurityLayerSession) Unwrap(token []byte) ([]byte, error) { //nolint:gocyclo // One check after the other, which are easier to audit together.
 	if s.layer == SecurityLayerNone {
 		return token, nil
@@ -530,7 +570,12 @@ func (s *SecurityLayerSession) Unwrap(token []byte) ([]byte, error) { //nolint:g
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	// ASVS v5.0.0-15.2.2: The size of a message is limited to what was negotiated.
+	// ASVS v5.0.0-15.2.2 (L2 / FULL): a message over the maximum size is refused, if there is one. Zero means that
+	// there isn't.
+	//
+	// RFC4121 §5.2 (MUST / FULL): only the negotiated maximum limits the size, so 16K octets are accepted.
+	// RFC4121 §5.2 (SHOULD / FULL): 64K octets are accepted too.
+	// RFC1964 §4.3 (INFO / FULL): only the negotiated maximum limits the size, so 16K octets are accepted.
 	if s.maxReceiveBufferSize > 0 && len(token) > s.maxReceiveBufferSize {
 		return nil, fmt.Errorf("wrap token of %d bytes exceeds the maximum buffer size of %d bytes", len(token), s.maxReceiveBufferSize)
 	}
@@ -539,11 +584,12 @@ func (s *SecurityLayerSession) Unwrap(token []byte) ([]byte, error) { //nolint:g
 		return s.unwrapRFC1964(token)
 	}
 
-	// ASVS v5.0.0-1.4.1: The length is checked before the header is read.
+	// ASVS v5.0.0-1.4.1 (L2 / FULL): the length is checked before the header is read.
 	if len(token) < HdrLen {
 		return nil, fmt.Errorf("wrap token of %d bytes is shorter than the %d byte header", len(token), HdrLen)
 	}
 
+	// RFC4121 §4.2.6.2 (MUST / FULL): a token with another identifier or filler is refused.
 	if !bytes.Equal(token[0:2], getGssWrapTokenId()[:]) {
 		return nil, fmt.Errorf("wrong Token ID. Expected %s, was %s",
 			hex.EncodeToString(getGssWrapTokenId()[:]), hex.EncodeToString(token[0:2]))
@@ -553,11 +599,12 @@ func (s *SecurityLayerSession) Unwrap(token []byte) ([]byte, error) { //nolint:g
 		return nil, fmt.Errorf("unexpected filler byte: expecting 0xFF, was %s", hex.EncodeToString(token[3:4]))
 	}
 
+	// RFC4121 §4.2.2 (MUST / FULL): flags that aren't known are ignored.
 	flags := token[2]
 
 	// Each end of the context only ever receives tokens emitted by the other end.
 	//
-	// ASVS v5.0.0-9.2.2: A message cannot be reflected to its sender.
+	// ASVS v5.0.0-9.2.2 (L2 / FULL): a message cannot be reflected to its sender.
 	if fromAcceptor := flags&FlagSentByAcceptor != 0; fromAcceptor != s.isInitiator {
 		if s.isInitiator {
 			return nil, errors.New("expected acceptor flag is not set: expecting a token from the acceptor, not the initiator")
@@ -566,6 +613,7 @@ func (s *SecurityLayerSession) Unwrap(token []byte) ([]byte, error) { //nolint:g
 		return nil, errors.New("unexpected acceptor flag is set: not expecting a token from the acceptor")
 	}
 
+	// RFC4121 §2 (MUST / FULL): a token without the flag is refused if the acceptor sent a subkey.
 	if hasSubkey := flags&FlagAcceptorSubkey != 0; hasSubkey != s.acceptorSubkey {
 		if s.acceptorSubkey {
 			return nil, errors.New("acceptor subkey flag is not set: the token is not protected with the acceptor's subkey this session holds")
@@ -579,7 +627,11 @@ func (s *SecurityLayerSession) Unwrap(token []byte) ([]byte, error) { //nolint:g
 	// 3.1 asks for conf_flag FALSE on the SASL GSSAPI selection, yet clients seal it: ldap3, the Rust LDAP client,
 	// always does, and Cyrus SASL, behind OpenLDAP, takes it.
 	sealed := flags&FlagSealed != 0
-	// ASVS v5.0.0-12.3.1: A peer cannot fall back to messages that aren't encrypted when encryption was negotiated.
+	// ASVS v5.0.0-12.3.1 (L2 / FULL): a peer cannot fall back to messages that aren't encrypted when encryption was
+	// negotiated.
+	//
+	// RFC4422 §6.1.2 (SHOULD / PARTIAL): messages that are protected less than was negotiated are refused. The
+	// negotiation itself is left to the application.
 	if !sealed && s.layer == SecurityLayerConfidentiality {
 		return nil, fmt.Errorf("wrap token does not match the negotiated %s security layer: sealed flag is %t", s.layer, sealed)
 	}
@@ -588,7 +640,14 @@ func (s *SecurityLayerSession) Unwrap(token []byte) ([]byte, error) { //nolint:g
 	rrc := binary.BigEndian.Uint16(token[6:8])
 	seq := binary.BigEndian.Uint64(token[8:16])
 
-	// ASVS v5.0.0-4.1.5: Messages that are replayed, reordered or missing are detected.
+	// ASVS v5.0.0-4.1.5 (L3 / PARTIAL): a message that is replayed, reordered or missing is detected. The number of the
+	// first one is only checked with InitialReceiveSequenceNumber, which spnego gives.
+	//
+	// RFC2743 §1.2.3 (INFO / PARTIAL): messages that are replayed, reordered or missing are refused. They only get a
+	// plain error, not the status for each case, and detection cannot be turned off.
+	// RFC2744 §4.3 (INFO / PARTIAL): messages that are replayed, reordered or missing are refused. They only get a
+	// plain error, not the status for each case, and detection cannot be turned off.
+	// RFC4422 §6.1.3 (INFO / FULL): a message that is replayed is refused.
 	if s.recvSeqSet && seq != s.recvSeqNum {
 		return nil, fmt.Errorf("wrap token sequence number %d is out of sequence, expected %d", seq, s.recvSeqNum)
 	}
@@ -596,6 +655,8 @@ func (s *SecurityLayerSession) Unwrap(token []byte) ([]byte, error) { //nolint:g
 	data := token[HdrLen:]
 
 	rotation := int(rrc)
+	// RFC4121 §4.2.5 (MUST / PARTIAL): the count is RRC alone. With DCEStyle it is RRC plus EC, as Windows has it.
+	// MS-KILE §3.4.5.4.1 (INFO / FULL): the rotation of a received message is RRC and EC with DCEStyle.
 	if s.dceStyle && sealed {
 		rotation += int(ec)
 	}
@@ -617,6 +678,8 @@ func (s *SecurityLayerSession) Unwrap(token []byte) ([]byte, error) { //nolint:g
 		return nil, err
 	}
 
+	// RFC2743 §1.2.8 (INFO / FULL): a message that is refused doesn't change the state, so the next one can still be
+	// verified.
 	s.recvSeqNum = (seq + 1) & s.seqMask
 	s.recvSeqSet = true
 
@@ -629,12 +692,16 @@ func (s *SecurityLayerSession) unwrapRFC1964(token []byte) ([]byte, error) {
 		return nil, err
 	}
 
-	// ASVS v5.0.0-12.3.1: A peer cannot fall back to messages that aren't encrypted when encryption was negotiated.
+	// ASVS v5.0.0-12.3.1 (L2 / FULL): a peer cannot fall back to messages that aren't encrypted when encryption was
+	// negotiated.
 	if !sealed && s.layer == SecurityLayerConfidentiality {
 		return nil, fmt.Errorf("wrap token does not match the negotiated %s security layer: it is not sealed", s.layer)
 	}
 
-	// ASVS v5.0.0-4.1.5: Messages that are replayed, reordered or missing are detected.
+	// ASVS v5.0.0-4.1.5 (L3 / PARTIAL): a message that is replayed, reordered or missing is detected. The number of the
+	// first one is only checked with InitialReceiveSequenceNumber, which spnego gives.
+	//
+	// RFC1964 §1.2.1.2 (RECOMMENDED / NONE): the caller should be able to turn off detection. It is always on.
 	if expected := uint32(s.recvSeqNum); s.recvSeqSet && seq != expected { //nolint:gosec // G115: the numbers of RFC 1964 have 32 bits.
 		return nil, fmt.Errorf("wrap token sequence number %d is out of sequence, expected %d", seq, expected)
 	}
@@ -646,7 +713,7 @@ func (s *SecurityLayerSession) unwrapRFC1964(token []byte) ([]byte, error) {
 }
 
 func (s *SecurityLayerSession) unwrapSigned(flags byte, ec uint16, seq uint64, data []byte) ([]byte, error) {
-	// ASVS v5.0.0-1.4.1: The checksum cannot be longer than the data.
+	// ASVS v5.0.0-1.4.1 (L2 / FULL): the checksum cannot be longer than the data.
 	if int(ec) > len(data) {
 		return nil, fmt.Errorf("inconsistent checksum length: %d bytes of token data, checksum length is %d", len(data), ec)
 	}
@@ -660,7 +727,7 @@ func (s *SecurityLayerSession) unwrapSigned(flags byte, ec uint16, seq uint64, d
 		Checksum:  data[len(data)-int(ec):],
 	}
 
-	// ASVS v5.0.0-11.3.3: The checksum is verified before the message is used.
+	// ASVS v5.0.0-4.1.5 (L3 / FULL): the checksum is verified before the message is returned.
 	if ok, err := token.Verify(s.key, s.keyUsage(false)); err != nil {
 		return nil, fmt.Errorf("could not verify the wrap token checksum: %w", err)
 	} else if !ok {
@@ -674,12 +741,12 @@ func (s *SecurityLayerSession) unwrapSealed(flags byte, ec uint16, seq uint64, d
 	// The encryption types read the confounder and the integrity hash off the ciphertext without checking that
 	// there is enough of it to read.
 	//
-	// ASVS v5.0.0-1.4.1: The length is checked before the data is decrypted.
+	// ASVS v5.0.0-1.4.1 (L2 / FULL): the length is checked before the data is decrypted.
 	if n := s.encType.GetConfounderByteSize() + s.encType.GetHMACBitLength()/8; len(data) <= n {
 		return nil, fmt.Errorf("wrap token payload of %d bytes is too short to be decrypted, expected more than %d", len(data), n)
 	}
 
-	// ASVS v5.0.0-11.3.3: The integrity of the message is verified before it is used.
+	// ASVS v5.0.0-11.3.3 (L2 / FULL): the integrity of the message is verified before it is returned.
 	plaintext, err := s.encType.DecryptMessage(s.key.KeyValue, data, s.keyUsage(false))
 	if err != nil {
 		return nil, fmt.Errorf("could not decrypt the wrap token payload: %w", err)
@@ -692,8 +759,8 @@ func (s *SecurityLayerSession) unwrapSealed(flags byte, ec uint16, seq uint64, d
 
 	// The copy of the header encrypted with the message binds the message to the header the token was sent with.
 	//
-	// ASVS v5.0.0-11.2.4, v5.0.0-11.3.3: The header, which isn't encrypted, cannot be changed. The comparison is in
-	// constant time.
+	// ASVS v5.0.0-11.2.4 (L3 / FULL): the headers are compared in constant time.
+	// ASVS v5.0.0-11.3.3 (L2 / FULL): a change to the header, which isn't encrypted itself, is detected.
 	if !hmac.Equal(plaintext[len(plaintext)-HdrLen:], wrapTokenHeader(flags, ec, 0, seq)) {
 		return nil, errors.New("wrap token header does not match the copy of it encrypted with the payload")
 	}
@@ -701,7 +768,11 @@ func (s *SecurityLayerSession) unwrapSealed(flags byte, ec uint16, seq uint64, d
 	return plaintext[:len(plaintext)-trailer], nil
 }
 
-// ASVS v5.0.0-9.2.2, v5.0.0-11.3.4: Each direction has other keys, derived from the key usage.
+// ASVS v5.0.0-9.2.2 (L2 / FULL): each direction has a key of its own, so a message cannot be taken for one of the
+// other.
+//
+// RFC4121 §2 (INFO / FULL): the initiator and the acceptor have a key usage each, which is the same with and without
+// encryption.
 func (s *SecurityLayerSession) keyUsage(sending bool) uint32 {
 	if sending == s.isInitiator {
 		return keyusage.GSSAPI_INITIATOR_SEAL
@@ -727,6 +798,7 @@ func rotate(data []byte, rrc int) []byte {
 	return rotated
 }
 
+// RFC4121 §4.2.5 (MUST / FULL): every count is accepted, also one greater than the length of the token.
 func unrotate(data []byte, rrc int) []byte {
 	if len(data) == 0 {
 		return data
@@ -760,6 +832,7 @@ func (s *SecurityLayerSession) WrapWithSASLFraming(message []byte) ([]byte, erro
 	}
 
 	frame := make([]byte, SASLFrameHeaderLen+len(token))
+	// RFC4422 §3.7 (INFO / FULL): the length has four octets in network byte order.
 	binary.BigEndian.PutUint32(frame[:SASLFrameHeaderLen], uint32(len(token))) //nolint:gosec // G115: the length of a token, for which RFC 4422 has 32 bits.
 	copy(frame[SASLFrameHeaderLen:], token)
 
@@ -788,7 +861,10 @@ func (s *SecurityLayerSession) UnwrapFromSASLFraming(r io.Reader) ([]byte, error
 		limit = uint32(min(uint64(s.maxReceiveBufferSize), math.MaxUint32))
 	}
 
-	// ASVS v5.0.0-1.4.2, v5.0.0-15.2.2: The length from the peer is checked before memory is allocated for it.
+	// ASVS v5.0.0-1.4.2 (L2 / FULL): the length is compared as an unsigned number, before it is converted.
+	// ASVS v5.0.0-15.2.2 (L2 / FULL): memory is only allocated for a message up to the limit.
+	//
+	// RFC4422 §6.1.5 (MUST / FULL): the length is checked before memory is allocated for it.
 	if n > limit {
 		return nil, fmt.Errorf("SASL buffer of %d bytes exceeds the maximum buffer size of %d bytes", n, limit)
 	}
@@ -807,16 +883,17 @@ func (s *SecurityLayerSession) UnwrapFromSASLFraming(r io.Reader) ([]byte, error
 //
 // A connection is safe for concurrent use to the extent [net.Conn] is: one reader and one writer at a time.
 //
-// ASVS v5.0.0-12.3.1: A connection without TLS is encrypted with this when confidentiality was negotiated.
+// ASVS v5.0.0-12.3.1 (L2 / PARTIAL): a connection without TLS is encrypted if the session has
+// SecurityLayerConfidentiality, but not with the other layers.
 type SecureConn struct {
 	conn    net.Conn
 	session *SecurityLayerSession
 
-	// ASVS v5.0.0-15.4.1: The buffer is only accessed while holding this lock.
+	// ASVS v5.0.0-15.4.1 (L3 / FULL): what is left of a message is only read and changed while this lock is held.
 	rmu     sync.Mutex
 	readBuf []byte
 
-	// ASVS v5.0.0-15.4.1: Messages are written in the order of their sequence numbers.
+	// ASVS v5.0.0-15.4.1 (L3 / FULL): messages are written in the order of their sequence numbers.
 	wmu sync.Mutex
 }
 
@@ -840,8 +917,7 @@ func NewSecureConn(conn net.Conn, session *SecurityLayerSession) *SecureConn {
 // Read reads the next of the data protected by the peer into b.
 func (c *SecureConn) Read(b []byte) (int, error) {
 	if c.session.Layer() == SecurityLayerNone {
-		// MISS ASVS v5.0.0-12.3.1: Connections should be encrypted. Data isn't protected at all when SecurityLayerNone
-		// was negotiated, so use it only with TLS.
+		// ASVS v5.0.0-12.3.1 (L2 / SCOPE): nothing is encrypted with SecurityLayerNone. Only use it over TLS.
 		return c.conn.Read(b)
 	}
 
@@ -851,6 +927,13 @@ func (c *SecureConn) Read(b []byte) (int, error) {
 	for len(c.readBuf) == 0 {
 		message, err := c.session.UnwrapFromSASLFraming(c.conn)
 		if err != nil {
+			// RFC4422 §3.7 (MUST / NONE): the connection has to be closed if a buffer cannot be decoded. It stays open,
+			// and the next Read goes on with the next buffer.
+			// RFC4422 §3.7 (SHOULD / NONE): it should be closed if a length is over the maximum. It stays open too.
+			// RFC4422 §6.1.1 (SHOULD / NONE): it should be closed if the integrity is lost. It stays open too.
+			// RFC4422 §6.1.5 (SHOULD / NONE): it should be closed if a buffer is too large. It stays open too.
+			// RFC4752 §3.3 (MUST / PARTIAL): a message that fails is refused. That isn't fatal, as the session can
+			// still be used.
 			return 0, err
 		}
 
@@ -867,8 +950,7 @@ func (c *SecureConn) Read(b []byte) (int, error) {
 // negotiated with is written as several buffers of protected data.
 func (c *SecureConn) Write(b []byte) (int, error) {
 	if c.session.Layer() == SecurityLayerNone {
-		// MISS ASVS v5.0.0-12.3.1: Connections should be encrypted. Data isn't protected at all when SecurityLayerNone
-		// was negotiated, so use it only with TLS.
+		// ASVS v5.0.0-12.3.1 (L2 / SCOPE): nothing is encrypted with SecurityLayerNone. Only use it over TLS.
 		return c.conn.Write(b)
 	}
 
@@ -891,6 +973,7 @@ func (c *SecureConn) Write(b []byte) (int, error) {
 
 		frame, err := c.session.WrapWithSASLFraming(message)
 		if err != nil {
+			// RFC4422 §3.7 (MUST / NONE): the connection has to be closed if data cannot be protected. It stays open.
 			return written, err
 		}
 
@@ -921,7 +1004,7 @@ func (c *SecureConn) RemoteAddr() net.Addr {
 
 // SetDeadline sets the read and write deadlines of the connection.
 //
-// ASVS v5.0.0-13.2.6: The caller can set timeouts.
+// ASVS v5.0.0-13.2.6 (L3 / SCOPE): there is no timeout unless the application sets one here.
 func (c *SecureConn) SetDeadline(t time.Time) error {
 	return c.conn.SetDeadline(t)
 }

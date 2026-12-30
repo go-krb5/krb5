@@ -1,0 +1,16 @@
+section,qualifier,summary,status,reason
+1,INFO,A container for authorization data that both the service and the KDC can verify.,N/A,It is an introduction.
+2,INFO,Key words.,N/A,It defines terms and conventions.
+3,INFO,What AD-KDC-ISSUED lacks for constrained delegation and trusted services.,N/A,It is a rationale.
+4,MUST,"svc-verifier is there for a service other than the local TGS, and other-verifiers have a name.",N/A,It is for the KDC.
+4,SHOULD,"The KDC picks the host service as the trusted one, and names its key.",N/A,It is for the KDC.
+4,MAY,"The KDC leaves out fields that are obvious, and adds verifiers for trusted services.",N/A,It is for the KDC.
+4,INFO,"The type AD-CAMMAC, and how its verifiers are computed.",,
+5,SHOULD,The KDC puts AD-CAMMAC in AD-IF-RELEVANT.,N/A,It is for the KDC.
+5,MAY,Application servers ignore AD-CAMMAC and what it contains.,,
+6,INFO,The authorization data type 96 and the key usage number 64.,,
+7,MUST,The KDC adds an element that names the service if an application needs that binding.,N/A,It is for the KDC.
+7,MAY,The KDC leaves out kdc-verifier when nothing needs it.,N/A,It is for the KDC.
+8,INFO,References.,N/A,It is a list of references.
+8.1,INFO,Normative References.,N/A,It is a list of references.
+8.2,INFO,Informative References.,N/A,It is a list of references.

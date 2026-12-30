@@ -15,8 +15,11 @@ import "encoding/binary"
 func UsageToMSMsgType(usage uint32) []byte {
 	// Translate usage numbers to the Microsoft T numbers.
 	switch usage {
+	// RFC4757 §3 (INFO / FULL): key usage 3 is message type 8, and 9 stays 9 because of the erratum above.
 	case 3:
 		usage = 8
+	// RFC4757 §3 (INFO / PARTIAL): key usage 23, which signs messages of the GSS-API, is message type 13 here, where
+	// the table has 15 for them. The tokens of the gssapi package do not use this function.
 	case 23:
 		usage = 13
 	}
@@ -24,6 +27,7 @@ func UsageToMSMsgType(usage uint32) []byte {
 	// Now convert to bytes.
 	tb := make([]byte, 4)
 
+	// RFC4757 §3 (INFO / FULL): the message type is four octets, little-endian.
 	binary.LittleEndian.PutUint32(tb, usage)
 
 	return tb

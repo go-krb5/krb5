@@ -6,6 +6,8 @@
 package asn1apptag
 
 // ASN1 application tag numbers.
+//
+// RFC4120 §5.10 (INFO / FULL): the application tags are those of the RFC. The reserved ones, 16 and 17, are left out.
 const (
 	Ticket         = 1
 	Authenticator  = 2

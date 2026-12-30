@@ -39,8 +39,8 @@ func NewPrincipal(name types.PrincipalName, realm string) principal {
 // the inverse of Unmarshal: for any cache c parsed from bytes b,
 // c.Marshal() reproduces b exactly.
 //
-// UNAVOIDABLE MISS ASVS v5.0.0-13.3.1: Secrets should be stored in a secrets manager. The format has the session keys
-// unencrypted, so the caller has to protect what it writes.
+// ASVS v5.0.0-13.3.1 (L2 / NONE): the format has the session keys unencrypted, so the caller has to protect what it
+// writes.
 func (c *CCache) Marshal() ([]byte, error) {
 	var b bytes.Buffer
 	if err := b.WriteByte(5); err != nil {

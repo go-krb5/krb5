@@ -39,8 +39,13 @@ type KRBError struct {
 
 // NewKRBError creates a new KRBError.
 //
-// MISS ASVS v5.0.0-16.5.1: A peer should only get a generic message. The text can have details such as a name that
-// isn't in the keytab. The HTTP handler in spnego doesn't send it, but an application that does should replace it.
+// ASVS v5.0.0-16.5.1 (L2 / SCOPE): the text can have details, such as a name that isn't in the keytab. The HTTP handler
+// of spnego doesn't send it. Replace it before sending the error in another protocol.
+// RFC4120 §5.5.3 (MAY / FULL): the name and realm of the client are left out.
+// RFC4120 §5.5.3 (INFO / NONE): the time of the client is left out as well, although the authenticator can have been
+// decrypted when the error is made.
+// RFC4120 §5.9.1 (SHOULD / FULL): the name and realm of the client are left out.
+// RFC4120 §5.9.1 (INFO / PARTIAL): the name of the client and its time are not filled in when they are known.
 func NewKRBError(sname types.PrincipalName, realm string, code int32, etext string) KRBError {
 	t := time.Now().UTC()
 
@@ -58,7 +63,7 @@ func NewKRBError(sname types.PrincipalName, realm string, code int32, etext stri
 
 // Unmarshal bytes b into the KRBError struct.
 //
-// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
+// ASVS v5.0.0-1.5.2 (L2 / FULL): the data is only decoded to this fixed type.
 func (k *KRBError) Unmarshal(b []byte) error {
 	_, err := asn1.UnmarshalWithParams(b, k, fmt.Sprintf("application,explicit,tag:%v", asn1apptag.KRBError))
 	if err != nil {
@@ -66,7 +71,7 @@ func (k *KRBError) Unmarshal(b []byte) error {
 	}
 
 	expectedMsgType := msgtype.KRB_ERROR
-	// ASVS v5.0.0-9.2.2: A message of another type is refused.
+	// ASVS v5.0.0-9.2.2 (L2 / FULL): a message of another type is refused.
 	if k.MsgType != expectedMsgType {
 		return krberror.NewErrorf(krberror.KRBMsgError, "message ID does not indicate a KRB_ERROR. Expected: %v; Actual: %v", expectedMsgType, k.MsgType)
 	}
@@ -88,8 +93,8 @@ func (k *KRBError) Marshal() ([]byte, error) {
 
 // Error method implementing error interface on KRBError struct.
 //
-// MISS ASVS v5.0.0-16.4.1: Data should be encoded to prevent log injection. The text is from the peer, not
-// authenticated, and can contain line breaks.
+// ASVS v5.0.0-16.4.1 (L2 / NONE): the text is from the peer, isn't authenticated, and can contain line breaks. It isn't
+// encoded here or where it is logged.
 func (k KRBError) Error() string {
 	etxt := fmt.Sprintf("KRB Error: %s", errorcode.Lookup(k.ErrorCode))
 	if k.EText != "" {
@@ -101,6 +106,8 @@ func (k KRBError) Error() string {
 
 func processUnmarshalReplyError(b []byte, err error) error {
 	switch err.(type) {
+	// RFC4120 §5.1.4 (SHOULD / FULL): a message with another tag gives an error, or the error that the KDC sent instead
+	// of a reply.
 	case asn1.StructuralError:
 		var krberr KRBError
 

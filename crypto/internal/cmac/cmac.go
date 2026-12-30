@@ -26,6 +26,8 @@ func New(b cipher.Block) *CMAC {
 
 	c := &CMAC{b: b}
 
+	// RFC4493 §2.3 (INFO / FULL): the two subkeys are the encryption of zero, doubled once and twice. This works with
+	// any cipher of 128 bits, and the library has it with Camellia.
 	b.Encrypt(c.k1[:], c.k1[:])
 	double(&c.k1)
 
@@ -36,6 +38,8 @@ func New(b cipher.Block) *CMAC {
 }
 
 // MAC returns the message authentication code of m.
+//
+// RFC4493 §2.2 (INFO / FULL): this is a CBC-MAC whose last block has a subkey added.
 func (c *CMAC) MAC(m []byte) []byte {
 	x := make([]byte, Size)
 
@@ -49,6 +53,8 @@ func (c *CMAC) MAC(m []byte) []byte {
 	// The last block, which is only incomplete if the message is empty or is not a multiple of the block size.
 	subtle.XORBytes(x, x, m)
 
+	// RFC4493 §2.4 (INFO / FULL): a complete last block has K1 added, and an incomplete or empty one is padded with a
+	// one and zeros and has K2 added.
 	if len(m) == Size {
 		subtle.XORBytes(x, x, c.k1[:])
 	} else {
@@ -62,6 +68,8 @@ func (c *CMAC) MAC(m []byte) []byte {
 }
 
 // double multiplies by x in GF(2^128), without a branch on the bit that is shifted out.
+//
+// RFC4493 §2.3 (INFO / FULL): the shift has 0x87 added if a one was shifted out.
 func double(b *[Size]byte) {
 	var carry byte
 

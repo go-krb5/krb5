@@ -29,9 +29,8 @@ const (
 
 const (
 	kcmUUIDLen = 16
-	// ASVS v5.0.0-1.4.2, v5.0.0-15.2.2: The size of a reply is limited before memory is allocated for it.
-	kcmMaxReply = 10 << 20 // As MIT krb5 bounds replies.
-	// ASVS v5.0.0-13.2.6: Connections have a timeout.
+	// ASVS v5.0.0-15.2.2 (L2 / FULL): a daemon can't have the client allocate more than this for one reply.
+	kcmMaxReply          = 10 << 20 // As MIT krb5 bounds replies.
 	kcmTimeout           = 10 * time.Second
 	kcmErrNoCache uint32 = 0x96c73ac3
 )

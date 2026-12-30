@@ -6,6 +6,10 @@
 package nametype
 
 // Kerberos name type IDs.
+//
+// RFC4120 §7.5.8 (INFO / FULL): the name types are those of the RFC.
+// RFC6806 §5 (INFO / PARTIAL): NT-ENTERPRISE is there for an application that builds the name itself. The constructors
+// of a client always give the user name NT-PRINCIPAL.
 const (
 	// KRB_NT_UNKNOWN: Name type not known.
 	KRB_NT_UNKNOWN int32 = 0
@@ -35,5 +39,8 @@ const (
 	KRB_NT_ENTERPRISE int32 = 10
 
 	// KRB_NT_WELLKNOWN: Well-known principal name, such as WELLKNOWN/ANONYMOUS; RFC 6111 Section 3.1.
+	//
+	// RFC8062 §3 (INFO / PARTIAL): this is the type of the anonymous principal. There are no constants for its name or
+	// for the anonymous realm, WELLKNOWN:ANONYMOUS.
 	KRB_NT_WELLKNOWN int32 = 11
 )

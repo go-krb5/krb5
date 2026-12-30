@@ -6,6 +6,13 @@
 package chksumtype
 
 // Checksum type IDs.
+//
+// RFC3961 §8 (INFO / FULL): these are the numbers assigned there. Later specifications added 17 to 20.
+// RFC3961 §8 (INFO / FULL): 0x8003 is reserved for the checksum of the GSS-API.
+// RFC3962 §7 (INFO / FULL): the checksum types for AES with SHA-1 are 15 and 16.
+// RFC6803 §9 (INFO / FULL): the checksum types for Camellia are 17 and 18.
+// RFC8009 §7 (INFO / FULL): the checksum types for AES with SHA-2 are 19 and 20.
+// RFC4757 §4 (INFO / FULL): the checksum type is -138, which some encodings have as an unsigned number.
 const (
 	// RESERVED : 0.
 

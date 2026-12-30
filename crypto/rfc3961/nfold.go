@@ -25,6 +25,9 @@ License: http://www.apache.org/licenses/LICENSE-2.0
 //
 // An empty input has no least common multiple with n, so RFC 3961 Section 5.1 leaves its n-fold undefined; it is
 // returned as n zero bits, the sum of no chunks, rather than dividing by zero.
+//
+// RFC3961 §5.1 (INFO / FULL): the copies are rotated by 13 bits each and added in chunks, with the carry added at the
+// end.
 func Nfold(m []byte, n int) []byte {
 	if len(m) == 0 {
 		return make([]byte, n/8)

@@ -29,7 +29,7 @@ import (
 // out of the ticket, which is only decrypted as part of verifying, and the ctime/cusec come from
 // the initiator's authenticator, which is only readable with that same key.
 //
-// ASVS v5.0.0-12.3.5: The service proves its identity to the client, as only the service can decrypt the session key.
+// ASVS v5.0.0-12.3.5 (L3 / FULL): only the service can decrypt the ticket, so the reply proves who it is.
 func (m *KRB5Token) APRepToken() ([]byte, error) {
 	if hex.EncodeToString(m.tokID) != TOK_ID_KRB_AP_REQ {
 		return nil, errors.New("spnego: an AP-REP answers an AP-REQ, and this token is not one")
@@ -47,6 +47,10 @@ func (m *KRB5Token) APRepToken() ([]byte, error) {
 		return nil, err
 	}
 
+	// RFC4120 §3.2.4 (MUST / FULL): the time and microseconds of the reply are those of the authenticator.
+	//
+	// RFC1964 §1.1.2 (MUST / PARTIAL): the sequence number is included, unless the random number is zero. The encoder
+	// leaves that out.
 	enc := messages.EncAPRepPart{
 		CTime:          m.APReq.Authenticator.CTime,
 		Cusec:          m.APReq.Authenticator.Cusec,
@@ -68,6 +72,9 @@ func (m *KRB5Token) APRepToken() ([]byte, error) {
 	// The AP-REP is encrypted under the ticket's session key whether or not it asserts a subkey,
 	// https://www.rfc-editor.org/rfc/rfc4120#section-3.2.4. KVNO 0 because a session key has no version: it exists
 	// for this one exchange.
+	//
+	// RFC4120 §5.5.2 (INFO / FULL): the encrypted part has the key usage 12 and the session key of the ticket.
+	// RFC4120 §8.1 (MUST / FULL): a service can prove its identity with an AP_REP.
 	ed, err := crypto.GetEncryptedData(plain, key, keyusage.AP_REP_ENCPART, 0)
 	if err != nil {
 		return nil, fmt.Errorf("spnego: encrypt EncAPRepPart: %w", err)
@@ -104,12 +111,19 @@ func (s *SPNEGOToken) ResponseToken() ([]byte, error) {
 		return nil, err
 	}
 
+	// RFC4178 §4.2.2 (MUST / PARTIAL): this is the OID in the Kerberos token, which is not compared to the ones
+	// that the initiator offered.
+	// MS-SPNG §3.2.5 (MUST / PARTIAL): the OID of Windows 2000 is only answered with the same one if the Kerberos
+	// token has it too, and not if just the list has it.
+	// RFC4178 §3.2 (MUST / FULL): the AP-REP is in the reply.
 	resp := NegTokenResp{
 		NegState:      asn1.Enumerated(NegStateAcceptCompleted),
 		SupportedMech: mt.OID,
 		ResponseToken: rep,
 	}
 
+	// RFC4178 §5 (INFO / PARTIAL): the checksum that a checksum of the initiator is answered with is not in this reply.
+	// The caller has to add it from SPNEGO.MechListMIC.
 	return resp.Marshal()
 }
 
@@ -139,6 +153,7 @@ func mutualRequested(mt *KRB5Token) bool {
 		return true
 	}
 
+	// RFC4120 §3.2.4 (MUST / FULL): a client that sets MUTUAL-REQUIRED gets a reply.
 	if types.IsFlagSet(&mt.APReq.APOptions, flags.APOptionMutualRequired) {
 		return true
 	}
@@ -169,7 +184,7 @@ func mutualRequested(mt *KRB5Token) bool {
 // this initiator actually sent, which is what stops an AP-REP captured from an earlier exchange
 // with the same service from being replayed at this one.
 //
-// ASVS v5.0.0-12.3.5: The service has to prove its identity.
+// ASVS v5.0.0-12.3.5 (L3 / FULL): a reply that doesn't prove that the service has the key of the ticket is an error.
 func (s *SPNEGO) VerifyMutual(b []byte) error {
 	if len(s.sessionKey.KeyValue) == 0 {
 		return errors.New("spnego: this context never initiated, so there is no reply to check")
@@ -195,7 +210,10 @@ func (s *SPNEGO) VerifyMutual(b []byte) error {
 	// sub-second part is what cusec is for. Comparing the initiator's in-memory time directly would
 	// fail on the nanoseconds that never left the process.
 	//
-	// ASVS v5.0.0-2.2.3: The reply has to be for this request, so an old one cannot be replayed.
+	// ASVS v5.0.0-2.2.3 (L2 / FULL): the reply has to be for this request, so an old one can't be replayed.
+	// RFC4120 §3.2.5 (INFO / FULL): the time and microseconds of the reply are compared to those of the authenticator.
+	// RFC4120 §8.1 (MUST / FULL): a client can have the service prove its identity, with the MutualAuthentication
+	// option.
 	if enc.CTime.Unix() != s.sentCTime.Unix() || enc.Cusec != s.sentCusec {
 		return errors.New("spnego: the AP-REP echoes a different time than this exchange sent, so it answers another one")
 	}
@@ -216,6 +234,8 @@ func (s *SPNEGO) VerifyMutual(b []byte) error {
 func (s *SPNEGO) acceptorReply(b []byte) (rep messages.APRep, err error) {
 	// Interoperability with Kerberos.NET when allowed, not RFC 4121 Section 4.1, which has all tokens framed:
 	// https://www.rfc-editor.org/rfc/rfc4121#section-4.1
+	//
+	// RFC4121 §4.1 (MUST / FULL): a reply without the framing is refused unless AcceptUnframedAPRep is given.
 	if newKRB5TokenOptions(s.tokenOptions...).unframedAPRep {
 		if err = rep.Unmarshal(b); err == nil {
 			return rep, nil
@@ -227,10 +247,14 @@ func (s *SPNEGO) acceptorReply(b []byte) (rep messages.APRep, err error) {
 		return rep, fmt.Errorf("spnego: the acceptor's reply is not a NegTokenResp: %w", err)
 	}
 
+	// RFC4178 §4.2.2 (INFO / FULL): a reply with the state reject ends the negotiation.
 	if NegState(resp.NegState) == NegStateReject {
 		return rep, errors.New("spnego: the acceptor rejected the negotiation")
 	}
 
+	// RFC4178 §5 (MUST / NONE): a checksum in the reply is not verified here, so an incorrect one does not end the
+	// negotiation.
+	// MS-SPNG §3.3.5 (MUST / FULL): the supportedMech of the reply is ignored here.
 	if len(resp.ResponseToken) == 0 {
 		return rep, errors.New("spnego: the acceptor sent no AP-REP, so it has not proved who it is")
 	}
@@ -247,9 +271,11 @@ func (s *SPNEGO) acceptorReply(b []byte) (rep messages.APRep, err error) {
 	return mt.APRep, nil
 }
 
-// ASVS v5.0.0-9.1.1: The integrity of the reply is verified, which shows that the service has the session key. The subkey
-// shows the same, as it was sent encrypted with the session key.
+// ASVS v5.0.0-9.1.1 (L1 / FULL): the reply has to decrypt with the session key, or with the subkey that was sent
+// encrypted with it.
 func (s *SPNEGO) decryptAPRep(rep messages.APRep) ([]byte, error) {
+	// RFC4120 §3.2.5 (INFO / FULL): the session key of the ticket is used and not the subkey. AcceptAPRepUnderSubkey
+	// also allows the subkey.
 	plain, err := crypto.DecryptEncPart(rep.EncPart, s.sessionKey, keyusage.AP_REP_ENCPART)
 	if err == nil {
 		return plain, nil

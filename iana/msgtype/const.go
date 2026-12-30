@@ -6,6 +6,8 @@
 package msgtype
 
 // KRB message type IDs.
+//
+// RFC4120 §7.5.7 (INFO / FULL): the message types are those of the RFC.
 const (
 	// KRB_AS_REQ: Request for initial authentication.
 	KRB_AS_REQ = 10

@@ -1,0 +1,16 @@
+section,qualifier,summary,status,reason
+1,INFO,Purpose of the document.,N/A,It is an introduction.
+2,INFO,The key words of RFC 2119.,N/A,It is about the words of the document.
+3,INFO,Any octet string of the right length is a key.,,
+4,SHOULD,"A limit for the iterations is no less than 50,000.",,
+4,INFO,"String-to-key with PBKDF2 and DK, the format of the parameters, the default of 4096 iterations, and random-to-key.",,
+5,MUST,Protocols do not rely on the padding of short input being deterministic or not.,N/A,It is for protocols that use the encryption. No message of the library is short enough to be padded.
+5,MAY,Input shorter than a block is padded with zeros or random bits.,,
+5,INFO,"CBC with ciphertext stealing, and the initial vector to carry over.",,
+6,INFO,The parameters of the encryption and checksum types.,,
+7,INFO,The numbers of the encryption and checksum types.,,
+8,INFO,"Bounds for the iterations that a site can configure, and the iterations for pre-authentication without asking the KDC.",,
+9,INFO,No action for IANA.,N/A,It is for IANA.
+10,INFO,Acknowledgements.,N/A,It has credits only.
+A,INFO,Corrections of the ciphertext stealing in RFC 2040 for short messages.,,
+B,INFO,Test vectors.,N/A,"They are examples, which TestStringToKey and TestCBCCTSAES128 in crypto/rfc3962 have."

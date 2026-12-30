@@ -8,6 +8,10 @@ package errorcode
 import "fmt"
 
 // Kerberos error codes.
+//
+// RFC4120 §7.5.9 (INFO / FULL): the error codes are those of the RFC.
+// RFC6111 §3 (INFO / NONE): there are no constants for KRB_AP_ERR_PRINCIPAL_UNKNOWN, KRB_AP_ERR_REALM_UNKNOWN and
+// KRB_AP_ERR_PRINCIPAL_RESERVED, which are 82 to 84.
 const (
 	// KDC_ERR_NONE: No error.
 	KDC_ERR_NONE int32 = 0
@@ -212,6 +216,12 @@ const (
 
 	// KDC_ERR_KDC_NAME_MISMATCH: Reserved for PKINIT.
 	KDC_ERR_KDC_NAME_MISMATCH int32 = 76
+
+	// RFC4556 §3.1.3 (INFO / PARTIAL): the codes 62, 64, 65, 70 to 73 and 75 are here, with 65 under another name than
+	// KDC_ERR_DH_KEY_PARAMETERS_NOT_ACCEPTED. There are no constants for 77 to 81.
+	// RFC6113 §6.1 (INFO / NONE): there are no constants for 90 to 93, such as KDC_ERR_PREAUTH_EXPIRED.
+	// RFC6560 §5 (INFO / NONE): there are no constants for 94 to 97, such as KDC_ERR_PIN_EXPIRED.
+	// RFC8636 §6 (INFO / NONE): there is no constant for KDC_ERR_NO_ACCEPTABLE_KDF, which is 100.
 )
 
 // Lookup an error code description.

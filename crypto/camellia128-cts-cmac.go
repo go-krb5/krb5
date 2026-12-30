@@ -19,8 +19,10 @@ import (
 
 // Camellia128CtsCmac implements Kerberos encryption type camellia128-cts-cmac.
 //
-// UNAVOIDABLE MISS ASVS v5.0.0-11.3.2, v5.0.0-11.3.5: Camellia isn't an approved cipher, CBC with ciphertext stealing is
-// a legacy mode, and the MAC is over the plaintext. RegisterCamellia is needed to use it. RFC 6803 defines all of this.
+// ASVS v5.0.0-11.3.2 (L1 / NONE): Camellia isn't on the list of approved ciphers, and CBC mode is legacy. RFC 6803
+// fixes both, and the type is only used after RegisterCamellia.
+// ASVS v5.0.0-11.3.5 (L3 / NONE): the MAC is over the plaintext, which RFC 6803 fixes.
+// RFC6803 §6 (INFO / FULL): the methods have the parameters that are listed there.
 type Camellia128CtsCmac struct {
 }
 
@@ -36,7 +38,7 @@ func (e Camellia128CtsCmac) GetHashID() int32 {
 
 // GetKeyByteSize returns the number of bytes for key of this etype.
 func (e Camellia128CtsCmac) GetKeyByteSize() int {
-	// ASVS v5.0.0-11.2.3: The key has 128 bits, where at least 128 are needed.
+	// ASVS v5.0.0-11.2.3 (L2 / FULL): the key has 128 bits.
 	return 128 / 8
 }
 
@@ -48,8 +50,7 @@ func (e Camellia128CtsCmac) GetKeySeedBitLength() int {
 // GetHashFunc returns the hash function for this etype, which only StringToKey uses. The integrity hashes and checksums
 // have CMAC instead.
 func (e Camellia128CtsCmac) GetHashFunc() func() hash.Hash {
-	// UNAVOIDABLE MISS ASVS v5.0.0-11.4.1: SHA-1 is disallowed. RFC 6803 Section 4 has it in PBKDF2, for keys from
-	// passwords.
+	// ASVS v5.0.0-11.4.1 (L1 / NONE): SHA-1 isn't approved to derive keys. RFC 6803 fixes it for PBKDF2.
 	return sha1.New
 }
 
@@ -60,8 +61,9 @@ func (e Camellia128CtsCmac) GetMessageBlockByteSize() int {
 
 // GetDefaultStringToKeyParams returns the default key derivation parameters in string form.
 func (e Camellia128CtsCmac) GetDefaultStringToKeyParams() string {
-	// UNAVOIDABLE MISS ASVS v5.0.0-11.4.4: 32768 iterations of PBKDF2-HMAC-SHA1, where ASVS asks for 1,300,000. This is
-	// the default of RFC 6803 Section 6, which the KDC can raise.
+	// ASVS v5.0.0-11.4.4 (L2 / NONE): the default is 32768 iterations of PBKDF2-HMAC-SHA1, where ASVS has 1,300,000 for
+	// legacy use. RFC 6803 fixes the default, which the KDC can raise.
+	// RFC6803 §4 (INFO / FULL): 32768 iterations are the default.
 	return defaultS2Kparams32768
 }
 
@@ -72,7 +74,9 @@ func (e Camellia128CtsCmac) GetConfounderByteSize() int {
 
 // GetHMACBitLength returns the bit count size of the integrity hash.
 func (e Camellia128CtsCmac) GetHMACBitLength() int {
-	// ASVS v5.0.0-11.2.3, v5.0.0-11.4.3: A MAC of 128 bits has 128 bits of security.
+	// ASVS v5.0.0-11.2.3 (L2 / FULL): the MAC has 128 bits.
+	// ASVS v5.0.0-11.4.3 (L2 / FULL): 128 bits are enough to resist a second preimage.
+	// RFC6803 §5 (INFO / FULL): the output of CMAC is not truncated.
 	return 128
 }
 
@@ -83,11 +87,11 @@ func (e Camellia128CtsCmac) GetCypherBlockBitLength() int {
 
 // StringToKey returns a key derived from the string provided.
 func (e Camellia128CtsCmac) StringToKey(secret string, salt string, s2kparams string) ([]byte, error) {
-	// ASVS v5.0.0-11.4.4: The KDC cannot ask for fewer iterations than the default.
 	if err := checkIterationCount(e, s2kparams); err != nil {
 		return nil, err
 	}
 
+	// RFC6803 §4 (INFO / FULL): the name of the encryption type is put in front of the salt.
 	saltp := rfc8009.GetSaltP(salt, "camellia128-cts-cmac")
 
 	return rfc6803.StringToKey(secret, saltp, s2kparams, e)

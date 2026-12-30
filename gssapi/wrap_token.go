@@ -65,6 +65,8 @@ func (wt *WrapToken) Marshal() ([]byte, error) {
 
 	bytes := make([]byte, chkSOffset+int(wt.EC))
 	copy(bytes[0:], getGssWrapTokenId()[:])
+	// RFC4121 §4.2.2 (MUST / PARTIAL): reserved bits aren't cleared if the caller has set them. The library doesn't set
+	// them.
 	bytes[2] = wt.Flags
 	bytes[3] = FillerByte
 	binary.BigEndian.PutUint16(bytes[4:6], wt.EC)
@@ -108,6 +110,7 @@ func (wt *WrapToken) computeChecksum(key types.EncryptionKey, keyUsage uint32) (
 	}
 	// Build a slice containing { payload | header }.
 	checksumMe := make([]byte, HdrLen+len(wt.Payload))
+	// RFC4121 §4.2.4 (MUST / FULL): the checksum is over the data and then the header, in which EC and RRC are zero.
 	copy(checksumMe[0:], wt.Payload)
 	copy(checksumMe[len(wt.Payload):], getChecksumHeader(wt.Flags, wt.SndSeqNum))
 
@@ -119,6 +122,7 @@ func (wt *WrapToken) computeChecksum(key types.EncryptionKey, keyUsage uint32) (
 	return encType.GetChecksumHash(key.KeyValue, checksumMe, keyUsage)
 }
 
+// RFC4121 §4.2.6.2 (MUST / FULL): a Wrap token has these fields.
 func wrapTokenHeader(flags byte, ec, rrc uint16, senderSeqNum uint64) []byte {
 	header := make([]byte, HdrLen)
 	copy(header[0:], getGssWrapTokenId()[:])
@@ -139,18 +143,18 @@ func getChecksumHeader(flags byte, senderSeqNum uint64) []byte {
 // and compares it to the checksum present in the token.
 // In case of any failure, (false, Err) is returned, with Err an explanatory error.
 //
-// ASVS v5.0.0-4.1.5, v5.0.0-11.3.3: The payload and the header are verified with a keyed checksum.
+// ASVS v5.0.0-4.1.5 (L3 / FULL): the payload and the header are verified with a keyed checksum.
 func (wt *WrapToken) Verify(key types.EncryptionKey, keyUsage uint32) (bool, error) {
 	computed, cErr := wt.computeChecksum(key, keyUsage)
 	if cErr != nil {
 		return false, cErr
 	}
 
-	// ASVS v5.0.0-11.2.4: The comparison is in constant time.
+	// ASVS v5.0.0-11.2.4 (L3 / FULL): the checksums are compared in constant time.
 	if !hmac.Equal(computed, wt.Checksum) {
 		return false, fmt.Errorf(
-			// MISS ASVS v5.0.0-16.5.1: Errors should not have sensitive data. This has the correct checksum of what the
-			// peer sent, so an application that returns it lets the peer forge a token.
+			// ASVS v5.0.0-16.5.1 (L2 / NONE): the error has the correct checksum of what the peer sent, so a peer that
+			// gets to see it can forge a token.
 			"checksum mismatch. Computed: %s, Contained in token: %s",
 			hex.EncodeToString(computed), hex.EncodeToString(wt.Checksum))
 	}
@@ -162,10 +166,10 @@ func (wt *WrapToken) Verify(key types.EncryptionKey, keyUsage uint32) (bool, err
 // If expectFromAcceptor is true, we expect the token to have been emitted by the gss acceptor,
 // and will check the according flag, returning an error if the token does not match the expectation.
 //
-// ASVS v5.0.0-1.4.1, v5.0.0-1.5.2: Every length is checked against the data before it is used.
-//
-// MISS ASVS v5.0.0-9.1.1: Data should be verified before it is used. This doesn't, so the caller has to call Verify,
-// and check the sequence number.
+// ASVS v5.0.0-1.4.1 (L2 / FULL): the length is checked before the header is read.
+// ASVS v5.0.0-1.5.2 (L2 / FULL): the token ID, direction, flags and filler all have to be as expected.
+// ASVS v5.0.0-9.1.1 (L1 / SCOPE): the checksum isn't verified here. Call Verify before the token is used, and check the
+// sequence number.
 func (wt *WrapToken) Unmarshal(b []byte, expectFromAcceptor bool) error {
 	// Check if we can read a whole header.
 	if len(b) < 16 {
@@ -181,7 +185,7 @@ func (wt *WrapToken) Unmarshal(b []byte, expectFromAcceptor bool) error {
 	flags := b[2]
 
 	isFromAcceptor := flags&0x01 == 1
-	// ASVS v5.0.0-9.2.2: A message cannot be reflected to its sender.
+	// ASVS v5.0.0-9.2.2 (L2 / FULL): a message cannot be reflected to its sender.
 	if isFromAcceptor && !expectFromAcceptor {
 		return errors.New("unexpected acceptor flag is set: not expecting a token from the acceptor")
 	}
@@ -209,7 +213,7 @@ func (wt *WrapToken) Unmarshal(b []byte, expectFromAcceptor bool) error {
 
 	// Sanity check on the checksum length.
 	//
-	// ASVS v5.0.0-1.4.1: The checksum cannot be longer than the data.
+	// ASVS v5.0.0-1.4.1 (L2 / FULL): the checksum cannot be longer than the data.
 	if int(checksumL) > len(data) {
 		return fmt.Errorf("inconsistent checksum length: %d bytes to parse, checksum length is %d", len(b), checksumL)
 	}
@@ -228,6 +232,8 @@ func (wt *WrapToken) Unmarshal(b []byte, expectFromAcceptor bool) error {
 // Other flags are set to 0, and the RRC and sequence number are initialized to 0.
 // Note that in certain circumstances you may need to provide a sequence number that has been defined earlier.
 // This is currently not supported.
+//
+// RFC4121 §6 (RECOMMENDED / NONE): this uses the new format with RC4 and triple DES keys too.
 func NewInitiatorWrapToken(payload []byte, key types.EncryptionKey) (*WrapToken, error) {
 	encType, err := crypto.GetEType(key.KeyType)
 	if err != nil {
@@ -238,8 +244,10 @@ func NewInitiatorWrapToken(payload []byte, key types.EncryptionKey) (*WrapToken,
 		Flags: 0x00,
 		EC:    uint16(encType.GetHMACBitLength() / 8), //nolint:gosec // G115: a few octets.
 		RRC:   0,
-		// MISS ASVS v5.0.0-4.1.5: Messages should be protected from replay. All tokens of this function have the
-		// sequence number zero. Use SecurityLayerSession instead.
+		// ASVS v5.0.0-4.1.5 (L3 / PARTIAL): the token is signed, but always has the sequence number zero, so the
+		// receiver cannot detect a replay. Use SecurityLayerSession instead.
+		//
+		// RFC4121 §4.2.1 (MUST / NONE): the number has to increase with every token. It is always zero here.
 		SndSeqNum: 0,
 		Payload:   payload,
 	}

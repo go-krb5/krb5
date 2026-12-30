@@ -29,7 +29,7 @@ type Settings struct {
 }
 
 type keptPAData struct {
-	// ASVS v5.0.0-15.4.1: Shared state is synchronized. The parameters are only accessed while holding this lock.
+	// ASVS v5.0.0-15.4.1 (L3 / FULL): the parameters are only accessed while holding this lock.
 	mu    sync.Mutex
 	cname types.PrincipalName
 	realm string
@@ -62,6 +62,11 @@ func (k *keptPAData) load(cname types.PrincipalName, realm string) types.PADataS
 }
 
 // A Dialer is a means to establish a connection.
+//
+// RFC6251 §5 (MUST / NONE): a Dialer that uses TLS has to validate the certificate of the KDC. It only gets the address
+// of the KDC and not the realm, which it would have to compare to the id-krb5starttls-san name.
+// RFC6251 §5 (MAY / PARTIAL): a Dialer can compare the certificate to one that it is configured with. The library has
+// nothing for this.
 type Dialer interface {
 	Dial(network, addr string) (c net.Conn, err error)
 }
@@ -74,11 +79,10 @@ type jsonSettings struct {
 // NewSettings creates a new client settings struct.
 func NewSettings(settings ...func(*Settings)) *Settings {
 	s := &Settings{
-		// DEFAULT MISS ASVS v5.0.0-12.3.1: All connections should use an encrypted protocol. By default Kerberos
-		// messages are sent over plain TCP and UDP. Their secrets are encrypted by Kerberos itself, but the names of
-		// the client and the service are not. UseDialer can supply an encrypted transport.
+		// ASVS v5.0.0-12.3.1 (L2 / PARTIAL): messages are sent over plain TCP and UDP. Kerberos encrypts the secrets in
+		// them, but not the names of the client and the service. UseDialer can supply an encrypted transport.
 		dialer: &net.Dialer{
-			// ASVS v5.0.0-13.2.6: Connecting to a KDC has a timeout.
+			// ASVS v5.0.0-13.2.6 (L3 / FULL): connecting to a KDC has a timeout.
 			Timeout: time.Second * 5,
 		},
 	}
@@ -93,6 +97,8 @@ func NewSettings(settings ...func(*Settings)) *Settings {
 // DisablePAFXFAST used to configure the client to not use PA_FX_FAST.
 //
 // s := NewSettings(DisablePAFXFAST(true)).
+//
+// RFC6113 §5.4 (MUST / NONE): there is no FAST. This option only decides whether an empty PA-REQ-ENC-PA-REP is sent.
 func DisablePAFXFAST(b bool) func(*Settings) {
 	return func(s *Settings) {
 		s.disablePAFXFast = b
@@ -100,6 +106,11 @@ func DisablePAFXFAST(b bool) func(*Settings) {
 }
 
 // UseDialer sets the dialer which connects to the KDCs.
+//
+// RFC6251 §2 (MUST / PARTIAL): the client never asks for STARTTLS itself. A Dialer can negotiate it and return the TLS
+// connection.
+// RFC6251 §8 (SHOULD / PARTIAL): there is no setting that requires STARTTLS, for a realm or for all. A Dialer can, when
+// it refuses UDP and fails without TLS.
 func UseDialer(dialer Dialer) func(*Settings) {
 	return func(s *Settings) {
 		s.dialer = dialer
@@ -130,8 +141,10 @@ func (s *Settings) AssumePreAuthentication() bool {
 // s := NewSettings(kt, Logger(l)).
 func Logger(l *log.Logger) func(*Settings) {
 	return func(s *Settings) {
-		// DEFAULT MISS ASVS v5.0.0-16.3.1, v5.0.0-16.3.4: Authentication and unexpected errors should be logged.
-		// Nothing is logged unless this option is used.
+		// ASVS v5.0.0-16.3.1 (L2 / PARTIAL): nothing is logged without this option, and with it a failed login is still
+		// only returned as an error.
+		// ASVS v5.0.0-16.3.4 (L2 / PARTIAL): with this option failed renewals are logged, but other errors are only
+		// returned.
 		s.logger = l
 	}
 }
@@ -144,18 +157,17 @@ func (s *Settings) Logger() *log.Logger {
 // Log will write to the service's logger if it is configured.
 func (cl *Client) Log(format string, v ...any) {
 	if cl.settings.Logger() != nil {
-		// MISS ASVS v5.0.0-16.2.1, v5.0.0-16.2.4: Log entries should have the metadata for an investigation in a common
-		// format. These are free text, and the time depends on the flags of the logger.
-		//
-		// MISS ASVS v5.0.0-16.4.1: Data has to be encoded to prevent log injection. The format is applied as it is, and
-		// realms and errors from the KDC are logged without encoding.
+		// ASVS v5.0.0-16.2.1 (L2 / PARTIAL): most entries say which ticket or realm they are about, but the time
+		// depends on the flags of the logger.
+		// ASVS v5.0.0-16.2.4 (L2 / NONE): the entries are free text rather than of a common format.
+		// ASVS v5.0.0-16.4.1 (L2 / NONE): realms and errors from the KDC are written as they are, including line
+		// breaks.
 		_ = cl.settings.Logger().Output(2, fmt.Sprintf(format, v...))
 	}
 }
 
 // JSON returns a JSON representation of the settings.
 func (s *Settings) JSON() (string, error) {
-	// ASVS v5.0.0-14.2.6: Only the fields that are needed for diagnostics are output.
 	js := jsonSettings{
 		DisablePAFXFast:         s.disablePAFXFast,
 		AssumePreAuthentication: s.assumePreAuthentication.Load(),

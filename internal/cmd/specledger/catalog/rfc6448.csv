@@ -1,0 +1,13 @@
+section,qualifier,summary,status,reason
+1,MAY,The unencrypted form of KRB-CRED is used over a transport with confidentiality and integrity.,,
+2,INFO,Key words.,N/A,It defines terms and conventions.
+3,MUST,"The encryption type is 0, and a recipient ignores the key version number.",,
+3,SHOULD,There is no key version number.,,
+4,INFO,"The number 0 is never an encryption system, so layers above can use it as a marker.",,
+5,MUST,"The form is only used with a transport that has mutual authentication, confidentiality and integrity.",,
+5,MAY,TLS with mutual authentication or an encrypted and signed SAML statement are such transports.,N/A,It is for the application that picks the transport.
+6,INFO,Acknowledgements.,N/A,It has credits only.
+7,INFO,The reference of the encryption type 0.,N/A,It is for IANA.
+8,INFO,References.,N/A,It is a list of references.
+8.1,INFO,Normative References.,N/A,It is a list of references.
+8.2,INFO,Informative References.,N/A,It is a list of references.

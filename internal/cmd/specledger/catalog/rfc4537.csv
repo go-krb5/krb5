@@ -1,0 +1,9 @@
+section,qualifier,summary,status,reason
+1,INFO,Kerberos has no way to negotiate an encryption type that is stronger than that of the ticket session key.,N/A,It is an introduction.
+2,INFO,The key words are those of RFC 2119.,N/A,It is about the words of the document.
+3,MUST,"A server that prefers an encryption type of the list creates a subkey of that type, and one that is not in the list is not used.",,
+3,SHOULD,"A client that prefers another encryption type sends a list in AD-ETYPE-NEGOTIATION, ordered and without weaker ones.",,
+3,MAY,"A server can ignore the order of the list, and use the subkey of the client as a source of entropy.",NONE,The list of the client is not read.
+4,INFO,"The list is protected by the authenticator, and the subkey is only as strong as the key it is sent with.",N/A,"It is about a list that is neither sent nor read, see section 3."
+5,INFO,Acknowledgements.,N/A,It has credits only.
+6,INFO,Normative References.,N/A,It is a list of references.

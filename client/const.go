@@ -7,8 +7,8 @@
 package client
 
 const (
-	// ASVS v5.0.0-1.4.2, v5.0.0-15.2.2: The size of a reply is limited, so that a peer cannot have the client allocate
-	// up to 4 GB.
+	// ASVS v5.0.0-15.2.2 (L2 / FULL): a KDC can't have the client allocate more than 1 MiB, where the header could ask
+	// for 2 GiB.
 	maxKDCReply = 1 << 20
 
 	tcpLengthReserved = 1 << 31
@@ -21,6 +21,9 @@ const (
 )
 
 // Kpasswd server response codes.
+//
+// RFC3244 §2 (INFO / FULL): the result codes are those of the RFC. 0xFFFF has no constant and is a failure like the
+// others.
 const (
 	KRB5_KPASSWD_SUCCESS             = 0
 	KRB5_KPASSWD_MALFORMED           = 1

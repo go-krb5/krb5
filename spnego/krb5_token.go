@@ -88,6 +88,11 @@ func (m *KRB5Token) Marshal() ([]byte, error) {
 			return []byte{}, fmt.Errorf("error marshalling AP_REP for MechToken: %w", err)
 		}
 	case TOK_ID_KRB_ERROR:
+		// RFC4120 §3.2.3 (MAY / NONE): an error could be sent to the client in the protocol of the application. It
+		// cannot be made into a token, so the client is not told the reason.
+		//
+		// RFC1964 §1.1.2 (INFO / PARTIAL): a request that asked for mutual authentication and fails is answered with a
+		// KRB_ERROR. An acceptor cannot send one.
 		return []byte{}, errors.New("marshal of KRB_ERROR GSSAPI MechToken not supported by krb5")
 	}
 
@@ -97,6 +102,10 @@ func (m *KRB5Token) Marshal() ([]byte, error) {
 
 	b = append(b, tb...)
 
+	// RFC4121 §4.1 (MUST / FULL): every token has the framing of the GSS-API and a token identifier.
+	// RFC1964 §1.1 (MUST / FULL): every token has the framing of the GSS-API and a token identifier.
+	// RFC2743 §3.1 (INFO / FULL): the token starts with the identifier of the mechanism.
+	// RFC2743 §1.1.2 (INFO / FULL): the token starts with the identifier of the mechanism.
 	return asn1tools.AddASNAppTag(b, 0), nil
 }
 
@@ -109,7 +118,7 @@ func (m *KRB5Token) Unmarshal(b []byte) error {
 		return fmt.Errorf("error unmarshalling KRB5Token OID: %w", err)
 	}
 
-	// ASVS v5.0.0-2.2.1, v5.0.0-9.2.2: A token of another mechanism is refused.
+	// ASVS v5.0.0-9.2.2 (L2 / FULL): a token of another mechanism is refused.
 	if !isKerberosMech(oid) {
 		return fmt.Errorf("error unmarshalling KRB5Token, OID is %s not %s or %s",
 			oid.String(), gssapi.OIDKRB5.OID().String(), gssapi.OIDMSLegacyKRB5.OID().String())
@@ -117,7 +126,7 @@ func (m *KRB5Token) Unmarshal(b []byte) error {
 
 	m.OID = oid
 
-	// ASVS v5.0.0-1.4.1: The length is checked before the data is read.
+	// ASVS v5.0.0-1.4.1 (L2 / FULL): the length is checked before the data is read.
 	if len(r) < 2 {
 		return fmt.Errorf("krb5token too short")
 	}
@@ -157,6 +166,7 @@ func (m *KRB5Token) Unmarshal(b []byte) error {
 }
 
 func (m *KRB5Token) unmarshalInitial(b []byte, settings *service.Settings) error {
+	// RFC4121 §4.1 (MUST / FULL): a token without the framing is refused unless AcceptUnframedAPReq is given.
 	if settings == nil || !settings.AcceptUnframedAPReq() {
 		return m.Unmarshal(b)
 	}
@@ -180,8 +190,8 @@ func (m *KRB5Token) unmarshalInitial(b []byte, settings *service.Settings) error
 
 // Verify a KRB5Token.
 //
-// ASVS v5.0.0-9.1.1, v5.0.0-9.2.2: Only an AP_REQ that has been verified authenticates a client, and every other type
-// of token fails.
+// ASVS v5.0.0-9.1.1 (L1 / FULL): an AP-REQ is verified before the client in it counts as authenticated.
+// ASVS v5.0.0-9.2.2 (L2 / FULL): every other type of token fails, so none can be used in place of an AP-REQ.
 func (m *KRB5Token) Verify() (bool, gssapi.Status) {
 	switch hex.EncodeToString(m.tokID) {
 	case TOK_ID_KRB_AP_REQ:
@@ -190,6 +200,8 @@ func (m *KRB5Token) Verify() (bool, gssapi.Status) {
 			// RFC 2743 Section 2.2.2 separates a credential presented over the wrong channel from a malformed
 			// token. Reporting a channel binding failure as a defective token would leave the initiator unable to
 			// tell the two apart, and unable to tell that it is the channel rather than its credential at fault.
+			//
+			// RFC2743 §1.1.6 (INFO / FULL): channel bindings that don't match have a status of their own.
 			if errors.Is(err, service.ErrBadChannelBinding) {
 				return false, gssapi.Status{Code: gssapi.StatusBadBindings, Message: err.Error()}
 			}
@@ -203,6 +215,8 @@ func (m *KRB5Token) Verify() (bool, gssapi.Status) {
 				return false, gssapi.Status{Code: gssapi.StatusDefectiveToken, Message: err.Error()}
 			}
 
+			// RFC2743 §2.2.2 (INFO / PARTIAL): every other failure is a defective token. An expired ticket or a replay
+			// doesn't get the status it should have.
 			return false, gssapi.Status{Code: gssapi.StatusDefectiveToken, Message: err.Error()}
 		}
 
@@ -222,9 +236,11 @@ func (m *KRB5Token) Verify() (bool, gssapi.Status) {
 		// Client side
 		// TODO how to verify the AP_REP - not yet implemented.
 		//
-		// ASVS v5.0.0-16.5.3: What isn't supported fails.
+		// ASVS v5.0.0-16.5.3 (L2 / FULL): an AP-REP isn't supported here, and fails.
 		return false, gssapi.Status{Code: gssapi.StatusFailure, Message: "verifying an AP_REP is not currently supported by krb5"}
 	case TOK_ID_KRB_ERROR:
+		// MS-KILE §3.2.5.8 (INFO / NONE): after a KRB_AP_ERR_SKEW the client does not try again with the time of the
+		// server.
 		if m.KRBError.MsgType != msgtype.KRB_ERROR {
 			return false, gssapi.Status{Code: gssapi.StatusDefectiveToken, Message: "KRB5_Error token not valid"}
 		}
@@ -236,17 +252,26 @@ func (m *KRB5Token) Verify() (bool, gssapi.Status) {
 		return false, gssapi.Status{Code: gssapi.StatusUnavailable, Message: m.KRBError.Error()}
 	}
 
+	// RFC4121 §4.1 (MUST / NONE): an unknown token has to be answered with a KRB_ERROR with KRB_AP_ERR_MSG_TYPE, and
+	// the status GSS_S_CONTINUE_NEEDED. It isn't answered, and the status is a defective token.
 	return false, gssapi.Status{Code: gssapi.StatusDefectiveToken, Message: "unknown TOK_ID in KRB5 token"}
 }
 
-// ASVS v5.0.0-2.2.1: The checksum has to be there, as it says what the client asks for.
+// ASVS v5.0.0-2.2.1 (L1 / FULL): a token without the checksum is refused, unless AcceptMissingGSSAPIChecksum is used.
 func (m *KRB5Token) verifyChecksumType() error {
 	// Interoperability with Apache Kerby when allowed, not RFC 4121 Section 4.1.1, which requires the checksum:
 	// https://www.rfc-editor.org/rfc/rfc4121#section-4.1.1
+	//
+	// MS-KILE §3.4.5 (INFO / PARTIAL): a request without a checksum is refused, as in RFC 4121. With
+	// AcceptMissingGSSAPIChecksum it is treated as one without flags.
 	if m.settings != nil && m.settings.AcceptMissingGSSAPIChecksum() {
 		return nil
 	}
 
+	// RFC4121 §4.1.1 (MUST / FULL): the authenticator has to have a checksum of type 0x8003 with at least 24 octets,
+	// unless AcceptMissingGSSAPIChecksum is given.
+	// RFC1964 §1.1.1 (MUST / FULL): the authenticator has to have a checksum of type 0x8003 with at least 24 octets,
+	// unless AcceptMissingGSSAPIChecksum is given.
 	if cksum := m.APReq.Authenticator.Cksum; cksum.CksumType != chksumtype.GSSAPI || len(cksum.Checksum) < gssapi.ChecksumMinLen {
 		return messages.NewKRBError(m.APReq.Ticket.SName, m.APReq.Ticket.Realm, errorcode.KRB_AP_ERR_INAPP_CKSUM, "authenticator does not contain a GSSAPI checksum")
 	}
@@ -277,6 +302,8 @@ func (m *KRB5Token) Context() context.Context {
 // KRB5TokenOption configures optional content of a KRB5Token.
 type KRB5TokenOption func(*krb5TokenOptions)
 
+// MS-KILE §3.2.1 (MUST / PARTIAL): the application can set the channel binding, delegation, mutual authentication, and
+// replay and sequence detection. There is no datagram style and no unverified target name.
 type krb5TokenOptions struct {
 	channelBinding                *gssapi.ChannelBinding
 	delegation                    bool
@@ -297,8 +324,8 @@ type krb5TokenOptions struct {
 //	cb, err := gssapi.NewChannelBindingTLSServerEndPointFromState(&state)
 //	s := SPNEGOClient(cl, spn, ChannelBinding(cb)).
 //
-// DEFAULT MISS ASVS v5.0.0-12.3.5: Authentication should be bound to the TLS connection so that it cannot be relayed.
-// It isn't unless this is used.
+// ASVS v5.0.0-12.3.5 (L3 / PARTIAL): authentication isn't bound to the TLS connection unless this is used, and can then
+// be relayed.
 func ChannelBinding(cb *gssapi.ChannelBinding) KRB5TokenOption {
 	return func(o *krb5TokenOptions) {
 		o.channelBinding = cb
@@ -316,7 +343,8 @@ func ChannelBinding(cb *gssapi.ChannelBinding) KRB5TokenOption {
 //
 //	s := SPNEGOClient(cl, spn, Delegation()).
 //
-// ASVS v5.0.0-13.2.2: The identity is only delegated when the application asks for it.
+// ASVS v5.0.0-13.2.2 (L2 / PARTIAL): this also delegates to a service that the KDC doesn't mark as trusted. Use
+// gssapi.ContextFlagDelegPolicy with NewKRB5TokenAPREQ to have the KDC decide. Without either nothing is delegated.
 func Delegation() KRB5TokenOption {
 	return func(o *krb5TokenOptions) {
 		o.delegation = true
@@ -333,7 +361,8 @@ func Delegation() KRB5TokenOption {
 //
 //	s := SPNEGOClient(cl, spn, MutualAuthentication()).
 //
-// DEFAULT MISS ASVS v5.0.0-12.3.5: Both ends should be authenticated. The server isn't unless this is used.
+// ASVS v5.0.0-12.3.5 (L3 / PARTIAL): Kerberos only authenticates the client unless this is used.
+// MS-SPNG §3.3.3 (MUST / PARTIAL): the client has to ask for mutual authentication. It only does if this is used.
 func MutualAuthentication() KRB5TokenOption {
 	return func(o *krb5TokenOptions) {
 		o.mutual = true
@@ -376,8 +405,10 @@ func OnBehalfOf(imp client.Impersonation) KRB5TokenOption {
 // the base key is this subkey; if the initiator does not assert a subkey, the base key is the session key in the service
 // ticket", https://www.rfc-editor.org/rfc/rfc4121#section-2
 //
-// ASVS v5.0.0-11.3.4: With a key that is new for every context, the sequence numbers of one aren't used with the key of
-// another.
+// ASVS v5.0.0-11.3.4 (L3 / PARTIAL): without this option, all contexts of a ticket count their messages with the same
+// key, unless the acceptor sends a subkey.
+//
+// RFC7802 §5 (INFO / PARTIAL): an initiator should always send a subkey. It doesn't unless this is given.
 func InitiatorSubkey() KRB5TokenOption {
 	return func(o *krb5TokenOptions) {
 		o.subkey = true
@@ -443,6 +474,8 @@ func newKRB5TokenOptions(opts ...KRB5TokenOption) *krb5TokenOptions {
 }
 
 func (o *krb5TokenOptions) withSequenceFlags(flags []int) []int {
+	// RFC4121 §4.1.1.1 (MUST / PARTIAL): the flags have to be set when these services are active. A session always
+	// detects replays, but the flags are only set with SequenceDetection.
 	if !o.sequence {
 		return flags
 	}
@@ -479,12 +512,20 @@ func NewKRB5TokenAPREQ(cl *client.Client, tkt messages.Ticket, sessionKey types.
 		flagsGSSAPI = append(append([]int(nil), flagsGSSAPI...), gssapi.ContextFlagDeleg)
 	}
 
+	// RFC4120 §3.2.2 (MAY / PARTIAL): MutualAuthentication asks for mutual authentication. The use of a session key
+	// based ticket is only asked for if the caller gives the option.
+	// RFC4120 §3.2.6 (SHOULD / PARTIAL): applications that need privacy or integrity should use the reply of the
+	// server. It is not asked for by default.
+	//
+	// RFC1964 §1.1.2 (INFO / FULL): mutual authentication is asked for with the AP option and with the flag.
+	// RFC2744 §4.2 (INFO / FULL): mutual authentication is only performed if the application asks for it.
 	if opt.mutual || mutualFlagged(flagsGSSAPI) || mutualRequired(optionsAP) {
 		// Copied for the same reason as above: both slices belong to the caller.
 		if !mutualFlagged(flagsGSSAPI) {
 			flagsGSSAPI = append(append([]int(nil), flagsGSSAPI...), gssapi.ContextFlagMutual)
 		}
 
+		// MS-KILE §3.2.5.1 (INFO / FULL): MUTUAL-REQUIRED is set when mutual authentication is asked for.
 		if !mutualRequired(optionsAP) {
 			optionsAP = append(append([]int(nil), optionsAP...), flags.APOptionMutualRequired)
 		}
@@ -505,6 +546,8 @@ func NewKRB5TokenAPREQ(cl *client.Client, tkt messages.Ticket, sessionKey types.
 		return m, err
 	}
 
+	// RFC4120 §3.2.6 (INFO / PARTIAL): a subkey should also have entropy from the session key. It is only made from
+	// random numbers.
 	if opt.subkey {
 		if auth.SubKey, err = randomKey(sessionKey.KeyType); err != nil {
 			return m, fmt.Errorf("spnego: generate the initiator subkey: %w", err)
@@ -520,6 +563,8 @@ func NewKRB5TokenAPREQ(cl *client.Client, tkt messages.Ticket, sessionKey types.
 		return m, err
 	}
 
+	// RFC4120 §3.7 (MUST / NONE): USE-SESSION-KEY has to be set for a user-to-user ticket. It is not set by itself, so
+	// the caller has to give the option.
 	for _, o := range optionsAP {
 		types.SetFlag(&APReq.APOptions, o)
 	}
@@ -531,12 +576,20 @@ func NewKRB5TokenAPREQ(cl *client.Client, tkt messages.Ticket, sessionKey types.
 }
 
 func newAuthenticatorChksum(flags []int, cb *gssapi.ChannelBinding, deleg []byte) ([]byte, error) {
+	// RFC4121 §4.1.1 (MUST / FULL): no extensions are sent, as none are supported.
+	// RFC6542 §3 (MUST / PARTIAL): Bnd is populated but Exts isn't.
+	// RFC6542 §3.2 (MUST / NONE): the extension for channel bindings isn't sent, and Bnd cannot be set to all ones
+	// instead.
+	// MS-KILE §3.2.5.2 (INFO / FULL): the flags are those of the options and of the caller, who can also set the ones
+	// for the DCE style, identify and extended errors.
 	c := gssapi.AuthenticatorChecksum{
 		Bnd:   cb.Bnd(),
 		Deleg: deleg,
 	}
 
 	for _, i := range flags {
+		// RFC5896 §4 (INFO / NONE): the policy flag must not be sent. It is, as the checksum may have the flags of
+		// vendors.
 		c.Flags |= uint32(i) //nolint:gosec // G115: the GSS-API context flags are small positive constants.
 	}
 
@@ -545,6 +598,15 @@ func newAuthenticatorChksum(flags []int, cb *gssapi.ChannelBinding, deleg []byte
 
 func krb5TokenAuthenticator(cl *client.Client, crealm string, cname types.PrincipalName, tkt messages.Ticket, sessionKey types.EncryptionKey, flags []int, cb *gssapi.ChannelBinding) (types.Authenticator, error) {
 	// RFC 4121 Section 4.1.1.
+	//
+	// RFC4120 §3.2.2 (MUST / FULL): every token has a new authenticator.
+	// RFC4537 §3 (SHOULD / NONE): a client that prefers another encryption type than that of the session key should
+	// send a list. It never does.
+	//
+	// RFC4121 §4.1.1 (MUST / PARTIAL): the sequence number is included, unless the random number is zero. The encoder
+	// leaves that out.
+	// RFC1964 §1.1.1 (MUST / PARTIAL): the sequence number is included, unless the random number is zero. The encoder
+	// leaves that out.
 	auth, err := types.NewAuthenticator(crealm, cname)
 	if err != nil {
 		return auth, krberror.Errorf(err, krberror.KRBMsgError, "error generating new authenticator")
@@ -563,6 +625,7 @@ func krb5TokenAuthenticator(cl *client.Client, crealm string, cname types.Princi
 		return auth, err
 	}
 
+	// RFC4121 §4.1.1 (MUST / FULL): the checksum is included and has the type 0x8003.
 	auth.Cksum = types.Checksum{
 		CksumType: chksumtype.GSSAPI,
 		Checksum:  chksum,
@@ -573,6 +636,9 @@ func krb5TokenAuthenticator(cl *client.Client, crealm string, cname types.Princi
 	// binding-capable client from one predating the feature. The Bnd field alone does not carry that: an unbound
 	// request and a request from a client that cannot bind at all look identical there.
 	if cb != nil {
+		// MS-KILE §3.2.5.8 (INFO / PARTIAL): with a channel binding the client announces KERB_AP_OPTIONS_CBT. The
+		// loopback data, token restrictions, client target and the flag for an unverified target name are not sent.
+		// MS-KILE §3.2.5.8 (MUST / FULL): the type 145 is not sent.
 		if auth.AuthorizationData, err = types.ADAPOptions(types.ADAPOptionsCBT).AuthorizationData(); err != nil {
 			return auth, krberror.Errorf(err, krberror.EncodingError, "error generating authenticator authorization data")
 		}
@@ -589,13 +655,25 @@ func delegationRequested(cl *client.Client, tkt messages.Ticket, flags []int) bo
 	// delegates whether or not the ticket permits it, and only its enforce_ok_as_delegate configuration, which
 	// replaces one flag with the other, produces the gate. A caller that names the policy flag at all has asked
 	// for the gate, so honoring it is the reading that cannot surprise anyone into over-delegating.
+	//
+	// RFC4120 §2.8 (INFO / PARTIAL): the flag is only considered with ContextFlagDelegPolicy. Without that the
+	// credentials are delegated whether the KDC has set it or not.
+	//
+	// RFC5896 §3 (SHOULD / FULL): with the policy flag, the identity is delegated if the KDC recommends it.
+	// RFC5896 §5 (MUST / PARTIAL): the service ticket has to have OK-AS-DELEGATE. The cross-realm tickets on the way to
+	// it aren't examined, which have to have it too.
+	// RFC5896 §5 (INFO / NONE): with both flags, delegation is unconditional. Here the ticket decides, so that no more
+	// is delegated than expected. If it doesn't allow it, the token cannot be made.
+	// MS-KILE §3.2.5.1 (INFO / PARTIAL): only with ContextFlagDelegPolicy is the TGT kept back from a service without
+	// OK-AS-DELEGATE.
 	if policy {
-		// ASVS v5.0.0-13.2.2: With this flag the identity is only delegated to services that the KDC trusts with it.
+		// ASVS v5.0.0-13.2.2 (L2 / FULL): with this flag, the identity is only delegated to services that the KDC
+		// trusts with it.
 		return cl.OKAsDelegate(tkt.SName)
 	}
 
-	// DEFAULT MISS ASVS v5.0.0-13.2.2: Without the policy flag, a service that the KDC doesn't mark as trusted gets the
-	// identity as well when delegation is asked for.
+	// RFC2743 §1.2.9 (INFO / FULL): the identity is only delegated if the application asks for it.
+	// RFC2744 §4.1 (INFO / FULL): the identity is only delegated if the application asks for it.
 	return deleg
 }
 
@@ -642,6 +720,9 @@ func delegatedCredential(cl *client.Client, tkt messages.Ticket, sessionKey type
 	cname, crealm := cl.Principal()
 	info := messages.NewKrbCredInfo(dep, cname, crealm)
 
+	// RFC4120 §3.6.1 (INFO / FULL): the credentials are encrypted with the session key of the ticket.
+	//
+	// RFC4121 §4.1.1 (MUST / FULL): the credential is encrypted in the session key of the ticket.
 	cred, err := messages.NewKRBCred([]messages.Ticket{ftgt}, []messages.KrbCredInfo{info}, sessionKey)
 	if err != nil {
 		return nil, fmt.Errorf("error building the KRB_CRED to delegate: %w", err)
@@ -656,11 +737,15 @@ func delegatedCredential(cl *client.Client, tkt messages.Ticket, sessionKey type
 }
 
 func isKerberosMech(oid asn1.ObjectIdentifier) bool {
+	// RFC4178 §C (INFO / FULL): the incorrect OID of Windows 2000 is accepted for Kerberos as well.
+	// MS-KILE §1.9.1 (INFO / FULL): this is the OID of Kerberos.
+	// MS-KILE §3.1.1.7 (INFO / FULL): the truncated OID is accepted as well.
 	return oid.Equal(gssapi.OIDKRB5.OID()) || oid.Equal(gssapi.OIDMSLegacyKRB5.OID())
 }
 
 func kerberosMechIndex(mechTypes []asn1.ObjectIdentifier) int {
 	for i, m := range mechTypes {
+		// RFC4178 §6 (MAY / FULL): an OID that is not a mechanism, or not one that is known, is skipped.
 		if isKerberosMech(m) {
 			return i
 		}
@@ -674,8 +759,9 @@ func (m *KRB5Token) apRepSequenceNumber() (int64, error) {
 		return m.apRepSeqNum, nil
 	}
 
-	// ASVS v5.0.0-11.3.4: The sequence number is from a CSPRNG, so contexts with the same key don't start from the same
-	// one.
+	// ASVS v5.0.0-11.3.4 (L3 / PARTIAL): the number is random, so contexts with the same key seldom start from the same
+	// one, but it only has 30 bits.
+	// RFC4120 §3.2.4 (SHOULD / FULL): the sequence number is random.
 	n, err := rand.Int(rand.Reader, big.NewInt(math.MaxUint32))
 	if err != nil {
 		return 0, fmt.Errorf("spnego: generate the acceptor sequence number: %w", err)
@@ -702,6 +788,8 @@ func (m *KRB5Token) assertedSubkey() (types.EncryptionKey, error) {
 
 	// Asserting a subkey is optional, https://www.rfc-editor.org/rfc/rfc4121#section-2, and is done only when the
 	// service is configured to and the AP-REQ asks for the AP-REP that carries it.
+	//
+	// RFC4121 §2 (MAY / FULL): the acceptor sends a subkey if AssertAcceptorSubkey is given.
 	if m.settings == nil || !m.settings.AssertAcceptorSubkey() || !mutualRequested(m) {
 		return types.EncryptionKey{}, nil
 	}
@@ -717,10 +805,17 @@ func (m *KRB5Token) assertedSubkey() (types.EncryptionKey, error) {
 
 	// RFC 4121 tokens are only required of the newer encryption types, https://www.rfc-editor.org/rfc/rfc4121#section-1,
 	// and MIT krb5 asserts no subkey for the older ones.
+	//
+	// RFC4757 §6 (INFO / PARTIAL): a subkey of the client is used, but the service neither returns it nor suggests its
+	// own for RC4. The library never proposes a weaker encryption type.
 	if !acceptorSubkeyEType(base.KeyType) {
 		return types.EncryptionKey{}, nil
 	}
 
+	// RFC4120 §3.2.4 (MAY / FULL): the reply has a subkey if AssertAcceptorSubkey is used.
+	// RFC4537 §3 (MUST / NONE): if the client sends a list with an encryption type that the server prefers, the subkey
+	// has to be of that type. The list is not read, and the type stays that of the subkey of the client or the session
+	// key.
 	subkey, err := randomKey(base.KeyType)
 	if err != nil {
 		return types.EncryptionKey{}, fmt.Errorf("spnego: generate the acceptor subkey: %w", err)
@@ -738,11 +833,13 @@ func randomKey(etypeID int32) (types.EncryptionKey, error) {
 	}
 
 	seed := make([]byte, e.GetKeySeedBitLength()/8)
-	// ASVS v5.0.0-11.5.1, v5.0.0-11.6.1: The key is from a CSPRNG and has the full length of its type.
+	// ASVS v5.0.0-11.5.1 (L2 / FULL): the seed is from crypto/rand and as long as the encryption type needs.
+	// ASVS v5.0.0-11.6.1 (L2 / FULL): the key is made from the seed as the encryption type specifies.
 	if _, err = rand.Read(seed); err != nil {
 		return types.EncryptionKey{}, err
 	}
 
+	// RFC3961 §3 (MUST / FULL): the key is made from the random seed with random-to-key.
 	return types.EncryptionKey{KeyType: etypeID, KeyValue: e.RandomToKey(seed)}, nil
 }
 

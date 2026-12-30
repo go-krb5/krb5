@@ -14,6 +14,9 @@ import (
 )
 
 // S4UDelegationInfo implements https://msdn.microsoft.com/en-us/library/cc237944.aspx
+//
+// MS-PAC §2.9 (MUST / PARTIAL): the target and the services are decoded, but the number of services is not compared
+// with TransitedListSize.
 type S4UDelegationInfo struct {
 	// The name of the principal to whom the application can forward the ticket.
 	S4U2proxyTarget mstypes.RPCUnicodeString
@@ -26,7 +29,7 @@ type S4UDelegationInfo struct {
 
 // Unmarshal bytes into the S4UDelegationInfo struct.
 //
-// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
+// ASVS v5.0.0-1.5.2 (L2 / FULL): the data is only decoded to this fixed type.
 func (k *S4UDelegationInfo) Unmarshal(b []byte) (err error) {
 	dec := ndr.NewDecoder(bytes.NewReader(b))
 

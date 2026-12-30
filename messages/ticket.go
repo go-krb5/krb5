@@ -30,8 +30,8 @@ import (
 // Reference: https://www.ietf.org/rfc/rfc4120.txt
 // Section: 5.3.
 
-// ASVS v5.0.0-14.2.6, v5.0.0-15.3.3: Only these fields are ever sent or read, so the session key isn't sent and a peer
-// cannot set the decrypted part.
+// ASVS v5.0.0-14.2.6 (L3 / FULL): the decrypted part, which has the session key, is never sent with a ticket.
+// ASVS v5.0.0-15.3.3 (L2 / FULL): only these fields are read, so a peer cannot set the decrypted part.
 type marshalTicket struct {
 	TktVNO int `asn1:"explicit,tag:0"`
 
@@ -59,6 +59,10 @@ type Ticket struct {
 }
 
 // EncTicketPart is the encrypted part of the Ticket.
+//
+// RFC4120 §5.3 (INFO / FULL): all fields of the ticket are decoded for the service.
+// RFC4120 §8.1 (MUST / PARTIAL): the authorization data and the flag of a postdated ticket are available to a service
+// that has the AP_REQ. The credentials a service gets from the verification have neither, except for the PAC.
 type EncTicketPart struct {
 	Flags             asn1.BitString          `asn1:"explicit,tag:0"`
 	Key               types.EncryptionKey     `asn1:"explicit,tag:1"`
@@ -86,7 +90,6 @@ func NewTicket(cname types.PrincipalName, crealm string, sname types.PrincipalNa
 		return Ticket{}, types.EncryptionKey{}, krberror.Errorf(err, krberror.EncryptingError, "error getting etype for new ticket")
 	}
 
-	// ASVS v5.0.0-11.5.1, v5.0.0-11.6.1: Every ticket has a new random session key.
 	sessionKey, err := types.GenerateEncryptionKey(etype)
 	if err != nil {
 		return Ticket{}, types.EncryptionKey{}, krberror.Errorf(err, krberror.EncryptingError, "error generating session key")
@@ -136,7 +139,7 @@ func NewTicket(cname types.PrincipalName, crealm string, sname types.PrincipalNa
 // The receiver is replaced rather than filled in, so that unmarshalling one ticket over another does not leave the
 // previous ticket's decrypted part behind for a caller to read as though it belonged to this one.
 //
-// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
+// ASVS v5.0.0-1.5.2 (L2 / FULL): the data is only decoded to this fixed type.
 func (t *Ticket) Unmarshal(b []byte) error {
 	var m marshalTicket
 
@@ -144,7 +147,6 @@ func (t *Ticket) Unmarshal(b []byte) error {
 		return err
 	}
 
-	// ASVS v5.0.0-15.3.3: The value is replaced, so nothing of an earlier ticket is mistaken for part of this one.
 	*t = Ticket{
 		TktVNO:  m.TktVNO,
 		Realm:   m.Realm,
@@ -174,7 +176,7 @@ func (t *Ticket) Marshal() ([]byte, error) {
 
 // Unmarshal bytes b into the EncTicketPart struct.
 //
-// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
+// ASVS v5.0.0-1.5.2 (L2 / FULL): the data is only decoded to this fixed type.
 func (t *EncTicketPart) Unmarshal(b []byte) error {
 	_, err := asn1.UnmarshalWithParams(b, t, fmt.Sprintf("application,explicit,tag:%d", asn1apptag.EncTicketPart))
 	return err
@@ -197,7 +199,7 @@ func unmarshalTicketsSequence(in asn1.RawValue) ([]Ticket, error) {
 		raw  asn1.RawValue
 	)
 
-	// ASVS v5.0.0-1.4.1: The position never passes the end of the data.
+	// ASVS v5.0.0-1.4.1 (L2 / FULL): the position never passes the end of the data.
 	for p < (len(b)) {
 		_, err := asn1.UnmarshalWithParams(b[p:], &raw, fmt.Sprintf("application,tag:%d", asn1apptag.Ticket))
 		if err != nil {
@@ -259,13 +261,18 @@ func MarshalTicketSequence(tkts []Ticket) (asn1.RawValue, error) {
 // The sname argument can be used to specify which service principal's key should be used to decrypt the ticket.
 // If nil is passed as the sname then the service principal specified within the ticket it used.
 //
-// ASVS v5.0.0-9.1.3, v5.0.0-9.2.3: A ticket is only accepted when it is encrypted with a key of this service in the
-// keytab.
+// ASVS v5.0.0-9.1.3 (L1 / FULL): the key is always from the keytab of the service, and never from the ticket.
+// ASVS v5.0.0-9.2.3 (L2 / FULL): a ticket is only accepted if it is encrypted with the key of a principal in the
+// keytab. With sname it has to be the key of that one.
 func (t *Ticket) DecryptEncPart(keytab *keytab.Keytab, sname *types.PrincipalName) error {
 	if sname == nil {
 		sname = &t.SName
 	}
 
+	// RFC4120 §3.2.3 (INFO / PARTIAL): the realm of the ticket and the key version choose the key. A version that is
+	// not in the keytab gives KRB_AP_ERR_NOKEY and not KRB_AP_ERR_BADKEYVER.
+	// MS-KILE §3.4.5 (INFO / PARTIAL): the key has the version that the ticket names, which can be an older one. When
+	// the ticket names none, only the latest key is tried.
 	key, _, err := keytab.GetEncryptionKey(*sname, t.Realm, t.EncPart.KVNO, t.EncPart.EType)
 	if err != nil {
 		return NewKRBError(t.SName, t.Realm, errorcode.KRB_AP_ERR_NOKEY, fmt.Sprintf("Could not get key from keytab: %v", err))
@@ -276,9 +283,9 @@ func (t *Ticket) DecryptEncPart(keytab *keytab.Keytab, sname *types.PrincipalNam
 
 // Decrypt decrypts the encrypted part of the ticket using the key provided.
 func (t *Ticket) Decrypt(key types.EncryptionKey) error {
-	// ASVS v5.0.0-9.1.1, v5.0.0-11.3.3: The integrity of the ticket is verified before its contents are used.
-	//
-	// ASVS v5.0.0-9.2.2: The key usage has other messages with the same key fail to decrypt as a ticket.
+	// ASVS v5.0.0-9.1.1 (L1 / FULL): the integrity of the ticket is verified before its contents are used.
+	// ASVS v5.0.0-9.2.2 (L2 / FULL): another message that is encrypted with the same key fails to decrypt as a ticket,
+	// as its key usage differs.
 	b, err := crypto.DecryptEncPart(t.EncPart, key, keyusage.KDC_REP_TICKET)
 	if err != nil {
 		return fmt.Errorf("error decrypting Ticket EncPart: %w", err)
@@ -305,6 +312,19 @@ func (t *Ticket) GetPACType(keytab *keytab.Keytab, sname *types.PrincipalName, l
 	var isPAC bool
 
 	for _, ad := range t.DecryptedEncPart.AuthorizationData {
+		// RFC4556 §3.2.3 (SHOULD / NONE): there is no policy for AD_INITIAL_VERIFIED_CAS. One outside of
+		// AD-IF-RELEVANT, which the KDC did not find acceptable, is skipped as well.
+		// RFC6113 §5.5 (MUST / FULL): AD-authentication-strength is ignored, so its hint and value fields are too.
+		// RFC7751 §5 (MAY / FULL): AD-CAMMAC is ignored, within AD-IF-RELEVANT or not.
+		// RFC7751 §4 (INFO / NONE): there is no type for AD-CAMMAC, and nothing that verifies its svc-verifier.
+		// RFC8129 §3 (MAY / FULL): AD-AUTHENTICATION-INDICATOR is ignored, within AD-CAMMAC or not.
+		// RFC8129 §5 (MUST / NONE): the library makes no decision with an indicator, but an application that reads the
+		// authorization data of the ticket has nothing to verify the AD-CAMMAC with.
+		// RFC4120 §1.5.1 (MUST / NONE): authentication has to fail if a service gets authorization data of an unknown
+		// type outside of AD-IF-RELEVANT. It is skipped here, and that of the authenticator is not looked at.
+		// MS-KILE §2.2 (MUST / FULL): the PAC is only looked for inside of AD-IF-RELEVANT.
+		// MS-KILE §3.1.5.5 (INFO / FULL): unknown authorization data is ignored, and the client is authenticated.
+		// MS-KILE §3.4.5.3 (MAY / FULL): all AD-IF-RELEVANT containers are searched for the PAC.
 		if ad.ADType != adtype.ADIfRelevant {
 			continue
 		}
@@ -312,7 +332,7 @@ func (t *Ticket) GetPACType(keytab *keytab.Keytab, sname *types.PrincipalName, l
 		var ad2 types.AuthorizationData
 
 		if err := ad2.Unmarshal(ad.ADData); err != nil {
-			// ASVS v5.0.0-16.3.4: Unexpected errors are logged.
+			// ASVS v5.0.0-16.3.4 (L2 / PARTIAL): the failure is only logged if a logger is given.
 			l.Printf("PAC authorization data could not be unmarshaled: %v", err)
 			continue
 		}
@@ -322,6 +342,8 @@ func (t *Ticket) GetPACType(keytab *keytab.Keytab, sname *types.PrincipalName, l
 		// scanned rather than indexed, which also means an empty one is simply skipped: a zero length SEQUENCE
 		// OF decodes to no elements rather than to an error, so indexing it would read past the end.
 		for _, ade := range ad2 {
+			// MS-PAC §2 (INFO / FULL): the PAC is taken from an AD-WIN2K-PAC element inside of AD-IF-RELEVANT.
+			// RFC4120 §5.2.6.1 (MAY / FULL): an element in AD-IF-RELEVANT that is not known is ignored.
 			if ade.ADType != adtype.ADWin2KPAC {
 				continue
 			}
@@ -354,10 +376,19 @@ func (t *Ticket) GetPACType(keytab *keytab.Keytab, sname *types.PrincipalName, l
 
 // Valid checks it the ticket is currently valid. Max duration passed endtime passed in as argument.
 //
-// ASVS v5.0.0-9.2.1: A ticket is only accepted between its start and end times, with the clock skew allowed.
+// ASVS v5.0.0-9.2.1 (L1 / FULL): a ticket is refused before its start time and after its end time, apart from the clock
+// skew.
 func (t *Ticket) Valid(d time.Duration) (bool, error) {
 	// Check for future tickets or invalid tickets.
 	time := time.Now().UTC()
+	// RFC4120 §2.2 (MUST / FULL): a ticket with the INVALID flag is refused.
+	// RFC4120 §3.2.3 (INFO / FULL): a ticket that is not valid yet gives KRB_AP_ERR_TKT_NYV, and one that has expired
+	// KRB_AP_ERR_TKT_EXPIRED.
+	// RFC4120 §5.3 (INFO / FULL): a ticket with the INVALID flag is refused.
+	// RFC4120 §5.3 (SHOULD / NONE): the authentication time should stand in for a start time that is absent. It is not
+	// looked at, so such a ticket counts as started.
+	// RFC4120 §8.1 (MUST / FULL): a renewable or postdated ticket is only good between its start and end times, like
+	// any other.
 	if t.DecryptedEncPart.StartTime.Sub(time) > d || types.IsFlagSet(&t.DecryptedEncPart.Flags, flags.Invalid) {
 		return false, NewKRBError(t.SName, t.Realm, errorcode.KRB_AP_ERR_TKT_NYV, "service ticket provided is not yet valid")
 	}

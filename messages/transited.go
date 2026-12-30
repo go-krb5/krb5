@@ -23,7 +23,8 @@ import (
 // tickets without TRANSITED-POLICY-CHECKED set", https://www.rfc-editor.org/rfc/rfc4120#section-2.7. Verify checks the
 // realms of a ticket without that flag, and refuses one that went through any other realm with KRB_AP_PATH_NOT_ACCEPTED.
 //
-// ASVS v5.0.0-6.8.1: Realms that may vouch for users of others have to be listed.
+// ASVS v5.0.0-6.8.1 (L2 / FULL): only the realms that are named here, and those on the hierarchical path, can vouch for
+// users of other realms.
 func PermitTransitedRealms(realms ...string) VerifyOption {
 	return func(o *verifyOptions) {
 		o.permittedRealms = append(o.permittedRealms, realms...)
@@ -39,8 +40,8 @@ func PermitTransitedRealms(realms ...string) VerifyOption {
 // WARNING: every KDC on the way can claim to have authenticated any principal of the realms behind it. With this set, a
 // realm that is trusted for its own principals only can impersonate those of others.
 //
-// MISS ASVS v5.0.0-6.8.1: A user should not be spoofed by another identity provider. An application that uses this
-// option lets every realm on the way do so.
+// ASVS v5.0.0-6.8.1 (L2 / PARTIAL): the realms are checked unless this is given. An application which gives it lets
+// every realm on the way impersonate users of others.
 func AcceptUncheckedTransitedRealms() VerifyOption {
 	return func(o *verifyOptions) {
 		o.acceptUncheckedTransitedRealms = true
@@ -66,11 +67,19 @@ func (t *Ticket) VerifyTransited(opts ...VerifyOption) error {
 	return t.verifyTransited(&o)
 }
 
-// ASVS v5.0.0-6.8.1, v5.0.0-16.5.3: A ticket with a realm in between that isn't permitted, or that cannot be
-// understood, is refused.
+// ASVS v5.0.0-6.8.1 (L2 / FULL): a ticket that went through a realm that isn't permitted is refused, unless the KDC of
+// the service has checked the realms.
+// ASVS v5.0.0-16.5.3 (L2 / FULL): a list of realms that cannot be understood is refused.
+// MS-KILE §3.1.5.4 (MUST / NONE): TRANSITED-POLICY-CHECKED is not ignored. Without it the realms are checked, as RFC
+// 4120 requires.
 func (t *Ticket) verifyTransited(o *verifyOptions) error {
 	part := &t.DecryptedEncPart
 
+	// RFC8062 §4.3 (INFO / NONE): any realm on the way is allowed for a client of the anonymous realm. It is treated
+	// like any other here, so its ticket can be refused.
+	// RFC4120 §2.7 (MUST / FULL): the realms are checked unless the KDC has set TRANSITED-POLICY-CHECKED.
+	// AcceptUncheckedTransitedRealms turns this off.
+	// RFC4120 §5.3 (MAY / FULL): the realms are not checked again when the KDC has set the flag.
 	if o.acceptUncheckedTransitedRealms || len(part.Transited.Contents) == 0 ||
 		types.IsFlagSet(&part.Flags, flags.TransitedPolicyChecked) {
 		// Without contents there is no realm between those of the client and the service, which share a key.
@@ -81,6 +90,7 @@ func (t *Ticket) verifyTransited(o *verifyOptions) error {
 		return NewKRBError(t.SName, t.Realm, errorcode.KRB_AP_PATH_NOT_ACCEPTED, reason)
 	}
 
+	// RFC4120 §8.1 (MUST / FULL): DOMAIN-X500-COMPRESS is supported, and any other encoding is refused.
 	if part.Transited.TRType != trtype.DOMAIN_X500_COMPRESS {
 		return refuse(fmt.Sprintf("the realms transited are in an encoding of type %d, which is not supported", part.Transited.TRType))
 	}
@@ -92,7 +102,13 @@ func (t *Ticket) verifyTransited(o *verifyOptions) error {
 
 	path := realmPath(part.CRealm, t.Realm)
 
+	// RFC4120 §1.2 (SHOULD / FULL): a service checks the realms that the client was authenticated through.
+	// RFC4120 §2.7 (SHOULD / FULL): only the realms on the hierarchical path and those of PermitTransitedRealms are
+	// trusted.
+	// RFC4120 §2.7 (MUST / FULL): a ticket that came through any other realm is refused.
 	for _, r := range realms {
+		// RFC6111 §3.2 (MUST / FULL): a well-known realm in the path is refused like any other that is not expected
+		// there, unless the application permits it by name.
 		if r != part.CRealm && r != t.Realm && !slices.Contains(path, r) && !slices.Contains(o.permittedRealms, r) {
 			return refuse(fmt.Sprintf("the client was authenticated through the realm %q, which is not permitted", r))
 		}
@@ -102,7 +118,8 @@ func (t *Ticket) verifyTransited(o *verifyOptions) error {
 }
 
 func expandTransited(contents, crealm, srealm string) (realms []string, err error) {
-	// ASVS v5.0.0-2.2.1, v5.0.0-15.2.2: The length of the input is limited before it is expanded.
+	// ASVS v5.0.0-2.2.1 (L1 / FULL): a list that is too long is refused.
+	// ASVS v5.0.0-15.2.2 (L2 / FULL): the length is limited before the names are expanded.
 	if len(contents) > maxTransitedLength {
 		return nil, errors.New("the field is too long")
 	}
@@ -134,6 +151,7 @@ func expandTransited(contents, crealm, srealm string) (realms []string, err erro
 	}
 
 	for _, f := range fields {
+		// RFC4120 §3.3.3.2 (INFO / FULL): an empty subfield stands for all the realms between its neighbors.
 		if f.name == "" {
 			null = true
 			continue
@@ -142,6 +160,8 @@ func expandTransited(contents, crealm, srealm string) (realms []string, err erro
 		name := f.name
 
 		switch {
+		// RFC4120 §3.3.3.2 (INFO / FULL): a name that ends with a period goes before the one in front of it, and one
+		// that begins with a slash goes after it.
 		case f.prepend:
 			name += prev
 		case f.append:
@@ -152,7 +172,8 @@ func expandTransited(contents, crealm, srealm string) (realms []string, err erro
 			return nil, err
 		}
 
-		// ASVS v5.0.0-2.2.1, v5.0.0-15.2.2: A name that is put together from others is limited as well.
+		// ASVS v5.0.0-2.2.1 (L1 / FULL): a name that is put together from others has the same limit.
+		// ASVS v5.0.0-15.2.2 (L2 / FULL): relative names cannot grow without a limit.
 		if len(name) > maxTransitedLength {
 			return nil, errors.New("a realm name is too long")
 		}
@@ -203,10 +224,12 @@ func splitTransited(contents string) (fields []transitedField, err error) {
 			name.WriteByte(c)
 
 			quoted, lastQuoted = false, true
+		// RFC4120 §3.3.3.2 (MUST / FULL): a character after a backslash is part of the name.
 		case c == '\\':
 			quoted = true
 		case c == ',':
 			end()
+		// RFC4120 §3.3.3.2 (SHOULD / FULL): a name that has a space before its slash stands by itself.
 		case c == ' ' && name.Len() == 0:
 			// A leading space keeps a name that begins with a "/" from being taken as relative.
 			spaced = true
@@ -255,6 +278,7 @@ func realmsBetween(a, b string) (path []string, ok bool) {
 
 func realmAncestors(realm string) (realms []string) {
 	before, _, x500 := strings.Cut(realm, "=")
+	// RFC4120 §8.1 (MUST / FULL): hierarchical realms are understood in the style of domains and of X.500 names.
 	x500 = strings.HasPrefix(realm, "/") || x500 && !strings.Contains(before, ":")
 
 	for realm != "" {

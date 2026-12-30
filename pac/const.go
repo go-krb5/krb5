@@ -12,6 +12,8 @@ import (
 )
 
 // KERB_VALIDATION_INFO flags.
+//
+// MS-PAC §2.5 (INFO / FULL): these are the positions of the user flags, counted from the most significant bit.
 const (
 	USERFLAG_GUEST                                    = 31 // Authentication was done via the GUEST account; no password was used.
 	USERFLAG_NO_ENCRYPTION_AVAILABLE                  = 30 // No encryption is available.
@@ -53,5 +55,6 @@ const (
 	NTLMSupCredNTOWF uint32 = 30
 )
 
-// DEFAULT MISS ASVS v5.0.0-16.3.4: Failures should be logged. Without a logger these messages are discarded.
+// ASVS v5.0.0-16.3.4 (L2 / PARTIAL): failures are only logged if the application gives a logger, such as with
+// service.Logger.
 var discardLogger = log.New(io.Discard, "", 0)

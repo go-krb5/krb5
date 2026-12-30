@@ -46,7 +46,7 @@ func (k kcmConn) call(op uint16, args ...[]byte) ([]byte, error) {
 	}
 
 	size := binary.BigEndian.Uint32(h[:4])
-	// ASVS v5.0.0-1.4.2, v5.0.0-2.2.1: A length from the peer is checked to be in range before it is used.
+	// ASVS v5.0.0-1.4.2 (L2 / FULL): the length from the daemon is checked before memory is allocated for it.
 	if size < 4 || size > kcmMaxReply {
 		return nil, fmt.Errorf("kcm reply of %d bytes is malformed", size)
 	}
@@ -66,7 +66,7 @@ func (k kcmConn) call(op uint16, args ...[]byte) ([]byte, error) {
 	}
 }
 
-// ASVS v5.0.0-13.3.1: The tickets are kept by a daemon that controls who can access them, rather than in a file.
+// ASVS v5.0.0-13.3.1 (L2 / FULL): a daemon keeps the tickets and controls who can access them, rather than a file.
 func loadKCMCCache(socket, name string) (*CCache, error) {
 	if socket == "-" {
 		return nil, errors.New("kcm is disabled by kcm_socket")
@@ -76,11 +76,12 @@ func loadKCMCCache(socket, name string) (*CCache, error) {
 	if err != nil {
 		return nil, err
 	}
-	// ASVS v5.0.0-1.4.3: The connection is always released.
+	// ASVS v5.0.0-1.4.3 (L2 / FULL): the connection is closed on every path.
 	defer conn.Close()
 	// Bounds the whole load, as a daemon may never answer.
 	//
-	// ASVS v5.0.0-13.2.6, v5.0.0-16.5.2: A daemon that doesn't answer cannot block the caller forever.
+	// ASVS v5.0.0-13.2.6 (L3 / FULL): the whole load has 10 seconds, so a daemon that doesn't answer can't block the
+	// caller.
 	if err := conn.SetDeadline(time.Now().Add(kcmTimeout)); err != nil {
 		return nil, err
 	}
@@ -110,7 +111,7 @@ func loadKCMCCache(socket, name string) (*CCache, error) {
 	if err != nil {
 		return nil, err
 	}
-	// ASVS v5.0.0-2.2.1: The structure of the reply is validated.
+	// ASVS v5.0.0-2.2.1 (L1 / FULL): a list that isn't made of whole identifiers is refused.
 	if len(ids)%kcmUUIDLen != 0 {
 		return nil, fmt.Errorf("kcm uuid list of %d bytes", len(ids))
 	}

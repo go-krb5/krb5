@@ -17,6 +17,9 @@ import (
 // NewChannelBindingTLSUnique rather than populating this struct directly.
 //
 // A nil *ChannelBinding means "no channel bindings" and is safe to use with either method.
+//
+// RFC5554 §4 (SHOULD / FULL): this is the structure in Go, with the same five fields.
+// RFC2744 §3.11 (INFO / FULL): this is the structure in Go, with the same five fields.
 type ChannelBinding struct {
 	InitiatorAddrType uint32
 	InitiatorAddress  []byte
@@ -41,6 +44,10 @@ func (c *ChannelBinding) Bytes() []byte {
 	b := make([]byte, 0, channelBindingFields*channelBindingFieldLen+
 		len(c.InitiatorAddress)+len(c.AcceptorAddress)+len(c.ApplicationData))
 
+	// RFC4121 §4.1.1.2 (MUST / FULL): integers and lengths have four octets in little-endian order. The length of an
+	// empty field is included too.
+	// RFC1964 §1.1.1 (MUST / FULL): integers and lengths have four octets in little-endian order. The length of an
+	// empty field is included too.
 	b = binary.LittleEndian.AppendUint32(b, c.InitiatorAddrType)
 	b = appendChannelBindingField(b, c.InitiatorAddress)
 	b = binary.LittleEndian.AppendUint32(b, c.AcceptorAddrType)
@@ -55,10 +62,14 @@ func (c *ChannelBinding) Bytes() []byte {
 //
 // It returns the zero value if the receiver is nil, which is how RFC 4121 encodes the absence of channel bindings.
 //
-// UNAVOIDABLE MISS ASVS v5.0.0-11.4.1, v5.0.0-11.4.3: MD5 should not be used for any cryptographic purpose. RFC 4121
-// has it for channel bindings. The result is protected by the encryption of the authenticator.
+// ASVS v5.0.0-11.4.1 (L1 / NONE): RFC 4121 fixes MD5 for channel bindings. The encryption of the authenticator protects
+// the result.
+// ASVS v5.0.0-11.4.3 (L2 / NONE): MD5 isn't collision resistant, so two bindings can be made to have the same hash. RFC
+// 4121 fixes it.
 func (c *ChannelBinding) Bnd() [16]byte {
 	if c == nil {
+		// RFC4121 §4.1.1.2 (MUST / FULL): the field is zero without channel bindings.
+		// RFC1964 §1.1.1 (MUST / FULL): the field is zero without channel bindings.
 		return [16]byte{}
 	}
 
@@ -70,8 +81,10 @@ func appendChannelBindingField(b, field []byte) []byte {
 	// 4.1.1.2 considers interoperable, and on a 32 bit platform int cannot exceed it at all. Reaching this would
 	// require a single field over 4GiB; the longest TLS binding type is 85 octets.
 	//
-	// MISS ASVS v5.0.0-1.4.2: Conversions should be checked for overflow. A field over 4 GiB would get a wrong length,
-	// which only an application can cause.
+	// ASVS v5.0.0-1.4.2 (L2 / NONE): the length isn't checked, so a field over 4 GiB would get a wrong one. Only the
+	// application can cause this.
+	//
+	// RFC4121 §4.1.1.2 (MAY / NONE): a field over 4 GiB isn't refused. Its length is truncated.
 	b = binary.LittleEndian.AppendUint32(b, uint32(len(field)))
 
 	return append(b, field...)

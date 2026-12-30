@@ -27,6 +27,12 @@ type PrincipalName struct {
 // https://www.rfc-editor.org/rfc/rfc4120#section-6.2
 //
 // The name type is only a hint, and is not significant when names are compared.
+//
+// RFC4120 §6.2 (SHOULD / PARTIAL): the name type follows from the number of components. A ticket-granting service such
+// as krbtgt/EXAMPLE.COM gets NT-SRV-HST instead of NT-SRV-INST, and NT-SRV-XHST is never chosen.
+// RFC4120 §6.2.1 (MUST / NONE): the host name is not changed to lower case but kept as it is given.
+// MS-KILE §3.1.5.11 (INFO / FULL): an SPN is split into the class of the service, the host with its port, and the name
+// of the service.
 func NewServicePrincipalName(spn string) PrincipalName {
 	pn := NewPrincipalName(nametype.KRB_NT_PRINCIPAL, spn)
 
@@ -49,8 +55,10 @@ func NewServicePrincipalName(spn string) PrincipalName {
 func NewPrincipalName(ntype int32, spn string) PrincipalName {
 	components, _, err := splitPrincipalName(spn, false)
 	if err != nil {
-		// MISS ASVS v5.0.0-1.5.3, v5.0.0-2.2.1: Invalid input should be refused, and parsed in one way everywhere. A
-		// name with an unpaired quote is split without unquoting here, which ParsePrincipalName refuses.
+		// ASVS v5.0.0-1.5.3 (L3 / PARTIAL): a name that ends in an unpaired quote is split without unquoting, where
+		// ParsePrincipalName refuses it. Use that one for names that aren't trusted.
+		// ASVS v5.0.0-2.2.1 (L1 / PARTIAL): a name that isn't valid is used rather than refused. ParsePrincipalName
+		// refuses it.
 		components = strings.Split(spn, "/")
 	}
 
@@ -61,7 +69,11 @@ func NewPrincipalName(ntype int32, spn string) PrincipalName {
 }
 
 // GetSalt returns a salt derived from the PrincipalName.
+//
+// MS-KILE §3.1.1.2 (INFO / PARTIAL): this is the salt of a user account when the realm is given in upper case. The one
+// of a computer account has another form, which is only used when the KDC sends it.
 func (pn PrincipalName) GetSalt(realm string) string {
+	// RFC4120 §4 (INFO / FULL): the default salt is the realm followed by the components of the name.
 	var sb []byte
 
 	sb = append(sb, realm...)
@@ -74,8 +86,16 @@ func (pn PrincipalName) GetSalt(realm string) string {
 
 // Equal tests if the PrincipalName is equal to the one provided.
 //
-// ASVS v5.0.0-15.3.5: Names are compared exactly and by component, so that a "/" within a component doesn't match a
-// separator.
+// ASVS v5.0.0-15.3.5 (L2 / FULL): names are compared exactly and by component, so a "/" within a component doesn't
+// match a separator.
+//
+// RFC2743 §2.4.3 (INFO / PARTIAL): the components are compared, but not the realm. Two anonymous names are equal here,
+// where they should never be.
+// RFC4120 §5.2.2 (SHOULD / FULL): the name type is only a hint and is not compared.
+// RFC4120 §6.2 (SHOULD / FULL): the name type is only a hint and is not compared.
+// MS-KILE §3.1.5.7 (MUST / NONE): names are compared with regard to case, as in RFC 4120.
+// MS-KILE §3.1.5.7 (MUST / FULL): names are UTF-8 strings, which are not normalized.
+// MS-KILE §3.1.5.7 (SHOULD / FULL): names only match when all of their parts do.
 func (pn PrincipalName) Equal(n PrincipalName) bool {
 	if len(pn.NameString) != len(n.NameString) {
 		return false
@@ -96,7 +116,10 @@ func (pn PrincipalName) Equal(n PrincipalName) bool {
 // the same components: a "/", "@" or "\" within a component is preceded by a "\", and a newline, tab, backspace or
 // null is written as "\n", "\t", "\b" or "\0".
 //
-// ASVS v5.0.0-1.1.2: The components are quoted as the last step, so that the text cannot be read as another name.
+// ASVS v5.0.0-1.1.2 (L2 / FULL): the components are quoted as the last step, so the text cannot be read as another
+// name.
+//
+// RFC2743 §2.4.4 (INFO / FULL): a name has a printable form.
 func (pn PrincipalName) PrincipalNameString() string {
 	var sb strings.Builder
 
@@ -141,8 +164,10 @@ func (pn PrincipalName) PrincipalNameStringWithRealm(realm string) string {
 // supported: the realm is everything after the last "@" and the rest is split on "/". Use ParsePrincipalName to have
 // such strings refused.
 //
-// MISS ASVS v5.0.0-1.5.3, v5.0.0-2.2.1: Invalid input should be refused, and parsed in one way everywhere. A string
-// that ParsePrincipalName refuses is read here in a lenient way. Use ParsePrincipalName for untrusted names.
+// ASVS v5.0.0-1.5.3 (L3 / PARTIAL): a string that ParsePrincipalName refuses is read in another way here. Use that one
+// for names that aren't trusted.
+// ASVS v5.0.0-2.2.1 (L1 / PARTIAL): a string that isn't valid is read rather than refused. ParsePrincipalName refuses
+// it.
 func ParseSPNString(spn string) (pn PrincipalName, realm string) {
 	pn, realm, err := ParsePrincipalName(spn)
 	if err == nil {
@@ -170,8 +195,10 @@ func ParseSPNString(spn string) (pn PrincipalName, realm string) {
 // ticket-granting service, KRB_NT_WELLKNOWN for a name of two or more components beginning "WELLKNOWN", which RFC 6111
 // Section 3.1 defines, and KRB_NT_PRINCIPAL otherwise.
 //
-// ASVS v5.0.0-1.1.1, v5.0.0-2.2.1: The name is unquoted once while it is split, and refused when its structure is
-// ambiguous.
+// ASVS v5.0.0-1.1.1 (L2 / FULL): the name is unquoted once, while it is split.
+// ASVS v5.0.0-2.2.1 (L1 / FULL): a string whose structure is ambiguous is refused.
+//
+// RFC2743 §2.4.5 (INFO / PARTIAL): only the printable form of a Kerberos name can be read, not the other name types.
 func ParsePrincipalName(s string) (pn PrincipalName, realm string, err error) {
 	components, realm, err := splitPrincipalName(s, true)
 	if err != nil {
@@ -183,8 +210,13 @@ func ParsePrincipalName(s string) (pn PrincipalName, realm string, err error) {
 
 func inferNameType(components []string) int32 {
 	switch {
+	// RFC4120 §6.2 (SHOULD / PARTIAL): the ticket-granting service has NT-SRV-INST, but every other name of a service
+	// is NT-PRINCIPAL here, also one with a host.
 	case len(components) == 2 && components[0] == principalNameTGS:
 		return nametype.KRB_NT_SRV_INST
+	// RFC8062 §6 (MUST / FULL): the anonymous name can be read and written in the syntax of RFC 1964, with any realm.
+	// RFC6111 §3.1 (MUST / FULL): only a name with two or more components of which the first is WELLKNOWN gets this
+	// type.
 	case len(components) >= 2 && components[0] == principalNameWellKnown:
 		return nametype.KRB_NT_WELLKNOWN
 	default:
@@ -192,6 +224,8 @@ func inferNameType(components []string) int32 {
 	}
 }
 
+// RFC1964 §2.1.1 (INFO / PARTIAL): this reads the string form with its quoting. A realm may have a ":", and a quoted
+// "/" or null, which aren't allowed there.
 func splitPrincipalName(s string, withRealm bool) (components []string, realm string, err error) {
 	var (
 		sb      strings.Builder
@@ -208,6 +242,8 @@ func splitPrincipalName(s string, withRealm bool) (components []string, realm st
 				return nil, "", errors.New("principal name ends with an unpaired quoting character")
 			}
 
+			// RFC4120 §5.2.1 (SHOULD / NONE): control characters are not refused in names and realms. RFC 1964 even has
+			// quoted forms for some, which give them here.
 			sb.WriteByte(unquotePrincipalNameByte(s[i]))
 		case c == '/' && inRealm:
 			return nil, "", errors.New("principal name realm contains an unquoted /")
@@ -221,6 +257,8 @@ func splitPrincipalName(s string, withRealm bool) (components []string, realm st
 			sb.Reset()
 
 			inRealm = true
+		// RFC4120 §5.2.2 (INFO / PARTIAL): a realm with a NUL is refused, but not when the NUL is written in its quoted
+		// form, nor in a message that is received.
 		case c == 0 && inRealm:
 			return nil, "", errors.New("principal name realm contains a null")
 		default:
@@ -250,10 +288,12 @@ func unquotePrincipalNameByte(c byte) byte {
 	}
 }
 
-// ASVS v5.0.0-1.1.2: The characters with a meaning in the string form of a name are quoted.
+// ASVS v5.0.0-1.1.2 (L2 / FULL): the characters with a meaning in the string form of a name are quoted.
+// ASVS v5.0.0-16.4.1 (L2 / PARTIAL): a newline is quoted, but RFC 1964 has no quoting for a carriage return or other
+// control characters, and these names are logged.
 //
-// MISS ASVS v5.0.0-16.4.1: Data has to be encoded to prevent log injection. Newlines are, but RFC 1964 doesn't quote a
-// carriage return or other control characters such as an escape, and these names are logged.
+// RFC1964 §2.1.3 (INFO / PARTIAL): the characters are quoted as in an exported name. The framing of an exported name
+// object isn't implemented.
 func quotePrincipalNameComponent(sb *strings.Builder, c string) {
 	for i := 0; i < len(c); i++ {
 		switch b := c[i]; b {

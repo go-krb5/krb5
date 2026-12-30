@@ -10,8 +10,12 @@ package gssapi
 const (
 	confounderLen = 8
 
+	// RFC4757 §7.2 (INFO / FULL): 15 is the salt for the checksum of MIC tokens.
 	rc4UsageMIC = 15
 
+	// RFC4757 §3 (INFO / FULL): 13 is the message type for data in GSS Wrap.
+	// RFC4757 §7.3 (INFO / PARTIAL): the salt for the checksum is 15 there, which contradicts section 3 and other
+	// implementations.
 	rc4UsageWrap = 13
 )
 
@@ -36,10 +40,12 @@ const (
 	// lib/gssapi/krb5/init_sec_context.c, so a larger KRB_CRED is one no MIT acceptor is prepared to read. This is
 	// an interoperability bound rather than a protocol one.
 	//
-	// ASVS v5.0.0-1.4.2: The length is limited to what fits its field.
+	// ASVS v5.0.0-1.4.2 (L2 / FULL): the length is limited to what fits its field.
 	ChecksumMaxDelegLen = 32767 - ChecksumDelegMinLen
 )
 
+// RFC2743 §1.2.5 (INFO / NONE): an initiator cannot be anonymous. The flag for that is declared but not in this mask.
+// RFC2744 §4.4 (INFO / NONE): an initiator cannot be anonymous. The flag for that is declared but not in this mask.
 const checksumFlagMask = ContextFlagDeleg | ContextFlagMutual | ContextFlagReplay |
 	ContextFlagSequence | ContextFlagConf | ContextFlagInteg |
 	0x000FF000
@@ -57,6 +63,10 @@ const checksumFlagMask = ContextFlagDeleg | ContextFlagMutual | ContextFlagRepla
 //
 // The TLS binding types of RFC 5929 and RFC 9266 use only AddressTypeUnspecified: they leave both address fields
 // unset and carry everything in ApplicationData.
+//
+// RFC4757 §7.1 (INFO / NONE): the address type for NetBIOS, 0x14, has no constant.
+//
+// RFC2744 §3.11 (INFO / PARTIAL): only a few of the address types are declared. They have the values of the C binding.
 const (
 	AddressTypeUnspecified uint32 = 0
 	AddressTypeLocal       uint32 = 1
@@ -72,6 +82,10 @@ const channelBindingFields = 5
 
 // Channel binding type names as registered by RFC 5929 and RFC 9266. Each appears in the application data followed
 // by a colon and the binding data itself.
+//
+// RFC5929 §3.2 (INFO / FULL): tls-unique is the registered prefix.
+// RFC5929 §4.2 (INFO / FULL): tls-server-end-point is the registered prefix.
+// RFC9266 §5.1 (INFO / FULL): tls-exporter is the registered prefix.
 const (
 	ChannelBindingTypeTLSServerEndPoint = "tls-server-end-point"
 	ChannelBindingTypeTLSUnique         = "tls-unique"
@@ -79,11 +93,19 @@ const (
 )
 
 const (
+	// RFC9266 §2 (INFO / FULL): these are the label and the length, and the context below is empty.
+	// RFC9266 §5.2 (INFO / FULL): this is the registered label.
 	channelBindingExporterLabel  = "EXPORTER-Channel-Binding"
 	channelBindingExporterLength = 32
 )
 
 // GSS-API context flags assigned numbers.
+//
+// RFC4757 §7.1 (INFO / PARTIAL): GSS_C_DCE_STYLE, GSS_C_IDENTIFY_FLAG and GSS_C_EXTENDED_ERROR_FLAG have no constants.
+// An application can send their values, but the third message of the DCE style and extended errors are not supported.
+//
+// RFC2744 §A (INFO / PARTIAL): the flags have the values of the C header. GSS_C_PROT_READY_FLAG and GSS_C_TRANS_FLAG
+// are missing.
 const (
 	ContextFlagDeleg    = 1
 	ContextFlagMutual   = 2
@@ -97,10 +119,16 @@ const (
 	// setting OK-AS-DELEGATE on the service ticket. It is not an IANA assignment: it originates with Microsoft's
 	// SSPI and is implemented by MIT, and its value falls in the 4096 to 524288 range RFC 4121 Section 4.1.1.1
 	// reserves for legacy vendor-specific extensions, which is why the authenticator checksum may carry it.
+	//
+	// RFC5896 §3 (INFO / PARTIAL): the flag has the value of GSS_C_DELEG_POLICY_FLAG. Whether the policy recommended
+	// the delegation isn't returned.
 	ContextFlagDelegPolicy = 0x8000
 )
 
 // GSS-API status values.
+//
+// RFC2743 §1.2.1.1 (INFO / PARTIAL): every major status is declared. There are no minor ones, only a message.
+// RFC2744 §3.9.1 (INFO / NONE): the values aren't those of the C binding. StatusComplete isn't zero either.
 const (
 	StatusBadBindings = 1 << iota
 	StatusBadMech
@@ -149,7 +177,9 @@ const (
 	// MaxSASLBufferSize is the largest buffer of protected data that will be read from the network by a session
 	// that has no maximum buffer size of its own.
 	//
-	// ASVS v5.0.0-15.2.2: The size of a message from the network is always limited.
+	// ASVS v5.0.0-15.2.2 (L2 / FULL): without another limit, no more than this is read for one message.
+	//
+	// RFC4121 §5.2 (MAY / FULL): buffers up to 16 MiB are accepted if no maximum was negotiated.
 	MaxSASLBufferSize = 1 << 24
 )
 

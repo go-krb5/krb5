@@ -20,16 +20,15 @@ import (
 // the client authenticated as. It requires no administrative privilege. To set the password of another principal use
 // SetPasswd.
 //
-// ASVS v5.0.0-6.2.2: Users can change their password.
-//
-// MISS ASVS v5.0.0-6.2.1, v5.0.0-6.2.4, v5.0.0-6.2.12: A new password should be at least 8 characters long and be
-// checked against common and breached passwords. These are left to the policy of the KDC and the application.
-//
-// MISS ASVS v5.0.0-7.4.3: There should be an option to end other sessions when a password is changed. The sessions of
-// this client are kept, and Kerberos has none for those of others.
+// ASVS v5.0.0-6.2.2 (L1 / FULL): users can change their own password.
+// ASVS v5.0.0-6.2.1 (L1 / SCOPE): the length isn't checked. Check it before this, or have a policy in the KDC.
+// ASVS v5.0.0-6.2.4 (L1 / SCOPE): common passwords aren't refused. Compare it to a list of them before this, or have
+// the KDC do so.
+// ASVS v5.0.0-6.2.12 (L2 / SCOPE): breached passwords aren't refused. Look it up in a set of them before this.
+// ASVS v5.0.0-7.4.3 (L2 / NONE): the sessions of this client are kept, and Kerberos has no way to end those of others.
 func (cl *Client) ChangePasswd(newPasswd string) (bool, error) {
-	// ASVS v5.0.0-6.2.3, v5.0.0-7.5.1: The user is authenticated again with the current password or key before it is
-	// changed.
+	// ASVS v5.0.0-6.2.3 (L1 / FULL): the current password or key is needed to get the ticket for the change.
+	// ASVS v5.0.0-7.5.1 (L2 / FULL): that ticket is from a new login, and not from the session of the client.
 	ASRep, err := cl.kpasswdASExchange()
 	if err != nil {
 		return false, err
@@ -44,8 +43,7 @@ func (cl *Client) ChangePasswd(newPasswd string) (bool, error) {
 		return false, err
 	}
 
-	// MISS ASVS v5.0.0-15.4.1: Shared state should be synchronized. The credentials are changed without a lock while
-	// other goroutines can read them.
+	// ASVS v5.0.0-15.4.1 (L3 / NONE): the credentials are changed without a lock, while other goroutines can read them.
 	cl.Credentials.WithPassword(newPasswd)
 
 	return true, nil
@@ -60,11 +58,11 @@ func (cl *Client) ChangePasswd(newPasswd string) (bool, error) {
 // Reset Password extended right. A client changing its own password should use ChangePasswd instead, which needs no
 // such privilege. The client's stored credentials are not updated by this call.
 //
-// MISS ASVS v5.0.0-6.2.1, v5.0.0-6.2.4, v5.0.0-6.2.12: A new password should be at least 8 characters long and be
-// checked against common and breached passwords. These are left to the policy of the KDC and the application.
-//
-// UNAVOIDABLE MISS ASVS v5.0.0-6.4.6: An administrator should be able to start a reset but not to choose the password.
-// RFC 3244 has the administrator send the new password.
+// ASVS v5.0.0-6.2.1 (L1 / SCOPE): the length isn't checked. Check it before this, or have a policy in the KDC.
+// ASVS v5.0.0-6.2.4 (L1 / SCOPE): common passwords aren't refused. Compare it to a list of them before this, or have
+// the KDC do so.
+// ASVS v5.0.0-6.2.12 (L2 / SCOPE): breached passwords aren't refused. Look it up in a set of them before this.
+// ASVS v5.0.0-6.4.6 (L3 / NONE): the administrator chooses the new password, as RFC 3244 has them send it.
 func (cl *Client) SetPasswd(targName types.PrincipalName, targRealm, newPasswd string) (bool, error) {
 	ASRep, err := cl.kpasswdASExchange()
 	if err != nil {
@@ -74,8 +72,7 @@ func (cl *Client) SetPasswd(targName types.PrincipalName, targRealm, newPasswd s
 	if targRealm == "" {
 		// RFC 3244 Section 2 has this as optional, without saying what it then is.
 		//
-		// ASVS v5.0.0-6.8.1: A user is identified with its realm, so that the password of the same name in another
-		// realm is not set.
+		// ASVS v5.0.0-6.8.1 (L2 / FULL): the password of the same name in another realm can't be set by accident.
 		if targRealm = cl.Credentials.Domain(); targRealm != ASRep.CRealm {
 			return false, fmt.Errorf("the realm of the target has to be given, since the client is configured with the realm %s and the KDC logged it in to %s", targRealm, ASRep.CRealm)
 		}
@@ -108,13 +105,16 @@ func (cl *Client) exchangeWithKPasswd(msg kadmin.Request, realm string, key type
 		return err
 	}
 
-	// ASVS v5.0.0-9.1.1: The result is only accepted when it is protected with the key of this request.
+	// ASVS v5.0.0-9.1.1 (L1 / FULL): the result is only used if it is protected with the key of this request.
 	err = r.Decrypt(key)
 	if err != nil {
 		return err
 	}
 
-	// ASVS v5.0.0-16.5.3: Every result other than success is an error.
+	// ASVS v5.0.0-16.5.3 (L2 / FULL): every result other than success is an error.
+	// RFC3244 §2 (INFO / FULL): every result other than 0 is a failure, and its text is in the error.
+	// draft-ietf-cat-kerb-chg-password-02 §3 (INFO / FULL): every result other than 0 is a failure, and its text is in
+	// the error.
 	if r.ResultCode != KRB5_KPASSWD_SUCCESS {
 		return fmt.Errorf("error response from kadmin: code: %d; result: %s; krberror: %w", r.ResultCode, r.Result, r.KRBError)
 	}
@@ -158,11 +158,18 @@ func (cl *Client) dialSendKPasswd(servers func(tcp bool) (int, map[int]string, e
 
 	tcpFirst := len(b) > limit
 
+	// RFC3244 §2 (INFO / FULL): UDP and TCP are supported.
+	// draft-ietf-cat-kerb-chg-password-02 §1 (INFO / FULL): UDP and TCP are supported.
 	rb, err := send(tcpFirst)
 	if err == nil || limit == 1 {
 		return rb, err
 	}
 
+	// RFC4120 §3.2.2 (MUST / NONE): a new authenticator has to be generated for each retry. The same request is sent to
+	// the next server and over the other transport, so a server that got the first copy can refuse the second as a
+	// replay.
+	// draft-ietf-cat-kerb-chg-password-02 §4 (INFO / NONE): the client should make a new authenticator and encrypt the
+	// request again when there was no answer. The same message is sent to the next server and with the other transport.
 	rb, errSecond := send(!tcpFirst)
 	if errSecond != nil {
 		return nil, errors.Join(err, errSecond)

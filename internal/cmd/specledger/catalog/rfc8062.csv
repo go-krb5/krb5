@@ -1,0 +1,31 @@
+section,qualifier,summary,status,reason
+1,RECOMMENDED,RFC 6112 is not to be implemented.,N/A,It is an introduction.
+1.1,MUST,The anonymous option in a TGS request with an anonymous ticket is no longer a requirement of this strength.,N/A,It lists the changes. The requirement is in section 4.2.
+1.1,SHOULD,The anonymous option in a TGS request with an anonymous ticket has this strength now.,N/A,It lists the changes. The requirement is in section 4.2.
+2,INFO,Key words.,N/A,It defines terms and conventions.
+3,INFO,"The anonymous principal and realm, the ticket flag and the option of a request, both bit 16.",,
+4,INFO,A client asks for an anonymous ticket with the anonymous option.,NONE,There is no option of the client for an anonymous ticket.
+4.1,MUST,A request of an anonymous client has the anonymous option. The client uses the name and realm of the reply afterwards. The KDC does not reveal its identity.,,
+4.1,SHOULD,The KDC removes AD_INITIAL_VERIFIED_CAS from an anonymous ticket.,N/A,It is for the KDC.
+4.1.1,MUST,"Anonymous PKINIT: the client uses Diffie-Hellman and the anonymous name, and refuses a ticket if it cannot authenticate the KDC.",NONE,There is no anonymous PKINIT.
+4.1.1,MAY,A KDC without a key pair replies anonymously.,N/A,It is for the KDC.
+4.2,MUST,The client uses the name and realm of a TGS reply afterwards. The TGS does not reveal its identity in authorization data.,,
+4.2,SHOULD,A TGS request with an anonymous ticket has the anonymous option. The TGS leaves out what identifies the client.,,
+4.2,MAY,"The TGS leaves the previous realm out of the transited field, and removes unknown authorization data.",N/A,It is for the KDC.
+4.3,MUST,A client that needs to be anonymous checks the anonymous flag of the reply. The KDC adds nothing that identifies it.,,
+4.3,INFO,"A service checks the transited realms as usual, but allows any for a client of the anonymous realm.",,
+5,MUST,The anonymous principal with a realm that is not anonymous is supported.,,
+5,MAY,"The anonymous principal with the anonymous realm is supported, with anonymous PKINIT.",NONE,There is no anonymous PKINIT. A service accepts such a client.
+6,MUST,Names have the syntax of RFC 1964. An initiator that asked for anonymity does not send a token without it.,,
+6,RECOMMENDED,"Portable initiators use default credentials, and ask for anonymity with anon_req_flag only.",N/A,It is for applications that use the C API of GSS-API.
+6,MAY,There is a way to ask for the anonymous principal with a realm that is not anonymous.,NONE,There is no way to ask for it in gssapi or spnego.
+7,MUST,"The client refuses anonymous PKINIT without PA_PKINIT_KX, or with a session key that is not the combination of the two keys.",NONE,There is no PKINIT. PA_PKINIT_KX is ignored.
+7,SHOULD,The KDC sends PA_PKINIT_KX for clients that are not anonymous too.,N/A,It is for the KDC.
+7,INFO,PA_PKINIT_KX is encrypted with the key usage number 44.,,
+7.1,INFO,"The function KRB-FX-CF2, as in RFC 6113.",,
+8,MUST,A client verifies that its ticket is anonymous before it uses it. A service that has to record identities does not accept anonymous clients.,,
+8,MAY,A service refuses anonymous clients.,,
+9,INFO,"The registered names, and PA_PKINIT_KX as 147.",,
+10,INFO,References.,N/A,It is a list of references.
+10.1,INFO,Normative References.,N/A,It is a list of references.
+10.2,INFO,Informative References.,N/A,It is a list of references.

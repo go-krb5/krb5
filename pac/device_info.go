@@ -14,6 +14,8 @@ import (
 )
 
 // DeviceInfo implements https://msdn.microsoft.com/en-us/library/hh536402.aspx
+//
+// MS-PAC §2.12 (INFO / FULL): all fields are decoded.
 type DeviceInfo struct {
 	// A 32-bit unsigned integer that contains the RID of the account. If the UserId member equals 0x00000000, the first group SID in this member is the SID for this account.
 	UserID uint32
@@ -45,7 +47,10 @@ type DeviceInfo struct {
 
 // Unmarshal bytes into the DeviceInfo struct.
 //
-// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
+// ASVS v5.0.0-1.5.2 (L2 / FULL): the data is only decoded to this fixed type.
+// MS-PAC §2.2.3 (MUST / NONE): the groups of a domain have the length that NDR gives them, which is not compared with
+// GroupCount.
+// MS-PAC §2.12 (MUST / NONE): the lists have the length that NDR gives them, which is not compared with the counts.
 func (k *DeviceInfo) Unmarshal(b []byte) (err error) {
 	dec := ndr.NewDecoder(bytes.NewReader(b))
 

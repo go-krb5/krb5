@@ -19,14 +19,15 @@ type Krberror struct {
 }
 
 // Error function to implement the error interface.
+//
+// ASVS v5.0.0-16.5.1 (L2 / SCOPE): the text has the details of every cause, such as names and the errors of the KDC.
+// Log it, and send a generic message to a client.
 func (e Krberror) Error() string {
 	return fmt.Sprintf("[Root cause: %s] ", e.RootCause) + strings.Join(e.EText, separator)
 }
 
 // Unwrap returns the error this one was created from, so that [errors.Is] and [errors.As] reach it, for example to read
 // the error code of a messages.KRBError returned by the KDC.
-//
-// ASVS v5.0.0-16.5.3: Callers can tell failures apart by their cause, so that they don't have to guess from the text.
 func (e Krberror) Unwrap() error {
 	return e.cause
 }

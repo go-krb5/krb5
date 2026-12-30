@@ -1,0 +1,82 @@
+section,qualifier,summary,status,reason
+1,INFO,What the document covers.,N/A,It is an introduction.
+1.1,MUST,"The terms that are used, and the key words of RFC 2119.",N/A,It only defines words.
+1.1,SHOULD,"The terms that are used, and the key words of RFC 2119.",N/A,It only defines words.
+1.1,MAY,"The terms that are used, and the key words of RFC 2119.",N/A,It only defines words.
+1.2,INFO,The references.,N/A,It is the heading of the lists of references.
+1.2.1,INFO,The normative references.,N/A,It is a list of references.
+1.2.2,INFO,The informative references.,N/A,It is a list of references.
+1.3,INFO,What the extension changes.,N/A,It is an overview.
+1.3.1,INFO,The background in the GSS-API.,N/A,It is an overview.
+1.3.2,INFO,What SPNEGO and Negotiate Late Fallback are for.,N/A,It is an overview.
+1.3.3,INFO,The messages if the client begins.,N/A,It is an overview of the messages in section 2.
+1.3.4,INFO,The messages if the server begins with NegTokenInit2.,N/A,It is an overview. Sections 3.2.5.2 and 3.3.5.2 have the rules.
+1.4,INFO,The protocols that use SPNEGO and that it negotiates.,N/A,It is an overview.
+1.5,INFO,A protocol to negotiate has to be available.,N/A,It is an overview.
+1.6,INFO,SPNEGO needs a protocol with connections.,N/A,It is for the protocol that carries the tokens.
+1.7,INFO,SPNEGO has no versions.,N/A,It says that there is nothing to negotiate.
+1.8,INFO,There are no fields for vendors.,N/A,The section says that there are none.
+1.9,INFO,There are no standards assignments.,N/A,The section says that there are none.
+1.9.1,INFO,"The OID of SPNEGO, that of Negotiate Late Fallback and those of the two delimiters.",,
+2,INFO,The messages.,N/A,It is only a heading.
+2.1,INFO,The tokens are carried by the protocol of the application.,N/A,It is for the protocol that carries the tokens. RFC 4559 has the rules for HTTP.
+2.2,INFO,"The messages are those of RFC 4178, with NegTokenInit2 as an extension.",N/A,It introduces the sections below. RFC 4178 has its own rows.
+2.2.1,MUST,The hintAddress is left out.,NONE,NegTokenInit2 is never sent.
+2.2.1,SHOULD,"NegTokenInit2 has the field negHints with a fixed hintName, and leaves reqFlags out.",,
+2.2.1,MAY,The fields of NegTokenInit2 are optional.,N/A,The word only marks optional fields in the ASN.1.
+2.2.2,MUST,"The first reply of the acceptor has its mechTypes, the first of which is also supportedMech, if both sides support Negotiate Late Fallback.",NONE,There is no Negotiate Late Fallback. A field mechTypes in a reply is ignored.
+2.2.2,MAY,The fields of negTokenResp are optional.,N/A,The word only marks optional fields in the ASN.1.
+3,INFO,The details of the protocol.,N/A,It is only a heading.
+3.1,INFO,What is common to clients and servers.,N/A,It is only a heading.
+3.1.1,MUST,Client and server authenticate each other if Mutual Authentication is set. MaxOutputTokenSize is at least 5.,,
+3.1.1,SHOULD,The reqFlags are not filled in.,,
+3.1.2,INFO,There are no timers.,N/A,The section says that there is nothing.
+3.1.3,INFO,There is no initialization.,N/A,The section says that there is nothing.
+3.1.4,INFO,There are no events.,N/A,The section says that there is nothing.
+3.1.5,INFO,Some fields are processed in another way than in RFC 4178.,N/A,It introduces the sections below.
+3.1.5.1,MUST,With Negotiate Late Fallback the mechListMIC is computed over an extended list with delimiters.,NONE,"There is no Negotiate Late Fallback. The checksum is only computed over the list of the initiator, as in RFC 4178."
+3.1.5.1,SHOULD,"The acceptor sends no mechListMIC in its first reply, and the list grows with each fallback.",NONE,There is no Negotiate Late Fallback.
+3.1.5.2,SHOULD,"Kerberos is identified by its standard OID, and user-to-user authentication by its own.",,
+3.1.5.3,MUST,IAKerb is identified by its standard OID.,NONE,"There is no IAKerb. A constant has its OID, but it is never offered or accepted."
+3.1.5.4,MUST,Negotiate Late Fallback is identified by its OID.,NONE,There is no Negotiate Late Fallback.
+3.1.5.5,MUST,The acceptor ignores reqFlags.,,
+3.1.5.6,MUST,"InitFragmentToken gives the first fragment of a token, with a maximum size over 5.",NONE,There is no fragmentation of tokens.
+3.1.5.7,MUST,"FragmentToken gives the next fragment of a token, with a maximum size over 5.",NONE,There is no fragmentation of tokens.
+3.1.5.8,MUST,The fragments of a token are sent with GSS_S_CONTINUE_NEEDED until the last one.,NONE,There is no fragmentation of tokens.
+3.1.5.9,INFO,InitAssembleToken takes the first fragment of a token.,NONE,There is no fragmentation of tokens.
+3.1.5.10,INFO,AssembleToken adds a fragment to a token.,NONE,There is no fragmentation of tokens.
+3.1.5.11,MUST,"Fragments are assembled until the token has the length in its header, and discarded if the context ends before that.",NONE,There is no fragmentation of tokens. An incomplete token is refused.
+3.1.6,INFO,There are no timer events.,N/A,The section says that there is nothing.
+3.1.7,INFO,There are no other events.,N/A,The section says that there is nothing.
+3.2,INFO,What is specific to the server.,N/A,It is only a heading.
+3.2.1,INFO,The data model is that of section 3.1.1.,N/A,It only refers to section 3.1.1.
+3.2.2,INFO,There are no timers.,N/A,The section says that there is nothing.
+3.2.3,INFO,There is no initialization.,N/A,The section says that there is nothing.
+3.2.4,INFO,There are no events.,N/A,The section says that there is nothing.
+3.2.5,MUST,"The server answers the OID of Windows 2000 with the same one if it accepts the optimistic token, and assembles fragments.",,
+3.2.5,SHOULD,"The server ignores negHints, and sends a token that is too long in fragments.",,
+3.2.5.1,MUST,The RC4 state of NTLM is restored after a mechListMIC.,NONE,There is no NTLM.
+3.2.5.2,MUST,"The server can begin with NegTokenInit2, without hintAddress.",NONE,"The server never begins. There is no NegTokenInit2, and the first challenge has no token."
+3.2.5.2,SHOULD,The hintName is encoded with the locale of the computer.,NONE,There is no NegTokenInit2.
+3.2.6,INFO,There are no timer events.,N/A,The section says that there is nothing.
+3.2.7,INFO,There are no other events.,N/A,The section says that there is nothing.
+3.3,INFO,What is specific to the client.,N/A,It is only a heading.
+3.3.1,INFO,The data model is that of section 3.1.1.,N/A,It only refers to section 3.1.1.
+3.3.2,INFO,There are no timers.,N/A,The section says that there is nothing.
+3.3.3,MUST,The client requests mutual authentication.,,
+3.3.4,INFO,There are no events.,N/A,The section says that there is nothing.
+3.3.5,MUST,"The client ignores a supportedMech in a reply after the first, and fragments are assembled.",,
+3.3.5,SHOULD,"The client accepts a later reply with supportedMech, and sends a token that is too long in fragments.",,
+3.3.5.1,MUST,The RC4 state of NTLM is restored after a mechListMIC.,NONE,There is no NTLM.
+3.3.5.2,SHOULD,The client processes a NegTokenInit2 from a server that begins.,,
+3.3.6,INFO,There are no timer events.,N/A,The section says that there is nothing.
+3.3.7,INFO,There are no other events.,N/A,The section says that there is nothing.
+4,INFO,A NegTokenInit2 in hexadecimal.,N/A,It is an example.
+5,INFO,Security.,N/A,It is only a heading.
+5.1,INFO,The hints of the server are used correctly.,N/A,It only refers to section 3.2.5.2. The hints are never used.
+5.2,INFO,Where the security parameters are.,N/A,It is an index.
+6,SHOULD,What SHOULD means for Windows.,N/A,It only explains what the word says about Windows.
+6,MAY,What MAY means for Windows.,N/A,It only explains what the word says about Windows.
+6,INFO,What Windows does. Its clients fail if their preferred OID of Windows 2000 is answered with the standard one.,,
+7,INFO,The changes since the last release.,N/A,It is a list of changes to the document.
+8,INFO,The index.,N/A,It is an index.

@@ -26,6 +26,8 @@ type KRBSafe struct {
 }
 
 // KRBSafeBody implements the KRB_SAFE_BODY of KRB_SAFE.
+//
+// RFC4120 §5.6.1 (MAY / FULL): a message without the address of the recipient is accepted.
 type KRBSafeBody struct {
 	UserData       []byte            `asn1:"explicit,tag:0"`
 	Timestamp      time.Time         `asn1:"generalized,optional,explicit,tag:1"`
@@ -37,10 +39,11 @@ type KRBSafeBody struct {
 
 // Unmarshal bytes b into the KRBSafe struct.
 //
-// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
-//
-// MISS ASVS v5.0.0-9.1.1, v5.0.0-11.3.3: The integrity of a message should be verified before it is used. The checksum
-// is decoded but nothing verifies it, so the caller has to.
+// ASVS v5.0.0-1.5.2 (L2 / FULL): the data is only decoded to this fixed type.
+// ASVS v5.0.0-4.1.5 (L3 / NONE): the checksum is decoded, but the library has nothing that verifies it, so the content
+// can't be trusted.
+// RFC4120 §5.6.1 (INFO / NONE): the message can only be decoded. Nothing computes or verifies its checksum with the key
+// usage 15, and it cannot be sent.
 func (s *KRBSafe) Unmarshal(b []byte) error {
 	_, err := asn1.UnmarshalWithParams(b, s, fmt.Sprintf("application,explicit,tag:%v", asn1apptag.KRBSafe))
 	if err != nil {
@@ -48,7 +51,9 @@ func (s *KRBSafe) Unmarshal(b []byte) error {
 	}
 
 	expectedMsgType := msgtype.KRB_SAFE
-	// ASVS v5.0.0-9.2.2: A message of another type is refused.
+	// ASVS v5.0.0-9.2.2 (L2 / FULL): a message of another type is refused.
+	// RFC4120 §3.4.2 (MUST / NONE): the addresses have to be verified by the recipient. Only the message type is
+	// checked here, and nothing in the library checks the version, checksum, addresses, time or sequence number.
 	if s.MsgType != expectedMsgType {
 		return krberror.NewErrorf(krberror.KRBMsgError, "message ID does not indicate a KRB_SAFE. Expected: %v; Actual: %v", expectedMsgType, s.MsgType)
 	}

@@ -20,11 +20,13 @@ import (
 // little-endian format of 2 octets each", which is UTF-16LE. A character outside the Basic Multilingual Plane takes a
 // surrogate pair, and a password that is not valid UTF-8 has no such form and is refused.
 //
-// UNAVOIDABLE MISS ASVS v5.0.0-11.4.1, v5.0.0-11.4.4: A key derived from a password has to be stretched with an
-// approved function. RFC 4757 Section 2 defines it as one unsalted MD4 hash.
+// ASVS v5.0.0-11.4.1 (L1 / NONE): RFC 4757 fixes MD4, which is a disallowed hash function.
+// ASVS v5.0.0-11.4.4 (L2 / NONE): RFC 4757 fixes a single hash of the password, with no salt or stretching.
+// RFC4757 §2 (INFO / FULL): the key is the MD4 hash of the password in UTF-16, little-endian and without a terminating
+// zero.
 func StringToKey(secret string) ([]byte, error) {
-	// ASVS v5.0.0-1.4.1, v5.0.0-6.2.8: A password that would be changed by the conversion to UTF-16 is refused rather
-	// than used in another form.
+	// ASVS v5.0.0-6.2.8 (L1 / FULL): a password that the conversion to UTF-16 would change is refused.
+	// RFC3961 §3 (MUST / FULL): a password that is not UTF-8 is refused.
 	if !utf8.ValidString(secret) {
 		return nil, errors.New("rc4-hmac string-to-key requires a password that is valid UTF-8")
 	}

@@ -1,0 +1,41 @@
+section,qualifier,summary,status,reason
+1,INFO,What the document defines.,N/A,It is an introduction.
+1.1,INFO,The key words of RFC 2119.,N/A,It only defines the key words.
+1.2,INFO,The notation of the grammar.,N/A,It only explains the notation.
+2,INFO,The framework.,N/A,It is only a heading.
+2.1,MUST,The name of a parameter occurs only once in a challenge.,N/A,"It is for schemes with parameters. The challenges that are sent have a token or nothing, and parameters of others are not used."
+2.1,SHOULD,"A server answers a request without credentials, or with invalid or partial ones, with the status 401 and a challenge.",,
+2.1,INFO,"The scheme is a token whose case does not matter, followed by spaces and either a token68 or parameters.",,
+2.2,MUST,The realm is sent as a quoted string.,N/A,"It is for schemes with a realm. The library never sends one, as Negotiate has none."
+2.2,MAY,A client may reuse credentials for other requests in the same protection space.,NONE,"Credentials are not reused, as a token of Kerberos can only be used once. The client waits for a challenge to every request."
+3,INFO,The status codes.,N/A,It is only a heading.
+3.1,MUST,A response with the status 401 has a WWW-Authenticate header with a challenge.,,
+3.1,SHOULD,The client presents the response to the user if the same challenge comes again after an attempt to authenticate.,,
+3.1,MAY,The client repeats the request with a new Authorization header.,,
+3.2,MUST,A proxy sends Proxy-Authenticate with the status 407.,N/A,It is for proxies.
+3.2,MAY,The client repeats the request with a new Proxy-Authorization header.,NONE,"There is no authentication to proxies. RFC 4559 excludes it for Negotiate, and a response with the status 407 is returned as it is."
+4,INFO,The headers.,N/A,It is only a heading.
+4.1,MUST,A response with the status 401 has at least one challenge. A proxy does not change the header.,,
+4.1,MAY,The header can be sent in other responses too.,,
+4.1,INFO,There can be several challenges in one header and several headers.,,
+4.2,MUST,A proxy does not change the Authorization header.,N/A,It is for proxies.
+4.2,INFO,The Authorization header has the credentials.,,
+4.3,MUST,A proxy sends Proxy-Authenticate in every response with the status 407.,N/A,It is for proxies.
+4.4,MAY,A proxy can pass Proxy-Authorization on to the next one.,N/A,It is for proxies.
+5,INFO,The considerations for IANA.,N/A,It is only a heading.
+5.1,INFO,The registry of schemes.,N/A,It is for IANA.
+5.1.1,MUST,The fields of a registration.,N/A,It is for those who register a scheme.
+5.1.2,MUST,New schemes are stateless and do not use the parameter realm in another way.,N/A,It is for authors of new schemes.
+5.2,INFO,The registration of the status codes.,N/A,It is for IANA.
+5.3,INFO,The registration of the headers.,N/A,It is for IANA.
+6,INFO,The scope of the security considerations.,N/A,It is an introduction to the sections below.
+6.1,INFO,The server ensures that the connection is secured in a way that fits the scheme.,,
+6.2,INFO,Clients that cache credentials should have a way to discard them.,,
+6.3,INFO,"Resources on one server can collect credentials for others, which not making the header available to them prevents.",,
+7,INFO,The people who helped.,N/A,It only has acknowledgments.
+8,INFO,The references.,N/A,It is the heading of the lists of references.
+8.1,INFO,The normative references.,N/A,It is a list of references.
+8.2,INFO,The informative references.,N/A,It is a list of references.
+A,INFO,The changes since RFC 2616 and RFC 2617.,N/A,It is a list of changes to earlier documents.
+B,INFO,The imported grammar.,N/A,It only refers to the grammar of other documents.
+C,INFO,The collected grammar.,N/A,It repeats the grammar of the sections above.

@@ -1,0 +1,17 @@
+section,qualifier,summary,status,reason
+1,INFO,Why well-known names are needed.,N/A,It is an introduction.
+2,INFO,The meaning of the key words.,N/A,It only refers to RFC 2119.
+3,INFO,Well-known names and the error codes for them.,,
+3.1,MUST,A well-known name has at least two components with WELLKNOWN as the first. A service refuses one that it does not support.,,
+3.1,SHOULD,The ticket-granting service refuses a well-known server name that it does not support.,N/A,It is for the KDC.
+3.1,MAY,The ticket-granting service may refuse a well-known client name that it does not support.,N/A,It is for the KDC.
+3.2,MUST,"A service refuses a well-known realm that it does not support, also in the realms transited.",,
+3.2,SHOULD,The ticket-granting service refuses a well-known server realm that it does not support.,N/A,It is for the KDC.
+3.2,MAY,The ticket-granting service may refuse a well-known client realm that it does not support.,N/A,It is for the KDC.
+4,MUST,Authentication fails for a well-known name that is not supported.,,
+4,SHOULD,A principal that has a well-known name by accident is renamed.,N/A,It is for the administrator of the KDC.
+5,INFO,Acknowledgements.,N/A,It has credits only.
+6,INFO,The registries for well-known names.,N/A,It is for IANA.
+7,INFO,References.,N/A,It is a list of references.
+7.1,INFO,Normative References.,N/A,It is a list of references.
+7.2,INFO,Informative References.,N/A,It is a list of references.

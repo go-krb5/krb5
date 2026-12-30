@@ -30,6 +30,8 @@ const adAPOptionsLen = 4
 const maxAuthenticatorTimeLead = time.Second
 
 // PAForUserAuthPackage is the only authentication package MS-SFU Section 2.2.1 defines for PA-FOR-USER.
+//
+// MS-SFU §2.2.1 (MUST / FULL): the authentication package is always Kerberos.
 const PAForUserAuthPackage = "Kerberos"
 
 const (
@@ -44,6 +46,8 @@ const (
 // Only the first eight bits describe encryption types. The remainder advertise unrelated capabilities and are
 // preserved but never intersected, since ANDing "claims supported" with another party's value says nothing about
 // encryption.
+//
+// MS-KILE §2.2.7 (INFO / FULL): all flags are defined, from A to L.
 const (
 	SupportedETypeDESCBCCRC              uint32 = 0x00000001 // A.
 	SupportedETypeDESCBCMD5              uint32 = 0x00000002 // B.

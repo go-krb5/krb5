@@ -69,6 +69,8 @@ GSS_Duplicate_name           duplicate name object.
 */
 
 // Mechanism is the GSS-API interface for authentication mechanisms.
+//
+// RFC2743 §2 (INFO / PARTIAL): only some of the calls are here, and no type of this library implements them all.
 type Mechanism interface {
 	OID() asn1.ObjectIdentifier
 	// acquire credentials for use (eg. AS exchange for KRB5).
@@ -111,10 +113,15 @@ const (
 )
 
 // OID returns the OID for the provided OID name.
+//
+// RFC2743 §1.1.4 (INFO / FULL): a mechanism is identified by its object identifier.
 func (o OIDName) OID() asn1.ObjectIdentifier {
 	switch o {
+	// MS-SPNG §1.9.1 (INFO / PARTIAL): this is the OID of SPNEGO. There are none for Negotiate Late Fallback and its
+	// delimiters.
 	case OIDSPNEGO:
 		return asn1.ObjectIdentifier{1, 3, 6, 1, 5, 5, 2}
+	// RFC1964 §1 (INFO / FULL): this is the identifier of the standard, not the earlier experimental one.
 	case OIDKRB5:
 		return asn1.ObjectIdentifier{1, 2, 840, 113554, 1, 2, 2}
 	case OIDMSLegacyKRB5:
@@ -133,6 +140,8 @@ type Status struct {
 }
 
 // Error returns the Status description.
+//
+// RFC2743 §2.4.1 (INFO / PARTIAL): the major status is translated to text. There is no minor status to translate.
 func (s Status) Error() string {
 	str, ok := statusDescriptions[s.Code]
 	if !ok {

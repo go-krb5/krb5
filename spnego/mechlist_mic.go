@@ -17,6 +17,8 @@ import (
 )
 
 func mechListMICPayload(raw []byte, mechTypes []asn1.ObjectIdentifier) ([]byte, error) {
+	// RFC4178 §5 (INFO / FULL): the checksum is over the list as it was received, without the tag of the field.
+	// RFC4178 §D (INFO / FULL): the checksum is over the list as it was received, without the tag of the field.
 	if len(raw) > 0 {
 		return raw, nil
 	}
@@ -48,6 +50,7 @@ func newSequencedMechListMIC(payload []byte, key types.EncryptionKey, fromAccept
 		mt.Flags |= gssapi.MICTokenFlagSentByAcceptor
 	}
 
+	// RFC4121 §2 (MUST / FULL): a token is flagged if it is protected with the subkey of the acceptor.
 	if acceptorSubkey {
 		mt.Flags |= gssapi.MICTokenFlagAcceptorSubkey
 	}
@@ -59,8 +62,8 @@ func newSequencedMechListMIC(payload []byte, key types.EncryptionKey, fromAccept
 	return mt.Marshal()
 }
 
-// ASVS v5.0.0-9.1.1, v5.0.0-16.5.3: The list of mechanisms has to have a valid checksum, and everything else is an
-// error.
+// ASVS v5.0.0-9.1.1 (L1 / FULL): the list of mechanisms has to have a valid checksum, so a change on the way is
+// detected.
 func verifyMechListMIC(mic, payload []byte, key types.EncryptionKey, fromAcceptor, acceptorSubkey bool) (seq uint64, err error) {
 	// RFC 1964 tokens have no flag for the key they are protected with.
 	if gssapi.UsesRFC1964Tokens(key.KeyType) {
@@ -78,7 +81,9 @@ func verifyMechListMIC(mic, payload []byte, key types.EncryptionKey, fromAccepto
 		return 0, fmt.Errorf("error reading the mechListMIC: %w", err)
 	}
 
-	// ASVS v5.0.0-9.1.3: The token has to be made with the key that was agreed.
+	// ASVS v5.0.0-9.1.3 (L1 / FULL): the token has to be made with the key that was agreed.
+	//
+	// RFC4121 §2 (MUST / FULL): a token without the flag is refused if the acceptor sent a subkey.
 	if flagged := mt.Flags&gssapi.MICTokenFlagAcceptorSubkey != 0; flagged != acceptorSubkey {
 		if acceptorSubkey {
 			return 0, errors.New("the mechListMIC is not flagged as protected with the subkey the acceptor asserted")
@@ -105,7 +110,9 @@ func verifyMechListMIC(mic, payload []byte, key types.EncryptionKey, fromAccepto
 	return mt.SndSeqNum, nil
 }
 
-// ASVS v5.0.0-9.2.2: Each direction has another key usage, so a token cannot be reflected.
+// ASVS v5.0.0-9.2.2 (L2 / FULL): each direction has a key usage of its own, so a token can't be reflected.
+//
+// RFC4121 §2 (INFO / FULL): the initiator and the acceptor have a key usage each for MIC tokens.
 func micKeyUsage(fromAcceptor bool) uint32 {
 	if fromAcceptor {
 		return keyusage.GSSAPI_ACCEPTOR_SIGN

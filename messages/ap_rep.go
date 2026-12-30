@@ -26,6 +26,9 @@ type APRep struct {
 }
 
 // EncAPRepPart is the encrypted part of KRB_AP_REP.
+//
+// RFC4120 §5.1.2 (SHOULD / FULL): an optional integer that is left out is decoded as zero, here the sequence number.
+// RFC4120 §5.5.2 (INFO / FULL): the subkey and the sequence number are optional, and both are decoded for the caller.
 type EncAPRepPart struct {
 	CTime          time.Time           `asn1:"generalized,explicit,tag:0"`
 	Cusec          int                 `asn1:"explicit,tag:1"`
@@ -35,7 +38,7 @@ type EncAPRepPart struct {
 
 // Unmarshal bytes b into the APRep struct.
 //
-// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
+// ASVS v5.0.0-1.5.2 (L2 / FULL): the data is only decoded to this fixed type.
 func (a *APRep) Unmarshal(b []byte) error {
 	_, err := asn1.UnmarshalWithParams(b, a, fmt.Sprintf("application,explicit,tag:%v", asn1apptag.APREP))
 	if err != nil {
@@ -43,7 +46,7 @@ func (a *APRep) Unmarshal(b []byte) error {
 	}
 
 	expectedMsgType := msgtype.KRB_AP_REP
-	// ASVS v5.0.0-9.2.2: A message of another type is refused.
+	// ASVS v5.0.0-9.2.2 (L2 / FULL): a message of another type is refused.
 	if a.MsgType != expectedMsgType {
 		return krberror.NewErrorf(krberror.KRBMsgError, "message ID does not indicate a KRB_AP_REP. Expected: %v; Actual: %v", expectedMsgType, a.MsgType)
 	}
@@ -65,7 +68,7 @@ func (a *APRep) Marshal() ([]byte, error) {
 
 // Unmarshal bytes b into the APRep encrypted part struct.
 //
-// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
+// ASVS v5.0.0-1.5.2 (L2 / FULL): the data is only decoded to this fixed type.
 func (a *EncAPRepPart) Unmarshal(b []byte) error {
 	_, err := asn1.UnmarshalWithParams(b, a, fmt.Sprintf("application,explicit,tag:%v", asn1apptag.EncAPRepPart))
 	if err != nil {

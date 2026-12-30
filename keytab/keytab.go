@@ -24,10 +24,8 @@ import (
 
 // Keytab struct.
 //
-// UNAVOIDABLE MISS ASVS v5.0.0-13.3.1: Secrets should be in a vault. The format has the long-term keys unencrypted.
-//
-// MISS ASVS v5.0.0-13.3.3: Operations with secrets should be in an isolated module. The keys are kept in the memory of
-// the process.
+// ASVS v5.0.0-13.3.1 (L2 / NONE): the format has the long-term keys unencrypted.
+// ASVS v5.0.0-13.3.3 (L3 / NONE): the process uses the keys itself, and not an isolated module.
 type Keytab struct {
 	version uint8
 	Entries []entry
@@ -47,8 +45,9 @@ func (e entry) String() string {
 		e.Timestamp.Format("02/01/06 15:04:05"),
 		e.Principal.String(),
 		e.Key.KeyType,
-		// MISS ASVS v5.0.0-14.2.6, v5.0.0-16.2.5: Secrets should not be output or logged. This prints the whole key, as
-		// does anything that formats the keytab with %v or %s.
+		// ASVS v5.0.0-14.2.6 (L3 / NONE): the text of an entry has the whole key.
+		// ASVS v5.0.0-16.2.5 (L2 / NONE): formatting a keytab with %v or %s, such as for a log, prints its keys. Use
+		// JSON, which leaves them out.
 		e.Key.KeyValue,
 	)
 }
@@ -77,10 +76,9 @@ func New() *Keytab {
 // GetEncryptionKey returns the EncryptionKey from the Keytab for the newest entry with the required kvno, etype and matching principal.
 // If the kvno is zero then the latest kvno will be returned. The kvno is also returned.
 //
-// ASVS v5.0.0-9.1.3: Tickets are only decrypted with keys from this preconfigured source, which have to match the name,
-// realm, version and encryption type.
-//
-// ASVS v5.0.0-9.2.3: A ticket for a service that has no key here is refused.
+// ASVS v5.0.0-9.1.3 (L1 / FULL): tickets are only decrypted with keys from this preconfigured source, which have to
+// match the name, realm, version and encryption type.
+// ASVS v5.0.0-9.2.3 (L2 / FULL): a ticket for a service that has no key here is refused.
 func (kt *Keytab) GetEncryptionKey(princName types.PrincipalName, realm string, kvno int, etype int32) (types.EncryptionKey, int, error) {
 	var (
 		key   types.EncryptionKey
@@ -94,6 +92,8 @@ func (kt *Keytab) GetEncryptionKey(princName types.PrincipalName, realm string, 
 			continue
 		}
 
+		// MS-KILE §3.1.5.8 (INFO / FULL): all 32 bits of the version are compared, so that the number of an RODC in the
+		// upper half counts and a negative number matches.
 		if kvno != 0 && k.KVNO != uint32(kvno) { //nolint:gosec // G115: a key version number.
 			continue
 		}
@@ -106,8 +106,10 @@ func (kt *Keytab) GetEncryptionKey(princName types.PrincipalName, realm string, 
 		// Selecting on the timestamp alone returns an arbitrary entry for a keytab written in a single
 		// operation, because ktutil and kadmin ktadd give every entry of one the same timestamp.
 		//
-		// ASVS v5.0.0-11.2.2, v5.0.0-13.3.4: Keys can be replaced without an interruption, as several versions can
-		// exist and the latest is used by default.
+		// ASVS v5.0.0-11.2.2 (L2 / FULL): a key can be replaced without an interruption, as several versions can exist
+		// and the latest is the default.
+		// ASVS v5.0.0-13.3.4 (L3 / PARTIAL): the entries of a keytab never expire, so the operator has to replace the
+		// keys and remove the old ones.
 		if found && (int(k.KVNO) < kv || (int(k.KVNO) == kv && !k.Timestamp.After(t))) {
 			continue
 		}
@@ -122,7 +124,7 @@ func (kt *Keytab) GetEncryptionKey(princName types.PrincipalName, realm string, 
 	return key, kv, nil
 }
 
-// ASVS v5.0.0-15.3.5: Names are only equal when all of their components are.
+// ASVS v5.0.0-15.3.5 (L2 / FULL): names are only equal when all of their components are.
 func (p principal) equal(n types.PrincipalName) bool {
 	if len(p.Components) != len(n.NameString) {
 		return false
@@ -168,9 +170,8 @@ func (kt Keytab) String() string {
 
 // AddEntry adds an entry to the keytab. The password should be provided in plain text and it will be converted using the defined enctype to be stored.
 //
-// MISS ASVS v5.0.0-11.4.4: Keys from passwords should have current stretching parameters. This uses the default
-// iterations of the encryption type, 4096 for those of RFC 3962 and 32768 for those of RFC 8009. Use random keys
-// instead.
+// ASVS v5.0.0-11.4.4 (L2 / PARTIAL): the types with AES use PBKDF2, but with the default iterations of their RFC, which
+// are 4096 or 32768. Use random keys instead of a password.
 func (kt *Keytab) AddEntry(principalName, realm, password string, ts time.Time, kvno uint8, encType int32) error {
 	princ, _ := types.ParseSPNString(principalName)
 
@@ -179,7 +180,7 @@ func (kt *Keytab) AddEntry(principalName, realm, password string, ts time.Time, 
 		return err
 	}
 
-	// ASVS v5.0.0-1.4.2: The count is checked before it is converted to a smaller integer. Version 1 counts the realm too.
+	// ASVS v5.0.0-1.4.2 (L2 / FULL): the count is checked before it is converted to 16 bits.
 	if len(princ.NameString) >= math.MaxInt16 {
 		return fmt.Errorf("principal has %d components, more than a keytab can hold", len(princ.NameString))
 	}
@@ -220,8 +221,9 @@ func newPrincipal() principal {
 
 // Load a Keytab file into a Keytab type.
 //
-// MISS ASVS v5.0.0-13.3.2: Access to secrets should have the least privilege. The file is read without checking its
-// owner and permissions.
+// ASVS v5.0.0-13.3.2 (L2 / SCOPE): the owner and permissions of the file aren't checked. Only let the account of the
+// service read it.
+// ASVS v5.0.0-5.2.1 (L1 / NONE): the size isn't checked before the whole file is read.
 func Load(ktPath string) (*Keytab, error) {
 	kt := new(Keytab)
 
@@ -263,7 +265,8 @@ func (kt *Keytab) Write(w io.Writer) (int, error) {
 
 // Unmarshal byte slice of Keytab data into Keytab type.
 //
-// ASVS v5.0.0-1.4.1, v5.0.0-1.5.2: Every length is checked against the data that remains before it is used.
+// ASVS v5.0.0-1.5.2 (L2 / FULL): only this structure is read, and every length is checked against the data that
+// remains.
 func (kt *Keytab) Unmarshal(b []byte) error { //nolint:gocyclo // One step per field of the format.
 	if len(b) < 2 {
 		return fmt.Errorf("byte array is less than 2 bytes: %d", len(b))
@@ -274,7 +277,7 @@ func (kt *Keytab) Unmarshal(b []byte) error { //nolint:gocyclo // One step per f
 	}
 
 	kt.version = b[1]
-	// ASVS v5.0.0-2.2.1: Only known versions of the format are accepted.
+	// ASVS v5.0.0-2.2.1 (L1 / FULL): only known versions of the format are accepted.
 	if kt.version != 1 && kt.version != 2 {
 		return errors.New("invalid keytab data. Keytab version is neither 1 nor 2")
 	}
@@ -303,7 +306,8 @@ func (kt *Keytab) Unmarshal(b []byte) error { //nolint:gocyclo // One step per f
 				return fmt.Errorf("%d can't be less than zero", n)
 			}
 
-			// ASVS v5.0.0-1.4.1, v5.0.0-1.4.2: An entry cannot extend beyond the data, and the check cannot overflow.
+			// ASVS v5.0.0-1.4.1 (L2 / FULL): an entry can't extend beyond the data.
+			// ASVS v5.0.0-1.4.2 (L2 / FULL): the length is compared without a sum that could overflow.
 			if int(l) > len(b)-n {
 				return fmt.Errorf("keytab is %d bytes, cannot read an entry of %d at offset %d", len(b), l, n)
 			}
@@ -373,7 +377,7 @@ func (kt *Keytab) Unmarshal(b []byte) error { //nolint:gocyclo // One step per f
 		// Check if there are still 4 bytes left to read
 		// Also check that n is greater than zero.
 		//
-		// ASVS v5.0.0-1.4.2: A hole with an invalid length ends the parsing.
+		// ASVS v5.0.0-1.4.2 (L2 / FULL): a hole with an invalid length ends the parsing.
 		if n < 0 || n > len(b) || len(b[n:]) < 4 {
 			break
 		}
@@ -408,7 +412,8 @@ func (e entry) marshal(v int) (b []byte, err error) {
 
 	endian.PutUint16(t[5:7], uint16(e.Key.KeyType)) //nolint:gosec // G115: the format has 16 bits for a type.
 
-	// ASVS v5.0.0-1.4.2: The length is checked before it is converted to a smaller integer. The format has it signed.
+	// ASVS v5.0.0-1.4.2 (L2 / FULL): the length is checked before it is converted to 16 bits, which the format has
+	// signed.
 	if len(e.Key.KeyValue) > math.MaxInt16 {
 		return nil, fmt.Errorf("key of %d bytes is longer than a keytab can hold", len(e.Key.KeyValue))
 	}
@@ -498,8 +503,8 @@ func (p principal) marshal(v int) ([]byte, error) {
 		endian = binary.LittleEndian
 	}
 
-	// MISS ASVS v5.0.0-1.4.2: Conversions should be checked for overflow. The count is written as it is, even if it
-	// isn't the number of components.
+	// ASVS v5.0.0-2.2.3 (L2 / NONE): the count isn't compared to the number of components. That of an entry that was
+	// read from a version 1 file is too low by one, so the result can't be read again.
 	endian.PutUint16(b[0:], uint16(p.NumComponents)) //nolint:gosec // G115: the same 16 bits.
 
 	realm, err := marshalString(p.Realm, v)
@@ -538,7 +543,8 @@ func marshalString(s string, v int) ([]byte, error) {
 		endian = binary.LittleEndian
 	}
 
-	// ASVS v5.0.0-1.4.2: The length is checked before it is converted to a smaller integer. The format has it signed.
+	// ASVS v5.0.0-1.4.2 (L2 / FULL): the length is checked before it is converted to 16 bits, which the format has
+	// signed.
 	if len(sb) > math.MaxInt16 {
 		return nil, fmt.Errorf("name of %d bytes is longer than a keytab can hold", len(sb))
 	}
@@ -557,7 +563,7 @@ func readTimestamp(b []byte, p *int, e *binary.ByteOrder) (time.Time, error) {
 	return time.Unix(int64((*e).Uint32(t)), 0), nil
 }
 
-// ASVS v5.0.0-1.4.1: The offset is checked before the data is read.
+// ASVS v5.0.0-1.4.1 (L2 / FULL): the offset is checked before the data is read.
 func readInt8(b []byte, p *int, e *binary.ByteOrder) (i int8, err error) {
 	if *p < 0 {
 		return 0, fmt.Errorf("%d cannot be less than zero", *p)
@@ -578,7 +584,7 @@ func readInt8(b []byte, p *int, e *binary.ByteOrder) (i int8, err error) {
 	return
 }
 
-// ASVS v5.0.0-1.4.1: The offset is checked before the data is read.
+// ASVS v5.0.0-1.4.1 (L2 / FULL): the offset is checked before the data is read.
 func readInt16(b []byte, p *int, e *binary.ByteOrder) (i int16, err error) {
 	if *p < 0 {
 		return 0, fmt.Errorf("%d cannot be less than zero", *p)
@@ -599,7 +605,7 @@ func readInt16(b []byte, p *int, e *binary.ByteOrder) (i int16, err error) {
 	return
 }
 
-// ASVS v5.0.0-1.4.1: The offset is checked before the data is read.
+// ASVS v5.0.0-1.4.1 (L2 / FULL): the offset is checked before the data is read.
 func readInt32(b []byte, p *int, e *binary.ByteOrder) (i int32, err error) {
 	if *p < 0 {
 		return 0, fmt.Errorf("%d cannot be less than zero", *p)
@@ -620,7 +626,8 @@ func readInt32(b []byte, p *int, e *binary.ByteOrder) (i int32, err error) {
 	return
 }
 
-// ASVS v5.0.0-1.4.1, v5.0.0-1.4.2: Negative lengths and reads beyond the data are refused.
+// ASVS v5.0.0-1.4.1 (L2 / FULL): reads beyond the data are refused.
+// ASVS v5.0.0-1.4.2 (L2 / FULL): negative lengths are refused.
 func readBytes(b []byte, p *int, s int, e *binary.ByteOrder) ([]byte, error) {
 	if s < 0 {
 		return nil, fmt.Errorf("%d cannot be less than zero", s)
@@ -648,8 +655,8 @@ func readBytes(b []byte, p *int, s int, e *binary.ByteOrder) ([]byte, error) {
 func isNativeEndianLittle() bool {
 	var (
 		x = 0x012345678
-		// MISS ASVS v5.0.0-1.4.1: Memory-safe operations should be used. This has no need of unsafe, as encoding/binary
-		// has the native byte order. It only reads a local variable, so it isn't exploitable.
+		// ASVS v5.0.0-1.4.1 (L2 / NONE): unsafe isn't needed, as encoding/binary has the native byte order. It only
+		// reads a local variable, so it isn't exploitable.
 		p  = unsafe.Pointer(&x)
 		bp = (*[4]byte)(p)
 	)
@@ -665,7 +672,8 @@ func isNativeEndianLittle() bool {
 
 // JSON return information about the keys held in the keytab in a JSON format.
 //
-// ASVS v5.0.0-14.2.6, v5.0.0-16.2.5: The values of the keys are left out.
+// ASVS v5.0.0-14.2.6 (L3 / FULL): the values of the keys are left out.
+// ASVS v5.0.0-16.2.5 (L2 / FULL): the result has no secrets, so it can be logged.
 func (kt *Keytab) JSON() (data string, err error) {
 	var b []byte
 

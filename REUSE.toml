@@ -17,6 +17,7 @@ path = [
 	".github/assets/**",
 	".github/logo.png",
 	".renovaterc",
+	"internal/cmd/specledger/catalog/*.csv",
 	"test/fixtures/mit/*.json",
 	"test/fixtures/samba/**",
 	"test/interop/go.mod",

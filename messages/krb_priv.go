@@ -41,6 +41,8 @@ type KRBPriv struct {
 }
 
 // EncKrbPrivPart is the encrypted part of KRB_PRIV.
+//
+// RFC4120 §5.7.1 (INFO / FULL): the time, sequence number and address of the recipient are optional.
 type EncKrbPrivPart struct {
 	UserData       []byte            `asn1:"explicit,tag:0"`
 	Timestamp      time.Time         `asn1:"generalized,optional,explicit,tag:1"`
@@ -52,6 +54,7 @@ type EncKrbPrivPart struct {
 
 // NewKRBPriv returns a new KRBPriv type.
 func NewKRBPriv(part EncKrbPrivPart) KRBPriv {
+	// RFC4120 §3.5 (MAY / FULL): a message can be made for data that is confidential, and changing a password uses it.
 	return KRBPriv{
 		PVNO:             iana.PVNO,
 		MsgType:          msgtype.KRB_PRIV,
@@ -61,7 +64,7 @@ func NewKRBPriv(part EncKrbPrivPart) KRBPriv {
 
 // Unmarshal bytes b into the KRBPriv struct.
 //
-// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
+// ASVS v5.0.0-1.5.2 (L2 / FULL): the data is only decoded to this fixed type.
 func (k *KRBPriv) Unmarshal(b []byte) error {
 	var m marshalKRBPriv
 
@@ -73,7 +76,7 @@ func (k *KRBPriv) Unmarshal(b []byte) error {
 	*k = KRBPriv{PVNO: m.PVNO, MsgType: m.MsgType, EncPart: m.EncPart}
 
 	expectedMsgType := msgtype.KRB_PRIV
-	// ASVS v5.0.0-9.2.2: A message of another type is refused.
+	// ASVS v5.0.0-9.2.2 (L2 / FULL): a message of another type is refused.
 	if k.MsgType != expectedMsgType {
 		return krberror.NewErrorf(krberror.KRBMsgError, "message ID does not indicate a KRB_PRIV. Expected: %v; Actual: %v", expectedMsgType, k.MsgType)
 	}
@@ -83,7 +86,7 @@ func (k *KRBPriv) Unmarshal(b []byte) error {
 
 // Unmarshal bytes b into the EncKrbPrivPart struct.
 //
-// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
+// ASVS v5.0.0-1.5.2 (L2 / FULL): the data is only decoded to this fixed type.
 func (k *EncKrbPrivPart) Unmarshal(b []byte) error {
 	_, err := asn1.UnmarshalWithParams(b, k, fmt.Sprintf("application,explicit,tag:%v", asn1apptag.EncKrbPrivPart))
 	if err != nil {
@@ -114,6 +117,8 @@ func (k *KRBPriv) Marshal() ([]byte, error) {
 // EncryptEncPart encrypts the DecryptedEncPart within the KRBPriv.
 // Use to prepare for marshaling.
 func (k *KRBPriv) EncryptEncPart(key types.EncryptionKey) error {
+	// RFC4120 §3.5.1 (MUST / NONE): a message needs a timestamp or a sequence number. One that has neither is encrypted
+	// without an error, so the caller has to set them.
 	b, err := asn1tools.Marshal(k.DecryptedEncPart)
 	if err != nil {
 		return err
@@ -124,7 +129,8 @@ func (k *KRBPriv) EncryptEncPart(key types.EncryptionKey) error {
 	// The key is the session key or a subkey, and RFC 4120 Section 5.2.9 has the kvno "only present in messages
 	// encrypted under long lasting keys, such as principals' secret keys", so none is written.
 	//
-	// ASVS v5.0.0-11.3.3: The data is encrypted and its integrity protected.
+	// ASVS v5.0.0-11.3.3 (L2 / FULL): the data is encrypted and its integrity is protected.
+	// RFC4120 §5.7.1 (INFO / FULL): the encrypted part has the key usage 13.
 	k.EncPart, err = crypto.GetEncryptedData(b, key, keyusage.KRB_PRIV_ENCPART, 0)
 	if err != nil {
 		return err
@@ -135,16 +141,19 @@ func (k *KRBPriv) EncryptEncPart(key types.EncryptionKey) error {
 
 // DecryptEncPart decrypts the encrypted part of the KRBPriv message.
 //
-// ASVS v5.0.0-9.1.1, v5.0.0-11.3.3: The integrity of the message is verified before its contents are used.
-//
-// MISS ASVS v5.0.0-2.2.3: Related data should be checked together. The time, sequence number and addresses aren't, so
-// the caller has to detect replayed messages.
+// ASVS v5.0.0-11.3.3 (L2 / FULL): the integrity of the message is verified before it is decoded.
+// ASVS v5.0.0-2.2.3 (L2 / SCOPE): the time, sequence number and addresses aren't checked. Compare them with what is
+// expected, to detect a message that is replayed or reflected.
 func (k *KRBPriv) DecryptEncPart(key types.EncryptionKey) error {
+	// RFC4120 §3.5.2 (INFO / PARTIAL): a message that was modified is refused, but the error is not a
+	// KRB_AP_ERR_BAD_INTEGRITY.
 	b, err := crypto.DecryptEncPart(k.EncPart, key, keyusage.KRB_PRIV_ENCPART)
 	if err != nil {
 		return fmt.Errorf("error decrypting KRBPriv EncPart: %w", err)
 	}
 
+	// RFC4120 §3.5.2 (MUST / NONE): the addresses have to be verified by the recipient. They are only decoded, like the
+	// time and the sequence number, so the caller has to check them.
 	err = k.DecryptedEncPart.Unmarshal(b)
 	if err != nil {
 		return fmt.Errorf("error unmarshalling encrypted part: %w", err)

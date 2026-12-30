@@ -35,9 +35,16 @@ import (
 // protocol needs that token layout, and may override the sequence numbers. maxBufferSize is as for
 // gssapi.NewSecurityLayerSession; zero means unlimited.
 //
-// ASVS v5.0.0-11.3.3, v5.0.0-12.3.1: Messages can be protected with the key of the context, also on a connection
-// without TLS.
+// ASVS v5.0.0-12.3.1 (L2 / PARTIAL): messages can be encrypted on a connection without TLS, but only with
+// gssapi.SecurityLayerConfidentiality.
+//
+// RFC4752 §3.1 (MUST / PARTIAL): a security layer needs mutual authentication and sequence detection. This doesn't
+// check that they were asked for with MutualAuthentication and SequenceDetection.
+// RFC7546 §4 (INFO / PARTIAL): the flags have to be checked before the context is used. A context whose mutual
+// authentication wasn't verified isn't refused.
 func (s *SPNEGO) NewSecurityLayerSession(layer gssapi.SecurityLayer, maxBufferSize int, opts ...gssapi.SecurityLayerOption) (*gssapi.SecurityLayerSession, error) {
+	// RFC4178 §3.1 (MUST / PARTIAL): messages must not be protected with a context that is only partially established.
+	// This works right after InitSecContext, so the caller has to wait for the reply.
 	key, acceptorSubkey, err := s.protocolKey()
 	if err != nil {
 		return nil, err
@@ -62,11 +69,15 @@ func (s *SPNEGO) NewSecurityLayerSession(layer gssapi.SecurityLayer, maxBufferSi
 	return gssapi.NewSecurityLayerSession(key, layer, true, maxBufferSize, append(base, opts...)...)
 }
 
+// RFC4121 §2 (INFO / FULL): the key is the subkey of the acceptor, then that of the initiator, then the session key.
+// RFC1964 §1.2 (INFO / FULL): the subkey of the initiator is used if it sent one, and the session key otherwise.
 func (s *SPNEGO) protocolKey() (key types.EncryptionKey, acceptorSubkey bool, err error) {
+	// RFC4120 §3.2.6 (MAY / FULL): the subkey of the server is preferred to that of the client, and that to the session
+	// key.
 	switch {
 	case len(s.sessionKey.KeyValue) == 0:
 		return key, false, errors.New("spnego: this context never initiated, so there is no established context to protect messages with")
-	// ASVS v5.0.0-11.3.4: The key that is only for this context is preferred to the one of the ticket.
+	// MS-KILE §3.1.1.2 (INFO / FULL): the subkey of the reply is used when there is one, whatever the encryption type.
 	case len(s.acceptorSubkey.KeyValue) > 0:
 		return s.acceptorSubkey, true, nil
 	case len(s.initiatorSubkey.KeyValue) > 0:
@@ -76,6 +87,7 @@ func (s *SPNEGO) protocolKey() (key types.EncryptionKey, acceptorSubkey bool, er
 	}
 }
 
+// RFC4120 §5.5.1 (MAY / FULL): a negative sequence number is taken for the positive one with the same bits.
 func seqNum(n int64) uint64 {
 	return uint64(uint32(n)) //nolint:gosec // G115: RFC 4120 sequence numbers are 32 bits, and some implementations encode them as signed.
 }

@@ -1,0 +1,86 @@
+section,qualifier,summary,status,reason
+1,INFO,An introduction to the GSS-API with an example.,N/A,It is an introduction.
+1.1,INFO,The basic elements.,N/A,It is only a heading.
+1.1.1,INFO,Credentials.,N/A,It is only a heading.
+1.1.1.1,INFO,"A credential is for one or several mechanisms, to initiate or to accept.",N/A,It describes a concept. The library has a Client to initiate and a keytab to accept.
+1.1.1.2,INFO,Credentials are only accessible to the right processes.,N/A,"It is for the operating system and the operator, who protect caches and keytabs."
+1.1.1.3,INFO,A default credential is found if none is given.,NONE,"There is no default credential. A client is made with a password, keytab or cache, and an acceptor is given a keytab."
+1.1.2,INFO,The first token starts with the identifier of the mechanism.,,
+1.1.3,INFO,"A context has the state between two peers, and several can exist at once.",N/A,It describes a concept.
+1.1.4,INFO,A mechanism has an object identifier.,,
+1.1.5,INFO,"Names have types, and an internal, a printable and a contiguous form.",NONE,"There are no names with a type of the GSS-API, only Kerberos principal names."
+1.1.6,INFO,"Channel bindings of both sides are compared, with a status if they don't match.",,
+1.2,INFO,Features and issues.,N/A,It is only a heading.
+1.2.1,INFO,Status and optional services.,N/A,It is only a heading.
+1.2.1.1,INFO,A call returns a major status and a minor one.,,
+1.2.1.2,INFO,"The caller asks for optional services, and is told which are available.",NONE,"The caller can ask for them with options for the token, but isn't told which are available."
+1.2.2,INFO,Flags say whether integrity and confidentiality are available.,NONE,There is no conf_avail or integ_avail. Every encryption type of the library has both.
+1.2.3,INFO,Replayed and reordered messages get a status of their own if the caller asked for it.,,
+1.2.4,INFO,The caller can choose the quality of protection.,,
+1.2.5,INFO,An initiator can be anonymous.,,
+1.2.6,INFO,No call is needed for initialization.,N/A,It is for the design of the API. The library needs none.
+1.2.7,INFO,"Messages can be protected before the context is complete, if a state says so.",NONE,There is no prot_ready_state. Nothing says whether a session can already be used.
+1.2.8,INFO,A call that fails doesn't disrupt the context.,,
+1.2.9,INFO,Delegation only happens if the application asks for it.,,
+1.2.10,INFO,A context can be transferred to another process.,NONE,A context cannot be exported or imported.
+2,INFO,An overview of the calls.,,
+2.1,INFO,Calls to manage credentials.,N/A,It is only a heading.
+2.1.1,INFO,GSS_Acquire_cred gets a credential.,,
+2.1.2,INFO,GSS_Release_cred releases a credential.,,
+2.1.3,INFO,GSS_Inquire_cred describes a credential.,NONE,"There is no such call. A Client has its principal with Principal, but not how long its ticket is valid."
+2.1.4,INFO,GSS_Add_cred adds an element to a credential.,NONE,"A credential cannot be extended. It is only for Kerberos, and only to initiate or to accept."
+2.1.5,INFO,GSS_Inquire_cred_by_mech describes a credential for one mechanism.,NONE,"There is no such call, as with GSS_Inquire_cred."
+2.2,INFO,Calls for contexts.,N/A,It is only a heading.
+2.2.1,INFO,GSS_Init_sec_context makes the tokens of the initiator.,,
+2.2.2,INFO,GSS_Accept_sec_context processes the tokens of the initiator.,,
+2.2.3,INFO,GSS_Delete_sec_context deletes a context.,NONE,There is no call that deletes a context. Its keys stay in memory until Go collects them.
+2.2.4,INFO,GSS_Process_context_token processes a token that comes after the context is complete.,NONE,There is no such call.
+2.2.5,INFO,GSS_Context_time says how long the context is valid.,,
+2.2.6,INFO,GSS_Inquire_context describes a context.,NONE,"There is no such call. The names, flags and lifetime of a context cannot be asked for together."
+2.2.7,INFO,GSS_Wrap_size_limit says how large a message can be.,,
+2.2.8,INFO,GSS_Export_sec_context exports a context.,NONE,A context cannot be exported.
+2.2.9,INFO,GSS_Import_sec_context imports a context.,NONE,A context cannot be imported.
+2.3,INFO,Calls for messages.,N/A,It is only a heading.
+2.3.1,INFO,GSS_GetMIC signs a message.,,
+2.3.2,INFO,GSS_VerifyMIC verifies the signature of a message.,,
+2.3.3,INFO,GSS_Wrap signs and optionally encrypts a message.,,
+2.3.4,INFO,GSS_Unwrap verifies and decrypts a message.,,
+2.4,INFO,Support calls.,N/A,It is only a heading.
+2.4.1,INFO,GSS_Display_status translates a status to text.,,
+2.4.2,INFO,GSS_Indicate_mechs lists the mechanisms.,NONE,There is no such call. The only mechanisms are Kerberos and SPNEGO.
+2.4.3,INFO,"GSS_Compare_name compares two names, of which anonymous ones are never equal.",,
+2.4.4,INFO,GSS_Display_name translates a name to text.,,
+2.4.5,INFO,GSS_Import_name reads a name of a given type.,,
+2.4.6,INFO,GSS_Release_name frees a name.,N/A,Go frees memory by itself.
+2.4.7,INFO,GSS_Release_buffer frees a buffer.,N/A,Go frees memory by itself.
+2.4.8,INFO,GSS_Release_OID_set frees a set of identifiers.,N/A,Go frees memory by itself.
+2.4.9,INFO,GSS_Create_empty_OID_set makes a set of identifiers.,N/A,"A set is a slice in Go, and needs no call."
+2.4.10,INFO,GSS_Add_OID_set_member adds to a set of identifiers.,N/A,"A set is a slice in Go, and needs no call."
+2.4.11,INFO,GSS_Test_OID_set_member searches a set of identifiers.,N/A,"A set is a slice in Go, and needs no call."
+2.4.12,INFO,GSS_Inquire_names_for_mech lists the name types of a mechanism.,NONE,"There are no name types of the GSS-API, and no such call."
+2.4.13,INFO,GSS_Inquire_mechs_for_name lists the mechanisms for a name type.,NONE,"There are no name types of the GSS-API, and no such call."
+2.4.14,INFO,GSS_Canonicalize_name turns a name into one of a mechanism.,NONE,There is no such call. Every name already is a Kerberos name.
+2.4.15,INFO,GSS_Export_name makes a name that can be compared as octets.,NONE,A name cannot be exported.
+2.4.16,INFO,GSS_Duplicate_name copies a name.,N/A,"A name is a value in Go, and needs no call."
+3,INFO,Data structures.,N/A,It is only a heading.
+3.1,INFO,"The framing of the first token, with the identifier of the mechanism.",,
+3.2,INFO,The framing of an exported name.,NONE,"A name cannot be exported, and an exported one cannot be read."
+4,INFO,Name types.,N/A,It is only a heading.
+4.1,INFO,The form service@hostname.,NONE,"This form cannot be read. A service is named by its principal, such as HTTP/www.example.com."
+4.2,INFO,The name of a local user.,NONE,There are no name types for local users.
+4.3,INFO,A numeric local user in binary.,NONE,There are no name types for local users.
+4.4,INFO,A numeric local user in text.,NONE,There are no name types for local users.
+4.5,INFO,The type of an anonymous name.,NONE,There is no such type. The anonymous principal of Kerberos isn't treated differently from others.
+4.6,INFO,The value for no name type.,N/A,"It is a value for an argument that doesn't exist here, as there are no name types."
+4.7,INFO,The type of an exported name.,NONE,A name cannot be exported.
+4.8,INFO,The value for no name.,N/A,It is a value for an argument that doesn't exist here.
+5,INFO,Example scenarios.,N/A,It is an introduction to examples.
+5.1,INFO,An example of Kerberos with one ticket-granting ticket.,N/A,It is an example.
+5.2,INFO,An example of Kerberos with user-to-user authentication.,N/A,It is an example. The GSS-API mechanism of the library doesn't have it.
+5.3,INFO,An example with X.509.,N/A,"It is an example, of another mechanism."
+6,INFO,Security considerations.,N/A,It is advice for applications.
+7,INFO,What is needed to implement the GSS-API.,N/A,"It is for authors of mechanisms, protocols and language bindings."
+8,INFO,Referenced documents.,N/A,It is a list of references.
+A,INFO,A mechanism that protects messages also detects replays or their sequence.,N/A,It is for authors of mechanisms. Kerberos has both.
+B,INFO,Compatibility with version 1.,N/A,"It is about the old names of the calls, which the library never had."
+C,INFO,The changes since RFC 2078.,N/A,It is a history.

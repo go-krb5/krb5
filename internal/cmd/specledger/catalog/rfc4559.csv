@@ -1,0 +1,12 @@
+section,qualifier,summary,status,reason
+1,INFO,Why Kerberos is used with HTTP.,N/A,It is an introduction.
+2,INFO,The key words of RFC 2119.,N/A,It only defines the key words.
+3,INFO,Access authentication.,N/A,It is only a heading.
+3.1,INFO,The scheme builds on HTTP/1.1 and its authentication.,N/A,"It only refers to other specifications, of which RFC 7235 has its own rows."
+4,INFO,"The scheme is Negotiate, with SPNEGO tokens for Kerberos or NTLM.",,
+4.1,INFO,"The challenge is a 401 response without a token at first. The final token can be in the response with the content, and is processed before that is used. The service is HTTP/hostname.",,
+4.2,INFO,"The client repeats the request with a token in base64, or sends one before it is challenged. Only a 2xx status is a success.",,
+5,INFO,An example of the requests and responses.,N/A,It is an example of section 4.
+6,MUST,The client does not authenticate through a proxy unless it sends Proxy-Support with Session-Based-Authentication.,,
+6,INFO,"The channel can be secured with the hash of the certificate as its binding, and data of the user should be sent only when authentication is complete.",,
+7,INFO,The normative references.,N/A,It is a list of references.

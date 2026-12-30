@@ -23,7 +23,7 @@ type DeviceClaimsInfo struct {
 
 // Unmarshal bytes into the ClientClaimsInfo struct.
 //
-// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
+// ASVS v5.0.0-1.5.2 (L2 / FULL): the data is only decoded to this fixed type.
 func (k *DeviceClaimsInfo) Unmarshal(b []byte) (err error) {
 	dec := ndr.NewDecoder(bytes.NewReader(b))
 	m := new(mstypes.ClaimsSetMetadata)
@@ -36,6 +36,8 @@ func (k *DeviceClaimsInfo) Unmarshal(b []byte) (err error) {
 
 	k.ClaimsSetMetadata = *m
 
+	// MS-PAC §2.13 (INFO / PARTIAL): claims which are not compressed or compressed with XPRESS Huffman are decoded.
+	// LZNT1 and plain XPRESS are not supported.
 	k.ClaimsSet, err = k.ClaimsSetMetadata.ClaimsSet()
 	if err != nil {
 		err = fmt.Errorf("error unmarshalling ClientClaimsInfo ClaimsSet: %w", err)

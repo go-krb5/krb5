@@ -1,0 +1,17 @@
+section,qualifier,summary,status,reason
+1,INFO,Purpose of the document.,N/A,It is an introduction.
+1.1,INFO,The history and properties of Camellia.,N/A,It is an introduction.
+2,INFO,The parts of the algorithm.,N/A,It is an introduction to the subsections.
+2.1,INFO,The operators of the pseudocode.,N/A,It is about the notation of the document.
+2.2,INFO,"The subkeys for keys of 128, 192 and 256 bits.",,
+2.3,INFO,Encryption and decryption of a block.,N/A,It is an introduction to the subsections.
+2.3.1,INFO,Encryption with a key of 128 bits.,,
+2.3.2,INFO,Encryption with a key of 192 or 256 bits.,,
+2.3.3,INFO,Decryption with the subkeys in reverse order.,,
+2.4,INFO,The functions that the algorithm uses.,N/A,It is an introduction to the subsections.
+2.4.1,INFO,The F-function and the substitution tables.,,
+2.4.2,INFO,The FL-function and the FLINV-function.,,
+3,INFO,Object identifiers for Camellia in CBC mode and for wrapping keys.,N/A,Kerberos has numbers for encryption types rather than object identifiers.
+4,INFO,No weakness of Camellia is known.,N/A,It is a statement about the algorithm.
+5,INFO,Informative References.,N/A,It is a list of references.
+A,INFO,Test vectors.,N/A,"They are examples, of which TestCipher in crypto/internal/camellia has those for 128 and 256 bits."

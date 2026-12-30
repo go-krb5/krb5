@@ -1,0 +1,16 @@
+section,qualifier,summary,status,reason
+1,INFO,Purpose of the document.,N/A,It is an introduction.
+2,INFO,The parts of the algorithm.,N/A,It is an introduction to the subsections.
+2.1,INFO,The notation of the document.,N/A,It is about the notation of the document.
+2.2,INFO,CMAC is a CBC-MAC whose last block has a subkey added.,,
+2.3,INFO,The two subkeys.,,
+2.4,INFO,"The MAC of a message, with padding if the last block is incomplete.",,
+2.5,INFO,A MAC is verified by computing it again.,,
+3,MUST,The key is random.,,
+3,INFO,The key is kept safe.,N/A,It is for whoever stores the keys.
+4,INFO,Test vectors.,N/A,"They are examples, which TestMAC in crypto/internal/cmac has."
+5,INFO,Acknowledgement.,N/A,It has credits only.
+6,INFO,References.,N/A,It is a list of references.
+6.1,INFO,Normative References.,N/A,It is a list of references.
+6.2,INFO,Informative References.,N/A,It is a list of references.
+A,INFO,A program with the algorithm.,N/A,It is example code.

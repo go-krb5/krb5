@@ -6,6 +6,12 @@
 package adtype
 
 // Authenticator type IDs.
+//
+// RFC4556 §3.1.3 (INFO / NONE): there is no constant for AD_INITIAL_VERIFIED_CAS, which is 9.
+// RFC6113 §6.3 (INFO / FULL): the types from ADAuthenticationStrength to ADFXFastUsed have their numbers.
+// RFC7751 §6 (INFO / NONE): there is no constant for AD-CAMMAC, which is 96.
+// RFC8129 §4 (INFO / NONE): there is no constant for AD-AUTHENTICATION-INDICATOR, which is 97.
+// RFC4120 §7.5.4 (INFO / FULL): the authorization data types are those of the RFC, with later ones added.
 const (
 	ADIfRelevant                  int32 = 1
 	ADIntendedForServer           int32 = 2

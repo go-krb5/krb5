@@ -12,6 +12,8 @@ import (
 )
 
 // NewKrbFlags returns an ASN1 BitString struct of the right size for KrbFlags.
+//
+// RFC4120 §5.2.8 (INFO / FULL): flags have 32 bits, and all of them are sent.
 func NewKrbFlags() asn1.BitString {
 	f := asn1.BitString{}
 	f.Bytes = make([]byte, 4)
@@ -89,11 +91,13 @@ func IsFlagSet(f *asn1.BitString, i int) bool {
 		return false
 	}
 
+	// RFC4120 §2 (MUST / FULL): only the flag that is asked for is looked at, so one that is not recognized is ignored.
 	b := i / 8
 	p := uint(7 - (i - 8*b))
 
-	// ASVS v5.0.0-1.4.1, v5.0.0-16.5.3: The peer chooses the length. A flag that is not there is read as not set rather
-	// than out of range.
+	// ASVS v5.0.0-1.4.1 (L2 / FULL): the peer chooses the length of the flags. One that isn't there is read as not set
+	// rather than out of range.
+	// RFC4120 §5.2.8 (MAY / FULL): fewer than 32 bits are accepted, with the missing ones read as zero.
 	if b >= len(f.Bytes) {
 		return false
 	}

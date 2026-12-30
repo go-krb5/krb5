@@ -23,7 +23,8 @@ type ADAPOptions uint32
 
 // UnmarshalADAPOptions reads the four octet little-endian value.
 func UnmarshalADAPOptions(b []byte) (ADAPOptions, error) {
-	// ASVS v5.0.0-1.4.1, v5.0.0-2.2.1: The length of the untrusted value is checked before it is read.
+	// ASVS v5.0.0-1.4.1 (L2 / FULL): the length is checked before the value is read.
+	// ASVS v5.0.0-2.2.1 (L1 / FULL): only a value of exactly four octets is accepted.
 	if len(b) != adAPOptionsLen {
 		return 0, fmt.Errorf("AD-AUTH-DATA-AP-OPTIONS is %d octets rather than %d", len(b), adAPOptionsLen)
 	}
@@ -59,6 +60,7 @@ func (o ADAPOptions) AuthorizationData() (AuthorizationData, error) {
 		return nil, fmt.Errorf("error marshalling AD-AUTH-DATA-AP-OPTIONS: %w", err)
 	}
 
+	// RFC4120 §1.5.1 (SHOULD / FULL): an optional element is enclosed in AD-IF-RELEVANT.
 	return AuthorizationData{{ADType: adtype.ADIfRelevant, ADData: b}}, nil
 }
 
@@ -69,11 +71,12 @@ func (o ADAPOptions) AuthorizationData() (AuthorizationData, error) {
 // read to learn what a peer supports rather than to make an authorization decision, and a peer that placed it one
 // level out has still told us the same thing. A malformed entry is treated as absent for the same reason.
 //
-// MISS ASVS v5.0.0-15.2.2: Resource demanding work has to be limited. The nesting is not, and each level decodes a copy
-// of all that is within it, so the time taken grows with the square of the size. An authenticated client can send about
-// 1 MB in an HTTP header with the default limit of net/http.
+// ASVS v5.0.0-15.2.2 (L2 / PARTIAL): the depth of the nesting isn't limited, and each level decodes a copy of all that
+// is within it, so the time grows with the square of the size. An authenticated client can send about 1 MB in an HTTP
+// header. A lower MaxHeaderBytes of the http.Server limits it.
 func ADAPOptionsFromAuthorizationData(ad AuthorizationData) ADAPOptions {
 	for _, e := range ad {
+		// MS-KILE §3.2.5.8 (MUST / FULL): other elements, such as the type 145 for one machine only, are ignored.
 		switch e.ADType {
 		case adtype.ADAuthDataAPOptions:
 			if o, err := UnmarshalADAPOptions(e.ADData); err == nil {

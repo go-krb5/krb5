@@ -40,9 +40,12 @@ func negotiateChallenge(resp *http.Response) ([]byte, bool, error) {
 func negotiateHeader(resp *http.Response) ([]byte, bool, error) {
 	var found bool
 
+	// RFC7235 §4.1 (INFO / FULL): every header is read, and every challenge in it. A comma in a quoted string does not
+	// separate them.
 	for _, h := range resp.Header.Values(HTTPHeaderAuthResponse) {
 		for _, element := range splitChallengeList(h) {
 			name, rest := challengeName(element)
+			// RFC7235 §2.1 (INFO / FULL): the case of the scheme does not matter.
 			if name == "" || strings.HasPrefix(rest, "=") || !strings.EqualFold(name, HTTPHeaderAuthResponseValueKey) {
 				continue
 			}
@@ -129,11 +132,16 @@ func negotiationNext(token []byte) (negotiationAction, NegTokenResp, error) {
 		return negotiationInitiate, nr, nil
 	}
 
+	// MS-SPNG §3.3.5 (MUST / NONE): a token has to be complete. The fragments of one are not assembled.
 	init, nt, err := UnmarshalNegToken(token)
 	if err != nil {
 		return negotiationStop, nr, fmt.Errorf("could not read the SPNEGO challenge: %w", err)
 	}
 
+	// MS-SPNG §3.3.5.2 (SHOULD / NONE): a NegTokenInit2 from the server is refused.
+	//
+	// RFC7546 §3.7 (INFO / PARTIAL): a token that doesn't fit is refused. How long to wait for one is left to the
+	// timeout of the http.Client.
 	if init {
 		return negotiationStop, nr, errors.New("the SPNEGO challenge is a NegTokenInit, not a negotiation response from a target")
 	}
@@ -143,12 +151,17 @@ func negotiationNext(token []byte) (negotiationAction, NegTokenResp, error) {
 	// RFC 4178 Section 4.2.2 has the target name the mechanism it selected in its first reply. One that is named
 	// and is not Kerberos is a mechanism this client cannot continue with.
 	//
-	// ASVS v5.0.0-9.1.2: A server cannot have the client use another mechanism than Kerberos.
+	// ASVS v5.0.0-2.2.1 (L1 / FULL): a server can't have the client use another mechanism than Kerberos.
+	// MS-SPNG §3.3.5 (MUST / PARTIAL): supportedMech has to be ignored in a reply after the first. One that is not
+	// Kerberos ends the negotiation in any reply.
+	// MS-SPNG §3.3.5 (SHOULD / PARTIAL): a later reply with a supportedMech is only accepted if it is Kerberos.
 	if len(nr.SupportedMech) > 0 && !isKerberosMech(nr.SupportedMech) {
 		return negotiationStop, nr, nil
 	}
 
 	switch nr.State() {
+	// RFC4178 §5 (INFO / NONE): a checksum with this state and the last Kerberos token has to be verified and answered
+	// with one. It is not read, and a new AP-REQ is sent instead.
 	case NegStateAcceptIncomplete:
 		return negotiationContinue, nr, nil
 	case NegStateRequestMIC:
@@ -156,8 +169,10 @@ func negotiationNext(token []byte) (negotiationAction, NegTokenResp, error) {
 		// this client because it offers one mechanism, a target asking for the MIC exchange "MUST include a
 		// mechlistMIC token in that first reply". Without it there is nothing to verify and no way to proceed
 		// that would not amount to answering an unauthenticated request for a MIC.
+		//
+		// RFC4178 §5 (MUST / FULL): the negotiation ends if the target asks for a checksum without sending its own.
 		if len(nr.MechListMIC) == 0 {
-			// ASVS v5.0.0-16.5.3: A missing checksum is an error.
+			// ASVS v5.0.0-16.5.3 (L2 / FULL): a target that asks for a checksum without sending its own is an error.
 			return negotiationStop, nr, errors.New("the target asked for the mechListMIC exchange but sent no mechListMIC of its own")
 		}
 
@@ -191,7 +206,6 @@ func (c *Client) negotiate(req *http.Request, resp *http.Response, token []byte)
 		// The AP-REP is read whether or not mutual authentication was asked for: a subkey the acceptor asserts in
 		// it protects the mechListMIC the target sent and the one this client answers with, RFC 4121 Section 2.
 		if c.pending != nil && len(nr.ResponseToken) > 0 {
-			// ASVS v5.0.0-12.3.5: The server has to prove its identity.
 			if err = c.pending.VerifyMutual(token); err != nil {
 				return false, err
 			}
@@ -230,6 +244,7 @@ func setSPNEGOContinuationHeader(cl *client.Client, r *http.Request, spn string,
 		return nil, fmt.Errorf("could not marshal the KRB5 token continuing the negotiation: %w", err)
 	}
 
+	// RFC4178 §4.2.2 (MUST / FULL): the initiator never sends supportedMech, which is only for the first reply.
 	if err = setNegotiationHeader(r, NegTokenResp{
 		NegState:      asn1.Enumerated(NegStateAcceptIncomplete),
 		ResponseToken: b,
@@ -265,7 +280,7 @@ func setSPNEGOMechListMICHeader(cl *client.Client, r *http.Request, spn string, 
 		return err
 	}
 
-	// ASVS v5.0.0-9.1.1: The list of mechanisms is verified, so a downgrade is detected.
+	// RFC4178 §5 (MUST / FULL): the checksum of the target has to be correct before the client answers with its own.
 	targetSeq, err := verifyMechListMIC(targetMIC, payload, key, true, acceptorSubkey)
 	if err != nil {
 		return err
@@ -294,6 +309,7 @@ func setSPNEGOMechListMICHeader(cl *client.Client, r *http.Request, spn string, 
 		s.sentSeqNum = int64(seq) + 1
 	}
 
+	// RFC4178 §5 (MUST / FULL): the checksum of the client is sent back to the target.
 	return setNegotiationHeader(r, NegTokenResp{
 		NegState:    asn1.Enumerated(NegStateAcceptCompleted),
 		MechListMIC: mic,
@@ -320,6 +336,7 @@ func negotiationMechToken(cl *client.Client, spn string, opts ...KRB5TokenOption
 		return KRB5Token{}, fmt.Errorf("could not get the service ticket for %s: %w", spn, err)
 	}
 
+	// RFC4178 §3 (INFO / FULL): integrity protection is always requested.
 	mt, err := NewKRB5TokenAPREQ(cl, tkt, key, []int{gssapi.ContextFlagInteg, gssapi.ContextFlagConf}, []int{}, opts...)
 	if err != nil {
 		return mt, fmt.Errorf("could not build the KRB5 token: %w", err)
@@ -362,8 +379,8 @@ func requestSPN(cl *client.Client, r *http.Request, spn string, opts ...KRB5Toke
 
 		cl.Log("the KDC does not know %s, canonicalizing the hostname with DNS", pn.PrincipalNameString())
 
-		// DEFAULT MISS ASVS v5.0.0-12.3.5: The identity of a server should not depend on DNS. With
-		// dns_canonicalize_hostname set to fallback it does when the KDC doesn't know the name.
+		// ASVS v5.0.0-12.3.5 (L3 / PARTIAL): with dns_canonicalize_hostname = fallback, DNS decides which service gets
+		// the ticket if the KDC doesn't know the name.
 		if pn, err = setRequestSPN(r, true); err != nil {
 			return "", err
 		}
@@ -380,5 +397,8 @@ func requestSPN(cl *client.Client, r *http.Request, spn string, opts ...KRB5Toke
 }
 
 func initiatorMechTypes() []asn1.ObjectIdentifier {
+	// RFC4178 §3.1 (MUST / FULL): the list only has Kerberos, so neither SPNEGO nor a mechanism without credentials.
+	// MS-SPNG §3.1.5.2 (SHOULD / PARTIAL): Kerberos has its standard OID. The one for user-to-user authentication is
+	// not supported.
 	return []asn1.ObjectIdentifier{gssapi.OIDKRB5.OID()}
 }

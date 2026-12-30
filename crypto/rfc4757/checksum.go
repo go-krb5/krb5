@@ -15,8 +15,10 @@ import (
 
 // Checksum returns a hash of the data in accordance with RFC 4757.
 //
-// UNAVOIDABLE MISS ASVS v5.0.0-11.4.1, v5.0.0-11.4.3: MD5 must not be used for any cryptographic purpose. RFC 4757
-// Section 4 defines this checksum with MD5 and HMAC-MD5.
+// ASVS v5.0.0-11.4.1 (L1 / NONE): RFC 4757 fixes this checksum as an HMAC-MD5 over an MD5 hash.
+// ASVS v5.0.0-11.4.3 (L2 / NONE): the data is hashed with MD5 before the key is used, so two messages with the same MD5
+// hash have the same checksum.
+// RFC4757 §4 (INFO / FULL): this is the function CHKSUM, including the zero octet at the end of "signaturekey".
 func Checksum(key []byte, usage uint32, data []byte) ([]byte, error) {
 	// Create hashing key.
 	s := append([]byte(`signaturekey`), byte(0x00))
@@ -46,8 +48,8 @@ func Checksum(key []byte, usage uint32, data []byte) ([]byte, error) {
 
 // HMAC returns a keyed MD5 checksum of the data.
 //
-// UNAVOIDABLE MISS ASVS v5.0.0-11.4.1, v5.0.0-11.4.3: MD5 must not be used for any cryptographic purpose, and HMAC-MD5
-// is disallowed. RFC 4757 defines RC4-HMAC with it.
+// ASVS v5.0.0-11.4.1 (L1 / NONE): RFC 4757 fixes HMAC-MD5, which is a disallowed MAC.
+// RFC4757 §3 (INFO / FULL): this is the function HMAC.
 func HMAC(key []byte, data []byte) []byte {
 	mac := hmac.New(md5.New, key)
 	mac.Write(data)

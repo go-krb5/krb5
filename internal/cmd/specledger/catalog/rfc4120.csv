@@ -1,0 +1,237 @@
+section,qualifier,summary,status,reason
+1,INFO,Kerberos authenticates principals over an open network with a trusted third party.,N/A,It is an introduction.
+1.1,INFO,"A client gets credentials for a server from the KDC and presents them, with an optional exchange for a ticket granting ticket first.",N/A,"It is an overview, and the exchanges have their own sections."
+1.2,SHOULD,"The application server checks the transited field, and KDCs honor the flag that asks them not to check it.",,
+1.2,INFO,A client gets a ticket for the ticket granting service of another realm through the KDC of its own realm.,,
+1.3,MUST,Insecure DNS queries are not used to canonicalize the hostname of a service principal name.,,
+1.3,SHOULD,"Names are folded to lower case without any other change, and KDCs do not require canonicalization by the client.",,
+1.3,MAY,An application can append a statically configured domain name to an unqualified hostname.,N/A,It is for the application that gives the name.
+1.4,MAY,"Authorization can be a function of the application, or use credentials in the authorization data of the ticket.",N/A,"It is for the application, which gets the name of the client and the ticket."
+1.5,INFO,The protocol can be extended without breaking what is deployed.,N/A,It is an introduction to its subsections.
+1.5.1,MUST,"A message with an unknown extension is not declined, and a service fails authentication for an unknown type of authorization data.",,
+1.5.1,SHOULD,"The encoding of an unknown extension is preserved, and optional authorization data is enclosed in AD-IF-RELEVANT.",,
+1.5.2,INFO,A new message format is only sent to a peer that is known to understand it.,,
+1.6,MUST,"Keys are kept secret, and the clocks of hosts are synchronized in a secure way.",N/A,It is for the operator of the hosts.
+1.7,MAY,The secret key of a user can be derived from a password.,,
+2,MUST,"Clients ignore unknown ticket flags and confirm that a ticket meets their needs, and KDCs ignore unknown options.",,
+2.1,INFO,"INITIAL, PRE-AUTHENT and HW-AUTHENT tell a service how the client was authenticated.",NONE,"No option of the service requires them, so an application has to read the flags of the ticket."
+2.2,MUST,"A service rejects a ticket with the INVALID flag, and such a ticket is validated by the KDC before use.",,
+2.3,MAY,"A client can request a renewable ticket, a service can disallow one, and a KDC can consult a hot-list.",,
+2.3,INFO,A renewable ticket is renewed by the KDC before it expires.,,
+2.4,MUST,"A postdated ticket needs MAY-POSTDATE in the ticket granting ticket, and is validated by the KDC before use.",,
+2.4,MAY,"A client can request ALLOW-POSTDATE, and a service can reject postdated tickets.",,
+2.5,MUST,"A client that grants a proxy specifies the address it is used from, and forwards its identity with a ticket granting ticket.",NONE,There is no request for a proxy ticket.
+2.5,MAY,A service can check the PROXY flag and require more authentication.,NONE,The PROXY flag is not looked at.
+2.5,INFO,A client requests a proxiable ticket granting ticket by default.,,
+2.6,SHOULD,A new ticket granting ticket is requested for another system even if it has no addresses.,,
+2.6,MAY,A user can request the FORWARDABLE flag in the initial request.,,
+2.7,MUST,"A service checks the transited realms or rejects tickets without TRANSITED-POLICY-CHECKED, and rejects those of untrusted realms.",,
+2.7,SHOULD,A service checks that only trusted KDCs are relied upon to authenticate a principal.,,
+2.7,MAY,"A client can set DISABLE-TRANSITED-CHECK, and a KDC can apply a policy of its realm.",NONE,There is no setting for DISABLE-TRANSITED-CHECK.
+2.8,INFO,OK-AS-DELEGATE tells a client that the server is a suitable recipient of delegation.,,
+2.9,MAY,There are three more options that a client can set in a request.,N/A,Each option has its own subsection.
+2.9.1,MAY,A client can accept a renewable ticket if one of the requested life cannot be provided.,,
+2.9.2,INFO,ENC-TKT-IN-SKEY has the ticket encrypted with the session key of an additional ticket.,,
+2.9.3,INFO,OPT-HARDWARE-AUTH asks for hardware authentication.,NONE,The option is never set.
+3,INFO,The section describes the message exchanges.,N/A,It is an introduction to its subsections.
+3.1,MUST,"The nonce is random and remembered, and has to match the one of the reply.",,
+3.1,SHOULD,The padata field is used for pre-authentication.,,
+3.1,INFO,"An error message is not integrity protected, and has the time and names of the request.",,
+3.1.1,INFO,"A client sends a KRB_AS_REQ with the names, options, times, nonce and encryption types.",,
+3.1.2,MUST,"A KDC can retransmit its reply, and answers an identical request with one rather than a replay error.",N/A,It is for the KDC.
+3.1.2,MAY,A KDC can send the same reply again.,N/A,It is for the KDC.
+3.1.2,INFO,Messages can be lost with an unreliable transport.,,
+3.1.3,MUST,"A KDC sends PA-ETYPE-INFO2 for newer encryption types, and marks a postdated ticket as invalid so that it is validated first.",N/A,"It is for the KDC, and postdated tickets are in section 2.4."
+3.1.3,SHOULD,A KDC uses the first strong encryption type of the list for which it has a key.,N/A,It is for the KDC.
+3.1.3,MAY,A KDC limits the end time and renew-till time by its policy.,N/A,It is for the KDC.
+3.1.3,INFO,"A client that gets KDC_ERR_PREAUTH_REQUIRED sends its request again, and uses the salt and parameters that the KDC gives.",,
+3.1.4,INFO,A KDC answers a request that it cannot fulfill with a KRB_ERROR.,N/A,It is for the KDC.
+3.1.5,MUST,"Clock skew is adjusted for without changing the system clock, and a host verifies a user with application credentials.",,
+3.1.5,MAY,last-req and key-expiration can be used to notify the user of the expiry of the key.,,
+3.1.5,INFO,"A client verifies the names, realms, nonce, addresses and times of the reply, and stores the ticket.",,
+3.1.6,INFO,A client interprets the KRB_ERROR and does what is needed to recover.,,
+3.2,MUST,The client already has credentials for the server.,,
+3.2.1,SHOULD,The KRB_AP_REQ is part of the first message of the transaction.,,
+3.2.2,MUST,"Authenticators are not used again, also not for a retry.",,
+3.2.2,SHOULD,"A replayed authenticator is rejected, and an initial sequence number is random.",,
+3.2.2,MAY,"Tickets can be used until they expire, and mutual authentication or a session key based ticket can be asked for.",,
+3.2.3,MUST,"A service has a replay cache that servers of a principal share, refuses requests when it is lost, and detects modified messages.",,
+3.2.3,SHOULD,Clients do not use a timestamp twice.,,
+3.2.3,MAY,A KRB_ERROR can be encapsulated in the application protocol.,,
+3.2.3,INFO,"The type, version, key, names, address and times of the message are checked, each with an error of its own.",,
+3.2.4,MUST,A client that asks for mutual authentication gets a KRB_AP_REP with the time of its authenticator.,,
+3.2.4,SHOULD,The initial sequence number of the reply is random.,,
+3.2.4,MAY,"The reply can have another subkey, and be encapsulated in the application protocol.",,
+3.2.5,INFO,The client decrypts the KRB_AP_REP with the session key and compares the time to that of its authenticator.,,
+3.2.6,SHOULD,Applications that need privacy or integrity use the KRB_AP_REP to assure both sides of the identity of the other.,,
+3.2.6,MAY,The application can choose the key from the session key and the subkeys.,,
+3.2.6,INFO,Subkeys use both random numbers and entropy from the session key.,,
+3.3,MAY,"A request to the ticket granting service can have addresses, authorization data and additional tickets.",,
+3.3,INFO,"An expired ticket cannot be renewed, so the client needs a new one.",,
+3.3.1,MUST,"The client determines the realm of the server, with information from a trusted source.",,
+3.3.1,SHOULD,The client evaluates whether it trusts the transited realms before it uses the ticket for a closer realm again.,,
+3.3.1,MAY,"The client can keep a ticket for a closer realm, verify or choose the path, and make the list of KDCs from the realm.",,
+3.3.1,INFO,"Loops in the path are detected, and an authenticator can have a subkey for the reply.",,
+3.3.2,MUST,"The request has a checksum in the authenticator, which the KDC verifies after it has decrypted the ticket.",,
+3.3.2,SHOULD,A KDC returns KRB_AP_ERR_REPEAT for a replayed authenticator with another request.,N/A,It is for the KDC.
+3.3.3,MUST,A postdated ticket is marked as invalid and validated before use.,N/A,"It is for the KDC, and the part of the client is in section 2.4."
+3.3.3,MAY,A KDC postdates a ticket only if the ticket granting ticket has the MAY-POSTDATE flag.,N/A,It is for the KDC.
+3.3.3,INFO,A KDC makes the ticket from the ticket granting ticket and the options of the request.,N/A,It is for the KDC.
+3.3.3.1,INFO,A KDC checks a hot-list for revoked tickets.,N/A,It is for the KDC.
+3.3.3.2,MUST,Special characters of a realm name are quoted with a backslash in the transited field.,,
+3.3.3.2,SHOULD,A realm name that begins with a slash and stands by itself has a space before it.,,
+3.3.3.2,INFO,"Realm names are compressed with a leading or trailing part of the one before, and an empty subfield stands for a range.",,
+3.3.4,INFO,"The client handles the reply like a KRB_AS_REP, but decrypts it with the session key or subkey.",,
+3.4,MAY,Applications can use KRB_SAFE to detect modified messages.,NONE,"A KRB_SAFE message can be decoded, but not created or verified."
+3.4.1,MUST,A message has a timestamp or a sequence number.,NONE,There is no function to create a KRB_SAFE message.
+3.4.1,SHOULD,The choice between a timestamp and a sequence number depends on the application protocol.,N/A,It is for the designer of the application protocol.
+3.4.2,MUST,The recipient verifies the addresses of the sender and the recipient.,,
+3.4.2,SHOULD,Any secure checksum type with a compatible key is accepted.,NONE,The checksum of a KRB_SAFE message is not verified.
+3.4.2,MAY,A sender can use the directional address type.,NONE,There is no function to create a KRB_SAFE message.
+3.5,MAY,Applications can use KRB_PRIV for confidential data.,,
+3.5.1,MUST,"A message has a timestamp, a sequence number or both.",,
+3.5.2,MUST,The recipient verifies the addresses of the sender and the recipient.,,
+3.5.2,MAY,"The directional address type can be used for the sender, without an address of the recipient.",,
+3.5.2,INFO,"A message that was modified, replayed or is out of order is refused, each with an error of its own.",,
+3.6,MAY,Clients can use KRB_CRED to send credentials to another host.,,
+3.6.1,INFO,"The message has the tickets, and an encrypted part with the session keys and the current time.",,
+3.6.2,MAY,"The recipient can verify the addresses, or skip that.",,
+3.6.2,INFO,"The recipient verifies the version, type, time and nonce, and stores the tickets.",,
+3.7,MUST,The client sets USE-SESSION-KEY with a ticket for user-to-user authentication.,,
+3.7,INFO,The ticket is encrypted with the session key of the ticket granting ticket of the server.,,
+4,SHOULD,Applications use even key usage numbers for encryption and odd ones for checksums.,N/A,It is for the application that defines its own key usage numbers.
+4,INFO,"The keys have a string-to-key function with a default salt, and each use has its own key usage number.",,
+5,MUST,Names of fields begin with a lower case letter and names of types with an upper case one in ASN.1.,N/A,"It is about the notation of ASN.1, which is not used here."
+5.1,INFO,Notes on quirks of the ASN.1 encodings of older implementations.,N/A,It is an introduction to the sections below it.
+5.1.1,MAY,The indefinite lengths of BER may be accepted for older implementations.,NONE,The ASN.1 decoder refuses indefinite lengths.
+5.1.1,INFO,Messages are encoded with the Distinguished Encoding Rules.,,
+5.1.2,SHOULD,An optional integer that is left out is treated as zero.,,
+5.1.3,SHOULD,"Optional sequences without elements are not sent, and are accepted like ones that are left out.",,
+5.1.3,MAY,Optional sequences are marked OPTIONAL in the ASN.1.,N/A,The keyword is only the ASN.1 word OPTIONAL. The other rows have the format.
+5.1.4,SHOULD,A message with an unknown tag is handled gracefully with an error.,,
+5.1.5,SHOULD,"Tag numbers above 30, which take more than one octet, are handled gracefully with an error.",,
+5.2,INFO,Basic types that other messages use.,N/A,It is an introduction to the sections below it.
+5.2.1,SHOULD,Names of principals and realms have no control characters.,,
+5.2.1,MAY,Strings with characters outside of IA5String may be accepted and sent.,,
+5.2.2,SHOULD,The name type is treated as a hint.,,
+5.2.2,INFO,"A realm is a string without NUL, and a principal name has a type and components.",,
+5.2.3,INFO,"Times are in UTC, with Z and without fractions of a second.",,
+5.2.4,SHOULD,"Integers are limited to the range of their types, which have 32 bits.",,
+5.2.4,INFO,The version is always 5 and the message type is that of the application tag.,,
+5.2.5,MAY,Addresses are always used in fields that are OPTIONAL.,N/A,The keyword is only the ASN.1 word OPTIONAL. The other rows have the format.
+5.2.5,INFO,A host address has a type and octets.,,
+5.2.6,MUST,"Authentication fails for an authorization data element that is not known, unless it is in an element that makes it optional.",,
+5.2.6,MAY,Authorization data elements may be specific to an application.,N/A,It is for those who define elements. How unknown ones are handled is in the other row.
+5.2.6.1,MAY,Elements in AD-IF-RELEVANT that are not understood may be ignored.,,
+5.2.6.2,MUST,The elements in AD-KDC-ISSUED are ignored when their signature is not there.,,
+5.2.6.2,MAY,AD-KDC-ISSUED may be ignored by those who do not implement it.,,
+5.2.6.3,MUST,A server that does not implement AD-AND-OR refuses tickets with it.,,
+5.2.6.3,MAY,"The number of conditions makes the element an ""or"" or an ""and"".",N/A,It is for those who create such elements. How they are handled is in the other row.
+5.2.6.4,MUST,A KDC that does not understand an element in AD-MANDATORY-FOR-KDC refuses the request.,N/A,It is for the KDC.
+5.2.7,MAY,The field may have information for extensions.,,
+5.2.7,INFO,Pre-authentication data has a type and a value.,,
+5.2.7.1,MUST,The checksum in the authenticator of a PA-TGS-REQ is collision-proof and over the body of the request.,,
+5.2.7.2,MAY,The microseconds of the timestamp may be left out.,,
+5.2.7.2,INFO,"An encrypted timestamp has the time of the client, encrypted with its key and the key usage 1.",,
+5.2.7.3,MUST,PA-PW-SALT is not sent to a client that asks for a newer encryption type.,N/A,It is for the KDC.
+5.2.7.3,SHOULD,PA-PW-SALT is ignored in an error that requests more pre-authentication.,,
+5.2.7.4,MUST,PA-ETYPE-INFO is not sent to a client that asks for a newer encryption type.,N/A,It is for the KDC.
+5.2.7.4,MAY,"PA-ETYPE-INFO may be in an AS-REP, to tell which salt to use for the key.",,
+5.2.7.5,MUST,ETYPE-INFO and PW-SALT are not sent to a client that asks for a newer encryption type.,N/A,It is for the KDC.
+5.2.7.5,MAY,PA-ETYPE-INFO2 may be in an AS-REP. Characters outside of IA5String in the salt may be handled.,,
+5.2.7.5,INFO,"The hints for the key are preferred in the order ETYPE-INFO2, ETYPE-INFO and PW-SALT.",,
+5.2.8,MUST,Named bits would have to be encoded without zeros at the end under DER.,N/A,It explains why flags are not defined as named bits. What applies to them is in the other rows.
+5.2.8,MAY,"Fewer than 32 bits may be accepted, with the missing ones as zero.",,
+5.2.8,INFO,"Flags have at least 32 bits, and zeros at the end are sent.",,
+5.2.9,MUST,Encryption also protects the integrity of the data.,,
+5.2.9,MAY,Fields marked OPTIONAL in the ASN.1 can be left out.,N/A,The keyword is only the ASN.1 word OPTIONAL. The other rows have the format.
+5.2.9,INFO,"Encrypted data has an encryption type, the version of a long-term key and the ciphertext.",,
+5.3,SHOULD,The authentication time is used when there is no start time.,,
+5.3,MAY,"A server may refuse tickets without addresses, and may rely on the KDC for the check of the realms transited.",,
+5.3,INFO,"The format of a ticket and its encrypted part, and the meaning of the flags and fields.",,
+5.4,INFO,The messages between the client and the KDC.,N/A,It is an introduction to the sections below it.
+5.4.1,MUST,"A TGS-REQ has a PA-TGS-REQ, and a nonce is never used again.",,
+5.4.1,SHOULD,The current time is used when a request has no start time.,N/A,It is for the KDC.
+5.4.1,MAY,"Additional tickets may be sent, such as the TGT for user-to-user authentication.",,
+5.4.1,INFO,The fields and options of a request to the KDC.,,
+5.4.2,MUST,The time of a last request is interpreted according to its type.,,
+5.4.2,SHOULD,"The expiration of the key is the earlier one of the key and the account, and is told in the last requests.",N/A,It is for the KDC.
+5.4.2,MAY,Either tag may be accepted for the encrypted part. The client may compare the fields with the request and show the last requests.,,
+5.4.2,INFO,The fields of a reply of the KDC. The nonce is that of the request.,,
+5.5,INFO,The messages between the client and the service.,N/A,It is an introduction to the sections below it.
+5.5.1,MUST,The option MUTUAL-REQUIRED asks for a KRB_AP_REP.,N/A,The keyword is only a part of the name of the option. The answer to it is accounted for in section 3.2.4.
+5.5.1,SHOULD,"The initial sequence number is random over all possible values, and not zero.",,
+5.5.1,MAY,"Negative sequence numbers may be accepted for large ones, and one that is left out for zero.",,
+5.5.1,INFO,"The format of the KRB_AP_REQ, its options and the authenticator.",,
+5.5.2,MAY,Fields marked OPTIONAL in the ASN.1 can be left out.,N/A,The keyword is only the ASN.1 word OPTIONAL. The other rows have the format.
+5.5.2,INFO,"The format of the KRB_AP_REP, which is encrypted with the session key and the key usage 12.",,
+5.5.3,MAY,The name of the client may be left out of an error if it is not known.,,
+5.5.3,INFO,An error for a KRB_AP_REQ has the time of the authenticator if that could be decrypted.,,
+5.6,INFO,A message with protected integrity.,N/A,It is an introduction to the section below it.
+5.6.1,MAY,"The address of the recipient may be left out, and such messages may be refused.",,
+5.6.1,INFO,"The format of the KRB_SAFE, with a keyed checksum with the key usage 15.",,
+5.7,INFO,An encrypted message.,N/A,It is an introduction to the section below it.
+5.7.1,MAY,Fields marked OPTIONAL in the ASN.1 can be left out.,N/A,The keyword is only the ASN.1 word OPTIONAL. The other rows have the format.
+5.7.1,INFO,"The format of the KRB_PRIV, which is encrypted with the key usage 13.",,
+5.8,INFO,A message that carries credentials.,N/A,It is an introduction to the section below it.
+5.8.1,MUST,A nonce is never used again.,,
+5.8.1,MAY,An application may require a nonce that it generated.,,
+5.8.1,INFO,"The format of the KRB_CRED, with the tickets and an encrypted part that describes each.",,
+5.9,SHOULD,"The fields of an error, which is not authenticated, are not used for anything critical to security.",,
+5.9.1,SHOULD,The name and realm of the client are left out if they are not known.,,
+5.9.1,MAY,The e-data may be TYPED-DATA.,,
+5.9.1,INFO,The format of the KRB_ERROR. Fields that are known are filled in.,,
+5.10,INFO,The application tag numbers.,,
+6,INFO,Constraints on names.,N/A,It is only a heading.
+6.1,MUST,"Realm names follow the conventions for the domain, X.500 and other styles.",N/A,It is for those who name realms.
+6.1,MAY,The authority to use a realm name may come from that of the parent realm.,N/A,It is for those who name realms.
+6.1,INFO,"Realm names are case sensitive, and have the style of a domain, an X.500 name or another one.",,
+6.2,MUST,Two principals differ in more than the name type.,N/A,It is for those who name principals.
+6.2,SHOULD,"The name type fits the form of the name, and is not significant when names are compared.",,
+6.2.1,MUST,The host name in the name of a service is in lower case when it is not case sensitive.,,
+6.2.1,MAY,"The first component may be ""host"" for services with the privileges of the system.",N/A,"It is for application protocols, and the caller chooses the name."
+7,INFO,Constants and other values.,N/A,It is only a heading.
+7.1,MUST,"The unspecified, loopback and IPv6 link-local addresses are never sent, and IPv4-mapped ones have type 2. NetBIOS addresses end in NUL. Directional addresses are only for senders.",,
+7.1,SHOULD,"The IPv4 loopback address is not sent. Directional addresses are 0 and 1, and for receivers that support them.",,
+7.2,INFO,Transports between the client and the KDC.,N/A,It is an introduction to the sections below it.
+7.2.1,MUST,"A KDC accepts UDP, answers with it, and has the client use TCP when a response is too big.",,
+7.2.1,SHOULD,Clients support UDP and find the KDC with KDC discovery.,,
+7.2.1,MAY,A KDC may use other ports.,N/A,It is for the KDC. The client takes the port from the configuration or DNS.
+7.2.2,MUST,Clients support TCP and expect the stream to be closed after a response. The high bit of the length is zero.,,
+7.2.2,SHOULD,"Clients find the KDC with KDC discovery, and close a stream that they no longer need.",,
+7.2.2,MAY,"Clients may try UDP first. A stream may be kept open, and may have several requests.",,
+7.2.2,INFO,Each message has its length before it in 4 octets.,,
+7.2.3,MUST,The client has a way to find the KDCs.,,
+7.2.3.1,INFO,"Names of realms should not only differ in case, as DNS is not case sensitive.",N/A,It is for those who name realms.
+7.2.3.2,MUST,"There are records for UDP and TCP, and for realms in the style of a domain.",N/A,It is for those who operate the DNS of a realm.
+7.2.3.2,SHOULD,The port in the records is 88 unless the KDC uses another.,N/A,It is for those who operate the DNS of a realm.
+7.2.3.2,INFO,"The SRV records of the KDCs are named after the service ""kerberos"", the transport and the realm.",,
+7.2.3.3,INFO,An example in which the records have different priorities.,,
+7.3,INFO,"The ticket-granting service is krbtgt and the realm, with the type NT-SRV-INST.",,
+7.4,MAY,The OID id-krb5 may identify Kerberos messages in other protocols.,NONE,"There is no constant for this OID, and nothing identifies messages with it."
+7.5,MUST,A value outside of the range of a constant does not cause a failure that is not clean.,,
+7.5,MAY,A request with a value outside of the range of a constant may be refused.,,
+7.5.1,INFO,The key usage numbers.,,
+7.5.2,INFO,The types of pre-authentication data and typed data.,,
+7.5.3,INFO,The address types.,,
+7.5.4,INFO,The authorization data types.,,
+7.5.5,INFO,The types of the encoding of the realms transited.,,
+7.5.6,INFO,The version of the protocol.,,
+7.5.7,INFO,The message types.,,
+7.5.8,INFO,The name types.,,
+7.5.9,INFO,The error codes.,,
+8,INFO,Which options are needed to interoperate.,N/A,It is an introduction to the sections below it.
+8.1,MUST,"UDP and TCP, AES-256, hierarchical realms, DOMAIN-X500-COMPRESS, PA-ENC-TIMESTAMP, ETYPE-INFO2, mutual authentication, proxies, forwarded tickets and user-to-user authentication are supported.",,
+8.1,SHOULD,"AES-128, triple DES, DES and ETYPE-INFO are supported. Tickets have no addresses by default. Directional addresses are used when there are no others.",,
+8.1,MAY,"Other mechanisms, encodings and checksums may be supported.",N/A,It only allows more than what is required. RFC 8009 and RFC 6803 have the additional encryption types.
+8.2,INFO,Recommended lifetimes and other settings of a KDC.,N/A,It is for the KDC.
+9,INFO,The registries for the numbers of the protocol.,N/A,It is for IANA.
+10,MUST,The protocol that synchronizes the clocks is secured.,N/A,It is for the operator of the host.
+10,SHOULD,Stronger encryption than single DES is used when possible.,,
+10,INFO,DNS is not used to map the name of a host to another. A login is verified with a ticket for the host.,,
+11,INFO,Acknowledgements.,N/A,It has credits only.
+A,MAY,Fields marked OPTIONAL in the ASN.1 can be left out.,N/A,The keyword is only the ASN.1 word OPTIONAL. The other rows have the format.
+A,INFO,The ASN.1 module with the types of section 5.,N/A,"It repeats the types, which are accounted for in the sections that define them."
+B,SHOULD,The recommendation for pre-authentication was changed to SHOULD.,N/A,It only quotes the change. Section 3.1 has the requirement.
+B,MAY,The recommendation for pre-authentication was MAY before.,N/A,It only quotes the change. Section 3.1 has the requirement.
+B,INFO,The differences to RFC 1510.,N/A,It is a list of changes. The sections that it names have the requirements.

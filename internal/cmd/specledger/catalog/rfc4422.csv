@@ -1,0 +1,49 @@
+section,qualifier,summary,status,reason
+1,INFO,An introduction to SASL.,N/A,It is an introduction.
+1.1,INFO,Who the document is for.,N/A,It is an introduction.
+1.2,INFO,The relationship to other documents.,N/A,It is about other documents.
+1.3,INFO,The key words and notation.,N/A,It only defines the key words.
+2,INFO,The concepts of identities.,N/A,It is an introduction.
+3,INFO,An overview of the authentication exchange.,NONE,The library has no SASL exchange. The application has to do it.
+3.1,INFO,The names of mechanisms have up to 20 characters.,NONE,"The library has no SASL mechanism, and so no name for one."
+3.2,INFO,Mechanisms are negotiated in a way that the protocol defines.,NONE,The library has no SASL exchange. The application has to do it.
+3.3,INFO,"The client requests a mechanism, with an optional first response.",NONE,The library has no SASL exchange. The application has to do it.
+3.4,INFO,Challenges and responses are exchanged until there is an outcome.,NONE,The library has no SASL exchange. The application has to do it.
+3.4.1,INFO,The authorization identity is a string without a null character.,NONE,There is nothing that carries or checks an authorization identity.
+3.5,INFO,Each side can abort the exchange.,NONE,The library has no SASL exchange. The application has to do it.
+3.6,INFO,The server tells the client the outcome.,NONE,The library has no SASL exchange. The application has to do it.
+3.7,MUST,"A buffer isn't larger than the other side accepts, and the connection is closed if one cannot be made or decoded.",,
+3.7,SHOULD,"The connection is closed gracefully, and also if a length is over the maximum.",,
+3.7,INFO,"Each buffer has its length in front, with four octets in network byte order.",,
+3.8,INFO,A second security layer replaces the first.,NONE,A SecureConn has the same session for as long as it exists. The application has to make another one for another layer.
+4,MUST,What the specification of a protocol has to say about SASL.,N/A,It is for authors of protocols.
+4,SHOULD,What the specification of a protocol should say about SASL.,N/A,It is for authors of protocols.
+5,MUST,What the specification of a mechanism has to say.,N/A,It is for authors of mechanisms.
+5,SHOULD,What the specification of a mechanism should say.,N/A,It is for authors of mechanisms.
+6,INFO,An overview of security considerations.,N/A,It is an introduction.
+6.1,INFO,Active attacks.,N/A,It is only a heading.
+6.1.1,SHOULD,The connection is closed if the integrity of data is lost.,,
+6.1.2,SHOULD,"Nothing weaker than required is offered, negotiated or accepted, and a changed list of mechanisms closes the connection.",,
+6.1.3,INFO,Some mechanisms can be replayed.,,
+6.1.4,INFO,Most security layers cannot detect that data was cut off at the end.,N/A,"It is for authors of protocols, which need a message that ends a session."
+6.1.5,MUST,Memory isn't allocated for a length without a check.,,
+6.1.5,SHOULD,"A buffer that is too large is handled gracefully, and the connection is closed.",,
+6.2,INFO,Many mechanisms are open to eavesdropping and guessing.,N/A,"It is about other mechanisms in general, and has no requirement."
+6.3,SHOULD,A layer is replaced by authenticating again before it expires.,,
+6.4,INFO,Considerations for authors and distributed servers.,N/A,"It is for authors of protocols and mechanisms, and for operators."
+7,INFO,IANA considerations.,N/A,It is for IANA.
+7.1,INFO,The registry of mechanisms.,N/A,It is for IANA.
+7.1.1,INFO,How to register a mechanism.,N/A,It is for IANA.
+7.1.2,INFO,How to register a family of mechanisms.,N/A,It is for IANA.
+7.1.3,INFO,Comments on registrations.,N/A,It is for IANA.
+7.1.4,INFO,Changes to registrations.,N/A,It is for IANA.
+7.2,INFO,The registrations that change.,N/A,It is for IANA.
+8,INFO,References.,N/A,It is a list of references.
+8.1,INFO,Normative references.,N/A,It is a list of references.
+8.2,INFO,Informative references.,N/A,It is a list of references.
+9,INFO,Acknowledgements.,N/A,It is a list of thanks.
+A,INFO,The mechanism EXTERNAL.,N/A,"It is another mechanism, which doesn't use Kerberos."
+A.1,INFO,The specification of EXTERNAL.,N/A,"It is another mechanism, which doesn't use Kerberos."
+A.2,INFO,Examples of EXTERNAL.,N/A,They are examples.
+A.3,INFO,The security of EXTERNAL.,N/A,"It is another mechanism, which doesn't use Kerberos."
+B,MUST,The changes since RFC 2222.,N/A,"It is a history, and repeats rules for authors of specifications."

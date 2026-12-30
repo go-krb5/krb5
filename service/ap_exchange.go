@@ -41,9 +41,8 @@ func transitedOptions(s *Settings) (opts []messages.VerifyOption) {
 // The credentials are returned only when the AP_REQ is valid. When it is not, they are nil, so that nothing marked
 // authenticated is handed back together with an error.
 //
-// ASVS v5.0.0-7.2.1, v5.0.0-8.3.1: The client is authenticated by the service with its own key.
-//
-// ASVS v5.0.0-16.5.3: No credentials are returned with an error.
+// ASVS v5.0.0-7.2.1 (L1 / FULL): the ticket is verified by the service itself, with its own key.
+// ASVS v5.0.0-16.5.3 (L2 / FULL): no credentials are returned with an error.
 func VerifyAPREQ(apReq *messages.APReq, s *Settings) (bool, *credentials.Credentials, error) {
 	var opts []messages.VerifyOption
 
@@ -60,14 +59,17 @@ func VerifyAPREQ(apReq *messages.APReq, s *Settings) (bool, *credentials.Credent
 
 	opts = append(opts, transitedOptions(s)...)
 
-	// ASVS v5.0.0-6.8.2, v5.0.0-9.1.1, v5.0.0-9.2.1, v5.0.0-9.2.3: The ticket has to be from the KDC, for this service
-	// and valid now, and the client has to have its key.
+	// ASVS v5.0.0-9.1.1 (L1 / FULL): the ticket has to decrypt with a key of this service, and the authenticator with
+	// the key in the ticket.
+	// ASVS v5.0.0-9.2.1 (L1 / FULL): the ticket has to be valid now, within the clock skew.
 	ok, err := apReq.Verify(s.Keytab, s.MaxClockSkew(), s.ClientAddress(), s.KeytabPrincipal(), opts...)
 	if err != nil || !ok {
 		return false, nil, err
 	}
 
-	// ASVS v5.0.0-8.2.4: A ticket that works from any address is refused if the service requires addresses.
+	// ASVS v5.0.0-8.2.4 (L3 / PARTIAL): a ticket that works from any address is only refused with RequireHostAddr,
+	// which isn't the default.
+	// RFC4120 §5.3 (MAY / FULL): a service can refuse tickets without addresses with the RequireHostAddr setting.
 	if s.RequireHostAddr() && !slices.ContainsFunc(apReq.Ticket.DecryptedEncPart.CAddr, func(h types.HostAddress) bool {
 		return h.AddrType != addrtype.NetBios || !s.IgnoreNetBIOSTicketAddresses()
 	}) {
@@ -75,8 +77,12 @@ func VerifyAPREQ(apReq *messages.APReq, s *Settings) (bool, *credentials.Credent
 			messages.NewKRBError(apReq.Ticket.SName, apReq.Ticket.Realm, errorcode.KRB_AP_ERR_BADADDR, "ticket does not contain HostAddress values required")
 	}
 
+	// RFC4121 §4.1.1.2 (MAY / FULL): the bindings of the initiator are ignored if the service has none.
+	// RFC4121 §7 (INFO / FULL): the bindings of the initiator are ignored if the service has none. The initiator isn't
+	// told.
 	if cb := s.RequireChannelBinding(); cb != nil {
-		// ASVS v5.0.0-12.3.5: The client has to be at the other end of the same TLS connection.
+		// ASVS v5.0.0-12.3.5 (L3 / PARTIAL): the client has to be at the other end of the same TLS connection, but only
+		// with RequireChannelBinding.
 		if err = verifyChannelBinding(apReq, cb); err != nil {
 			return false, nil, err
 		}
@@ -94,15 +100,22 @@ func VerifyAPREQ(apReq *messages.APReq, s *Settings) (bool, *credentials.Credent
 	distinct := s.AcceptDistinctAuthenticatorsWithSameTime()
 
 	rc := GetReplayCache(s.MaxClockSkew())
-	// ASVS v5.0.0-6.8.3: A ticket and authenticator that were presented before are refused.
+	// RFC4120 §3.2.2 (SHOULD / FULL): an authenticator that was presented before is refused.
+	// RFC4120 §3.2.3 (INFO / FULL): a replay gives KRB_AP_ERR_REPEAT.
+	// MS-KILE §3.1.1.1 (MUST / FULL): the replay cache is always used and cannot be turned off.
 	if rc.isReplay(sname, srealm, apReq.Authenticator, newAuthenticatorHash(apReq.EncryptedAuthenticator), distinct) {
 		return false, nil,
 			messages.NewKRBError(apReq.Ticket.SName, apReq.Ticket.Realm, errorcode.KRB_AP_ERR_REPEAT, "replay detected")
 	}
 
+	// RFC8062 §5 (MUST / PARTIAL): a service accepts the anonymous principal of any realm, but a client cannot ask for
+	// such a ticket.
+	// RFC8062 §8 (MUST / NONE): an anonymous client is accepted like any other, and nothing in the credentials says so.
+	// A service that needs an identity has to compare the name to WELLKNOWN/ANONYMOUS itself.
+	// RFC8062 §8 (MAY / NONE): there is no option to refuse anonymous clients.
 	creds := credentials.NewFromPrincipalName(apReq.Ticket.DecryptedEncPart.CName, apReq.Ticket.DecryptedEncPart.CRealm)
 	creds.SetAuthTime(time.Now().UTC())
-	// ASVS v5.0.0-7.3.2: The identity isn't valid for longer than the ticket.
+	// ASVS v5.0.0-7.3.2 (L2 / PARTIAL): the identity expires with the ticket, but the application has to check Expired.
 	creds.SetValidUntil(apReq.Ticket.DecryptedEncPart.EndTime)
 
 	if err = extractDelegatedCredential(apReq, creds); err != nil {
@@ -113,7 +126,7 @@ func VerifyAPREQ(apReq *messages.APReq, s *Settings) (bool, *credentials.Credent
 		return false, nil, err
 	}
 
-	// ASVS v5.0.0-2.3.1, v5.0.0-16.5.3: The client is only authenticated after every check has succeeded.
+	// ASVS v5.0.0-2.3.1 (L1 / FULL): the client is only marked as authenticated after every check has succeeded.
 	creds.SetAuthenticated(true)
 
 	return true, creds, nil
@@ -132,7 +145,11 @@ func setPACCredentials(tkt *messages.Ticket, creds *credentials.Credentials, s *
 		opts = append(opts, pac.AllowMissingLogonInfo())
 	}
 
-	// ASVS v5.0.0-6.8.2: The signature of the PAC is validated before its claims are used.
+	// ASVS v5.0.0-6.8.2 (L2 / FULL): the signature of the service on the PAC is verified before its claims are used.
+	// MS-KILE §3.4.5.3 (MUST / FULL): the PAC is looked for and its server signature verified, unless DecodePAC turns
+	// it off.
+	// MS-KILE §3.4.5.3 (MUST / NONE): KERB_AUTH_DATA_TOKEN_RESTRICTIONS and KERB_AUTH_DATA_LOOPBACK are not looked for.
+	// They are ignored, as a server has to do when the client is on another machine.
 	isPAC, p, err := tkt.GetPACType(s.Keytab, s.KeytabPrincipal(), s.Logger(), opts...)
 	if isPAC && err != nil {
 		return err
@@ -145,7 +162,8 @@ func setPACCredentials(tkt *messages.Ticket, creds *credentials.Credentials, s *
 	return nil
 }
 
-// ASVS v5.0.0-6.8.3: The name is one that a client cannot change, so a changed ticket isn't taken for a new one.
+// ASVS v5.0.0-6.8.3 (L2 / PARTIAL): a ticket that is renamed to another service whose entry in the keytab has the same
+// key counts as a new one, so it can be replayed. Set KeytabPrincipal to prevent it.
 func replayCacheService(tkt *messages.Ticket, s *Settings) (sname types.PrincipalName, srealm string) {
 	if kp := s.KeytabPrincipal(); kp != nil {
 		return *kp, tkt.Realm
@@ -175,8 +193,7 @@ func newBadChannelBindingError(apReq *messages.APReq, etext string) error {
 	}
 }
 
-// ASVS v5.0.0-12.3.5, v5.0.0-16.5.3: A binding that is missing or cannot be read is refused like one that doesn't
-// match.
+// ASVS v5.0.0-16.5.3 (L2 / FULL): a binding that is missing or can't be read is refused like one that doesn't match.
 func verifyChannelBinding(apReq *messages.APReq, cb *gssapi.ChannelBinding) error {
 	cksum := apReq.Authenticator.Cksum.Checksum
 
@@ -194,9 +211,14 @@ func verifyChannelBinding(apReq *messages.APReq, cb *gssapi.ChannelBinding) erro
 		return newBadChannelBindingError(apReq, fmt.Sprintf("authenticator GSSAPI checksum could not be read: %s", err.Error()))
 	}
 
+	// RFC1964 §1.1.1 (RECOMMENDED / NONE): the address in the bindings should be compared with those of the ticket.
+	// Only the one of ClientAddress is.
 	expected := cb.Bnd()
 
-	// ASVS v5.0.0-11.2.4: The comparison is in constant time.
+	// ASVS v5.0.0-11.2.4 (L3 / FULL): the comparison is in constant time.
+	//
+	// RFC2743 §1.1.6 (INFO / FULL): the bindings of both sides have to match.
+	// RFC2744 §3.11 (INFO / FULL): the bindings of both sides have to match.
 	if !hmac.Equal(c.Bnd[:], expected[:]) {
 		return newBadChannelBindingError(apReq, "channel binding mismatch")
 	}
@@ -224,10 +246,9 @@ func newBadDelegationError(apReq *messages.APReq, etext string) error {
 	}
 }
 
-// ASVS v5.0.0-16.5.3: Delegated credentials that cannot be used are an error rather than ignored.
-//
-// MISS ASVS v5.0.0-13.2.2, v5.0.0-14.2.6: Only what is needed should be accepted. A service cannot refuse a delegated
-// ticket, which gives it the whole identity of the client.
+// ASVS v5.0.0-16.5.3 (L2 / FULL): delegated credentials that can't be used are an error rather than ignored.
+// ASVS v5.0.0-13.2.2 (L2 / NONE): a service can't refuse a delegated ticket, which gives it the whole identity of the
+// client.
 func extractDelegatedCredential(apReq *messages.APReq, creds *credentials.Credentials) error {
 	cksum := apReq.Authenticator.Cksum.Checksum
 
@@ -239,6 +260,8 @@ func extractDelegatedCredential(apReq *messages.APReq, creds *credentials.Creden
 
 	if err := c.Unmarshal(cksum); err != nil {
 		if _, ok := errors.AsType[gssapi.ChecksumLgthError](err); ok {
+			// RFC4121 §4.1.1 (MUST / PARTIAL): a checksum whose Bnd isn't 16 octets long doesn't have the required
+			// format. It is accepted without its flags unless channel bindings are required.
 			return nil
 		}
 
@@ -272,16 +295,21 @@ func extractDelegatedCredential(apReq *messages.APReq, creds *credentials.Creden
 func decryptDelegatedCredential(cred *messages.KRBCred, apReq *messages.APReq) error {
 	keys := make([]types.EncryptionKey, 0, 2)
 
+	// RFC4121 §4.1.1 (MUST / PARTIAL): the credential has to be encrypted in the session key. One encrypted in the
+	// subkey of the initiator is accepted too.
 	if len(apReq.Authenticator.SubKey.KeyValue) > 0 {
 		keys = append(keys, apReq.Authenticator.SubKey)
 	}
 
-	// ASVS v5.0.0-9.1.3: The keys are only those of this exchange.
+	// ASVS v5.0.0-9.1.3 (L1 / FULL): the only keys that are tried are those of this exchange.
 	keys = append(keys, apReq.Ticket.DecryptedEncPart.Key)
 
 	var err error
 
+	// RFC4120 §3.6.2 (INFO / FULL): the subkey is tried before the session key of the ticket.
 	for _, key := range keys {
+		// RFC6448 §5 (MUST / FULL): an unencrypted KRB-CRED is only accepted from within the authenticator, which is
+		// encrypted with the session key that only the client and the service have.
 		if err = cred.DecryptEncPart(key); err == nil {
 			return nil
 		}
@@ -290,7 +318,6 @@ func decryptDelegatedCredential(cred *messages.KRBCred, apReq *messages.APReq) e
 	return fmt.Errorf("could not decrypt the delegated credential with the authenticator subkey or the ticket session key: %w", err)
 }
 
-// MISS ASVS v5.0.0-12.3.5: A client that supports binding but sent none is accepted, so relaying isn't prevented.
 func verifyChannelBindingSupport(apReq *messages.APReq) error {
 	cksum := apReq.Authenticator.Cksum.Checksum
 
@@ -308,6 +335,8 @@ func verifyChannelBindingSupport(apReq *messages.APReq) error {
 		return nil
 	}
 
+	// MS-KILE §3.4.5 (SHOULD / FULL): with RequireChannelBindingSupport, a request that has neither a channel binding
+	// nor KERB_AP_OPTIONS_CBT is refused. The parameter is off by default.
 	if types.ADAPOptionsFromAuthorizationData(apReq.Authenticator.AuthorizationData).Has(types.ADAPOptionsCBT) {
 		return nil
 	}
@@ -316,12 +345,20 @@ func verifyChannelBindingSupport(apReq *messages.APReq) error {
 		"authenticator carries no channel binding and does not advertise KERB_AP_OPTIONS_CBT, so the client cannot bind to the outer channel")
 }
 
-// ASVS v5.0.0-15.3.1: Only the fields that an application needs are taken from the PAC.
+// ASVS v5.0.0-15.3.1 (L1 / FULL): only the fields that an application needs are taken from the PAC.
+// MS-KILE §3.4.5.3 (INFO / PARTIAL): the application gets the SIDs of the groups and the extra SIDs, but the user and
+// the primary group only as RIDs.
+// MS-KILE §3.4.5.3 (SHOULD / NONE): the claims of the user and the groups of the device are not passed on.
 func adCredentials(p pac.PACType) credentials.ADCredentials {
 	var ad credentials.ADCredentials
 
 	// The logon information is absent only from a PAC accepted with AcceptPACWithoutLogonInfo.
 	if v := p.KerbValidationInfo; v != nil {
+		// MS-PAC §2.5 (SHOULD / PARTIAL): the application gets the logoff time, and has to warn the user itself.
+		// MS-PAC §2.5 (INFO / PARTIAL): the kick off time is not passed on. The end time of the ticket, which the
+		// credentials are valid until, takes its place.
+		// MS-PAC §2.5 (INFO / NONE): a user ID of zero is passed on like any other, although the first extra SID is then
+		// the one of the account.
 		ad = credentials.ADCredentials{
 			GroupMembershipSIDs: v.GetGroupMembershipSIDs(),
 			LogOnTime:           v.LogOnTime.Time(),
@@ -338,6 +375,9 @@ func adCredentials(p pac.PACType) credentials.ADCredentials {
 	}
 
 	if d := p.S4UDelegationInfo; d != nil {
+		// MS-SFU §2.2.4 (INFO / FULL): the application gets the services that the user was delegated through.
+		// MS-SFU §5.1 (INFO / FULL): the application can see from these services that a ticket did not come from the
+		// user.
 		for _, s := range d.S4UTransitedServices {
 			ad.DelegatedThrough = append(ad.DelegatedThrough, s.Value)
 		}

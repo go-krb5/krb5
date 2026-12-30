@@ -42,8 +42,7 @@ type Client struct {
 // NewWithPassword creates a new client from a password credential.
 // Set the realm to empty string to use the default realm from config.
 //
-// MISS ASVS v5.0.0-6.3.3: Access should need more than one factor. The password is the only one, as neither PKINIT nor
-// OTP pre-authentication is implemented.
+// ASVS v5.0.0-6.3.3 (L2 / NONE): the password is the only factor, as neither PKINIT nor OTP is implemented.
 func NewWithPassword(username, realm, password string, krb5conf *config.Config, settings ...func(*Settings)) *Client {
 	creds := credentials.New(username, realmOrDefault(realm, krb5conf))
 
@@ -61,8 +60,8 @@ func NewWithPassword(username, realm, password string, krb5conf *config.Config, 
 // NewWithKeytab creates a new client from a keytab credential.
 // Set the realm to empty string to use the default realm from config.
 //
-// ASVS v5.0.0-13.2.1: A service authenticates with an account of its own, whose long-term key is only used to get
-// tickets of a limited lifetime.
+// ASVS v5.0.0-13.2.1 (L2 / FULL): a service has an account of its own, whose long-term key is only used to get tickets
+// with a limited lifetime.
 func NewWithKeytab(username, realm string, kt *keytab.Keytab, krb5conf *config.Config, settings ...func(*Settings)) *Client {
 	creds := credentials.New(username, realmOrDefault(realm, krb5conf))
 
@@ -103,6 +102,8 @@ func NewFromCCache(c *credentials.CCache, krb5conf *config.Config, settings ...f
 		NameString: []string{tgsName, c.DefaultPrincipal.Realm},
 	}
 
+	// RFC8062 §4.1 (MUST / PARTIAL): the name and realm of an anonymous client in the cache are used for later
+	// requests. A cache from anonymous PKINIT is refused, as its ticket granting ticket is not for the anonymous realm.
 	cred, ok := c.GetEntry(spn)
 	if !ok {
 		return cl, errors.New("TGT not found in CCache")
@@ -164,13 +165,12 @@ func NewFromCCache(c *credentials.CCache, krb5conf *config.Config, settings ...f
 // Without an error, the parameters that decrypted the last verified AS_REP are used, since a KDC only sends them when
 // it asks for pre-authentication, and an unauthenticated KRBError must not decide the key of a later request.
 //
-// ASVS v5.0.0-9.1.1: The parameters for later logins come from a reply that has been verified, not from an
+// ASVS v5.0.0-9.1.1 (L1 / FULL): the parameters for later logins come from a reply that was verified, not from an
 // unauthenticated error.
 func (cl *Client) Key(etype etype.EType, kvno int, krberr *messages.KRBError) (types.EncryptionKey, int, error) {
 	if cl.Credentials.HasKeytab() && etype != nil {
 		return cl.Credentials.Keytab().GetEncryptionKey(cl.Credentials.CName(), cl.Credentials.Domain(), kvno, etype.GetETypeID())
 	} else if cl.Credentials.HasPassword() {
-		// ASVS v5.0.0-11.2.5: The default salt comes from the identity of the client, not from the error of the KDC.
 		cname, realm := cl.Credentials.CName(), cl.Credentials.Domain()
 
 		pas, err := cl.keyPAData(krberr)
@@ -183,6 +183,9 @@ func (cl *Client) Key(etype etype.EType, kvno int, krberr *messages.KRBError) (t
 		// the explicit salt in the pre-authentication data is taken from it; the default salt comes from the
 		// identity this client is authenticating as, so an attacker cannot pick the salt the password is
 		// stretched with.
+		//
+		// RFC4120 §1.7 (MAY / FULL): the secret key of a user is derived from the password.
+		// MS-KILE §3.1.1.2 (MUST / FULL): for AES the password is used as the UTF-8 octets of the string.
 		key, _, err := crypto.GetKeyFromPassword(cl.Credentials.Password(), cname, realm, etype.GetETypeID(),
 			paDataForEType(pas, etype.GetETypeID()))
 
@@ -207,11 +210,13 @@ func (cl *Client) keyPAData(krberr *messages.KRBError) (types.PADataSequence, er
 	// RFC 4120 Section 5.2.7.3: "clients SHOULD ignore a PA-PW-SALT accompanying a KRB-ERROR message that
 	// requests additional pre-authentication". https://www.rfc-editor.org/rfc/rfc4120#section-5.2.7.3
 	//
-	// ASVS v5.0.0-2.2.1: Input that RFC 4120 says to ignore, as nothing authenticates it, is removed.
+	// ASVS v5.0.0-2.2.1 (L1 / FULL): a PA-PW-SALT is removed, as nothing authenticates it.
+	// RFC4120 §5.2.7.3 (SHOULD / FULL): the salt that comes with a request for pre-authentication is ignored.
 	return slices.DeleteFunc(pas, func(pa types.PAData) bool { return pa.PADataType == patype.PA_PW_SALT }), nil
 }
 
-// ASVS v5.0.0-9.1.2: A reply cannot switch the key to another encryption type than the one chosen.
+// ASVS v5.0.0-9.1.2 (L1 / FULL): parameters for another encryption type than the chosen one are left out, so they can't
+// switch the key to it.
 func paDataForEType(pas types.PADataSequence, etypeID int32) types.PADataSequence {
 	var out types.PADataSequence
 
@@ -243,6 +248,8 @@ func paDataForEType(pas types.PADataSequence, etypeID int32) types.PADataSequenc
 					break
 				}
 			}
+		// RFC4120 §1.5.1 (SHOULD / FULL): pre-authentication data of an unknown type is kept as it is and otherwise
+		// ignored.
 		default:
 			out = append(out, pa)
 		}
@@ -304,7 +311,9 @@ func (cl *Client) Login() error {
 			return krberror.Errorf(err, krberror.KRBMsgError, "no user credentials available and error getting any existing session")
 		}
 
-		// ASVS v5.0.0-7.3.2, v5.0.0-9.2.1: A ticket granting ticket is not used after it has expired.
+		// ASVS v5.0.0-7.3.2 (L2 / FULL): without a password or keytab, there is no new login once the ticket granting
+		// ticket has expired.
+		// ASVS v5.0.0-9.2.1 (L1 / FULL): a ticket granting ticket that has expired isn't used.
 		if time.Now().UTC().After(endTime) {
 			return krberror.New(krberror.KRBMsgError, "cannot login, no user credentials available and no valid existing session")
 		}
@@ -367,6 +376,8 @@ func (cl *Client) realmLogin(realm string) (err error) {
 		NameString: []string{tgsName, realm},
 	}
 
+	// RFC4120 §1.2 (INFO / FULL): a ticket for the ticket granting service of another realm is requested from the KDC
+	// of the realm of the client.
 	_, tgsRep, err := cl.TGSREQGenerateAndExchange(spn, home, tgt, skey, false)
 	if err != nil {
 		return err
@@ -379,21 +390,21 @@ func (cl *Client) realmLogin(realm string) (err error) {
 
 // Destroy stops the auto-renewal of all sessions and removes the sessions and cache entries from the client.
 //
-// ASVS v5.0.0-7.4.1: A session can be ended, which stops its renewal and removes its tickets and credentials from the
-// client.
+// ASVS v5.0.0-7.4.1 (L1 / PARTIAL): the renewal stops and the tickets are removed from the client, but those that were
+// issued stay valid until they expire, since Kerberos has no revocation.
+// ASVS v5.0.0-14.2.7 (L3 / PARTIAL): the keys and the password are released to the garbage collector, but not
+// overwritten.
 //
-// MISS ASVS v5.0.0-14.2.7: Sensitive data should be deleted when it is no longer needed. The keys and the password are
-// released to the garbage collector but not overwritten.
+// RFC7235 §6.2 (INFO / FULL): the user can discard the tickets that are kept for later requests.
 //
-// UNAVOIDABLE MISS ASVS v5.0.0-7.4.1: A session should not be usable after it is ended. Tickets that were issued stay
-// valid until they expire, since Kerberos has no revocation.
+// RFC2743 §2.1.2 (INFO / FULL): the tickets, their keys, and the password or keytab are dropped.
 func (cl *Client) Destroy() {
 	creds := credentials.New("", "")
 
 	cl.sessions.destroy()
 	cl.cache.clear()
-	// MISS ASVS v5.0.0-15.4.1: Shared state should be synchronized. This field is replaced without a lock while other
-	// goroutines, such as those that renew sessions, can read it.
+	// ASVS v5.0.0-15.4.1 (L3 / NONE): this field is replaced without a lock, while other goroutines such as those that
+	// renew sessions can read it.
 	cl.Credentials = creds
 	cl.Log("client destroyed")
 }
@@ -459,7 +470,7 @@ func (cl *Client) Diagnostics(w io.Writer) error {
 
 // Print writes the details of the client to the [io.Writer] provided.
 //
-// ASVS v5.0.0-14.2.6, v5.0.0-16.2.5: Passwords, keys and tickets are left out of the diagnostics.
+// ASVS v5.0.0-14.2.6 (L3 / FULL): passwords, keys and tickets are left out of the diagnostics.
 func (cl *Client) Print(w io.Writer) {
 	c, _ := cl.Credentials.JSON()
 	fmt.Fprintf(w, "Credentials:\n%s\n", c)
