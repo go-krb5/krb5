@@ -78,8 +78,7 @@ These are met by default, as far as a library can. The exceptions are in the lis
     and is within its validity time, with 5 minutes of clock skew. The key comes from the keytab, never from the token.
     A client doesn't check the end time of a ticket that a KDC gives it.
   - Identity (6.8.1 to 6.8.3): the realms that a client was authenticated through are checked, the signature that the
-    service can verify on a PAC is verified, and service.VerifyAPREQ refuses a replay to the same process. That needs
-    service.KeytabPrincipal if names in the keytab share a key, see Defaults to change.
+    service can verify on a PAC is verified, and service.VerifyAPREQ refuses a replay to the same process.
   - Cryptography (9.1.2, 11.2.5, 11.3.1, 11.3.3, 11.5.1): only registered encryption types are used, and RC4 and triple
     DES aren't registered. Integrity is verified before plaintext is returned. Random values are from crypto/rand.
   - Input (1.4.1, 1.4.2, 1.5.2, 2.2.1): lengths and counts in messages, keytabs and credential caches are checked before
@@ -113,9 +112,6 @@ These settings give up part of that. An audit should look for each of them:
 These defaults are for interoperability, or because the library can't know what the application needs. The most likely
 to matter are first.
 
-  - 6.8.3: the names of one Active Directory account share a key. The name in a ticket isn't protected, so a ticket and
-    authenticator that were captured can be replayed once for each other name in the keytab that has the same key. Set
-    service.KeytabPrincipal, which makes the replay cache use that name.
   - 16.3.1, 16.3.2, 16.3.3, 16.3.4: nothing is logged. Set service.Logger and client.Logger. These don't log everything:
     the application has to log failed logins of a client, the results of service.VerifyAPREQ and
     service.KRB5BasicAuthenticator, and its decisions on what a user may do.

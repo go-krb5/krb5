@@ -32,9 +32,10 @@ type clientEntries struct {
 // RFC4120 §3.2.3 (MUST / FULL): an authenticator is remembered by the names of the server and the client and by its
 // time with the microseconds.
 type replayKey struct {
-	cTime  time.Time
-	sName  string
-	sRealm string
+	cTime      time.Time
+	sName      string
+	sRealm     string
+	anyService bool
 }
 
 type authenticatorHash [sha256.Size]byte
@@ -73,6 +74,13 @@ func newReplayKey(sname types.PrincipalName, srealm string, a types.Authenticato
 		sName:  sname.PrincipalNameString(),
 		sRealm: srealm,
 	}
+}
+
+func newAnyServiceKey(a types.Authenticator) replayKey {
+	k := newReplayKey(types.PrincipalName{}, "", a)
+	k.anyService = true
+
+	return k
 }
 
 func (c *Cache) getClientEntries(cname types.PrincipalName, crealm string) (clientEntries, bool) {
@@ -149,8 +157,21 @@ func (c *Cache) addEntry(sname types.PrincipalName, srealm string, a types.Authe
 		ce = clientEntries{replayMap: make(map[replayKey]replayCacheEntry)}
 	}
 
-	k := newReplayKey(sname, srealm, a)
+	ce.record(newReplayKey(sname, srealm, a), h)
 
+	if h != (authenticatorHash{}) {
+		ce.record(newAnyServiceKey(a), h)
+	}
+
+	ce.seqNumber = a.SeqNumber
+	ce.subKey = a.SubKey
+
+	// clientEntries is a value, so the sequence number and subkey above are set on a copy of it. Storing it back
+	// is what makes them observable; the replay map alone survives without this because a map is a reference.
+	c.entries[clientKey(a.CName, a.CRealm)] = ce
+}
+
+func (ce clientEntries) record(k replayKey, h authenticatorHash) {
 	e, ok := ce.replayMap[k]
 
 	switch {
@@ -166,13 +187,6 @@ func (c *Cache) addEntry(sname types.PrincipalName, srealm string, a types.Authe
 
 	e.presentedTime = time.Now().UTC()
 	ce.replayMap[k] = e
-
-	ce.seqNumber = a.SeqNumber
-	ce.subKey = a.SubKey
-
-	// clientEntries is a value, so the sequence number and subkey above are set on a copy of it. Storing it back
-	// is what makes them observable; the replay map alone survives without this because a map is a reference.
-	c.entries[clientKey(a.CName, a.CRealm)] = ce
 }
 
 // ClearOldEntries clears entries from the Cache whose authenticator has a time, and was presented, longer ago than the
@@ -230,6 +244,12 @@ func (c *Cache) isReplay(sname types.PrincipalName, srealm string, a types.Authe
 	var replay bool
 
 	if ce, ok := c.getClientEntries(a.CName, a.CRealm); ok {
+		// ASVS v5.0.0-6.8.3 (L2 / FULL): the name of the service in a ticket isn't protected, so a copy of an
+		// authenticator is refused whatever name it comes with. The names of an account can share a key.
+		if e, ok := ce.replayMap[newAnyServiceKey(a)]; ok && h != (authenticatorHash{}) && e.has(h) {
+			return true
+		}
+
 		if e, ok := ce.replayMap[k]; ok {
 			if e.has(h) {
 				return true

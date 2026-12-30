@@ -162,8 +162,6 @@ func setPACCredentials(tkt *messages.Ticket, creds *credentials.Credentials, s *
 	return nil
 }
 
-// ASVS v5.0.0-6.8.3 (L2 / PARTIAL): a ticket that is renamed to another service whose entry in the keytab has the same
-// key counts as a new one, so it can be replayed. Set KeytabPrincipal to prevent it.
 func replayCacheService(tkt *messages.Ticket, s *Settings) (sname types.PrincipalName, srealm string) {
 	if kp := s.KeytabPrincipal(); kp != nil {
 		return *kp, tkt.Realm
