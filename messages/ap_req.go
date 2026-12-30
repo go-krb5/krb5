@@ -195,6 +195,7 @@ type verifyOptions struct {
 	ignoreNetBIOSTicketAddresses              bool
 	permittedRealms                           []string
 	acceptUncheckedTransitedRealms            bool
+	acceptUnknownAuthorizationData            bool
 }
 
 // IgnoreTicketAddressesWithoutClientAddress skips the check of the ticket's addresses when no client address is
@@ -363,13 +364,12 @@ func (a *APReq) Verify(kt *keytab.Keytab, d time.Duration, cAddr types.HostAddre
 		return false, NewKRBError(a.Ticket.SName, a.Ticket.Realm, errorcode.KRB_AP_ERR_SKEW, fmt.Sprintf("clock skew with client too large. greater than %v seconds", d))
 	}
 
-	// ASVS v5.0.0-2.2.1 (L1 / PARTIAL): authorization data of an unknown type is not refused, although it can restrict
-	// what the ticket is for.
-	// RFC4120 §5.2.6 (MUST / NONE): authentication has to fail for an authorization data element that is not known and
-	// not in one such as AD-IF-RELEVANT. The elements of the ticket and the authenticator are not looked at, so it
-	// succeeds.
-	// RFC4120 §5.2.6.3 (MUST / NONE): a ticket with an AD-AND-OR element has to be refused, as the element is not
-	// implemented. It is accepted.
+	for _, ad := range []types.AuthorizationData{a.Ticket.DecryptedEncPart.AuthorizationData, a.Authenticator.AuthorizationData} {
+		if err = a.Ticket.verifyAuthorizationData(&o, ad); err != nil {
+			return false, err
+		}
+	}
+
 	// RFC6111 §3.1 (MUST / NONE): a client with a well-known name has to be refused, as none is supported. It is
 	// accepted like any other, also WELLKNOWN/ANONYMOUS.
 	// RFC6111 §3.2 (MUST / NONE): a client of a well-known realm has to be refused, as none is supported. It is

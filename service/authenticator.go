@@ -131,7 +131,12 @@ func (a KRB5BasicAuthenticator) Authenticate() (i identity.Identity, ok bool, er
 	//
 	// ASVS v5.0.0-6.8.1 (L2 / FULL): a realm on the way can't vouch for a user of another realm unless it is trusted
 	// to. AcceptUncheckedTransitedRealms turns this off.
-	if err = tkt.VerifyTransited(transitedOptions(a.serviceSettings)...); err != nil {
+	if err = tkt.VerifyTransited(ticketOptions(a.serviceSettings)...); err != nil {
+		err = fmt.Errorf("service ticket is not acceptable: %w", err)
+		return
+	}
+
+	if err = tkt.VerifyAuthorizationData(ticketOptions(a.serviceSettings)...); err != nil {
 		err = fmt.Errorf("service ticket is not acceptable: %w", err)
 		return
 	}

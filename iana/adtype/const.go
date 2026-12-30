@@ -9,8 +9,8 @@ package adtype
 //
 // RFC4556 §3.1.3 (INFO / NONE): there is no constant for AD_INITIAL_VERIFIED_CAS, which is 9.
 // RFC6113 §6.3 (INFO / FULL): the types from ADAuthenticationStrength to ADFXFastUsed have their numbers.
-// RFC7751 §6 (INFO / NONE): there is no constant for AD-CAMMAC, which is 96.
-// RFC8129 §4 (INFO / NONE): there is no constant for AD-AUTHENTICATION-INDICATOR, which is 97.
+// RFC7751 §6 (INFO / FULL): ADCAMMAC has the number of AD-CAMMAC.
+// RFC8129 §4 (INFO / FULL): ADAuthenticationIndicator has the number of AD-AUTHENTICATION-INDICATOR.
 // RFC4120 §7.5.4 (INFO / FULL): the authorization data types are those of the RFC, with later ones added.
 const (
 	ADIfRelevant                  int32 = 1
@@ -27,6 +27,8 @@ const (
 	ADAuthenticationStrength      int32 = 70
 	ADFXFastArmor                 int32 = 71
 	ADFXFastUsed                  int32 = 72
+	ADCAMMAC                      int32 = 96
+	ADAuthenticationIndicator     int32 = 97
 	ADWin2KPAC                    int32 = 128
 	ADEtypeNegotiation            int32 = 129
 	// Reserved values                   9-63.

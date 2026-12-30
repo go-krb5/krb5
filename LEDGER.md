@@ -29,7 +29,7 @@ those of the others are all of them.
 
 | Specification | Title | FULL | PARTIAL | NONE | SCOPE | N/A |
 |---|---|---:|---:|---:|---:|---:|
-| [RFC4120](docs/ledger/rfc4120.md) | The Kerberos Network Authentication Service (V5) | 93 | 50 | 27 | 0 | 66 |
+| [RFC4120](docs/ledger/rfc4120.md) | The Kerberos Network Authentication Service (V5) | 96 | 49 | 25 | 0 | 66 |
 | [RFC4537](docs/ledger/rfc4537.md) | Kerberos Cryptosystem Negotiation Extension | 0 | 0 | 3 | 0 | 5 |
 | [RFC5021](docs/ledger/rfc5021.md) | Extended Kerberos Version 5 Key Distribution Center (KDC) Exchanges over TCP | 1 | 0 | 2 | 0 | 9 |
 | [RFC6111](docs/ledger/rfc6111.md) | Additional Kerberos Naming Constraints | 0 | 2 | 2 | 0 | 12 |
@@ -64,19 +64,19 @@ those of the others are all of them.
 | [RFC4752](docs/ledger/rfc4752.md) | The Kerberos V5 ("GSSAPI") SASL Mechanism | 1 | 3 | 8 | 0 | 12 |
 | [RFC5929](docs/ledger/rfc5929.md) | Channel Bindings for TLS | 4 | 1 | 3 | 0 | 19 |
 | [RFC9266](docs/ledger/rfc9266.md) | Channel Bindings for TLS 1.3 | 6 | 0 | 2 | 0 | 5 |
-| [MS-KILE](docs/ledger/ms-kile.md) | Kerberos Protocol Extensions | 30 | 17 | 36 | 0 | 118 |
+| [MS-KILE](docs/ledger/ms-kile.md) | Kerberos Protocol Extensions | 29 | 18 | 36 | 0 | 118 |
 | [MS-PAC](docs/ledger/ms-pac.md) | Privilege Attribute Certificate Data Structure | 7 | 17 | 13 | 0 | 45 |
 | [MS-SFU](docs/ledger/ms-sfu.md) | Kerberos Protocol Extensions: Service for User and Constrained Delegation Protocol | 10 | 5 | 10 | 0 | 61 |
 | [RFC6113](docs/ledger/rfc6113.md) | A Generalized Framework for Kerberos Pre-Authentication | 14 | 4 | 33 | 0 | 29 |
-| [RFC4556](docs/ledger/rfc4556.md) | Public Key Cryptography for Initial Authentication in Kerberos (PKINIT) | 3 | 1 | 20 | 0 | 21 |
+| [RFC4556](docs/ledger/rfc4556.md) | Public Key Cryptography for Initial Authentication in Kerberos (PKINIT) | 3 | 2 | 19 | 0 | 21 |
 | [RFC8636](docs/ledger/rfc8636.md) | PKINIT Algorithm Agility | 1 | 0 | 7 | 0 | 19 |
 | [RFC8070](docs/ledger/rfc8070.md) | PKINIT Freshness Extension | 2 | 0 | 5 | 0 | 9 |
 | [RFC8062](docs/ledger/rfc8062.md) | Anonymity Support for Kerberos | 1 | 6 | 11 | 0 | 12 |
 | [RFC6560](docs/ledger/rfc6560.md) | One-Time Password (OTP) Pre-Authentication | 0 | 1 | 25 | 0 | 31 |
 | [RFC9588](docs/ledger/rfc9588.md) | Kerberos Simple Password-Authenticated Key Exchange (SPAKE) Pre-authentication | 0 | 0 | 25 | 0 | 34 |
 | [RFC6448](docs/ledger/rfc6448.md) | The Unencrypted Form of Kerberos 5 KRB-CRED Message | 3 | 2 | 0 | 0 | 7 |
-| [RFC7751](docs/ledger/rfc7751.md) | Kerberos Authorization Data Container Authenticated by Multiple Message Authentication Codes (MACs) | 1 | 0 | 2 | 0 | 12 |
-| [RFC8129](docs/ledger/rfc8129.md) | Authentication Indicator in Kerberos Tickets | 1 | 0 | 3 | 0 | 7 |
+| [RFC7751](docs/ledger/rfc7751.md) | Kerberos Authorization Data Container Authenticated by Multiple Message Authentication Codes (MACs) | 1 | 1 | 1 | 0 | 12 |
+| [RFC8129](docs/ledger/rfc8129.md) | Authentication Indicator in Kerberos Tickets | 2 | 0 | 2 | 0 | 7 |
 | [RFC6251](docs/ledger/rfc6251.md) | Using Kerberos Version 5 over the Transport Layer Security (TLS) Protocol | 0 | 3 | 2 | 0 | 7 |
 | [ASVS](docs/ledger/asvs.md) | OWASP Application Security Verification Standard 5.0.0 | 33 | 61 | 21 | 97 | 133 |
 
@@ -410,7 +410,6 @@ The requirements which the code does not implement in full, and the comments whi
 | Requirement | Status | Gap |
 |---|---|---|
 | RFC4120 §1.3 | NONE | NONE [`canonicalHost`](spnego/http.go): insecure DNS must not be used to change the name of a host. This is done by default, for compatibility with MIT krb5. Set dns_canonicalize_hostname to false to turn it off. |
-| RFC4120 §1.5.1 | PARTIAL | NONE [`Ticket.GetPACType`](messages/ticket.go): authentication has to fail if a service gets authorization data of an unknown type outside of AD-IF-RELEVANT. It is skipped here, and that of the authenticator is not looked at. |
 | RFC4120 §2 | PARTIAL | NONE [`Client.forwardedTGSExchange`](client/forwarding.go): the client has to confirm that the ticket meets its needs. Whether it has the FORWARDED and FORWARDABLE flags that were asked for is not checked.<br>NONE [`ASRep.Verify`](messages/kdc_rep.go): the client has to confirm that the ticket meets its needs. The flags, the end time and the renew-till time are not compared to those that were requested.<br>NONE [`TGSRep.Verify`](messages/kdc_rep.go): the client has to confirm that the ticket meets its needs. The flags, the end time and the renew-till time are not compared to those that were requested. |
 | RFC4120 §2.2 | PARTIAL | NONE [`Client.GetCachedTicket`](client/cache.go): an invalid ticket has to be validated by the KDC before use. The INVALID flag of a ticket, which one from a credential cache can have, is not looked at, and nothing sends a request with the VALIDATE option. |
 | RFC4120 §2.4 | NONE | NONE [`Client.GetCachedTicket`](client/cache.go): a postdated ticket has to be validated by the KDC before use. It is used as it is once its start time has passed. |
@@ -420,9 +419,7 @@ The requirements which the code does not implement in full, and the comments whi
 | RFC4120 §3.5.1 | PARTIAL | NONE [`KRBPriv.EncryptEncPart`](messages/krb_priv.go): a message needs a timestamp or a sequence number. One that has neither is encrypted without an error, so the caller has to set them. |
 | RFC4120 §3.5.2 | NONE | NONE [`Reply.Decrypt`](kadmin/message.go): the addresses of the reply are not verified. A reply to an earlier request is still refused, as each request has a new subkey.<br>NONE [`KRBPriv.DecryptEncPart`](messages/krb_priv.go): the addresses have to be verified by the recipient. They are only decoded, like the time and the sequence number, so the caller has to check them. |
 | RFC4120 §3.7 | NONE | NONE [`NewKRB5TokenAPREQ`](spnego/krb5_token.go): USE-SESSION-KEY has to be set for a user-to-user ticket. It is not set by itself, so the caller has to give the option. |
-| RFC4120 §5.2.6 | NONE | NONE [`APReq.Verify`](messages/ap_req.go): authentication has to fail for an authorization data element that is not known and not in one such as AD-IF-RELEVANT. The elements of the ticket and the authenticator are not looked at, so it succeeds. |
 | RFC4120 §5.2.6.2 | PARTIAL | PARTIAL [`ADKDCIssued`](types/authorization_data.go): elements without a valid signature are not used, since the library never looks into this element. An application that decodes it has nothing to verify the checksum with. |
-| RFC4120 §5.2.6.3 | NONE | NONE [`APReq.Verify`](messages/ap_req.go): a ticket with an AD-AND-OR element has to be refused, as the element is not implemented. It is accepted. |
 | RFC4120 §5.4.1 | PARTIAL | PARTIAL [`Client.ASExchange`](client/as_xchange.go): a nonce must never be reused, but the request with the pre-authentication has that of the first one.<br>PARTIAL [`referralASReq`](client/as_xchange.go): the nonce of the first request is used again for the other realm. |
 | RFC4120 §5.4.2 | PARTIAL | PARTIAL [`LastReq`](messages/kdc_rep.go): the type is kept next to the time, for an application to interpret it with. The library uses neither. |
 | RFC4120 §6.2.1 | PARTIAL | PARTIAL [`canonicalHost`](spnego/http.go): the host name that DNS returns is changed to lower case. One that is not looked up keeps its case.<br>NONE [`NewServicePrincipalName`](types/principal_name.go): the host name is not changed to lower case but kept as it is given. |
@@ -568,7 +565,7 @@ The requirements which the code does not implement in full, and the comments whi
 | RFC6113 §2.3 | PARTIAL | PARTIAL [`setPAData`](client/as_xchange.go): only one mechanism is used, but always this one, whether the KDC offers PA-ENC-TIMESTAMP or not. |
 | RFC6113 §5.2 | NONE | NONE [`Client.ASExchange`](client/as_xchange.go): KDC_ERR_PREAUTH_EXPIRED ends the exchange, and no new conversation is started. |
 | RFC4556 §3.1.4 | NONE | NONE [`parseETypes`](config/enctypes.go): the numbers of CMS algorithms, such as rsaEncryption-EnvOID, are dropped here and never sent. |
-| RFC4556 §3.2.3 | NONE | NONE [`Ticket.GetPACType`](messages/ticket.go): there is no policy for AD_INITIAL_VERIFIED_CAS. One outside of AD-IF-RELEVANT, which the KDC did not find acceptable, is skipped as well. |
+| RFC4556 §3.2.3 | PARTIAL | PARTIAL [`Ticket.verifyAuthorizationData`](messages/authorization_data.go): AD-INITIAL-VERIFIED-CAS outside of AD-IF-RELEVANT, which the KDC did not find acceptable, is refused. There is no policy that could accept it. |
 | RFC8062 §4.2 | NONE | NONE [`tgsReq`](messages/kdc_req.go): the anonymous option is not set when the ticket of the client is an anonymous one. |
 | RFC9588 §10.5 | NONE | NONE [`setPAData`](client/as_xchange.go): there is no option to turn off the encrypted timestamp, for all realms or for one. |
 | RFC6251 §8 | PARTIAL | PARTIAL [`UseDialer`](client/settings.go): there is no setting that requires STARTTLS, for a realm or for all. A Dialer can, when it refuses UDP and fails without TLS. |
@@ -712,6 +709,7 @@ The requirements which the code does not implement in full, and the comments whi
 | MS-KILE §3.1.1.6 | PARTIAL | PARTIAL [`parseETypes`](config/enctypes.go): the encryption types that are supported can be configured, but as names and not as these flags. RC4 is not among the default ones unless it is registered. |
 | MS-KILE §3.1.5.1 | NONE | NONE [`setPAData`](client/as_xchange.go): there is no PA-PAC-REQUEST, so whether there is a PAC is left to the KDC. |
 | MS-KILE §3.1.5.3 | PARTIAL | PARTIAL [`registryChecksumEType`](crypto/const.go): the types with AES are available, and HMAC-MD5 after RegisterDeprecatedRC4HMAC. The ones without a key and those with DES are not implemented. |
+| MS-KILE §3.1.5.5 | PARTIAL | PARTIAL [`Ticket.verifyAuthorizationData`](messages/authorization_data.go): unknown authorization data is only ignored with AcceptUnknownAuthorizationData, or if it is in AD-IF-RELEVANT. RFC 4120 requires the refusal. |
 | MS-KILE §3.2.5.1 | PARTIAL | PARTIAL [`tgsReq`](messages/kdc_req.go): the canonicalize option is only set when it is configured, and then for all realms.<br>PARTIAL [`tgsReq`](messages/kdc_req.go): the PROXIABLE option is not set by default, but can be configured.<br>PARTIAL [`delegationRequested`](spnego/krb5_token.go): only with ContextFlagDelegPolicy is the TGT kept back from a service without OK-AS-DELEGATE. |
 | MS-KILE §3.2.5.5 | NONE | NONE [`setPAData`](client/as_xchange.go): the PA-PAC-REQUEST that a client always includes is not sent. |
 | MS-KILE §3.2.5.7 | NONE | NONE [`Client.TGSREQGenerateAndExchange`](client/tgs_exchange.go): the request has neither KERB_AUTH_DATA_LOOPBACK nor PA-PAC-OPTIONS, and a new TGT from a full DC is not asked for when an RODC lacks the secrets. |
@@ -754,15 +752,14 @@ The requirements which the code does not implement in full, and the comments whi
 | RFC9588 §11 | NONE | NONE [`package keyusage`](iana/keyusage/const.go): there is no constant for KEY_USAGE_SPAKE, which is 65. 28-511.  Reserved for future use in Kerberos and related protocols. 512-1023.  Reserved for uses internal to a Kerberos implementation. 1024.  Encryption for application use in protocols that do not specify key usage values 1025.  Checksums for application use in protocols that do not specify key usage values 1026-2047.  Reserved for application use. |
 | RFC9588 §12 | NONE | NONE [`package patype`](iana/patype/const.go): there is no constant for PA-SPAKE, which is 151. |
 | RFC7751 §4 | NONE | NONE [`Ticket.GetPACType`](messages/ticket.go): there is no type for AD-CAMMAC, and nothing that verifies its svc-verifier. |
-| RFC7751 §6 | NONE | NONE [`package adtype`](iana/adtype/const.go): there is no constant for AD-CAMMAC, which is 96.<br>NONE [`package keyusage`](iana/keyusage/const.go): there is no constant for the checksum of a Verifier-MAC, which is 64. |
-| RFC8129 §4 | NONE | NONE [`package adtype`](iana/adtype/const.go): there is no constant for AD-AUTHENTICATION-INDICATOR, which is 97. |
+| RFC7751 §6 | PARTIAL | NONE [`package keyusage`](iana/keyusage/const.go): there is no constant for the checksum of a Verifier-MAC, which is 64. |
 | RFC6251 §4 | NONE | NONE [`Config.GetKDCs`](config/hosts.go): the _kerberos-tls records of KDCs that support STARTTLS are not looked up. |
 
 ### L1
 
 | Requirement | Status | Gap |
 |---|---|---|
-| ASVS v5.0.0-2.2.1 | PARTIAL | PARTIAL [`APReq.Verify`](messages/ap_req.go): authorization data of an unknown type is not refused, although it can restrict what the ticket is for.<br>PARTIAL [`AllowMissingLogonInfo`](pac/pac_type.go): a PAC without logon information is refused unless this is given. An application which gives it accepts one without the groups of the user.<br>PARTIAL [`AcceptPACWithoutLogonInfo`](service/settings.go): with this option, a PAC that isn't complete is accepted, and the credentials have no groups.<br>PARTIAL [`AcceptMissingGSSAPIChecksum`](service/settings.go): with this option, a token without the checksum is accepted, and what the client asked for in it is unknown.<br>PARTIAL [`AcceptUnframedAPReq`](service/settings.go): with this option, a token without the framing is accepted, but verified like any other.<br>PARTIAL [`NewPrincipalName`](types/principal_name.go): a name that isn't valid is used rather than refused. ParsePrincipalName refuses it.<br>PARTIAL [`ParseSPNString`](types/principal_name.go): a string that isn't valid is read rather than refused. ParsePrincipalName refuses it. |
+| ASVS v5.0.0-2.2.1 | PARTIAL | PARTIAL [`AcceptUnknownAuthorizationData`](messages/authorization_data.go): unknown authorization data is refused unless this is given. An application which gives it accepts tickets without knowing what they are restricted to.<br>PARTIAL [`AllowMissingLogonInfo`](pac/pac_type.go): a PAC without logon information is refused unless this is given. An application which gives it accepts one without the groups of the user.<br>PARTIAL [`AcceptPACWithoutLogonInfo`](service/settings.go): with this option, a PAC that isn't complete is accepted, and the credentials have no groups.<br>PARTIAL [`AcceptMissingGSSAPIChecksum`](service/settings.go): with this option, a token without the checksum is accepted, and what the client asked for in it is unknown.<br>PARTIAL [`AcceptUnframedAPReq`](service/settings.go): with this option, a token without the framing is accepted, but verified like any other.<br>PARTIAL [`AcceptUnknownAuthorizationData`](service/settings.go): with this option, a ticket is accepted without knowing what it is restricted to.<br>PARTIAL [`NewPrincipalName`](types/principal_name.go): a name that isn't valid is used rather than refused. ParsePrincipalName refuses it.<br>PARTIAL [`ParseSPNString`](types/principal_name.go): a string that isn't valid is read rather than refused. ParsePrincipalName refuses it. |
 | ASVS v5.0.0-5.2.1 | NONE | NONE [`LoadCCache`](credentials/ccache.go): the size isn't checked before the whole file is read.<br>NONE [`Load`](keytab/keytab.go): the size isn't checked before the whole file is read. |
 | ASVS v5.0.0-6.3.1 | PARTIAL | NONE [`setPAData`](client/as_xchange.go): the encrypted timestamp is sent without FAST (RFC 6113), which isn't implemented, so whoever records it can guess the password offline.<br>SCOPE [`KRB5BasicAuthenticator.Authenticate`](service/authenticator.go): there is no limit for attempts. Limit their rate before this, and set a lockout in the KDC.<br>SCOPE [`SPNEGOKRB5Authenticate`](spnego/http.go): there is no limit for failed attempts. Limit them before this. |
 | ASVS v5.0.0-7.2.1 | PARTIAL | SCOPE [`SessionManager`](service/settings.go): the session manager has to verify the tokens of sessions. |

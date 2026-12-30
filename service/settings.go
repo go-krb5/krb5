@@ -40,6 +40,7 @@ type Settings struct {
 	assertAcceptorSubkey                      bool
 	permittedTransitedRealms                  []string
 	acceptUncheckedTransitedRealms            bool
+	acceptUnknownAuthorizationData            bool
 }
 
 // NewSettings creates a new service Settings.
@@ -289,6 +290,32 @@ func AcceptUncheckedTransitedRealms(b bool) func(*Settings) {
 // authenticated through.
 func (s *Settings) AcceptUncheckedTransitedRealms() bool {
 	return s.acceptUncheckedTransitedRealms
+}
+
+// AcceptUnknownAuthorizationData configures the service to accept a ticket or authenticator with authorization data that
+// this library doesn't know, even though it isn't marked as optional. It is false unless set, and such an AP-REQ is then
+// refused with KRB_ERR_GENERIC.
+//
+// This is an interoperability option, not part of the specification. RFC 4120 Section 5.2.6 says that if an unknown type
+// is received "then, unless it is encapsulated in a known authorization data element amending the criticality of the
+// elements it contains, authentication MUST fail", https://www.rfc-editor.org/rfc/rfc4120#section-5.2.6
+//
+// Windows ignores such data, as MS-KILE Section 3.1.5.5 describes. It can restrict what a ticket may be used for, such as
+// one that is only meant for the armor of FAST, and a service with this option doesn't notice.
+//
+// s := NewSettings(kt, AcceptUnknownAuthorizationData(true)).
+//
+// ASVS v5.0.0-2.2.1 (L1 / PARTIAL): with this option, a ticket is accepted without knowing what it is restricted to.
+func AcceptUnknownAuthorizationData(b bool) func(*Settings) {
+	return func(s *Settings) {
+		s.acceptUnknownAuthorizationData = b
+	}
+}
+
+// AcceptUnknownAuthorizationData indicates whether the service accepts authorization data that this library doesn't know
+// and that isn't marked as optional.
+func (s *Settings) AcceptUnknownAuthorizationData() bool {
+	return s.acceptUnknownAuthorizationData
 }
 
 // AcceptDistinctAuthenticatorsWithSameTime configures the service to tell authenticators that carry the same time apart

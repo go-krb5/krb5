@@ -23,6 +23,7 @@ import (
 	"github.com/go-krb5/krb5/config"
 	"github.com/go-krb5/krb5/crypto"
 	"github.com/go-krb5/krb5/iana"
+	"github.com/go-krb5/krb5/iana/adtype"
 	"github.com/go-krb5/krb5/iana/asn1apptag"
 	"github.com/go-krb5/krb5/iana/etypeID"
 	"github.com/go-krb5/krb5/iana/flags"
@@ -126,6 +127,47 @@ func TestBasicAuthenticatorChecksTheRealmsTransited(t *testing.T) {
 	}
 }
 
+func TestBasicAuthenticatorChecksTheAuthorizationData(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name     string
+		have     int32
+		settings []func(*Settings)
+		err      string
+	}{
+		{name: "ShouldRefuseAnUnknownType", have: adtype.ADFXFastArmor, err: "authorization data of type 71 is not supported"},
+		{name: "ShouldAcceptAnOptionalOne", have: adtype.ADIfRelevant},
+		{name: "ShouldAcceptAnUnknownTypeWhenAllowed", have: adtype.ADFXFastArmor, settings: []func(*Settings){AcceptUnknownAuthorizationData(true)}},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			kt := basicServiceKeytab(t)
+			now := time.Now().UTC()
+
+			i, ok, err := basicAuthenticate(t, kt, basicUser, basicTicket{
+				cname: basicUser, start: now, end: now.Add(time.Hour), service: kt,
+				authorizationData: types.AuthorizationData{{ADType: tc.have, ADData: []byte{0x30, 0x00}}},
+			}, tc.settings...)
+
+			if tc.err == "" {
+				require.NoError(t, err)
+				assert.True(t, ok)
+				assert.Equal(t, basicUser, i.UserName())
+
+				return
+			}
+
+			assert.ErrorContains(t, err, tc.err)
+			assert.False(t, ok)
+			assert.Nil(t, i)
+		})
+	}
+}
+
 func TestBasicAuthenticatorLeavesNoRenewalGoroutineBehind(t *testing.T) {
 	kt := basicServiceKeytab(t)
 	now := time.Now().UTC()
@@ -157,6 +199,8 @@ type basicTicket struct {
 	replayed  bool
 	transited string
 	checked   bool
+
+	authorizationData types.AuthorizationData
 }
 
 func basicAuthenticate(t *testing.T, kt *keytab.Keytab, username string, tkt basicTicket, settings ...func(*Settings)) (identity.Identity, bool, error) {
@@ -284,13 +328,17 @@ func basicASRep(t *testing.T, req messages.ASReq, password string, tgtKey types.
 	return out
 }
 
-func transitTicket(t *testing.T, ticket *messages.Ticket, tkt basicTicket) {
+func resealTicket(t *testing.T, ticket *messages.Ticket, tkt basicTicket) {
 	t.Helper()
 
 	require.NoError(t, ticket.DecryptEncPart(tkt.service, nil))
 
 	part := ticket.DecryptedEncPart
-	part.Transited = messages.TransitedEncoding{TRType: trtype.DOMAIN_X500_COMPRESS, Contents: []byte(tkt.transited)}
+	part.AuthorizationData = tkt.authorizationData
+
+	if tkt.transited != "" {
+		part.Transited = messages.TransitedEncoding{TRType: trtype.DOMAIN_X500_COMPRESS, Contents: []byte(tkt.transited)}
+	}
 
 	if tkt.checked {
 		types.SetFlag(&part.Flags, flags.TransitedPolicyChecked)
@@ -317,8 +365,8 @@ func basicTGSRep(t *testing.T, req messages.TGSReq, tgtKey types.EncryptionKey, 
 		etypeID.AES256_CTS_HMAC_SHA1_96, 1, tkt.start, tkt.start, tkt.end, tkt.end)
 	require.NoError(t, err)
 
-	if tkt.transited != "" {
-		transitTicket(t, &ticket, tkt)
+	if tkt.transited != "" || tkt.authorizationData != nil {
+		resealTicket(t, &ticket, tkt)
 	}
 
 	if tkt.replayed {

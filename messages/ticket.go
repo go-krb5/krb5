@@ -312,18 +312,10 @@ func (t *Ticket) GetPACType(keytab *keytab.Keytab, sname *types.PrincipalName, l
 	var isPAC bool
 
 	for _, ad := range t.DecryptedEncPart.AuthorizationData {
-		// RFC4556 §3.2.3 (SHOULD / NONE): there is no policy for AD_INITIAL_VERIFIED_CAS. One outside of
-		// AD-IF-RELEVANT, which the KDC did not find acceptable, is skipped as well.
-		// RFC6113 §5.5 (MUST / FULL): AD-authentication-strength is ignored, so its hint and value fields are too.
-		// RFC7751 §5 (MAY / FULL): AD-CAMMAC is ignored, within AD-IF-RELEVANT or not.
 		// RFC7751 §4 (INFO / NONE): there is no type for AD-CAMMAC, and nothing that verifies its svc-verifier.
-		// RFC8129 §3 (MAY / FULL): AD-AUTHENTICATION-INDICATOR is ignored, within AD-CAMMAC or not.
 		// RFC8129 §5 (MUST / NONE): the library makes no decision with an indicator, but an application that reads the
 		// authorization data of the ticket has nothing to verify the AD-CAMMAC with.
-		// RFC4120 §1.5.1 (MUST / NONE): authentication has to fail if a service gets authorization data of an unknown
-		// type outside of AD-IF-RELEVANT. It is skipped here, and that of the authenticator is not looked at.
 		// MS-KILE §2.2 (MUST / FULL): the PAC is only looked for inside of AD-IF-RELEVANT.
-		// MS-KILE §3.1.5.5 (INFO / FULL): unknown authorization data is ignored, and the client is authenticated.
 		// MS-KILE §3.4.5.3 (MAY / FULL): all AD-IF-RELEVANT containers are searched for the PAC.
 		if ad.ADType != adtype.ADIfRelevant {
 			continue

@@ -101,6 +101,7 @@ These settings give up part of that. An audit should look for each of them:
     instead.
   - service.AcceptPACWithoutLogonInfo and pac.AllowMissingLogonInfo (2.2.1). Tickets of MIT krb5 need the first when the
     PAC is decoded. service.DecodePAC(false) avoids it, and then nothing in the PAC is verified or used (6.8.2).
+  - AcceptUnknownAuthorizationData in service and messages (2.2.1). Such data can restrict what a ticket is for.
   - service.AcceptUnframedAPReq (2.2.1).
   - service.AcceptMissingGSSAPIChecksum (2.2.1). Such a client has no channel binding, but one that is required is still
     checked.
@@ -168,8 +169,6 @@ The library could do better with these:
     aren't authenticated.
   - 6.3.3: neither PKINIT nor OTP is implemented, so a password or key is the only factor.
   - 11.7.2, 13.3.3, 14.2.7: keys and passwords are in the memory of the process, and aren't overwritten after use.
-  - 2.2.1: a ticket with authorization data that the library doesn't know, and that isn't marked as optional, is
-    accepted. Such data can restrict what the ticket is for.
   - 9.1.2, 9.2.1: a client doesn't check that a reply has an encryption type it asked for, nor the end time of the
     ticket. A forged error can make it choose a weaker type that is registered.
   - 7.4.1, 15.4.3: a renewal that is in progress can make a session of a destroyed client.Client valid again, and
