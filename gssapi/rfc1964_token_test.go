@@ -215,6 +215,57 @@ func TestSecurityLayerSessionKeystream(t *testing.T) {
 	}
 }
 
+func TestRFC1964SessionStopsBeforeItsSequenceNumbersRepeat(t *testing.T) {
+	testCases := []struct {
+		name     string
+		etype    int32
+		send     uint64
+		receive  uint64
+		have     []SecurityLayerOption
+		expected uint64
+	}{
+		// RFC 4757 Section 7.3: the key of a message only depends on the sequence number, which both ends count.
+		{name: "RC4UpToThePeersNumber", etype: etypeID.RC4_HMAC, send: 7, receive: 900, expected: 893},
+		{name: "RC4AroundTheEnd", etype: etypeID.RC4_HMAC, send: 1<<32 - 2, receive: 3, expected: 5},
+		{name: "RC4Allowed", etype: etypeID.RC4_HMAC, send: 7, receive: 900, have: []SecurityLayerOption{AllowSharedKeystream()}, expected: 1 << 32},
+		{name: "TripleDES", etype: etypeID.DES3_CBC_SHA1_KD, send: 7, receive: 900, expected: 1 << 32},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			opts := append([]SecurityLayerOption{InitialSendSequenceNumber(tc.send), InitialReceiveSequenceNumber(tc.receive)}, tc.have...)
+
+			s, err := NewSecurityLayerSession(testSecurityLayerKey(t, tc.etype), SecurityLayerConfidentiality, true, 0, opts...)
+			require.NoError(t, err)
+
+			s.sent = tc.expected - 1
+
+			_, err = s.Wrap([]byte("the last one"))
+			require.NoError(t, err)
+
+			_, err = s.Wrap([]byte("one too many"))
+			assert.ErrorIs(t, err, ErrSequenceNumbersExhausted)
+		})
+	}
+}
+
+func TestRFC1964SessionRefusesMoreMessagesThanItHasSequenceNumbers(t *testing.T) {
+	initiator, acceptor := testSecurityLayerPair(t, etypeID.RC4_HMAC, SecurityLayerConfidentiality, 0)
+	acceptor.received = 1<<32 - 1
+
+	token, err := initiator.Wrap([]byte("the last one"))
+	require.NoError(t, err)
+
+	_, err = acceptor.Unwrap(token)
+	require.NoError(t, err)
+
+	token, err = initiator.Wrap([]byte("one too many"))
+	require.NoError(t, err)
+
+	_, err = acceptor.Unwrap(token)
+	assert.ErrorIs(t, err, ErrSequenceNumbersExhausted)
+}
+
 func TestRFC1964TokensNeedARegisteredEType(t *testing.T) {
 	testCases := []struct {
 		name     string

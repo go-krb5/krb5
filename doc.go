@@ -95,7 +95,6 @@ These settings give up part of that. An audit should look for each of them:
   - crypto.RegisterCamellia (11.2.1, 11.3.2, 11.3.5, 11.4.1). The cipher is an implementation of this project.
   - crypto.AllowIterationCountsBelowDefault (11.4.4).
   - gssapi.AllowSharedKeystream (11.3.4) and gssapi.AllowReplayableIntegrity (4.1.5).
-  - gssapi.SequenceNumbersOf32Bits (4.1.5), after 2^32 messages.
   - gssapi.SecurityLayerNone and gssapi.SecurityLayerIntegrity, which don't encrypt (12.3.1). Use them only over TLS.
   - AcceptUncheckedTransitedRealms in service and messages (6.8.1). PermitTransitedRealms names the realms to trust
     instead.
@@ -175,8 +174,6 @@ The library could do better with these:
     destroying one can block.
   - 6.8.4: the credentials don't say how the client authenticated to the KDC, or when.
   - 16.5.3: parts of a PAC that can't be decoded, such as the claims, are only logged.
-  - 1.4.2, 11.3.4: the sequence number of a gssapi.SecurityLayerSession wraps without an error. With RC4 that is after
-    2^32 messages, and the keystream repeats.
   - 5.2.1: the sizes of keytab and credential cache files aren't limited.
   - 11.2.1: the ciphertext stealing for AES is an implementation of this project.
   - 6.8.3, 15.2.2: the replay cache is in the memory of one process and has no limit. A replay to another instance, or
