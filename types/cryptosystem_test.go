@@ -7,6 +7,7 @@ package types
 
 import (
 	"encoding/hex"
+	"fmt"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -43,6 +44,24 @@ func TestUnmarshalEncryptedData(t *testing.T) {
 			assert.Equal(t, testEType, a.EType)
 			assert.Equal(t, tc.expectedKVNO, a.KVNO)
 			assert.Equal(t, []byte(testCiphertext), a.Cipher)
+		})
+	}
+}
+
+func TestEncryptionKeyShouldNotPrintItsValue(t *testing.T) {
+	t.Parallel()
+
+	key := EncryptionKey{KeyType: 18, KeyValue: []byte{0xde, 0xad, 0xbe, 0xef}}
+
+	for _, verb := range []string{"%v", "%+v", "%#v", "%s", "%q", "%d", "%x", "%X", "%o", "%b", "%c", "%U"} {
+		t.Run(verb, func(t *testing.T) {
+			t.Parallel()
+
+			const expected = "encryption key of type 18 with 4 octets"
+
+			assert.Equal(t, expected, fmt.Sprintf(verb, key))
+			assert.Equal(t, expected, fmt.Sprintf(verb, &key))
+			assert.Contains(t, fmt.Sprintf(verb, struct{ Key EncryptionKey }{Key: key}), expected)
 		})
 	}
 }
