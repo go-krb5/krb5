@@ -152,11 +152,9 @@ func (wt *WrapToken) Verify(key types.EncryptionKey, keyUsage uint32) (bool, err
 
 	// ASVS v5.0.0-11.2.4 (L3 / FULL): the checksums are compared in constant time.
 	if !hmac.Equal(computed, wt.Checksum) {
-		return false, fmt.Errorf(
-			// ASVS v5.0.0-16.5.1 (L2 / NONE): the error has the correct checksum of what the peer sent, so a peer that
-			// gets to see it can forge a token.
-			"checksum mismatch. Computed: %s, Contained in token: %s",
-			hex.EncodeToString(computed), hex.EncodeToString(wt.Checksum))
+		// ASVS v5.0.0-16.5.1 (L2 / FULL): the error doesn't have the correct checksum, with which a peer could forge a
+		// token.
+		return false, errors.New("checksum mismatch")
 	}
 
 	return true, nil
