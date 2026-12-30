@@ -20,6 +20,7 @@ func TestInterop(t *testing.T) {
 		Aliases:         true,
 		S4U2Self:        true,
 		S4U2Proxy:       true,
+		MechListMIC:     true,
 		PasswordOverUDP: true,
 		StartsAtZero:    true,
 		LongMIC:         true,
