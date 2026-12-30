@@ -310,15 +310,13 @@ func (cl *Client) renewTGT(s *session) error {
 
 func (cl *Client) refreshSession(s *session) (bool, error) {
 	s.mux.RLock()
-	realm := s.realm
-	renewTill := s.renewTill
+	realm, endTime, renewTill := s.realm, s.endTime, s.renewTill
 	s.mux.RUnlock()
 	cl.Log("refreshing TGT session for %s", realm)
 
-	// RFC4120 §3.3 (INFO / NONE): once a renewable ticket has expired the client has to log in again. The end time is
-	// not looked at here, so an expired one is presented for renewal, which the KDC refuses, until renew-till has
-	// passed.
-	if time.Now().UTC().Before(renewTill) {
+	// RFC4120 §3.3 (INFO / FULL): a renewable ticket is only renewed before it has expired. After that the client logs
+	// in again.
+	if now := time.Now().UTC(); now.Before(endTime) && now.Before(renewTill) {
 		err := cl.renewTGT(s)
 		return true, err
 	}

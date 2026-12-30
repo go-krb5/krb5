@@ -29,7 +29,7 @@ those of the others are all of them.
 
 | Specification | Title | FULL | PARTIAL | NONE | SCOPE | N/A |
 |---|---|---:|---:|---:|---:|---:|
-| [RFC4120](docs/ledger/rfc4120.md) | The Kerberos Network Authentication Service (V5) | 92 | 50 | 28 | 0 | 66 |
+| [RFC4120](docs/ledger/rfc4120.md) | The Kerberos Network Authentication Service (V5) | 93 | 50 | 27 | 0 | 66 |
 | [RFC4537](docs/ledger/rfc4537.md) | Kerberos Cryptosystem Negotiation Extension | 0 | 0 | 3 | 0 | 5 |
 | [RFC5021](docs/ledger/rfc5021.md) | Extended Kerberos Version 5 Key Distribution Center (KDC) Exchanges over TCP | 1 | 0 | 2 | 0 | 9 |
 | [RFC6111](docs/ledger/rfc6111.md) | Additional Kerberos Naming Constraints | 0 | 2 | 2 | 0 | 12 |
@@ -608,7 +608,6 @@ The requirements which the code does not implement in full, and the comments whi
 | RFC4120 §3.1.5 | PARTIAL | PARTIAL [`ASRep.Verify`](messages/kdc_rep.go): the addresses are compared to those of the request, but when it had none the addresses in a reply are not noticed. |
 | RFC4120 §3.2.3 | PARTIAL | PARTIAL [`APReq.Unmarshal`](messages/ap_req.go): another message type is refused with KRB_AP_ERR_MSG_TYPE. The version is not checked, so KRB_AP_ERR_BADVERSION is never returned.<br>PARTIAL [`APReq.Verify`](messages/ap_req.go): a ticket that does not decrypt is refused, but the error is not a KRB_AP_ERR_BAD_INTEGRITY.<br>PARTIAL [`Ticket.DecryptEncPart`](messages/ticket.go): the realm of the ticket and the key version choose the key. A version that is not in the keytab gives KRB_AP_ERR_NOKEY and not KRB_AP_ERR_BADKEYVER. |
 | RFC4120 §3.2.6 | PARTIAL | PARTIAL [`NewKRB5TokenAPREQ`](spnego/krb5_token.go): a subkey should also have entropy from the session key. It is only made from random numbers.<br>PARTIAL [`Authenticator.GenerateSeqNumberAndSubKey`](types/authenticator.go): a subkey should also have entropy from the session key. It is only made from random numbers. |
-| RFC4120 §3.3 | NONE | NONE [`Client.refreshSession`](client/session.go): once a renewable ticket has expired the client has to log in again. The end time is not looked at here, so an expired one is presented for renewal, which the KDC refuses, until renew-till has passed. |
 | RFC4120 §3.3.4 | PARTIAL | PARTIAL [`TGSRep.Verify`](messages/kdc_rep.go): the name of the client is compared to that of the request, but its realm is not. VerifyOnBehalfOf compares both. |
 | RFC4120 §3.5.2 | PARTIAL | PARTIAL [`KRBPriv.DecryptEncPart`](messages/krb_priv.go): a message that was modified is refused, but the error is not a KRB_AP_ERR_BAD_INTEGRITY. |
 | RFC4120 §3.6.1 | PARTIAL | PARTIAL [`NewKRBCred`](messages/krb_cred.go): the information about each ticket is included, but the current time is not. |
