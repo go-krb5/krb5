@@ -94,6 +94,71 @@ func TestImpersonateStopsWhenTheEvidenceIsNotForwardable(t *testing.T) {
 	assert.Len(t, kdc.seen(), 1, "the target was asked for although the evidence could not be delegated")
 }
 
+// MS-SFU Section 3.1.5.2.1.
+func TestS4U2ProxyRefusesEvidenceThatIsNotForwardable(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name        string
+		forwardable bool
+		decrypted   bool
+		password    string
+		expected    error
+		requests    int
+	}{
+		{name: "Decrypted", decrypted: true, password: "another password", expected: ErrEvidenceNotForwardable},
+		{name: "DecryptedForwardable", decrypted: true, forwardable: true, password: "another password", requests: 1},
+		{name: "EncryptedWithTheKeyOfTheClient", password: s4uServiceKey, expected: ErrEvidenceNotForwardable},
+		{name: "EncryptedWithTheKeyOfTheClientForwardable", forwardable: true, password: s4uServiceKey, requests: 1},
+		// The flag can't be read without the key, so the KDC decides.
+		{name: "EncryptedWithAnotherKey", password: "another password", requests: 1},
+		{name: "WithoutAKey", requests: 1},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			kdc := newS4UKDC(t, func(_ int, req messages.TGSReq) []byte {
+				return reply(t, req, s4uSessionKey(), alice(), true)
+			})
+
+			cl := s4uClientWithPassword(t, kdc.addr, tc.password)
+			if tc.password == "" {
+				cl.Credentials = credentials.New(s4uService, s4uRealm)
+			}
+
+			sname := types.NewPrincipalName(nametype.KRB_NT_PRINCIPAL, s4uService)
+
+			kt := keytab.New()
+			require.NoError(t, kt.AddEntry(s4uService, s4uRealm, s4uServiceKey, time.Now(), 1, etypeID.AES256_CTS_HMAC_SHA1_96))
+
+			tktFlags := types.NewKrbFlags()
+			if tc.forwardable {
+				types.SetFlag(&tktFlags, flags.Forwardable)
+			}
+
+			now := time.Now().UTC()
+			evidence, _, err := messages.NewTicket(alice(), s4uRealm, sname, s4uRealm, tktFlags, kt,
+				etypeID.AES256_CTS_HMAC_SHA1_96, 1, now, now, now.Add(time.Hour), now.Add(time.Hour))
+			require.NoError(t, err)
+
+			evidence.DecryptedEncPart = messages.EncTicketPart{}
+			if tc.decrypted {
+				require.NoError(t, evidence.DecryptEncPart(kt, nil))
+			}
+
+			tkt, _, err := cl.S4U2Proxy(evidence, alice(), s4uRealm, s4uTarget)
+			require.ErrorIs(t, err, tc.expected)
+			assert.Len(t, kdc.seen(), tc.requests)
+
+			if tc.expected != nil {
+				assert.Empty(t, tkt.SName.NameString)
+			}
+		})
+	}
+}
+
 func TestImpersonateSurfacesTheKDCsRefusal(t *testing.T) {
 	t.Parallel()
 

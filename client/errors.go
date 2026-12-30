@@ -13,9 +13,10 @@ import (
 // Callers match against it with [errors.Is].
 var ErrNotForwardable = errors.New("the client's ticket granting ticket is not forwardable")
 
-// ErrEvidenceNotForwardable is returned when the KDC issued the protocol transition ticket without the FORWARDABLE
-// flag, so it cannot be the evidence of a constrained delegation request. Callers match against it with [errors.Is].
-var ErrEvidenceNotForwardable = errors.New("the protocol transition ticket is not forwardable")
+// ErrEvidenceNotForwardable is returned when the ticket of the user doesn't have the FORWARDABLE flag, so it cannot be the
+// evidence of a constrained delegation request. It is either the protocol transition ticket that the KDC issued, or one
+// that was given to S4U2Proxy. Callers match against it with [errors.Is].
+var ErrEvidenceNotForwardable = errors.New("the ticket of the user is not forwardable")
 
 // ErrDestroyed is returned when Client.Destroy was called while the client logged in or followed a referral. Callers
 // match against it with [errors.Is].
