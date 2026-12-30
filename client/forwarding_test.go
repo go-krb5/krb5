@@ -32,7 +32,7 @@ func TestForwardedTGTShouldRefuseANonForwardableSession(t *testing.T) {
 	cl := NewWithPassword("testuser1", "TEST.GOKRB5", "passwordvalue", c)
 
 	now := time.Now().UTC()
-	cl.sessions.update(&session{
+	require.NoError(t, cl.sessions.add(&session{
 		realm:     "TEST.GOKRB5",
 		authTime:  now.Add(-1 * time.Hour),
 		endTime:   now.Add(9 * time.Hour),
@@ -46,7 +46,7 @@ func TestForwardedTGTShouldRefuseANonForwardableSession(t *testing.T) {
 			KeyValue: []byte("0123456789abcdef0123456789abcdef"),
 		},
 		flags: types.NewKrbFlags(),
-	})
+	}, cl.sessions.current()))
 
 	svcKey := types.EncryptionKey{KeyType: etypeID.AES256_CTS_HMAC_SHA1_96, KeyValue: bytes.Repeat([]byte{0x0B}, 32)}
 	spn := types.PrincipalName{NameType: nametype.KRB_NT_PRINCIPAL, NameString: []string{"HTTP", "host.test.gokrb5"}}

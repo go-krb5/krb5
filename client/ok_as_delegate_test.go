@@ -315,7 +315,22 @@ type delegationTicket struct {
 func delegationClient(t *testing.T, path []delegationHop, service bool) *Client {
 	t.Helper()
 
-	kdc := newS4UKDC(t, func(_ int, req messages.TGSReq) []byte {
+	kdc := newS4UKDC(t, delegationAnswer(t, path, service))
+
+	cl := s4uClient(t, kdc.addr)
+	t.Cleanup(cl.Destroy)
+
+	for _, realm := range []string{"HUB.EXAMPLE", "OTHER.EXAMPLE"} {
+		cl.Config.Realms = append(cl.Config.Realms, config.Realm{Realm: realm, KDC: []string{kdc.addr}})
+	}
+
+	return cl
+}
+
+func delegationAnswer(t *testing.T, path []delegationHop, service bool) func(n int, req messages.TGSReq) []byte {
+	t.Helper()
+
+	return func(_ int, req messages.TGSReq) []byte {
 		next := 0
 
 		for i, h := range path {
@@ -330,16 +345,7 @@ func delegationClient(t *testing.T, path []delegationHop, service bool) *Client 
 		}
 
 		return marshalTGSRep(t, tgsRepFlagged(t, req, referredSessionKey(t, req), types.NewPrincipalName(nametype.KRB_NT_SRV_HST, s4uService), sname, okAsDelegateFlags(ok)))
-	})
-
-	cl := s4uClient(t, kdc.addr)
-	t.Cleanup(cl.Destroy)
-
-	for _, realm := range []string{"HUB.EXAMPLE", "OTHER.EXAMPLE"} {
-		cl.Config.Realms = append(cl.Config.Realms, config.Realm{Realm: realm, KDC: []string{kdc.addr}})
 	}
-
-	return cl
 }
 
 func krbtgt(realm string) types.PrincipalName {

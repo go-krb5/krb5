@@ -28,40 +28,76 @@ type sessions struct {
 	Entries map[string]*session
 	// ASVS v5.0.0-15.4.1 (L3 / FULL): the map of sessions is only accessed while holding this lock.
 	mux sync.RWMutex
+
+	// How often the client was destroyed. What was started before must not add a session after it.
+	epoch uint64
 }
 
 func (s *sessions) destroy() {
 	s.mux.Lock()
 	defer s.mux.Unlock()
 
+	s.clear()
+}
+
+func (s *sessions) end(c *Cache) {
+	s.mux.Lock()
+	defer s.mux.Unlock()
+
+	s.epoch++
+	s.clear()
+
+	// The cache is cleared with the lock held, so that origin sees both or none of it.
+	c.clear()
+}
+
+func (s *sessions) clear() {
 	for k, e := range s.Entries {
 		e.destroy()
 		delete(s.Entries, k)
 	}
 }
 
-func (s *sessions) update(sess *session) {
+func (s *sessions) current() uint64 {
+	s.mux.RLock()
+	defer s.mux.RUnlock()
+
+	return s.epoch
+}
+
+func (s *sessions) add(sess *session, epoch uint64) error {
 	s.mux.Lock()
 	defer s.mux.Unlock()
-	// if a session already exists for this, cancel its auto renew.
-	if i, ok := s.Entries[sess.realm]; ok {
-		if i != sess {
-			// Session in the sessions cache is not the same as one provided.
-			// Cancel the one in the cache and add this one.
-			i.mux.Lock()
-			defer i.mux.Unlock()
 
-			if i.cancel != nil {
-				i.cancel <- true
-			}
-
-			s.Entries[sess.realm] = sess
-
-			return
-		}
+	// ASVS v5.0.0-7.4.1 (L1 / FULL): a login or request that was under way when the client was destroyed adds no session.
+	if s.epoch != epoch {
+		return ErrDestroyed
 	}
-	// No session for this realm was found so just add it.
+
+	// if a session already exists for this, cancel its auto renew.
+	if i, ok := s.Entries[sess.realm]; ok && i != sess {
+		i.mux.Lock()
+		i.stop()
+		i.mux.Unlock()
+	}
+
 	s.Entries[sess.realm] = sess
+
+	return nil
+}
+
+func (s *sessions) renew(sess *session, tgt messages.Ticket, dep messages.EncKDCRepPart) bool {
+	s.mux.Lock()
+	defer s.mux.Unlock()
+
+	// ASVS v5.0.0-7.4.1 (L1 / FULL): a session that was destroyed or replaced during its renewal stays that way.
+	if s.Entries[sess.realm] != sess {
+		return false
+	}
+
+	sess.update(tgt, dep)
+
+	return true
 }
 
 func (s *sessions) get(realm string) (*session, bool) {
@@ -86,6 +122,29 @@ func (s *sessions) okAsDelegate(tgt messages.Ticket) bool {
 	return false
 }
 
+type origin struct {
+	// Whether every cross-realm ticket that was used so far has OK-AS-DELEGATE.
+	okAsDelegate bool
+
+	// The state of the client at the start. What is received is only kept if they are still the same.
+	sessions uint64
+	cache    uint64
+}
+
+func (cl *Client) origin() origin {
+	cl.sessions.mux.RLock()
+	defer cl.sessions.mux.RUnlock()
+
+	return origin{sessions: cl.sessions.epoch, cache: cl.cache.current()}
+}
+
+func (cl *Client) originOf(tgt messages.Ticket) origin {
+	o := cl.origin()
+	o.okAsDelegate = cl.okAsDelegateTGT(tgt)
+
+	return o
+}
+
 type session struct {
 	realm                string
 	authTime             time.Time
@@ -98,7 +157,7 @@ type session struct {
 	flags                asn1.BitString
 	addresses            types.HostAddresses
 	supportedETypes      types.SupportedETypes
-	cancel               chan bool
+	cancel               chan struct{}
 
 	// Whether the ticket was issued by another realm than the one it is for, and whether it and every such ticket that it
 	// was obtained with has OK-AS-DELEGATE. The latter is always true for the ticket of the home realm.
@@ -117,24 +176,24 @@ type jsonSession struct {
 	SessionKeyExpiration time.Time
 }
 
-func (cl *Client) addSession(tgt messages.Ticket, dep messages.EncKDCRepPart, okAsDelegate bool) {
+func (cl *Client) addSession(tgt messages.Ticket, dep messages.EncKDCRepPart, o origin) error {
 	if len(tgt.SName.NameString) == 0 || strings.ToLower(tgt.SName.NameString[0]) != tgsName {
 		// Not a TGT.
-		return
+		return nil
 	}
 
 	s := newSession(tgt.SName.NameString[len(tgt.SName.NameString)-1], tgt, dep)
 	s.crossRealm = true
-	s.okAsDelegate = okAsDelegate && types.IsFlagSet(&dep.Flags, flags.OKAsDelegate)
+	s.okAsDelegate = o.okAsDelegate && types.IsFlagSet(&dep.Flags, flags.OKAsDelegate)
 
-	cl.startSession(s)
+	return cl.startSession(s, o.sessions)
 }
 
-func (cl *Client) addHomeSession(realm string, tgt messages.Ticket, dep messages.EncKDCRepPart) {
+func (cl *Client) addHomeSession(realm string, tgt messages.Ticket, dep messages.EncKDCRepPart, epoch uint64) error {
 	s := newSession(realm, tgt, dep)
 	s.okAsDelegate = true
 
-	cl.startSession(s)
+	return cl.startSession(s, epoch)
 }
 
 func newSession(realm string, tgt messages.Ticket, dep messages.EncKDCRepPart) *session {
@@ -157,12 +216,21 @@ func newSession(realm string, tgt messages.Ticket, dep messages.EncKDCRepPart) *
 	}
 }
 
-func (cl *Client) startSession(s *session) {
+func (cl *Client) startSession(s *session, epoch uint64) error {
 	realm, _, endTime, _, _ := s.timeDetails()
 
-	cl.sessions.update(s)
+	// The renewal comes first, so that whatever ends the session can stop it.
 	cl.enableAutoSessionRenewal(s)
+
+	if err := cl.sessions.add(s, epoch); err != nil {
+		s.destroy()
+
+		return err
+	}
+
 	cl.Log("TGT session added for %s (EndTime: %v)", realm, endTime)
+
+	return nil
 }
 
 func (s *session) update(tgt messages.Ticket, dep messages.EncKDCRepPart) {
@@ -186,19 +254,23 @@ func (s *session) destroy() {
 	s.mux.Lock()
 	defer s.mux.Unlock()
 
-	if s.cancel != nil {
-		// ASVS v5.0.0-7.4.1 (L1 / FULL): the renewal is stopped, so that the session doesn't continue in the
-		// background.
-		// ASVS v5.0.0-15.4.3 (L3 / PARTIAL): this blocks with the lock held if an earlier cancel hasn't been read yet,
-		// and the goroutine that reads it needs the same lock.
-		s.cancel <- true
-	}
+	// ASVS v5.0.0-7.4.1 (L1 / FULL): the renewal is stopped, so that the session doesn't continue in the background.
+	s.stop()
 
 	// ASVS v5.0.0-7.4.1 (L1 / FULL): whoever still has a reference to the session sees that it has expired.
 	// ASVS v5.0.0-14.2.7 (L3 / NONE): the session key and the ticket stay in memory until they are garbage collected.
 	s.endTime = time.Now().UTC()
 	s.renewTill = s.endTime
 	s.sessionKeyExpiration = s.endTime
+}
+
+func (s *session) stop() {
+	// ASVS v5.0.0-15.4.3 (L3 / FULL): this is called with the lock held, and closing the channel doesn't wait for the
+	// goroutine that renews the session, which needs the same lock.
+	if s.cancel != nil {
+		close(s.cancel)
+		s.cancel = nil
+	}
 }
 
 func (s *session) valid() bool {
@@ -284,8 +356,11 @@ func (s *sessions) JSON() (string, error) {
 func (cl *Client) enableAutoSessionRenewal(s *session) {
 	var timer *time.Timer
 
+	cancel := make(chan struct{})
+
 	s.mux.Lock()
-	s.cancel = make(chan bool, 1)
+	s.stop()
+	s.cancel = cancel
 	s.mux.Unlock()
 
 	go func(s *session) {
@@ -311,7 +386,7 @@ func (cl *Client) enableAutoSessionRenewal(s *session) {
 					// end this goroutine as there will have been a new login and new auto renewal goroutine created.
 					return
 				}
-			case <-s.cancel:
+			case <-cancel:
 				// cancel has been called. Stop the timer and exit.
 				timer.Stop()
 				return
@@ -321,7 +396,10 @@ func (cl *Client) enableAutoSessionRenewal(s *session) {
 }
 
 func (cl *Client) renewTGT(s *session) error {
+	o := cl.origin()
+
 	realm, tgt, skey, okAsDelegate := s.tgtPath()
+	o.okAsDelegate = okAsDelegate
 
 	// A ticket is renewed for the service it names, which can have another name for the realm than the client.
 	spn := types.PrincipalName{
@@ -331,15 +409,15 @@ func (cl *Client) renewTGT(s *session) error {
 
 	// RFC4120 §2.3 (INFO / PARTIAL): the renewal is always asked of the KDC of the client, which cannot renew a ticket
 	// that another realm issued after a referral.
-	_, tgsRep, _, err := cl.requestTicket(spn, cl.principal().realm, tgt, skey, true, okAsDelegate)
+	_, tgsRep, _, err := cl.requestTicket(spn, cl.principal().realm, tgt, skey, true, o)
 	if err != nil {
 		return krberror.Errorf(err, krberror.KRBMsgError, "error renewing TGT for %s", realm)
 	}
 
-	// ASVS v5.0.0-7.4.1 (L1 / PARTIAL): a renewal that is under way when the client is destroyed puts its session back
-	// with a new ticket.
-	s.update(tgsRep.Ticket, tgsRep.DecryptedEncPart)
-	cl.sessions.update(s)
+	if !cl.sessions.renew(s, tgsRep.Ticket, tgsRep.DecryptedEncPart) {
+		return nil
+	}
+
 	cl.Log("TGT session renewed for %s (EndTime: %v)", realm, tgsRep.DecryptedEncPart.EndTime)
 
 	return nil
@@ -402,19 +480,22 @@ func (cl *Client) sessionTGT(realm string) (tgt messages.Ticket, sessionKey type
 	return tgt, sessionKey, err
 }
 
-func (cl *Client) sessionTGTPath(realm string) (tgt messages.Ticket, sessionKey types.EncryptionKey, okAsDelegate bool, err error) {
+func (cl *Client) sessionTGTPath(realm string) (tgt messages.Ticket, sessionKey types.EncryptionKey, o origin, err error) {
 	if err = cl.ensureValidSession(realm); err != nil {
-		return tgt, sessionKey, false, err
+		return tgt, sessionKey, o, err
 	}
+
+	// This comes before the session is looked up, which fails if the client is destroyed in between.
+	o = cl.origin()
 
 	s, ok := cl.sessions.get(realm)
 	if !ok {
-		return tgt, sessionKey, false, fmt.Errorf("could not find TGT session for %s", realm)
+		return tgt, sessionKey, o, fmt.Errorf("could not find TGT session for %s", realm)
 	}
 
-	_, tgt, sessionKey, okAsDelegate = s.tgtPath()
+	_, tgt, sessionKey, o.okAsDelegate = s.tgtPath()
 
-	return tgt, sessionKey, okAsDelegate, nil
+	return tgt, sessionKey, o, nil
 }
 
 func (cl *Client) sessionTimes(realm string) (authTime, endTime time.Time, err error) {

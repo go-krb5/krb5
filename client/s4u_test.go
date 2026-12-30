@@ -456,7 +456,7 @@ func s4uClientWithPassword(t *testing.T, kdcAddr, password string) *Client {
 	cl := NewWithPassword(s4uService, s4uRealm, password, c)
 
 	now := time.Now().UTC()
-	cl.sessions.update(&session{
+	require.NoError(t, cl.sessions.add(&session{
 		realm:     s4uRealm,
 		authTime:  now.Add(-time.Hour),
 		endTime:   now.Add(9 * time.Hour),
@@ -471,7 +471,7 @@ func s4uClientWithPassword(t *testing.T, kdcAddr, password string) *Client {
 		flags:      types.NewKrbFlags(),
 
 		okAsDelegate: true,
-	})
+	}, cl.sessions.current()))
 
 	return cl
 }

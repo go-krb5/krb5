@@ -16,3 +16,7 @@ var ErrNotForwardable = errors.New("the client's ticket granting ticket is not f
 // ErrEvidenceNotForwardable is returned when the KDC issued the protocol transition ticket without the FORWARDABLE
 // flag, so it cannot be the evidence of a constrained delegation request. Callers match against it with [errors.Is].
 var ErrEvidenceNotForwardable = errors.New("the protocol transition ticket is not forwardable")
+
+// ErrDestroyed is returned when Client.Destroy was called while the client logged in or followed a referral. Callers
+// match against it with [errors.Is].
+var ErrDestroyed = errors.New("the client was destroyed")
