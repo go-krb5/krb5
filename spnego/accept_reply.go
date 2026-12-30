@@ -292,8 +292,8 @@ func (s *SPNEGO) acceptorReply(b []byte) (rep messages.APRep, mic []byte, err er
 		return rep, nil, errors.New("spnego: the acceptor rejected the negotiation")
 	}
 
-	// RFC4178 §5 (MUST / PARTIAL): a reply with the state request-mic is taken like any other, and the caller isn't told
-	// that the acceptor waits for a checksum. Client, for HTTP, sends it.
+	// RFC4178 §5 (MUST / PARTIAL): the acceptor waits for a checksum after a reply with the state request-mic, or with a
+	// checksum and the state accept-incomplete. The caller isn't told. Client, for HTTP, answers the former.
 	// MS-SPNG §3.3.5 (MUST / FULL): the supportedMech of the reply is ignored here.
 	if len(resp.ResponseToken) == 0 {
 		return rep, nil, errors.New("spnego: the acceptor sent no AP-REP, so it has not proved who it is")
