@@ -78,6 +78,7 @@ func TestSPNEGOKRB5AuthenticateSendsItsMechListMICWithTheAcceptorSequenceNumber(
 
 	n := ct.(*SPNEGOToken).NegTokenInit
 	n.MechTypes = append(n.MechTypes, oidNTLMSSP)
+	init.mechTypes = n.MechTypes
 
 	payload, err := mechListMICPayload(nil, n.MechTypes)
 	require.NoError(t, err)
@@ -97,8 +98,8 @@ func TestSPNEGOKRB5AuthenticateSendsItsMechListMICWithTheAcceptorSequenceNumber(
 
 	seq, err := verifyMechListMIC(nt.MechListMIC, payload, init.sessionKey, true, false)
 	require.NoError(t, err)
-	assert.Equal(t, seqNum(init.acceptorSeqNum), seq)
-	assert.NotEqual(t, seqNum(init.sentSeqNum), seq)
+	assert.Equal(t, init.acceptorSeqNum, seq+1)
+	assert.NotEqual(t, init.sentSeqNum, seq)
 }
 
 func apRepSequencePart(t *testing.T, mt *KRB5Token, key types.EncryptionKey) messages.EncAPRepPart {

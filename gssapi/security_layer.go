@@ -304,6 +304,9 @@ func NewSecurityLayerSession(key types.EncryptionKey, layer SecurityLayer, isIni
 		opt(s)
 	}
 
+	s.sendSeqNum &= s.seqMask
+	s.recvSeqNum &= s.seqMask
+
 	if s.maxReceiveBufferSize < 0 {
 		return nil, fmt.Errorf("invalid maximum receive buffer size: %d", s.maxReceiveBufferSize)
 	}

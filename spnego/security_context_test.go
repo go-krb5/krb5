@@ -211,7 +211,7 @@ func TestClientSecurityLayerSessionWithoutMutualAuthentication(t *testing.T) {
 	require.NoError(t, err)
 	assert.False(t, acceptorSubkey)
 
-	seq := seqNum(c.established.sentSeqNum)
+	seq := c.established.sentSeqNum
 	assertSessionsInteroperate(t, session, acceptorSession(t, gssapi.SecurityLayerConfidentiality, key, false, seq, seq))
 }
 

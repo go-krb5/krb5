@@ -58,8 +58,8 @@ func (s *SPNEGO) NewSecurityLayerSession(layer gssapi.SecurityLayer, maxBufferSi
 	}
 
 	base := []gssapi.SecurityLayerOption{
-		gssapi.InitialSendSequenceNumber(seqNum(s.sentSeqNum)),
-		gssapi.InitialReceiveSequenceNumber(seqNum(recv)),
+		gssapi.InitialSendSequenceNumber(s.sentSeqNum),
+		gssapi.InitialReceiveSequenceNumber(recv),
 	}
 
 	if acceptorSubkey {

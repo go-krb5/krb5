@@ -43,10 +43,10 @@ type SPNEGO struct {
 	// What RFC 4121 per-message tokens are protected with once the context is established: the sequence number
 	// and subkey the initiator sent in its authenticator, and those the acceptor sent back in its AP-REP. Set by
 	// rememberExchange and by VerifyMutual.
-	sentSeqNum      int64
+	sentSeqNum      uint64
 	initiatorSubkey types.EncryptionKey
 	acceptorSubkey  types.EncryptionKey
-	acceptorSeqNum  int64
+	acceptorSeqNum  uint64
 	acceptorReplied bool
 }
 
@@ -343,9 +343,14 @@ func (s *SPNEGO) rememberExchange(key types.EncryptionKey, n NegTokenInit) {
 	s.sessionKey = key
 	s.acceptorSubkey, s.acceptorSeqNum, s.acceptorReplied = types.EncryptionKey{}, 0, false
 
+	// Only the first token has the list. One that continues the negotiation follows the list this package always offers.
+	if s.mechTypes = n.MechTypes; len(s.mechTypes) == 0 {
+		s.mechTypes = initiatorMechTypes()
+	}
+
 	if mt, ok := n.mechToken.(*KRB5Token); ok {
 		a := mt.APReq.Authenticator
 		s.sentCTime, s.sentCusec = a.CTime, a.Cusec
-		s.sentSeqNum, s.initiatorSubkey = a.SeqNumber, a.SubKey
+		s.sentSeqNum, s.initiatorSubkey = seqNum(a.SeqNumber), a.SubKey
 	}
 }
