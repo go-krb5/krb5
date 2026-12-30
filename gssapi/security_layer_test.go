@@ -833,6 +833,190 @@ func TestSecureConnRejectsTamperedTraffic(t *testing.T) {
 	assert.Contains(t, err.Error(), "checksum mismatch")
 }
 
+// RFC 4422 Section 3.7.
+func TestSecureConnClosesAfterABufferItCannotDecode(t *testing.T) {
+	testCases := []struct {
+		name     string
+		have     func(frame []byte)
+		expected string
+	}{
+		{name: "Tampered", have: func(frame []byte) { frame[len(frame)-1] ^= 0xFF }, expected: "could not decrypt"},
+		{name: "TooLong", have: func(frame []byte) { frame[0] = 0xFF }, expected: "exceeds the maximum buffer size"},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			initiator, acceptor := testSecurityLayerPair(t, etypeID.AES256_CTS_HMAC_SHA1_96, SecurityLayerConfidentiality, 0)
+
+			frame, err := initiator.WrapWithSASLFraming([]byte("first"))
+			require.NoError(t, err)
+
+			have := bytes.Clone(frame)
+			tc.have(have)
+
+			peer := &recordingConn{r: bytes.NewReader(append(have, frame...))}
+			conn := NewSecureConn(peer, acceptor)
+
+			_, first := conn.Read(make([]byte, 64))
+			require.ErrorContains(t, first, tc.expected)
+			assert.Equal(t, 1, peer.closed)
+
+			n, err := conn.Read(make([]byte, 64))
+			assert.Equal(t, first, err)
+			assert.Zero(t, n)
+
+			_, err = conn.Write([]byte("reply"))
+			assert.Equal(t, first, err)
+			assert.Zero(t, peer.written)
+		})
+	}
+}
+
+// RFC 4422 Section 3.7.
+func TestSecureConnClosesWhenItCannotProtectData(t *testing.T) {
+	initiator, _ := testSecurityLayerPair(t, etypeID.RC4_HMAC, SecurityLayerConfidentiality, 0)
+	initiator.sent = 1 << 32
+
+	peer := &recordingConn{r: bytes.NewReader(nil)}
+	conn := NewSecureConn(peer, initiator)
+
+	_, err := conn.Write([]byte("message"))
+	require.ErrorIs(t, err, ErrSequenceNumbersExhausted)
+	assert.Equal(t, 1, peer.closed)
+	assert.Zero(t, peer.written)
+
+	_, err = conn.Read(make([]byte, 64))
+	assert.ErrorIs(t, err, ErrSequenceNumbersExhausted)
+}
+
+func TestSecureConnReportsAnIncompleteBuffer(t *testing.T) {
+	initiator, _ := testSecurityLayerPair(t, etypeID.AES256_CTS_HMAC_SHA1_96, SecurityLayerConfidentiality, 0)
+
+	frame, err := initiator.WrapWithSASLFraming([]byte("message"))
+	require.NoError(t, err)
+
+	testCases := []struct {
+		name     string
+		have     int
+		expected error
+		closed   int
+	}{
+		{name: "BetweenBuffers", have: 0, expected: io.EOF},
+		{name: "InTheLength", have: 2, expected: io.ErrUnexpectedEOF, closed: 1},
+		{name: "AfterTheLength", have: SASLFrameHeaderLen, expected: io.ErrUnexpectedEOF, closed: 1},
+		{name: "InTheToken", have: 20, expected: io.ErrUnexpectedEOF, closed: 1},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			_, acceptor := testSecurityLayerPair(t, etypeID.AES256_CTS_HMAC_SHA1_96, SecurityLayerConfidentiality, 0)
+			peer := &recordingConn{r: bytes.NewReader(frame[:tc.have])}
+
+			_, err := NewSecureConn(peer, acceptor).Read(make([]byte, 64))
+			require.ErrorIs(t, err, tc.expected)
+			assert.Equal(t, tc.closed, peer.closed)
+		})
+	}
+}
+
+func TestSecureConnClosesAfterAnIncompleteWrite(t *testing.T) {
+	initiator, _ := testSecurityLayerPair(t, etypeID.AES256_CTS_HMAC_SHA1_96, SecurityLayerConfidentiality, 0)
+
+	peer := &recordingConn{r: bytes.NewReader(nil), writeErr: os.ErrDeadlineExceeded}
+	conn := NewSecureConn(peer, initiator)
+
+	_, err := conn.Write([]byte("message"))
+	require.ErrorIs(t, err, os.ErrDeadlineExceeded)
+	assert.Equal(t, 1, peer.closed)
+
+	peer.writeErr = nil
+
+	_, err = conn.Write([]byte("message"))
+	assert.ErrorIs(t, err, os.ErrDeadlineExceeded)
+	assert.Zero(t, peer.written)
+}
+
+func TestSecureConnReturnsItsErrorBeforeTheRestOfAMessage(t *testing.T) {
+	initiator, acceptor := testSecurityLayerPair(t, etypeID.AES256_CTS_HMAC_SHA1_96, SecurityLayerConfidentiality, 0)
+
+	frame, err := initiator.WrapWithSASLFraming([]byte("message"))
+	require.NoError(t, err)
+
+	conn := NewSecureConn(&recordingConn{r: bytes.NewReader(frame), writeErr: io.ErrClosedPipe}, acceptor)
+
+	_, err = conn.Read(make([]byte, 3))
+	require.NoError(t, err)
+
+	_, err = conn.Write([]byte("reply"))
+	require.ErrorIs(t, err, io.ErrClosedPipe)
+
+	n, err := conn.Read(make([]byte, 64))
+	require.ErrorIs(t, err, io.ErrClosedPipe)
+	assert.Zero(t, n)
+
+	_, err = conn.Write(nil)
+	assert.ErrorIs(t, err, io.ErrClosedPipe)
+}
+
+func TestSecureConnReturnsAnErrorThatCameWithData(t *testing.T) {
+	testCases := []struct {
+		name string
+		have int
+	}{
+		{name: "InTheLength", have: 2},
+		{name: "WithTheLength", have: SASLFrameHeaderLen},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			initiator, acceptor := testSecurityLayerPair(t, etypeID.AES256_CTS_HMAC_SHA1_96, SecurityLayerConfidentiality, 0)
+
+			frame, err := initiator.WrapWithSASLFraming([]byte("message"))
+			require.NoError(t, err)
+
+			peer := &recordingConn{r: &onceErrReader{r: bytes.NewReader(frame), n: tc.have, err: os.ErrDeadlineExceeded}}
+			conn := NewSecureConn(peer, acceptor)
+			actual := make([]byte, 64)
+
+			_, err = conn.Read(actual)
+			require.ErrorIs(t, err, os.ErrDeadlineExceeded)
+			assert.Zero(t, peer.closed)
+
+			n, err := conn.Read(actual)
+			require.NoError(t, err)
+			assert.Equal(t, "message", string(actual[:n]))
+		})
+	}
+}
+
+func TestSecureConnContinuesAfterAReadDeadline(t *testing.T) {
+	client, server := securityLayerPipe(t, SecurityLayerConfidentiality, 0)
+
+	frame, err := client.session.WrapWithSASLFraming([]byte("a message in parts"))
+	require.NoError(t, err)
+
+	actual := make([]byte, 64)
+
+	for _, part := range [][]byte{frame[:0], frame[:2], frame[2:20]} {
+		require.NoError(t, server.SetReadDeadline(time.Now().Add(50*time.Millisecond)))
+
+		if len(part) > 0 {
+			go func() { _, _ = client.conn.Write(part) }()
+		}
+
+		_, err = server.Read(actual)
+		require.ErrorIs(t, err, os.ErrDeadlineExceeded)
+	}
+
+	require.NoError(t, server.SetReadDeadline(time.Time{}))
+
+	go func() { _, _ = client.conn.Write(frame[20:]) }()
+
+	n, err := server.Read(actual)
+	require.NoError(t, err)
+	assert.Equal(t, "a message in parts", string(actual[:n]))
+}
+
 func TestSecureConnImplementsNetConn(t *testing.T) {
 	initiator, _ := testSecurityLayerPair(t, etypeID.AES256_CTS_HMAC_SHA1_96, SecurityLayerIntegrity, 0)
 
@@ -1023,6 +1207,49 @@ func (c *errConn) Read([]byte) (int, error) { return 0, c.err }
 func (c *errConn) Write([]byte) (int, error) { return 0, c.err }
 
 func (c *errConn) Close() error { return nil }
+
+type recordingConn struct {
+	net.Conn
+	r        io.Reader
+	written  int
+	closed   int
+	writeErr error
+}
+
+func (c *recordingConn) Read(b []byte) (int, error) { return c.r.Read(b) }
+
+func (c *recordingConn) Write(b []byte) (int, error) {
+	if c.writeErr != nil {
+		return 0, c.writeErr
+	}
+
+	c.written += len(b)
+
+	return len(b), nil
+}
+
+func (c *recordingConn) Close() error {
+	c.closed++
+
+	return nil
+}
+
+type onceErrReader struct {
+	r   io.Reader
+	n   int
+	err error
+}
+
+func (r *onceErrReader) Read(b []byte) (n int, err error) {
+	if r.n > 0 {
+		n, _ = r.r.Read(b[:min(r.n, len(b))])
+		r.n = 0
+
+		return n, r.err
+	}
+
+	return r.r.Read(b)
+}
 
 type readerConn struct {
 	net.Conn
