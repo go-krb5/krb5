@@ -8,6 +8,7 @@ package messages
 import (
 	"fmt"
 	"log"
+	"slices"
 	"time"
 
 	"github.com/go-krb5/x/encoding/asn1"
@@ -357,7 +358,9 @@ func (t *Ticket) GetPACType(keytab *keytab.Keytab, sname *types.PrincipalName, l
 				return isPAC, p, NewKRBError(t.SName, t.Realm, errorcode.KRB_AP_ERR_NOKEY, fmt.Sprintf("Could not get key from keytab: %v", err))
 			}
 
-			err = p.ProcessPACInfoBuffers(key, l, opts...)
+			part := &t.DecryptedEncPart
+
+			err = p.ProcessPACInfoBuffers(key, l, append(slices.Clone(opts), pac.VerifyClient(part.CName, part.CRealm, part.AuthTime))...)
 
 			return isPAC, p, err
 		}

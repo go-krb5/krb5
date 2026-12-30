@@ -133,6 +133,9 @@ func TestAuthorizationDataGetPACTypeGOKRB5TestData(t *testing.T) {
 			KVNO:  2,
 		},
 		DecryptedEncPart: EncTicketPart{
+			CRealm:            "USER.GOKRB5",
+			CName:             types.NewPrincipalName(nametype.KRB_NT_PRINCIPAL, "testuser1"),
+			AuthTime:          time.Date(2017, 5, 6, 15, 53, 11, 0, time.UTC),
 			AuthorizationData: a,
 		},
 	}
@@ -162,6 +165,66 @@ func TestAuthorizationDataGetPACTypeGOKRB5TestData(t *testing.T) {
 	assert.NotNil(t, pac.UPNDNSInfo)
 	assert.NotNil(t, pac.KDCChecksum)
 	assert.NotNil(t, pac.ServerChecksum)
+}
+
+// MS-PAC Section 2.7.
+func TestGetPACTypeShouldCompareTheClientWithTheTicket(t *testing.T) {
+	t.Parallel()
+
+	authTime := time.Date(2017, 5, 6, 15, 53, 11, 0, time.UTC)
+
+	testCases := []struct {
+		name     string
+		cname    string
+		authTime time.Time
+		expected string
+	}{
+		{name: "SameClient", cname: "testuser1", authTime: authTime},
+		{name: "AnotherClient", cname: "testuser2", authTime: authTime, expected: `the PAC is for the client "testuser1", but the ticket is for "testuser2"`},
+		{name: "AnotherCase", cname: "TESTUSER1", authTime: authTime, expected: `the PAC is for the client "testuser1", but the ticket is for "TESTUSER1"`},
+		{name: "AnotherLogin", cname: "testuser1", authTime: authTime.Add(time.Second), expected: "the PAC is for the authentication at 2017-05-06T15:53:11Z, but that of the ticket was at 2017-05-06T15:53:12Z"},
+	}
+
+	b, err := hex.DecodeString(fixture.Read(t, "../test/fixtures/active-directory/authorization_data.hex"))
+	require.NoError(t, err)
+
+	var a types.AuthorizationData
+
+	require.NoError(t, a.Unmarshal(b))
+
+	b, err = hex.DecodeString(fixture.Read(t, "../test/fixtures/gokrb5/syshttp.keytab.hex"))
+	require.NoError(t, err)
+
+	kt := keytab.New()
+	require.NoError(t, kt.Unmarshal(b))
+
+	sname := types.NewPrincipalName(nametype.KRB_NT_PRINCIPAL, "sysHTTP")
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			tkt := Ticket{
+				Realm:   "TEST.GOKRB5",
+				EncPart: types.EncryptedData{EType: 18, KVNO: 2},
+				DecryptedEncPart: EncTicketPart{
+					CRealm:            "USER.GOKRB5",
+					CName:             types.NewPrincipalName(nametype.KRB_NT_PRINCIPAL, tc.cname),
+					AuthTime:          tc.authTime,
+					AuthorizationData: a,
+				},
+			}
+
+			isPAC, _, err := tkt.GetPACType(kt, &sname, nil)
+			assert.True(t, isPAC)
+
+			if tc.expected == "" {
+				assert.NoError(t, err)
+			} else {
+				assert.EqualError(t, err, tc.expected)
+			}
+		})
+	}
 }
 
 func TestGetPACTypeWithoutAPAC(t *testing.T) {
@@ -234,6 +297,9 @@ func TestGetPACTypePACNotFirstInIfRelevant(t *testing.T) {
 			KVNO:  2,
 		},
 		DecryptedEncPart: EncTicketPart{
+			CRealm:            "USER.GOKRB5",
+			CName:             types.NewPrincipalName(nametype.KRB_NT_PRINCIPAL, "testuser1"),
+			AuthTime:          time.Date(2017, 5, 6, 15, 53, 11, 0, time.UTC),
 			AuthorizationData: a,
 		},
 	}
