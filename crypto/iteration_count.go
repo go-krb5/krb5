@@ -33,7 +33,8 @@ import (
 // Set this to true only to interoperate with a realm whose keys use a lower count. Call it during application start
 // up; it applies to every string-to-key of an RFC 3962, RFC 6803 or RFC 8009 encryption type, including those for keytabs.
 //
-// ASVS v5.0.0-11.4.4: Weaker key stretching than the default of the encryption type has to be opted in to.
+// ASVS v5.0.0-11.4.4 (L2 / PARTIAL): a count below the default is refused unless this is set. An application which sets
+// it lets the KDC, or an attacker posing as one, choose as little as one iteration.
 func AllowIterationCountsBelowDefault(b bool) {
 	allowIterationCountsBelowDefault.Store(b)
 }
@@ -55,12 +56,14 @@ func checkIterationCount(e etype.EType, s2kparams string) error {
 		return err
 	}
 
-	// ASVS v5.0.0-11.2.5, v5.0.0-11.4.4: An unauthenticated KDC reply cannot weaken key stretching below the default of
-	// the encryption type.
 	//
-	// MISS ASVS v5.0.0-11.4.4: The minimum should be 600,000 iterations or more. This one is 4096 or 32768, the
-	// defaults of RFC 3962, RFC 6803 and RFC 8009, since KDCs use these and a higher minimum would refuse their keys. It cannot
-	// be raised.
+	// ASVS v5.0.0-11.4.4 (L2 / PARTIAL): a KDC reply, which nothing authenticates yet, cannot ask for fewer iterations
+	// than the default. That is 4096 or 32768, where ASVS has 600,000 or more. It cannot be raised, as KDCs use these.
+	// RFC3961 §3 (INFO / FULL): parameters that weaken the key are refused, unless AllowIterationCountsBelowDefault
+	// is set.
+	// RFC3962 §8 (INFO / PARTIAL): a low count from a spoofed reply is refused, but a site can only turn this off, not
+	// set another minimum.
+	// RFC6803 §8 (INFO / PARTIAL): the same goes for Camellia.
 	if i < d {
 		return fmt.Errorf("s2kparams requests %d iterations, fewer than the default of %d for encryption type %d", i, d, e.GetETypeID())
 	}

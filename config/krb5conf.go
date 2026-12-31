@@ -63,8 +63,8 @@ type LibDefaults struct {
 	// Clockskew is the max allowed skew and has a default value of 300 seconds. It is read from the clockskew
 	// relation.
 	//
-	// ASVS v5.0.0-9.2.1: The clock difference that is accepted for the times of tickets is limited, to 5 minutes by
-	// default.
+	// ASVS v5.0.0-9.2.1 (L1 / FULL): the clock difference that the times of tickets can have is limited, to 5 minutes
+	// by default.
 	Clockskew time.Duration
 
 	// DefaultCCacheName is the name of the default credential cache, with its parameters expanded. It has a default
@@ -145,9 +145,8 @@ type LibDefaults struct {
 	// camellia128-cts-cmac camellia256-cts-cmac.
 	PermittedEnctypes []string
 
-	// MISS ASVS v5.0.0-9.1.2: Only algorithms on the allowlist should be accepted. This is what permitted_enctypes is
-	// for in MIT krb5, but here it is only parsed, and is the default of what the client asks for. What is accepted is
-	// decided by the crypto registry, see crypto.DeleteEType.
+	// ASVS v5.0.0-9.1.2 (L1 / NONE): this doesn't limit what is accepted as it does in MIT krb5. It is only the default
+	// of what the client asks for, and the crypto registry decides what is accepted, see crypto.DeleteEType.
 	PermittedEnctypeIDs []int32
 
 	// PreferredPreauthTypes has a default value of 17, 16, 15, 14; which forces an attempt to use PKINIT if it is
@@ -171,6 +170,8 @@ type LibDefaults struct {
 	RenewLifetime time.Duration
 
 	// SafeChecksumType has a default value of 8.
+	//
+	// RFC6649 §5 (SHOULD / PARTIAL): the default is RSA-MD5-DES, which is deprecated, but nothing uses the setting.
 	SafeChecksumType int
 
 	// TicketLifetime has a default value of 1 day.
@@ -181,6 +182,11 @@ type LibDefaults struct {
 	UDPPreferenceLimit int
 
 	// VerifyAPReqNofail has a default value of false.
+	//
+	// RFC4120 §10 (INFO / NONE): a login to this host should be verified with a ticket for a local service. There is no
+	// function for it, and this setting has no effect.
+	// RFC6806 §13 (SHOULD / NONE): a workstation should take the name of the user from a ticket for itself. There is no
+	// function for it, and this setting has no effect.
 	VerifyAPReqNofail bool
 }
 
@@ -197,21 +203,13 @@ func newLibDefaults() LibDefaults {
 		DefaultCCacheName:       mustExpandPath(defaultCCacheName),
 		DefaultClientKeytabName: mustExpandPath(defaultClientKeytabName),
 		DefaultKeytabName:       "/etc/krb5.keytab",
-		// DEFAULT MISS ASVS v5.0.0-11.2.3, v5.0.0-11.4.1: The strongest algorithms should be preferred. The default
-		// order, which is that of MIT krb5, has the types with HMAC-SHA1 first. Set default_tgs_enctypes or
-		// permitted_enctypes to change it.
-		DefaultTGSEnctypes: slices.Clone(defaultETypeNames),
-		// DEFAULT MISS ASVS v5.0.0-11.2.3, v5.0.0-11.4.1: The strongest algorithms should be preferred. The default
-		// order, which is that of MIT krb5, has the types with HMAC-SHA1 first. Set default_tkt_enctypes or
-		// permitted_enctypes to change it.
-		DefaultTktEnctypes: slices.Clone(defaultETypeNames),
-		// DEFAULT MISS ASVS v5.0.0-12.3.5, v5.0.0-13.2.4: The identity of each endpoint has to be verified. By default
-		// DNS, which is not authenticated, decides the service that a ticket is requested for. Set
-		// dns_canonicalize_hostname = false to change it.
+		DefaultTGSEnctypes:      slices.Clone(defaultETypeNames),
+		DefaultTktEnctypes:      slices.Clone(defaultETypeNames),
+		// ASVS v5.0.0-12.3.5 (L3 / PARTIAL): by default DNS, which isn't authenticated, decides which service a ticket
+		// is requested for. Set dns_canonicalize_hostname = false to change it.
 		DNSCanonicalizeHostname: true,
-		// DEFAULT MISS ASVS v5.0.0-13.2.4: The systems to connect to should be on an allowlist. By default the KDCs of
-		// a realm that is not configured are found with DNS, which is not authenticated. Set dns_lookup_kdc = false to
-		// change it.
+		// ASVS v5.0.0-13.2.4 (L2 / PARTIAL): the KDCs of a realm that isn't configured are found with DNS. Set
+		// dns_lookup_kdc = false so that the configuration is the allowlist.
 		DNSLookupKDC:         true,
 		K5LoginAuthoritative: true,
 		K5LoginDirectory:     hdir,
@@ -223,13 +221,14 @@ func newLibDefaults() LibDefaults {
 		RDNS:                 true,
 		RealmTryDomains:      -1,
 		SafeChecksumType:     8,
-		// ASVS v5.0.0-7.3.2: Sessions have a maximum lifetime. Tickets are requested for 24 hours, which the KDC can
-		// shorten.
+		// ASVS v5.0.0-7.3.2 (L2 / PARTIAL): a ticket is requested for 24 hours, which the KDC can shorten, but a client
+		// with a password or keytab logs in again before that for as long as it exists.
 		TicketLifetime:     time.Duration(24) * time.Hour,
 		UDPPreferenceLimit: defaultUDPPreference,
-		// DEFAULT MISS ASVS v5.0.0-11.2.3, v5.0.0-11.4.1: The strongest algorithms should be preferred. The client uses
-		// the first of these as an encryption type when it assumes pre-authentication, and 17 is
-		// aes128-cts-hmac-sha1-96. Set preferred_preauth_types to change it.
+		// ASVS v5.0.0-11.2.3 (L2 / PARTIAL): a client that assumes pre-authentication uses the first of these as the
+		// encryption type, and 17 is aes128-cts-hmac-sha1-96 with a MAC of 96 bits. Set preferred_preauth_types to
+		// change it.
+		// ASVS v5.0.0-11.4.1 (L1 / PARTIAL): 17 to 14 have none of the types with SHA-2, whose numbers are 19 and 20.
 		PreferredPreauthTypes: []int{17, 16, 15, 14},
 	}
 	l.resolveETypes()
@@ -251,8 +250,7 @@ func kdcOptions(v uint32) asn1.BitString {
 	return asn1.BitString{Bytes: b, BitLength: len(b) * 8}
 }
 
-// ASVS v5.0.0-9.1.2, v5.0.0-11.2.2: The algorithms to ask for are configurable, and limited to those that are
-// registered.
+// ASVS v5.0.0-11.2.2 (L2 / FULL): the encryption types to ask for are configurable, within those that are registered.
 func (l *LibDefaults) resolveETypes() {
 	l.DefaultTGSEnctypeIDs = parseETypes(l.DefaultTGSEnctypes, l.AllowWeakCrypto)
 	l.DefaultTktEnctypeIDs = parseETypes(l.DefaultTktEnctypes, l.AllowWeakCrypto)
@@ -318,7 +316,7 @@ func pathSetter(set func(l *LibDefaults, v string)) libDefaultSetter {
 }
 
 func (l *LibDefaults) set(key, value string) error {
-	// ASVS v5.0.0-2.2.1: Each value is checked against the type and range of its key, and an invalid one is an error.
+	// ASVS v5.0.0-2.2.1 (L1 / FULL): a value that doesn't have the type and range of its key is an error.
 	if err := libDefaultSetters[key](l, value); err != nil {
 		return InvalidErrorf("libdefaults relation %s (%s): %v", key, value, err)
 	}
@@ -383,7 +381,7 @@ func dnsLookup(p *profile, key string, def bool) bool {
 
 	b, err := parseBoolean(v)
 
-	// ASVS v5.0.0-16.5.3: An invalid value turns the DNS lookup off rather than leaving it on.
+	// ASVS v5.0.0-16.5.3 (L2 / FULL): an invalid value turns the DNS lookup off rather than leaving it on.
 	return err == nil && b
 }
 
@@ -547,7 +545,7 @@ func splitHostPort(v string) (string, int, error) {
 		return host, -1, nil
 	}
 
-	// ASVS v5.0.0-1.4.2, v5.0.0-2.2.1: The port has to be within the range of a port number.
+	// ASVS v5.0.0-1.4.2 (L2 / FULL): a port that doesn't fit into 16 bits is refused.
 	p, err := strconv.ParseUint(port, 10, 16)
 	if err != nil {
 		return "", 0, fmt.Errorf("invalid port %q", port)
@@ -563,6 +561,8 @@ type DomainRealm map[string]string
 // krb5 does: the host itself is tried first, then each parent domain, first as a subdomain mapping with a leading
 // period and then as a mapping of the domain and everything below it. A host given as an IP address is not mapped.
 func (c *Config) ResolveRealm(domainName string) string {
+	// RFC4120 §3.3.1 (MUST / FULL): the realm of a server is only taken from the configuration, which is a trusted
+	// source.
 	host := strings.ToLower(strings.TrimSuffix(domainName, "."))
 
 	if net.ParseIP(host) != nil {
@@ -786,7 +786,7 @@ func (c *Config) JSON() (string, error) {
 	return string(b), nil
 }
 
-// ASVS v5.0.0-2.2.1: Only values on an allowlist are accepted.
+// ASVS v5.0.0-2.2.1 (L1 / FULL): only the known words are accepted.
 func parseBoolean(s string) (bool, error) {
 	switch strings.ToLower(strings.TrimSpace(s)) {
 	case "y", "yes", "true", "t", "1", "on":
@@ -799,7 +799,7 @@ func parseBoolean(s string) (bool, error) {
 }
 
 func parseInteger(s string) (int, error) {
-	// ASVS v5.0.0-1.4.2, v5.0.0-2.2.1: A value that overflows is refused.
+	// ASVS v5.0.0-1.4.2 (L2 / FULL): a value that doesn't fit into 32 bits is refused.
 	v, err := strconv.ParseInt(s, 10, 32)
 	if err != nil {
 		return 0, errors.New("invalid integer value")

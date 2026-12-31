@@ -1,0 +1,13 @@
+section,qualifier,summary,status,reason
+1,INFO,An introduction to the flag for delegation by policy.,N/A,It is an introduction.
+2,INFO,The key words.,N/A,It only defines the key words.
+3,SHOULD,"With the policy flag, delegation is performed if central policy recommends it.",,
+3,INFO,"The flag has the value 32768, for the request and for the state that is returned.",,
+4,INFO,"With both flags delegation is unconditional, the state is returned, and the policy flag is never sent.",,
+5,MUST,"With only the policy flag, the service ticket and all cross-realm tickets on the way have to have OK-AS-DELEGATE.",,
+5,MAY,Other policy checks may be applied.,NONE,There are no other checks of policy before delegation.
+5,INFO,"With both flags, delegation is attempted unconditionally.",,
+6,INFO,The reason why there is a new flag.,N/A,It is a rationale.
+7,INFO,"The policy comes from an authenticated source, and without the flag the client delegates less.",N/A,It is about the design. Flags of a ticket come from the encrypted part of the reply of the KDC.
+8,INFO,Acknowledgements.,N/A,It is a list of thanks.
+9,INFO,Normative references.,N/A,It is a list of references.

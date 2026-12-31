@@ -1,0 +1,20 @@
+section,qualifier,summary,status,reason
+1,INFO,"What the document defines, and that Basic is not secure without TLS.",N/A,It is an introduction. Section 4 has the requirement for TLS.
+1.1,INFO,The key words of RFC 2119 and other terms.,N/A,It only defines words.
+2,MUST,"The name and the password have no control characters. Challenges have a realm, and unknown parameters in them are ignored.",,
+2,MAY,A challenge can have the parameter charset.,NONE,"The library never sends a challenge for Basic. The application has to, with a realm."
+2,INFO,"The credentials are the name, a colon and the password, encoded with base64. The first colon separates them.",,
+2.1,MUST,Every character of the profiles UsernameCasePreserved and OpaqueString is supported in the name and the password.,,
+2.2,SHOULD,A client assumes that resources below the same path are in the same protection space.,NONE,There is no client for Basic.
+2.2,MAY,A client sends the credentials without waiting for a challenge.,NONE,There is no client for Basic.
+3,INFO,Servers can ask for UTF-8 with the parameter charset.,NONE,"The library never sends a challenge for Basic. The application has to, with charset if it needs that."
+4,SHOULD,Basic is not used without TLS or another protection for sensitive information.,,
+5,INFO,The registration of the scheme.,N/A,It is for IANA.
+6,INFO,The references.,N/A,It is the heading of the lists of references.
+6.1,INFO,The normative references.,N/A,It is a list of references.
+6.2,INFO,The informative references.,N/A,It is a list of references.
+A,INFO,The changes since RFC 2617.,N/A,It is a list of changes to an earlier document.
+B,INFO,Considerations for the parameter charset.,N/A,It is only a heading.
+B.1,INFO,Clients can switch to UTF-8 when a challenge has charset.,NONE,There is no client for Basic.
+B.2,INFO,"Servers can ask for UTF-8, and try an older encoding if the credentials are not valid with it.",NONE,"The library never sends a challenge for Basic, and does not try another encoding. The bytes are used as they are."
+B.3,INFO,Why UTF-8 is not the default.,N/A,It is a rationale.

@@ -33,10 +33,15 @@ type subkeys struct {
 
 // NewCipher returns a [cipher.Block] for the key, which must be 16 or 32 bytes to select Camellia-128 or Camellia-256.
 //
-// ASVS v5.0.0-11.2.4: Neither the key schedule nor the cipher has a branch or a memory access that depends on a secret.
+// ASVS v5.0.0-11.2.4 (L3 / FULL): neither the key schedule nor the cipher has a branch or a memory access that depends
+// on a secret.
+// ASVS v5.0.0-11.2.1 (L2 / NONE): the cipher is implemented here, as the Go standard library doesn't have it. It is
+// only used after crypto.RegisterCamellia.
 func NewCipher(key []byte) (cipher.Block, error) {
 	b := &block{}
 
+	// RFC3713 §2.2 (INFO / PARTIAL): keys of 192 bits are refused. Kerberos has no encryption type with them.
+	// RFC3713 §2.3.2 (INFO / PARTIAL): encryption with 192 bits is missing for the same reason.
 	switch len(key) {
 	case keySize128:
 		b.enc.expand128(key)
@@ -69,6 +74,8 @@ func (s *subkeys) crypt(dst, src []byte) {
 	d1 := binary.BigEndian.Uint64(src) ^ s.kw[0]
 	d2 := binary.BigEndian.Uint64(src[8:]) ^ s.kw[1]
 
+	// RFC3713 §2.3.1 (INFO / FULL): 18 rounds, with FL and FLINV after every six but the last, between the whitening.
+	// RFC3713 §2.3.2 (INFO / FULL): 24 rounds for a key of 256 bits, in the same way.
 	for i := 0; i < s.rounds; i += 2 {
 		if i > 0 && i%roundsPerGroup == 0 {
 			d1 = fl(d1, s.ke[i/3-2])
@@ -83,6 +90,7 @@ func (s *subkeys) crypt(dst, src []byte) {
 	binary.BigEndian.PutUint64(dst[8:], d1^s.kw[3])
 }
 
+// RFC3713 §2.2 (INFO / FULL): these are the subkeys for a key of 128 bits, where KR is zero.
 func (s *subkeys) expand128(key []byte) {
 	kl := newWord128(key)
 	ka, _ := intermediateKeys(kl, word128{})
@@ -104,6 +112,7 @@ func (s *subkeys) expand128(key []byte) {
 	s.kw[2], s.kw[3] = ka.rotl(111)
 }
 
+// RFC3713 §2.2 (INFO / FULL): these are the subkeys for a key of 256 bits.
 func (s *subkeys) expand256(key []byte) {
 	kl, kr := newWord128(key), newWord128(key[16:])
 	ka, kb := intermediateKeys(kl, kr)
@@ -129,6 +138,8 @@ func (s *subkeys) expand256(key []byte) {
 }
 
 // Decryption is encryption with the subkeys in reverse order, RFC 3713 Section 2.3.3.
+//
+// RFC3713 §2.3.3 (INFO / FULL): the subkeys are in reverse order, but each pair of the whitening keeps its order.
 func (s *subkeys) reversed() subkeys {
 	r := subkeys{rounds: s.rounds, kw: [4]uint64{s.kw[2], s.kw[3], s.kw[0], s.kw[1]}}
 
@@ -145,6 +156,7 @@ func (s *subkeys) reversed() subkeys {
 	return r
 }
 
+// RFC3713 §2.2 (INFO / FULL): KA and KB are made from KL and KR.
 func intermediateKeys(kl, kr word128) (ka, kb word128) {
 	d1, d2 := kl.hi^kr.hi, kl.lo^kr.lo
 	d2 ^= f(d1, sigma1)
@@ -181,6 +193,8 @@ func (w word128) rotl(n uint) (hi, lo uint64) {
 }
 
 // RFC 3713 Section 2.4.1.
+//
+// RFC3713 §2.4.1 (INFO / FULL): this is the F-function.
 func f(x, k uint64) uint64 {
 	return p(s(x ^ k))
 }
@@ -198,6 +212,8 @@ func p(x uint64) uint64 {
 }
 
 // RFC 3713 Section 2.4.2.
+//
+// RFC3713 §2.4.2 (INFO / FULL): this is the FL-function.
 func fl(x, k uint64) uint64 {
 	l, r := uint32(x>>32), uint32(x)   //nolint:gosec // G115: the two halves.
 	kl, kr := uint32(k>>32), uint32(k) //nolint:gosec // G115: the two halves.
@@ -209,6 +225,8 @@ func fl(x, k uint64) uint64 {
 }
 
 // RFC 3713 Section 2.4.3.
+//
+// RFC3713 §2.4.2 (INFO / FULL): this is the FLINV-function.
 func flInv(x, k uint64) uint64 {
 	l, r := uint32(x>>32), uint32(x)   //nolint:gosec // G115: the two halves.
 	kl, kr := uint32(k>>32), uint32(k) //nolint:gosec // G115: the two halves.

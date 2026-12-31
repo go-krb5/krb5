@@ -1,0 +1,13 @@
+section,qualifier,summary,status,reason
+1,INFO,Purpose of the document.,N/A,It is an introduction.
+2,INFO,The key words of RFC 2119.,N/A,It is about the words of the document.
+3,INFO,The specifications that have single DES.,N/A,It is a list of the documents that change.
+4,INFO,Why single DES is not secure.,N/A,It is the reason for section 5.
+5,RECOMMENDED,DES-CBC-MD5 and RSA-MD5-DES are no longer recommended.,N/A,It only withdraws a recommendation of RFC 4120. What follows from it is in the row with SHOULD.
+5,SHOULD,"Single DES, RC4-HMAC-EXP, their checksum types and the DES algorithms of the GSS-API are not implemented.",,
+5,MAY,RSA-MD5 is used in an encrypted Authenticator for old systems.,,
+6,INFO,Only secure encryption types are enabled.,,
+7,INFO,Acknowledgements.,N/A,It has credits only.
+8,INFO,References.,N/A,It is a list of references.
+8.1,INFO,Normative References.,N/A,It is a list of references.
+8.2,INFO,Informative References.,N/A,It is a list of references.

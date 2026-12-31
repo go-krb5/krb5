@@ -12,6 +12,8 @@ package camellia
 //
 // All eight are computed at once. Shifting x right by n has bit n of every octet at the lowest bit of that octet. The
 // other bits are of no use, and are cleared at the end.
+//
+// RFC3713 §2.4.1 (INFO / FULL): the octets go through SBOX1, SBOX2, SBOX3, SBOX4, SBOX2, SBOX3, SBOX4 and SBOX1.
 func s(x uint64) uint64 {
 	x = x&^maskSBOX4 | rotl1(x)&maskSBOX4
 

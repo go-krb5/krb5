@@ -1,0 +1,12 @@
+section,qualifier,summary,status,reason
+1,INFO,"How strongly a client was authenticated, for the policy of services.",N/A,It is an introduction.
+2,INFO,Key words.,N/A,It defines terms and conventions.
+3,MUST,"Indicators are in an AD-CAMMAC, and are a URI or a string without a colon.",N/A,It is for the KDC.
+3,MAY,Applications that do not implement indicators ignore them. The KDC adds and copies them.,,
+4,INFO,The authorization data type 97.,,
+5,MUST,"A service validates the AD-CAMMAC before it decides by an indicator, ignores indicators outside of one and considers the realm.",,
+6,INFO,There is nothing for IANA to do.,N/A,It is for IANA.
+7,INFO,References.,N/A,It is a list of references.
+7.1,INFO,Normative References.,N/A,It is a list of references.
+7.2,INFO,Informative References.,N/A,It is a list of references.
+A,INFO,"The ASN.1 module, with AD-AUTHENTICATION-INDICATOR as a sequence of strings.",NONE,There is no type for AD-AUTHENTICATION-INDICATOR.

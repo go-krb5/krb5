@@ -1,0 +1,10 @@
+section,qualifier,summary,status,reason
+1,INFO,An introduction to channel bindings in the GSS-API.,N/A,It is an introduction.
+2,INFO,The key words.,N/A,It only defines the key words.
+3,MUST,New mechanisms with channel bindings conform to RFC 5056.,N/A,It is for authors of mechanisms.
+4,MUST,"Where bindings are just octets, those are the application data.",N/A,It is for APIs which have bindings as octets. Here they are a structure.
+4,SHOULD,A language has its own form of the structure of channel bindings.,,
+5,INFO,End-point bindings aren't network addresses.,,
+6,INFO,References.,N/A,It is a list of references.
+6.1,INFO,Normative references.,N/A,It is a list of references.
+6.2,INFO,Informative references.,N/A,It is a list of references.

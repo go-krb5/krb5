@@ -13,6 +13,10 @@ import (
 )
 
 // ChangePasswdData is the payload to a password change message.
+//
+// RFC3244 §2 (INFO / FULL): the name and realm of the target are optional.
+// MS-KILE §3.1.5.12 (INFO / FULL): the target is always given to set a password. A client changes its own password with
+// the older version of the protocol, which has no target.
 type ChangePasswdData struct {
 	NewPasswd []byte              `asn1:"explicit,tag:0"`
 	TargName  types.PrincipalName `asn1:"explicit,optional,tag:1"`
@@ -31,7 +35,7 @@ func (c *ChangePasswdData) Marshal() ([]byte, error) {
 
 // Unmarshal bytes b into the ChangePasswdData struct.
 //
-// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
+// ASVS v5.0.0-1.5.2 (L2 / FULL): the data is only decoded to this fixed type.
 func (c *ChangePasswdData) Unmarshal(b []byte) error {
 	_, err := asn1.Unmarshal(b, c)
 

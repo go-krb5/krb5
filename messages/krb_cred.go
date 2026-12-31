@@ -69,15 +69,21 @@ type KrbCredInfo struct {
 // The EncKrbCredPart is encrypted under key with key usage 14, per RFC 4120 Section 5.8.1. For the GSS-API
 // delegation of RFC 4121 Section 4.1.1 that key is the session key of the ticket authenticating the context.
 //
-// ASVS v5.0.0-2.2.3: Every ticket has to have its description.
+// ASVS v5.0.0-2.2.3 (L2 / FULL): there has to be one description for every ticket.
 func NewKRBCred(tkts []Ticket, info []KrbCredInfo, key types.EncryptionKey) (KRBCred, error) {
+	// RFC4120 §3.6 (MAY / FULL): a message can be made to send credentials to another host, and delegation uses it.
 	var k KRBCred
 
+	// RFC4120 §5.8.1 (INFO / FULL): each ticket has its KrbCredInfo.
 	if len(tkts) != len(info) {
 		return k, krberror.NewErrorf(krberror.KRBMsgError,
 			"KRB_CRED carries %d tickets and %d KrbCredInfo entries; they must correspond", len(tkts), len(info))
 	}
 
+	// RFC4120 §3.6.1 (INFO / PARTIAL): the information about each ticket is included, but the current time is not.
+	// RFC4120 §5.8.1 (MUST / FULL): no nonce is sent, so none is reused.
+	// RFC4120 §5.8.1 (INFO / PARTIAL): the time and the addresses are not sent either, so the receiver cannot tell that
+	// the message is fresh.
 	denc := EncKrbCredPart{TicketInfo: info}
 
 	b, err := denc.Marshal()
@@ -85,7 +91,10 @@ func NewKRBCred(tkts []Ticket, info []KrbCredInfo, key types.EncryptionKey) (KRB
 		return k, krberror.Errorf(err, krberror.EncodingError, "error marshalling EncKrbCredPart")
 	}
 
-	// ASVS v5.0.0-11.3.3: The keys of the tickets are encrypted and their integrity protected.
+	// ASVS v5.0.0-11.3.3 (L2 / FULL): the session keys of the tickets are encrypted and their integrity is protected.
+	// RFC6448 §1 (MAY / PARTIAL): the unencrypted form can be read, but not created.
+	// RFC6448 §3 (SHOULD / FULL): there is no key version number, as the message is encrypted with a session key and
+	// never sent in the unencrypted form.
 	ed, err := crypto.GetEncryptedData(b, key, keyusage.KRB_CRED_ENCPART, 0)
 	if err != nil {
 		return k, krberror.Errorf(err, krberror.EncryptingError, "error encrypting KRB_CRED EncPart")
@@ -104,6 +113,8 @@ func NewKRBCred(tkts []Ticket, info []KrbCredInfo, key types.EncryptionKey) (KRB
 // defines these fields as "the values of the corresponding fields from the ticket found in the ticket field", with
 // prealm and pname naming "the delegated principal identity".
 func NewKrbCredInfo(dep EncKDCRepPart, cname types.PrincipalName, crealm string) KrbCredInfo {
+	// RFC4120 §5.1.3 (SHOULD / PARTIAL): addresses that were received as an empty sequence are sent on as an empty one,
+	// instead of being left out.
 	return KrbCredInfo{
 		Key:       dep.Key,
 		PRealm:    crealm,
@@ -146,7 +157,7 @@ func (k *KRBCred) Marshal() ([]byte, error) {
 
 // Unmarshal bytes b into the KRBCred struct.
 //
-// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
+// ASVS v5.0.0-1.5.2 (L2 / FULL): the data is only decoded to this fixed type.
 func (k *KRBCred) Unmarshal(b []byte) error {
 	var m marshalKRBCred
 
@@ -156,7 +167,7 @@ func (k *KRBCred) Unmarshal(b []byte) error {
 	}
 
 	expectedMsgType := msgtype.KRB_CRED
-	// ASVS v5.0.0-9.2.2: A message of another type is refused.
+	// ASVS v5.0.0-9.2.2 (L2 / FULL): a message of another type is refused.
 	if m.MsgType != expectedMsgType {
 		return krberror.NewErrorf(krberror.KRBMsgError, "message ID does not indicate a KRB_CRED. Expected: %v; Actual: %v", expectedMsgType, m.MsgType)
 	}
@@ -184,9 +195,16 @@ func (k *KRBCred) Unmarshal(b []byte) error {
 func (k *KRBCred) DecryptEncPart(key types.EncryptionKey) error {
 	b := k.EncPart.Cipher
 
-	// MISS ASVS v5.0.0-9.1.2, v5.0.0-11.3.3: The absence of encryption should never be accepted. RFC 4120 has it for
-	// credentials that are inside another encrypted message, but this doesn't know whether they are. That is so for
-	// those in an AP_REQ.
+	// ASVS v5.0.0-9.1.2 (L1 / NONE): a KRB_CRED with encryption type 0, which isn't encrypted, is accepted. RFC 4120
+	// describes it for credentials that are inside another encrypted message.
+	// ASVS v5.0.0-11.3.3 (L2 / SCOPE): it isn't known here whether the message arrived encrypted. That is so for one in
+	// an AP_REQ. Don't use this for others.
+	// RFC6448 §3 (MUST / FULL): the encryption type 0 has the cipher read as an EncKrbCredPart that is not encrypted.
+	// The key version number is ignored.
+	// RFC6448 §5 (MUST / NONE): the form is accepted whatever the message came with, and there is no option to refuse
+	// it. A caller has to make sure that it was protected on the way.
+	// RFC4120 §5.8.1 (INFO / FULL): the encryption type 0 of some implementations is accepted, with the encrypted part
+	// as plain text.
 	if k.EncPart.EType != 0 {
 		var err error
 
@@ -201,6 +219,11 @@ func (k *KRBCred) DecryptEncPart(key types.EncryptionKey) error {
 		return krberror.Errorf(err, krberror.EncodingError, "error unmarshalling encrypted part of KRB_CRED")
 	}
 
+	// RFC4120 §3.6.2 (INFO / NONE): the recipient should verify the time and, if there is one, the nonce. They are only
+	// decoded, so KRB_AP_ERR_SKEW is never returned.
+	// RFC4120 §3.6.2 (MAY / FULL): the addresses are not verified, which is allowed.
+	// RFC4120 §5.8.1 (MAY / PARTIAL): a nonce is not required or compared here. It is decoded, so an application can do
+	// that.
 	k.DecryptedEncPart = denc
 
 	return nil
@@ -218,7 +241,7 @@ func (k *KRBCred) CCache() (*credentials.CCache, error) {
 		return nil, krberror.NewErrorf(krberror.KRBMsgError, "KRB_CRED conveys no credentials")
 	}
 
-	// ASVS v5.0.0-2.2.3: Every ticket has to have its description.
+	// ASVS v5.0.0-2.2.3 (L2 / FULL): there has to be one description for every ticket.
 	if len(k.Tickets) != len(info) {
 		return nil, krberror.NewErrorf(krberror.KRBMsgError,
 			"KRB_CRED carries %d tickets and %d KrbCredInfo entries; they must correspond", len(k.Tickets), len(info))
@@ -227,6 +250,7 @@ func (k *KRBCred) CCache() (*credentials.CCache, error) {
 	cc := credentials.NewV4CCache()
 	cc.SetDefaultPrincipal(credentials.NewPrincipal(info[0].PName, info[0].PRealm))
 
+	// RFC4120 §3.6.2 (INFO / FULL): the tickets are stored with their session keys in a credential cache.
 	for i, in := range info {
 		b, err := k.Tickets[i].Marshal()
 		if err != nil {
@@ -265,7 +289,7 @@ func (k *EncKrbCredPart) Marshal() ([]byte, error) {
 
 // Unmarshal bytes b into the encrypted part of KRB_CRED.
 //
-// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
+// ASVS v5.0.0-1.5.2 (L2 / FULL): the data is only decoded to this fixed type.
 func (k *EncKrbCredPart) Unmarshal(b []byte) error {
 	_, err := asn1.UnmarshalWithParams(b, k, fmt.Sprintf("application,explicit,tag:%v", asn1apptag.EncKrbCredPart))
 	if err != nil {

@@ -6,6 +6,8 @@
 package addrtype
 
 // Address type IDs.
+//
+// RFC4120 §7.5.3 (INFO / FULL): the address types are those of the RFC.
 const (
 	IPv4          int32 = 2
 	Directional   int32 = 3

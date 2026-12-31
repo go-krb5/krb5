@@ -34,9 +34,9 @@ type SignatureData struct {
 
 // Unmarshal bytes into the SignatureData struct.
 //
-// ASVS v5.0.0-2.2.1: The length of the signature is the one of its type.
-//
-// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
+// ASVS v5.0.0-2.2.1 (L1 / FULL): the signature has to have the length of its type. For an unknown type it is the rest
+// of the buffer.
+// ASVS v5.0.0-1.5.2 (L2 / FULL): the data is only decoded to this fixed type.
 func (k *SignatureData) Unmarshal(b []byte) (rb []byte, err error) {
 	r := mstypes.NewReader(bytes.NewReader(b))
 
@@ -47,6 +47,8 @@ func (k *SignatureData) Unmarshal(b []byte) (rb []byte, err error) {
 
 	var c int
 
+	// MS-PAC §2.8 (MUST / PARTIAL): the three types of MS-PAC have their size, but the types of RFC 8009 and RFC 6803
+	// are accepted too. Any other type is read, and then refused unless it is registered.
 	switch k.SignatureType {
 	case chksumtype.KERB_CHECKSUM_HMAC_MD5_UNSIGNED:
 		c = 16
@@ -80,6 +82,8 @@ func (k *SignatureData) Unmarshal(b []byte) (rb []byte, err error) {
 	}
 
 	// When the KDC is not an Read Only Domain Controller (RODC), this field does not exist.
+	//
+	// MS-PAC §2.8 (INFO / FULL): the RODC identifier is read when there is one.
 	if len(b) >= 4+c+2 {
 		k.RODCIdentifier, err = r.Uint16()
 		if err != nil {

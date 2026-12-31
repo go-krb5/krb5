@@ -1,0 +1,19 @@
+section,qualifier,summary,status,reason
+1,INFO,Purpose of the document.,N/A,It is an introduction.
+1.1,INFO,The key words of RFC 2119.,N/A,It is about the words of the document.
+2,INFO,String-to-key with MD4.,,
+3,INFO,"The function HMAC, and the message types for the key usages.",,
+4,INFO,The checksum with HMAC-MD5.,,
+5,INFO,"Encryption with rc4-hmac and rc4-hmac-exp, and the pseudo-random function.",,
+6,INFO,"A client or a service proposes a subkey with a weaker encryption type, and the service returns a key.",,
+7,INFO,The mechanism of the GSS-API for these encryption types.,N/A,It is an introduction to the subsections.
+7.1,INFO,"The sequence number is big-endian, and there are more context flags and an address type for NetBIOS.",,
+7.2,INFO,MIC tokens.,,
+7.3,INFO,Wrap tokens.,,
+8,RECOMMENDED,"RC4 is not used for connections with much data, or if a stronger encryption type is available.",,
+8,INFO,A different initial vector is used in each direction.,,
+9,INFO,The numbers of the encryption types.,,
+10,INFO,Acknowledgements.,N/A,It has credits only.
+11,INFO,References.,N/A,It is a list of references.
+11.1,INFO,Normative References.,N/A,It is a list of references.
+11.2,INFO,Informative References.,N/A,It is a list of references.

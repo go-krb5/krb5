@@ -1,0 +1,25 @@
+section,qualifier,summary,status,reason
+1,INFO,An introduction to the GSSAPI mechanism of SASL.,N/A,It is an introduction.
+1.1,INFO,The relationship to other documents.,N/A,It is about other documents.
+2,MUST,The key words.,N/A,It only defines the key words.
+2,SHOULD,The key words.,N/A,It only defines the key words.
+2,MAY,The key words.,N/A,It only defines the key words.
+3,MAY,Other flags of the GSS-API may be set as policy needs.,NONE,"The library has no SASL mechanism, only its security layer. The application sets the flags with options for the token."
+3,INFO,"The mechanism is called GSSAPI, and the client goes first.",NONE,"The library has no SASL mechanism, only its security layer. The application has to send its name."
+3.1,MUST,"Integrity is always requested, mutual authentication and sequence detection for a security layer, and the buffer size is zero without one.",,
+3.1,MAY,Other name types may be used if the server is known to support them.,NONE,There are no name types. A client is given the name of the service principal.
+3.1,INFO,"The client reads the layers and the buffer size of the server, and answers with its own and the authorization identity.",NONE,"There is nothing that reads or makes these messages. The application has to, with Unwrap and Wrap of a session."
+3.2,MUST,"GSSAPI is only offered with a credential, another mechanism is refused, and the buffer size is zero without a layer.",NONE,"The library has no SASL mechanism, only its security layer. There is no server side of it, and no session for an acceptor other than with NewSecurityLayerSession of gssapi."
+3.2,RECOMMENDED,The name of the server has the form service@hostname.,NONE,"There are no name types. A service is given a keytab, and a principal of the form service/hostname if it wants one."
+3.2,SHOULD,"The default credential is used, and the mechanism and the name of the target are verified.",NONE,"The library has no SASL mechanism, only its security layer. The mechanism of a token is verified, but the application has to compare the service in the ticket."
+3.2,MAY,The credential may be the default one or one for the name of the server.,NONE,"The library has no SASL mechanism, only its security layer. KeytabPrincipal has a service use the key of one principal."
+3.3,MUST,A message that cannot be unwrapped is a fatal error.,,
+3.3,INFO,"The bits of the security layers are 1, 2 and 4.",,
+4,INFO,The registration of the mechanism.,N/A,It is for IANA.
+5,SHOULD,The name of the server isn't canonicalized with an insecure directory.,,
+5,INFO,Channel bindings aren't used.,N/A,"It is for the application that uses SASL, which has to leave out the option ChannelBinding. That is the default."
+6,INFO,Acknowledgements.,N/A,It is a list of thanks.
+7,INFO,The changes since RFC 2222.,N/A,It is a history.
+8,INFO,References.,N/A,It is a list of references.
+8.1,INFO,Normative references.,N/A,It is a list of references.
+8.2,INFO,Informative references.,N/A,It is a list of references.

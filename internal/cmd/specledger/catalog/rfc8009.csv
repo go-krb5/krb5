@@ -1,0 +1,15 @@
+section,qualifier,summary,status,reason
+1,INFO,Purpose of the document.,N/A,It is an introduction.
+2,INFO,Any octet string of the right length is a key.,,
+3,INFO,The function KDF-HMAC-SHA2.,,
+4,INFO,"String-to-key with PBKDF2, the name of the encryption type in the salt, and the default of 32768 iterations.",,
+5,INFO,"The derived keys, encryption, verifying before decrypting, the cipher state and the pseudo-random function.",,
+6,INFO,A checksum is the HMAC of the message with Kc.,,
+7,INFO,The numbers of the encryption and checksum types.,,
+8,INFO,"Random numbers are good, and passwords are protected from offline dictionary attacks.",,
+8.1,INFO,A salt can have a random part.,,
+8.2,INFO,Why the algorithms were chosen.,N/A,It is the rationale for the design.
+9,INFO,References.,N/A,It is a list of references.
+9.1,INFO,Normative References.,N/A,It is a list of references.
+9.2,INFO,Informative References.,N/A,It is a list of references.
+A,INFO,Test vectors.,N/A,"They are examples, which TestStringToKey, TestDeriveKey, TestEncryptDecrypt, TestGetChecksumHash and TestPseudoRandom in crypto/rfc8009 have."

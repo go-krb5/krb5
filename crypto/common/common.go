@@ -55,8 +55,8 @@ func PKCS7Pad(b []byte, m int) ([]byte, error) {
 
 // PKCS7Unpad removes RFC 2315 padding from byes where message size is m.
 //
-// MISS ASVS v5.0.0-11.2.5: Padding should be checked in constant time so that it is no padding oracle. This returns at
-// the first wrong byte, with an error for each case. No encryption type of this library uses it.
+// ASVS v5.0.0-11.2.5 (L3 / NONE): it returns at the first wrong byte, with another error for each case, so it can serve
+// as a padding oracle. No encryption type here uses it.
 func PKCS7Unpad(b []byte, m int) ([]byte, error) {
 	if m <= 0 {
 		return nil, errors.New("invalid message block size when unpadding")
@@ -73,7 +73,7 @@ func PKCS7Unpad(b []byte, m int) ([]byte, error) {
 	c := b[len(b)-1]
 
 	n := int(c)
-	// ASVS v5.0.0-1.4.1: The untrusted padding length is checked before it is used as an index.
+	// ASVS v5.0.0-1.4.1 (L2 / FULL): the length in the padding is checked before it is used as an index.
 	if n == 0 || n > len(b) {
 		return nil, errors.New("padded data not valid: Data may not have been padded")
 	}
@@ -94,13 +94,16 @@ func GetHash(pt, key []byte, usage []byte, etype etype.EType) ([]byte, error) {
 		return nil, fmt.Errorf("unable to derive key for checksum: %w", err)
 	}
 
-	// ASVS v5.0.0-11.2.1, v5.0.0-11.3.3: The MAC is the HMAC of the Go standard library, over a key that is only used
-	// for this purpose.
+	// ASVS v5.0.0-11.2.1 (L2 / FULL): the HMAC is that of the Go standard library.
+	// ASVS v5.0.0-11.3.3 (L2 / FULL): each MAC has a key of its own, derived for its purpose.
+	// RFC3961 §5.4 (INFO / FULL): the checksum is the HMAC of the message with Kc.
+	// RFC8009 §6 (INFO / FULL): the checksum is the HMAC of the message with Kc.
 	mac := hmac.New(etype.GetHashFunc(), k)
 	p := make([]byte, len(pt))
 	copy(p, pt)
 	mac.Write(p)
 
+	// RFC3961 §5.2 (INFO / FULL): only the leading octets of the HMAC are used, as many as the encryption type says.
 	return mac.Sum(nil)[:etype.GetHMACBitLength()/8], nil
 }
 
@@ -120,27 +123,36 @@ func GetIntegrityHash(b, key []byte, usage uint32, etype etype.EType) ([]byte, e
 // the expected checksum nil, and [hmac.Equal] reports two empty slices as equal, so a caller supplying an empty
 // checksum was told it verified.
 //
-// ASVS v5.0.0-16.5.3: A checksum that cannot be computed fails verification rather than passing it.
+// ASVS v5.0.0-16.5.3 (L2 / FULL): a checksum that cannot be computed fails the verification.
 func VerifyChecksum(key, chksum, msg []byte, usage uint32, etype etype.EType) bool {
 	expectedMAC, err := GetChecksumHash(msg, key, usage, etype)
 	if err != nil {
 		return false
 	}
 
-	// ASVS v5.0.0-11.2.4: MACs are compared in constant time.
+	// ASVS v5.0.0-11.2.4 (L3 / FULL): the checksums are compared in constant time.
 	return hmac.Equal(chksum, expectedMAC)
 }
 
 // GetUsageKc returns the checksum key usage value for the usage number un.
 //
 // See RFC 3961 5.3 key-derivation function definition.
+//
+// RFC3961 §5.3 (INFO / FULL): the constant for Kc is the usage as four octets in big-endian order and 0x99.
+// RFC6803 §6 (INFO / FULL): the constant for Kc is the same.
+// RFC8009 §5 (INFO / FULL): the constant for Kc is the same.
 func GetUsageKc(un uint32) []byte {
+	// RFC3961 §2 (MUST / NONE): key usage zero is not permitted, but a checksum is computed and verified with it.
 	return getUsage(un, 0x99)
 }
 
 // GetUsageKe returns the encryption key usage value for the usage number un
 //
 // See RFC 3961 5.3 key-derivation function definition.
+//
+// RFC3961 §5.3 (INFO / FULL): the constant for Ke is the usage as four octets in big-endian order and 0xAA.
+// RFC6803 §6 (INFO / FULL): the constant for Ke is the same.
+// RFC8009 §5 (INFO / FULL): the constant for Ke is the same.
 func GetUsageKe(un uint32) []byte {
 	return getUsage(un, 0xAA)
 }
@@ -148,6 +160,10 @@ func GetUsageKe(un uint32) []byte {
 // GetUsageKi returns the integrity key usage value for the usage number un
 //
 // See RFC 3961 5.3 key-derivation function definition.
+//
+// RFC3961 §5.3 (INFO / FULL): the constant for Ki is the usage as four octets in big-endian order and 0x55.
+// RFC6803 §6 (INFO / FULL): the constant for Ki is the same.
+// RFC8009 §5 (INFO / FULL): the constant for Ki is the same.
 func GetUsageKi(un uint32) []byte {
 	return getUsage(un, 0x55)
 }

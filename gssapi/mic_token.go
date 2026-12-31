@@ -88,6 +88,7 @@ func (mt *MICToken) checksum(key types.EncryptionKey, keyUsage uint32) (sum []by
 
 	d := make([]byte, micHdrLen+len(mt.Payload))
 
+	// RFC4121 §4.2.4 (MUST / FULL): the checksum is over the data and then the header.
 	copy(d[0:], mt.Payload)
 	copy(d[len(mt.Payload):], mt.getMICChecksumHeader())
 
@@ -99,11 +100,14 @@ func (mt *MICToken) checksum(key types.EncryptionKey, keyUsage uint32) (sum []by
 	return encType.GetChecksumHash(key.KeyValue, d, keyUsage)
 }
 
+// RFC4121 §4.2.6.1 (INFO / FULL): a MIC token has these fields, and the filler is part of the checksum.
 func (mt *MICToken) getMICChecksumHeader() []byte {
 	header := make([]byte, micHdrLen)
 
 	copy(header[0:2], getGSSMICTokenID()[:])
 
+	// RFC4121 §4.2.2 (MUST / PARTIAL): reserved bits, and the sealed flag, aren't cleared if the caller has set them.
+	// The library doesn't set them.
 	header[2] = mt.Flags
 
 	copy(header[3:8], fillerBytes()[:])
@@ -119,18 +123,20 @@ func (mt *MICToken) getMICChecksumHeader() []byte {
 //
 // TODO: Ensure tokens that have no checksum fail here.
 //
-// ASVS v5.0.0-4.1.5, v5.0.0-11.3.3: The payload and the header are verified with a keyed checksum.
+// ASVS v5.0.0-4.1.5 (L3 / FULL): the payload and the header are verified with a keyed checksum.
+//
+// RFC2743 §2.3.2 (INFO / PARTIAL): the token is verified. The caller has to check the sequence number.
 func (mt *MICToken) Verify(key types.EncryptionKey, keyUsage uint32) (bool, error) {
 	computed, err := mt.checksum(key, keyUsage)
 	if err != nil {
 		return false, err
 	}
 
-	// ASVS v5.0.0-11.2.4: The comparison is in constant time.
+	// ASVS v5.0.0-11.2.4 (L3 / FULL): the checksums are compared in constant time.
 	if !hmac.Equal(computed, mt.Checksum) {
 		return false, fmt.Errorf(
-			// MISS ASVS v5.0.0-16.5.1: Errors should not have sensitive data. This has the correct checksum of what the
-			// peer sent, so an application that returns it lets the peer forge a token.
+			// ASVS v5.0.0-16.5.1 (L2 / NONE): the error has the correct checksum of what the peer sent, so a peer that
+			// gets to see it can forge a token.
 			"checksum mismatch. Computed: %s, Contained in token: %s",
 			hex.EncodeToString(computed), hex.EncodeToString(mt.Checksum))
 	}
@@ -142,10 +148,10 @@ func (mt *MICToken) Verify(key types.EncryptionKey, keyUsage uint32) (bool, erro
 // If expectFromAcceptor is true we expect the token to have been emitted by the gss acceptor,
 // and will check the according flag, returning an error if the token does not match the expectation.
 //
-// ASVS v5.0.0-1.4.1, v5.0.0-1.5.2: The length is checked before the fields are read.
-//
-// MISS ASVS v5.0.0-9.1.1: Data should be verified before it is used. This doesn't, so the caller has to call Verify,
-// and check the sequence number.
+// ASVS v5.0.0-1.4.1 (L2 / FULL): the length is checked before the fields are read.
+// ASVS v5.0.0-1.5.2 (L2 / FULL): the token ID, direction, flags and filler all have to be as expected.
+// ASVS v5.0.0-9.1.1 (L1 / SCOPE): the checksum isn't verified here. Call Verify before the token is used, and check the
+// sequence number.
 func (mt *MICToken) Unmarshal(b []byte, expectFromAcceptor bool) error {
 	if len(b) < micHdrLen {
 		return errors.New("bytes shorter than header length")
@@ -160,7 +166,7 @@ func (mt *MICToken) Unmarshal(b []byte, expectFromAcceptor bool) error {
 	flags := b[2]
 
 	isFromAcceptor := flags&MICTokenFlagSentByAcceptor != 0
-	// ASVS v5.0.0-9.2.2: A message cannot be reflected to its sender.
+	// ASVS v5.0.0-9.2.2 (L2 / FULL): a message cannot be reflected to its sender.
 	if isFromAcceptor && !expectFromAcceptor {
 		return errors.New("unexpected acceptor flag is set: not expecting a token from the acceptor")
 	}
@@ -172,6 +178,8 @@ func (mt *MICToken) Unmarshal(b []byte, expectFromAcceptor bool) error {
 	// RFC 4121 Section 4.2.2 says of the Sealed flag that it "SHALL NOT be set in MIC tokens". WrapToken.Unmarshal
 	// refuses the same flag, and the flags byte reaches the checksum computation from here, so the two types read
 	// this field as strictly as each other.
+	//
+	// RFC4121 §4.2.2 (MUST / FULL): a MIC token with the sealed flag is refused.
 	if flags&MICTokenFlagSealed != 0 {
 		return errors.New("MIC token has the sealed flag set: RFC 4121 Section 4.2.2 requires it not be set in a MIC token")
 	}
@@ -182,6 +190,7 @@ func (mt *MICToken) Unmarshal(b []byte, expectFromAcceptor bool) error {
 			hex.EncodeToString(b[3:8]))
 	}
 
+	// RFC4121 §4.2.2 (MUST / FULL): flags that aren't known are kept but ignored.
 	mt.Flags = flags
 	mt.SndSeqNum = binary.BigEndian.Uint64(b[8:16])
 	mt.Checksum = b[micHdrLen:]
@@ -193,11 +202,17 @@ func (mt *MICToken) Unmarshal(b []byte, expectFromAcceptor bool) error {
 // Other flags are set to 0.
 // Note that in certain circumstances you may need to provide a sequence number that has been defined earlier.
 // This is currently not supported.
+//
+// RFC2743 §2.3.1 (INFO / PARTIAL): this makes a token for the initiator only. A session has no call that signs a
+// message without wrapping it.
+// RFC4121 §6 (RECOMMENDED / NONE): this uses the new format with RC4 and triple DES keys too.
 func NewInitiatorMICToken(payload []byte, key types.EncryptionKey) (*MICToken, error) {
 	token := MICToken{
 		Flags: 0x00,
-		// MISS ASVS v5.0.0-4.1.5: Messages should be protected from replay. All tokens of this function have the
-		// sequence number zero.
+		// ASVS v5.0.0-4.1.5 (L3 / PARTIAL): the token is signed, but always has the sequence number zero, so the
+		// receiver cannot detect a replay.
+		//
+		// RFC4121 §4.2.1 (MUST / NONE): the number has to increase with every token. It is always zero here.
 		SndSeqNum: 0,
 		Payload:   payload,
 	}

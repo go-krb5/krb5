@@ -61,11 +61,13 @@ type PAS4UX509User struct {
 // The USE_REPLY_KEY_USAGE option is set, as MIT sets it, so that the KDC signs its echo under a different key usage
 // than the request and the one cannot be reflected as the other.
 //
-// ASVS v5.0.0-4.1.5: The user that a ticket is asked for is signed together with the nonce of the request.
+// ASVS v5.0.0-4.1.5 (L3 / FULL): the name of the user is signed together with the nonce of the request.
 func NewPAS4UX509User(nonce int, user types.PrincipalName, userRealm string, sessionKey types.EncryptionKey) (PAS4UX509User, error) {
 	options := types.NewKrbFlags()
 	types.SetFlag(&options, s4uOptionUseReplyKeyUsage)
 
+	// MS-SFU §2.2.2 (INFO / PARTIAL): the user is given with the nonce of the request, the name and the realm. A
+	// certificate, the options other than the one for the key usage, and the form for an AS-REQ are not supported.
 	p := PAS4UX509User{UserID: S4UUserID{
 		Nonce:   nonce,
 		CName:   user,
@@ -90,7 +92,7 @@ func (p *PAS4UX509User) Marshal() ([]byte, error) {
 
 // Unmarshal bytes into the PA-S4U-X509-USER.
 //
-// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
+// ASVS v5.0.0-1.5.2 (L2 / FULL): the data is only decoded to this fixed type.
 func (p *PAS4UX509User) Unmarshal(b []byte) error {
 	_, err := asn1.Unmarshal(b, p, asn1.WithUnmarshalAllowTypeGeneralString(true))
 
@@ -118,8 +120,8 @@ func (p *PAS4UX509User) PAData() (types.PAData, error) {
 // also places it for older encryption types. A reply without it returns ErrProtocolTransitionUnconfirmed; an echo
 // that is present and does not verify returns another error, and must not be treated as missing.
 //
-// ASVS v5.0.0-9.1.1, v5.0.0-16.5.3: The KDC has to confirm the user with a keyed checksum. One that is missing or wrong
-// is an error.
+// ASVS v5.0.0-6.8.2 (L2 / FULL): the KDC has to confirm the user with a keyed checksum, and its absence is an error.
+// ASVS v5.0.0-16.5.3 (L2 / FULL): every failure to read or verify the confirmation is an error.
 func (k *TGSRep) VerifyProtocolTransition(tgsReq TGSReq, sessionKey types.EncryptionKey) error {
 	req, ok, err := findPAS4UX509User(tgsReq.PAData)
 	if err != nil {
@@ -139,12 +141,13 @@ func (k *TGSRep) VerifyProtocolTransition(tgsReq TGSReq, sessionKey types.Encryp
 		return err
 	}
 
-	// ASVS v5.0.0-2.2.3: The confirmation has to be for this request.
+	// ASVS v5.0.0-2.2.3 (L2 / FULL): the confirmation has to be for this request.
 	if rep.UserID.Nonce != req.UserID.Nonce {
 		return errors.New("the KDC's PA-S4U-X509-USER answers another request")
 	}
 
-	// ASVS v5.0.0-2.2.3, v5.0.0-6.8.1: The user and realm have to be those that were asked for.
+	// ASVS v5.0.0-2.2.3 (L2 / FULL): the user and realm have to be those that were asked for.
+	// ASVS v5.0.0-6.8.1 (L2 / FULL): a ticket for a user of the same name in another realm is refused.
 	if !rep.UserID.CName.Equal(req.UserID.CName) || rep.UserID.CRealm != req.UserID.CRealm {
 		return fmt.Errorf("the KDC issued the ticket for %s@%s, not %s@%s", rep.UserID.CName.PrincipalNameString(), rep.UserID.CRealm, req.UserID.CName.PrincipalNameString(), req.UserID.CRealm)
 	}
@@ -155,6 +158,9 @@ func (k *TGSRep) VerifyProtocolTransition(tgsReq TGSReq, sessionKey types.Encryp
 func (k *TGSRep) pas4uX509User() (PAS4UX509User, error) {
 	p, ok, err := findPAS4UX509User(k.PAData)
 	if err == nil && !ok {
+		// MS-SFU §2.2.2 (MUST / NONE): for RC4 and older types the encrypted part has the checksums of the request and
+		// the reply. They are not compared. The element is only looked at when there is none outside, and then read as
+		// a PA-S4U-X509-USER.
 		p, ok, err = findPAS4UX509User(k.DecryptedEncPart.EncPAData)
 	}
 
@@ -170,6 +176,8 @@ func (k *TGSRep) pas4uX509User() (PAS4UX509User, error) {
 }
 
 func (p *PAS4UX509User) verifyEcho(sessionKey types.EncryptionKey) error {
+	// MS-SFU §2.2.2 (INFO / FULL): the key usage of the reply is 27 when the reply has the option for it, and 26
+	// otherwise.
 	usage := uint32(keyusage.PA_S4U_X509_USER_REQUEST)
 	if types.IsFlagSet(&p.UserID.Options, s4uOptionUseReplyKeyUsage) {
 		usage = keyusage.PA_S4U_X509_USER_REPLY
@@ -180,7 +188,8 @@ func (p *PAS4UX509User) verifyEcho(sessionKey types.EncryptionKey) error {
 		return err
 	}
 
-	// ASVS v5.0.0-9.1.2: The peer cannot choose another algorithm than the one of the key.
+	// ASVS v5.0.0-9.1.2 (L1 / FULL): the peer cannot choose another algorithm than that of the key.
+	// RFC3961 §4 (INFO / FULL): the checksum type has to be the one that is associated with the key.
 	if p.Cksum.CksumType != want.CksumType {
 		return fmt.Errorf("the KDC's PA-S4U-X509-USER checksum type %d is not that of the session key (%d)", p.Cksum.CksumType, want.CksumType)
 	}
@@ -195,7 +204,7 @@ func (p *PAS4UX509User) verifyEcho(sessionKey types.EncryptionKey) error {
 		return err
 	}
 
-	// ASVS v5.0.0-9.1.1, v5.0.0-11.2.4: The checksum is verified in constant time.
+	// ASVS v5.0.0-9.1.1 (L1 / FULL): the checksum is verified before the nonce and the user are compared.
 	if !et.VerifyChecksum(sessionKey.KeyValue, b, p.Cksum.Checksum, usage) {
 		return errors.New("the KDC's PA-S4U-X509-USER checksum does not verify under the session key")
 	}
@@ -219,6 +228,8 @@ func s4uUserIDChecksum(id S4UUserID, key types.EncryptionKey, usage uint32) (typ
 		return types.Checksum{}, fmt.Errorf("error signing PA-S4U-X509-USER: %w", err)
 	}
 
+	// MS-SFU §2.2.2 (INFO / FULL): the checksum is over the encoded user ID with the type of the session key, which for
+	// RC4 is HMAC-MD5.
 	return types.Checksum{CksumType: et.GetHashID(), Checksum: cs}, nil
 }
 

@@ -41,6 +41,7 @@ func (cl *Client) Principal() (cname types.PrincipalName, realm string) {
 func (cl *Client) principal() principal {
 	requested := principal{name: cl.Credentials.CName(), realm: cl.Credentials.Domain()}
 
+	// RFC6806 §13 (MUST / FULL): an authenticator names the client as its tickets do.
 	if c := cl.canonical.Load(); c != nil && c.requested.equal(requested) {
 		return c.canonical
 	}
@@ -49,6 +50,7 @@ func (cl *Client) principal() principal {
 }
 
 func (cl *Client) setPrincipal(rep messages.ASRep) {
+	// RFC8062 §4.1 (MUST / FULL): the name and realm in the reply are used for later requests.
 	p := principal{name: rep.CName, realm: rep.CRealm}
 
 	before := cl.canonical.Swap(&canonicalPrincipal{
@@ -57,7 +59,7 @@ func (cl *Client) setPrincipal(rep messages.ASRep) {
 	})
 
 	if before != nil && !before.canonical.equal(p) {
-		// ASVS v5.0.0-7.2.4, v5.0.0-7.4.1: The sessions of an earlier identity are ended when a login has another one.
+		// ASVS v5.0.0-7.2.4 (L1 / FULL): a login as another principal ends the sessions of the earlier one.
 		cl.sessions.destroy()
 		cl.cache.clear()
 	}

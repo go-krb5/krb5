@@ -16,6 +16,9 @@ import (
 func (cl *Client) TGSREQGenerateAndExchange(spn types.PrincipalName, kdcRealm string, tgt messages.Ticket, sessionKey types.EncryptionKey, renewal bool) (tgsReq messages.TGSReq, tgsRep messages.TGSRep, err error) {
 	p := cl.principal()
 
+	// MS-KILE §3.2.5.7 (INFO / NONE): the request has neither KERB_AUTH_DATA_LOOPBACK nor PA-PAC-OPTIONS, and a new TGT
+	// from a full DC is not asked for when an RODC lacks the secrets.
+	// MS-KILE §3.2.5.7 (SHOULD / NONE): there is no FAST and no compound identity.
 	tgsReq, err = messages.NewTGSReq(p.name, p.realm, kdcRealm, cl.Config, tgt, sessionKey, spn, renewal)
 	if err != nil {
 		return tgsReq, tgsRep, krberror.Errorf(err, krberror.KRBMsgError, "TGS Exchange Error: failed to generate a new TGS_REQ")
@@ -49,25 +52,41 @@ func (cl *Client) TGSExchange(tgsReq messages.TGSReq, kdcRealm string, tgt messa
 		return tgsReq, tgsRep, krberror.Errorf(err, krberror.EncodingError, "TGS Exchange Error: failed to process the TGS_REP")
 	}
 
-	// ASVS v5.0.0-9.1.1: The integrity of the reply is verified with the session key before its contents are used.
+	// ASVS v5.0.0-9.1.1 (L1 / FULL): the reply is verified with the session key before its contents are used.
 	err = tgsRep.DecryptEncPart(sessionKey)
 	if err != nil {
 		return tgsReq, tgsRep, krberror.Errorf(err, krberror.EncodingError, "TGS Exchange Error: failed to process the TGS_REP")
 	}
 
-	// ASVS v5.0.0-2.2.3, v5.0.0-9.2.1: The reply has to be for the request that was sent, with times that are valid.
+	// ASVS v5.0.0-2.2.3 (L2 / FULL): the reply has to match the request that was sent.
 	if ok, err := tgsRep.Verify(cl.Config, tgsReq); !ok {
 		return tgsReq, tgsRep, krberror.Errorf(err, krberror.EncodingError, "TGS Exchange Error: TGS_REP is not valid")
 	}
 
 	if len(tgsRep.Ticket.SName.NameString) > 0 && tgsRep.Ticket.SName.NameString[0] == tgsName && !tgsRep.Ticket.SName.Equal(tgsReq.ReqBody.SName) {
-		// ASVS v5.0.0-15.2.2: The number of referrals is limited.
+		// ASVS v5.0.0-15.2.2 (L2 / FULL): at most 6 referrals are followed.
+		// RFC4120 §3.3.1 (INFO / FULL): a loop in the authentication path is not recognized as one, but ends at this
+		// limit.
 		if referral > 5 {
 			return tgsReq, tgsRep, krberror.NewErrorf(krberror.KRBMsgError, "TGS Exchange Error: maximum number of referrals exceeded")
 		}
 		// Server referral https://tools.ietf.org/html/rfc6806.html#section-8
 		// The TGS Rep contains a TGT for another domain as the service resides in that domain.
+		//
+		// RFC4120 §3.3.1 (MAY / FULL): the ticket for the closer realm is kept and used for later requests to that
+		// realm.
+		// RFC4120 §3.3.1 (SHOULD / NONE): whether the realms on the way to the closer realm are trusted is not
+		// considered when its ticket is used again.
+		// RFC6806 §8 (MAY / FULL): the referral is followed to the next realm, also when canonicalization was not asked
+		// for.
+		// RFC6806 §9 (MAY / FULL): the next request is for the realm of the referral.
+		// RFC6806 §10 (SHOULD / NONE): the ticket for the other realm is kept, but not which service it was a referral
+		// for. The next request for that service asks the first realm again.
 		cl.addSession(tgsRep.Ticket, tgsRep.DecryptedEncPart)
+		// RFC4120 §3.3.1 (MAY / NONE): the path that the KDC chooses is followed without a check, and the client cannot
+		// choose one, as there is no support for capaths.
+		// MS-KILE §3.1.5.10 (MUST / FULL): a referral to another realm is followed until the realm of the service is
+		// reached.
 		realm := tgsRep.Ticket.SName.NameString[len(tgsRep.Ticket.SName.NameString)-1]
 		referral++
 		p := cl.principal()
@@ -85,6 +104,8 @@ func (cl *Client) TGSExchange(tgsReq messages.TGSReq, kdcRealm string, tgt messa
 		return cl.TGSExchange(tgsReq, realm, tgsRep.Ticket, tgsRep.DecryptedEncPart.Key, referral)
 	}
 
+	// RFC4120 §3.7 (INFO / NONE): the client should note that a ticket is for user-to-user authentication. It is stored
+	// like any other, so a later request for the same service gets it as well.
 	cl.cache.addEntry(
 		tgsRep.Ticket,
 		tgsRep.DecryptedEncPart.AuthTime,
@@ -104,7 +125,7 @@ func (cl *Client) TGSExchange(tgsReq messages.TGSReq, kdcRealm string, tgt messa
 // SPN format: <SERVICE>/<FQDN> Eg. HTTP/www.example.com
 // The ticket will be added to the client's ticket cache.
 //
-// ASVS v5.0.0-9.2.4: A ticket is issued for one service, and encrypted with the key of that service.
+// ASVS v5.0.0-9.2.4 (L2 / FULL): each service has a ticket of its own, encrypted with its key.
 func (cl *Client) GetServiceTicket(spn string) (messages.Ticket, types.EncryptionKey, error) {
 	var (
 		tkt  messages.Ticket
@@ -117,6 +138,8 @@ func (cl *Client) GetServiceTicket(spn string) (messages.Ticket, types.Encryptio
 	}
 
 	princ := types.NewServicePrincipalName(spn)
+	// RFC4120 §3.3.1 (MUST / FULL): the realm of the service is taken from the domain_realm section of the
+	// configuration, and if it has none the KDC of the client is asked. DNS is not used for it.
 	realm := cl.spnRealm(princ)
 
 	// if we don't know the SPN's realm, ask the client realm's KDC.

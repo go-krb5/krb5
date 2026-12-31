@@ -1,0 +1,87 @@
+section,qualifier,summary,status,reason
+1,INFO,The extensions let a service get tickets in the name of a user.,N/A,It is an introduction.
+1.1,MUST,The keywords as RFC 2119 defines them.,N/A,It is the glossary.
+1.1,SHOULD,The keywords as RFC 2119 defines them.,N/A,It is the glossary.
+1.1,MAY,The keywords as RFC 2119 defines them.,N/A,It is the glossary.
+1.2,INFO,Links to the documents of Microsoft may change.,N/A,It is the list of references.
+1.2.1,INFO,The normative references.,N/A,It is the list of references.
+1.2.2,INFO,The informative references.,N/A,It is the list of references.
+1.3,INFO,S4U2self and S4U2proxy are the two extensions.,N/A,It is an overview.
+1.3.1,INFO,S4U2self gets a ticket to the service itself in the name of a user.,N/A,"It is an overview, see §3.1.5.1."
+1.3.2,INFO,S4U2proxy gets a ticket to another service in the name of a user.,N/A,"It is an overview, see §3.1.5.2."
+1.3.3,INFO,The messages of both extensions in order.,N/A,"It is an overview, see §3.1.5."
+1.4,INFO,The extensions are based on Kerberos and MS-KILE.,N/A,It is an overview.
+1.5,INFO,"The KDC has to support the extensions, which a service can detect by the name of the client in the ticket.",,
+1.6,INFO,The extensions are for services which act for users.,N/A,It is a statement of applicability.
+1.7,INFO,There is no negotiation beyond that of Kerberos.,N/A,It is an overview.
+1.8,INFO,There are no fields for vendors.,N/A,It is for vendors.
+1.9,INFO,The numbers that are assigned.,N/A,"It is a list of assignments, which are used in §2.2."
+2,INFO,Messages.,N/A,It is only a heading.
+2.1,INFO,The transport is that of RFC 4120.,N/A,It refers to another document.
+2.2,INFO,The new structures use the extension mechanisms of RFC 4120.,N/A,It is an introduction to the sections after it.
+2.2.1,MUST,The authentication package is Kerberos.,,
+2.2.1,INFO,"PA-FOR-USER has the name and realm of the user, with an HMAC-MD5 checksum made with the session key of the TGT.",,
+2.2.2,MUST,For DES and RC4 the client compares the checksums in the encrypted part of the reply with those of the request and the reply. The KDC doesn't canonicalize the name.,,
+2.2.2,MAY,"The name, the certificate and the options can be left out.",N/A,The word is only the OPTIONAL of ASN.1. For the fields see the INFO row.
+2.2.2,INFO,"PA-S4U-X509-USER has the nonce, the user or its certificate and options, with a checksum of the type of the key and key usage 26 or 27.",,
+2.2.3,MUST,"The option cname-in-addl-tkt, bit 14, is set to request S4U2proxy.",,
+2.2.4,INFO,The structure in the PAC lists the services that were delegated through.,,
+2.2.5,SHOULD,S4U2proxy uses the bit of PA-PAC-OPTIONS for resource-based constrained delegation.,,
+3,INFO,Protocol details.,N/A,It is only a heading.
+3.1,INFO,The section is about the application service.,N/A,It is an introduction to the sections after it.
+3.1.1,SHOULD,"The setting PhaseOutOldStyleS4U is on, so that PA-S4U-X509-USER is used instead of PA-FOR-USER.",,
+3.1.2,INFO,There are no timers.,N/A,It has no content.
+3.1.3,MUST,The service has a TGT before it uses an extension.,,
+3.1.4,INFO,Events of the higher layer.,N/A,It is only a heading.
+3.1.4.1,INFO,A service uses S4U2self to check the access of a user who came without Kerberos.,N/A,It describes the application which decides to call S4U2Self.
+3.1.4.2,INFO,A service uses S4U2proxy to contact another service on behalf of a user.,N/A,It describes the application which decides to call S4U2Proxy.
+3.1.5,INFO,The parties and the messages between them.,N/A,It is an overview of the sections after it.
+3.1.5.1,INFO,S4U2self uses the TGT of the service to get a ticket to itself in the name of the user.,N/A,It is an introduction to the sections after it.
+3.1.5.1.1,SHOULD,"The request has PA-PAC-OPTIONS for claims and resource-based delegation, and a DC which supports claims is located if needed.",,
+3.1.5.1.1.1,MUST,When PhaseOutOldStyleS4U is on only PA-S4U-X509-USER is sent.,,
+3.1.5.1.1.1,SHOULD,"Otherwise PA-FOR-USER is sent unless there is a certificate, and PA-S4U-X509-USER is sent when the session key isn't DES or RC4.",,
+3.1.5.1.1.2,MUST,"The request goes to each TGS along the referral path, and asks for a forwardable ticket if it is for S4U2proxy. A certificate is encoded in ASN.1.",,
+3.1.5.1.1.2,SHOULD,The service uses its own realm if that of the user is not known.,,
+3.1.5.1.1.2,INFO,"The realm of the user is found with AS-REQs without pre-authentication, following KDC_ERR_WRONG_REALM.",,
+3.1.5.1.2,MUST,"The logon fails if only PA-S4U-X509-USER was sent and the reply has none, and the name in the reply is used for further requests along referrals.",,
+3.1.5.2,INFO,Service for User to Proxy.,N/A,It is only a heading.
+3.1.5.2.1,MUST,The request has the option cname-in-addl-tkt.,,
+3.1.5.2.1,SHOULD,"The request fails unless the ticket is forwardable or from S4U2self for a user who isn't sensitive, for which a newer DC is located.",,
+3.1.5.2.1,INFO,"The request has PA-PAC-OPTIONS, the ticket of the user as additional ticket, and the name and realm of the second service.",,
+3.1.5.2.2,MUST,The request to another realm has the option cname-in-addl-tkt.,,
+3.1.5.2.2,SHOULD,The service follows referrals for the user and for itself to the realm of the second service.,,
+3.1.5.2.3,SHOULD,After KDC_ERR_BADOPTION a newer DC is located and the request repeated.,,
+3.1.5.2.4,INFO,The name of the client in the reply shows whether the KDC supports S4U.,,
+3.1.6,INFO,There are no timer events.,N/A,It has no content.
+3.1.7,INFO,There are no other local events.,N/A,It has no content.
+3.2,INFO,The section is about the KDC.,N/A,It is for the KDC.
+3.2.1,MUST,The account database has the settings for delegation.,N/A,It is for the KDC.
+3.2.1,SHOULD,The settings are in attributes of Active Directory.,N/A,It is for the KDC.
+3.2.2,INFO,There are no timers.,N/A,It has no content.
+3.2.3,INFO,There is no initialization.,N/A,It has no content.
+3.2.4,INFO,There are no events of the higher layer.,N/A,It has no content.
+3.2.5,MUST,"The fields of the PAC are copied to a new one, which is signed again.",N/A,It is for the KDC.
+3.2.5.1,MUST,"The names in the PAC and the request are verified, or else KDC_ERR_POLICY is returned.",N/A,It is for the KDC.
+3.2.5.1.1,INFO,What a referral TGT for S4U2self contains.,N/A,It is for the KDC. A client which follows such referrals is in §3.1.5.1.1.2.
+3.2.5.1.2,MUST,"What the ticket and the reply contain, and when the ticket is forwardable.",N/A,It is for the KDC. For the check of the reply see §3.1.5.1.2.
+3.2.5.1.2,SHOULD,The ticket isn't forwardable for a user who may not be delegated.,N/A,It is for the KDC.
+3.2.5.2,INFO,The KDC does the steps of the sections after it.,N/A,It is for the KDC.
+3.2.5.2.1,MUST,KDC_ERR_BADOPTION is returned when the service may not delegate to the second service.,N/A,It is for the KDC.
+3.2.5.2.2,MUST,KRB_AP_ERR_MODIFIED is returned when the PAC doesn't verify.,N/A,It is for the KDC.
+3.2.5.2.2,SHOULD,The ticket signature is verified.,N/A,It is for the KDC.
+3.2.5.2.3,MUST,KDC_ERR_BADOPTION is returned when the second service doesn't accept the delegation.,N/A,It is for the KDC.
+3.2.5.2.3,SHOULD,A referral is returned when the second service is in another realm.,N/A,It is for the KDC.
+3.2.5.2.4,MUST,"The ticket is in the name of the user, and its PAC lists the services that were delegated through.",N/A,It is for the KDC. For the check of the reply see §3.1.5.2.4.
+3.2.6,INFO,There are no timer events.,N/A,It has no content.
+3.2.7,INFO,There are no other local events.,N/A,It has no content.
+4,INFO,Protocol examples.,N/A,It is only a heading.
+4.1,INFO,S4U2self in one realm.,N/A,It is an example.
+4.2,INFO,S4U2self across several realms.,N/A,It is an example.
+4.3,INFO,S4U2proxy in one realm.,N/A,It is an example.
+5,INFO,Security.,N/A,It is only a heading.
+5.1,INFO,"The service authenticates the user before it asks for a ticket, is protected well, and can see from the PAC that a ticket was delegated.",,
+5.2,INFO,There are no security parameters.,N/A,It has no content.
+6,SHOULD,Which versions of Windows follow each SHOULD.,N/A,It describes the versions of Windows.
+6,MAY,Which versions of Windows follow each MAY.,N/A,It describes the versions of Windows.
+7,INFO,The changes to the document.,N/A,It is the list of changes.
+8,INFO,The index.,N/A,It is the index.

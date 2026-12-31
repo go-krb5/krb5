@@ -48,7 +48,7 @@ func (p *deltatParser) digits() (int64, int, error) {
 	var n int64
 
 	for p.i < len(p.s) && p.s[p.i] >= '0' && p.s[p.i] <= '9' {
-		// ASVS v5.0.0-1.4.2: A duration is checked for overflow at every digit.
+		// ASVS v5.0.0-1.4.2 (L2 / FULL): a duration is checked for overflow at every digit.
 		if n = n*10 + int64(p.s[p.i]-'0'); n > deltatMaxTime {
 			return 0, 0, errInvalidDuration
 		}
@@ -219,7 +219,7 @@ func (p *deltatParser) units(allowed string, first ...int64) (int64, error) {
 	}
 }
 
-// ASVS v5.0.0-1.4.2: The parts are checked to be in range before they are multiplied and summed.
+// ASVS v5.0.0-1.4.2 (L2 / FULL): the parts are checked to be in range before they are multiplied and summed.
 func deltatSum(d, h, m, s int64) (int64, error) {
 	if d > deltatMaxTime/deltatDay || d < deltatMinTime/deltatDay ||
 		h > deltatMaxTime/deltatHour || h < deltatMinTime/deltatHour ||

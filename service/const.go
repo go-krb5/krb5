@@ -14,11 +14,14 @@ import (
 const defaultJanitorInterval = 5 * time.Minute
 
 var (
-	// MISS ASVS v5.0.0-6.8.3: An assertion should only be used once. The cache is in the memory of one process, so a
-	// replay to another instance, or after a restart, isn't detected within the clock skew.
-	//
-	// MISS ASVS v5.0.0-15.2.2: The cache has no limit. A client with a valid ticket can make it grow by authenticating
-	// often, until entries expire.
+	// ASVS v5.0.0-6.8.3 (L2 / PARTIAL): the cache is in the memory of one process, so a replay to another instance, or
+	// after a restart, isn't detected within the clock skew.
+	// ASVS v5.0.0-15.2.2 (L2 / NONE): the cache has no limit, so a client with a valid ticket can make it grow by
+	// authenticating often.
+	// RFC4120 §3.2.3 (MUST / NONE): after the record of authenticators is lost, all requests have to be refused until
+	// the clock skew has passed. A service that is restarted accepts them at once.
+	// RFC4120 §3.2.3 (MUST / NONE): servers with the same principal have to share the cache. It is only shared within
+	// one process.
 	replayCache     Cache
 	once            sync.Once
 	janitorInterval atomic.Int64

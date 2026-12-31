@@ -15,6 +15,9 @@ import (
 //
 // This is what RFC 3962 Section 5 describes. The last two blocks are always exchanged, also if the last one is complete,
 // and a single block is encrypted with CBC alone.
+//
+// RFC6803 §6 (INFO / FULL): this is CBC with ciphertext stealing as for AES, and the encrypted last block of the
+// plaintext is the new cipher state.
 func encryptCTS(b cipher.Block, plaintext []byte) (iv, ciphertext []byte, err error) {
 	size, n := b.BlockSize(), len(plaintext)
 
@@ -37,10 +40,11 @@ func encryptCTS(b cipher.Block, plaintext []byte) (iv, ciphertext []byte, err er
 	return iv, c[:n], nil
 }
 
+// RFC6803 §6 (INFO / PARTIAL): the ciphertext stealing is undone, but the new cipher state is not returned.
 func decryptCTS(b cipher.Block, ciphertext []byte) ([]byte, error) {
 	size, n := b.BlockSize(), len(ciphertext)
 
-	// ASVS v5.0.0-1.4.1, v5.0.0-1.4.2: The length of the untrusted ciphertext is checked before it is sliced.
+	// ASVS v5.0.0-1.4.1 (L2 / FULL): the length of the ciphertext is checked before it is sliced.
 	if n < size {
 		return nil, fmt.Errorf("ciphertext is too short: %d bytes, need at least %d", n, size)
 	}

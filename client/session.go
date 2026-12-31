@@ -25,7 +25,7 @@ import (
 
 type sessions struct {
 	Entries map[string]*session
-	// ASVS v5.0.0-15.4.1: Shared state is synchronized. The sessions are only accessed while holding this lock.
+	// ASVS v5.0.0-15.4.1 (L3 / FULL): the map of sessions is only accessed while holding this lock.
 	mux sync.RWMutex
 }
 
@@ -88,7 +88,7 @@ type session struct {
 	mux                  sync.RWMutex
 }
 
-// ASVS v5.0.0-14.2.6, v5.0.0-16.2.5: Only the realm and times of a session are output, not its key or ticket.
+// ASVS v5.0.0-14.2.6 (L3 / FULL): only the realm and the times of a session are output, not its key or ticket.
 type jsonSession struct {
 	Realm                string
 	AuthTime             time.Time
@@ -107,6 +107,10 @@ func (cl *Client) addSession(tgt messages.Ticket, dep messages.EncKDCRepPart) {
 }
 
 func (cl *Client) addSessionFor(realm string, tgt messages.Ticket, dep messages.EncKDCRepPart) {
+	// RFC4120 §3.1.5 (INFO / FULL): the ticket, the session key, the times, the flags and the addresses are stored for
+	// later use.
+	// RFC4120 §3.1.5 (MAY / PARTIAL): key-expiration is only shown by Diagnostics, and last-req is not used, so the
+	// user is not told that the password is about to expire.
 	s := &session{
 		realm:                realm,
 		authTime:             dep.AuthTime,
@@ -146,14 +150,15 @@ func (s *session) destroy() {
 	defer s.mux.Unlock()
 
 	if s.cancel != nil {
-		// ASVS v5.0.0-7.4.1: The renewal is stopped, so that the session doesn't continue in the background.
+		// ASVS v5.0.0-7.4.1 (L1 / FULL): the renewal is stopped, so that the session doesn't continue in the
+		// background.
+		// ASVS v5.0.0-15.4.3 (L3 / PARTIAL): this blocks with the lock held if an earlier cancel hasn't been read yet,
+		// and the goroutine that reads it needs the same lock.
 		s.cancel <- true
 	}
 
-	// ASVS v5.0.0-7.4.1: The session is expired for whoever still has a reference to it.
-	//
-	// MISS ASVS v5.0.0-14.2.7: Sensitive data should be deleted when it is no longer needed. The session key and the
-	// ticket are kept until they are garbage collected.
+	// ASVS v5.0.0-7.4.1 (L1 / FULL): whoever still has a reference to the session sees that it has expired.
+	// ASVS v5.0.0-14.2.7 (L3 / NONE): the session key and the ticket stay in memory until they are garbage collected.
 	s.endTime = time.Now().UTC()
 	s.renewTill = s.endTime
 	s.sessionKeyExpiration = s.endTime
@@ -164,7 +169,7 @@ func (s *session) valid() bool {
 	defer s.mux.RUnlock()
 
 	t := time.Now().UTC()
-	// ASVS v5.0.0-7.3.2, v5.0.0-9.2.1: A ticket is only used within its validity time.
+	// ASVS v5.0.0-9.2.1 (L1 / FULL): after a refresh has failed, the ticket is only used until it expires.
 	if t.Before(s.endTime) && s.authTime.Before(t) {
 		return true
 	}
@@ -237,8 +242,8 @@ func (s *sessions) JSON() (string, error) {
 	return string(b), nil
 }
 
-// MISS ASVS v5.0.0-7.3.1: There should be a timeout for inactive sessions. The session is renewed, and a new login done
-// after that, for as long as the client exists, whether it is used or not. Use Destroy to end it.
+// ASVS v5.0.0-7.3.1 (L2 / NONE): a session is renewed, or started again with a new login, for as long as the client
+// exists, whether it is used or not. Use Destroy to end it.
 func (cl *Client) enableAutoSessionRenewal(s *session) {
 	var timer *time.Timer
 
@@ -249,6 +254,7 @@ func (cl *Client) enableAutoSessionRenewal(s *session) {
 	go func(s *session) {
 		for {
 			s.mux.RLock()
+			// RFC4120 §2.3 (INFO / FULL): a ticket is renewed before it expires, when a sixth of its lifetime is left.
 			w := (s.endTime.Sub(time.Now().UTC()) * 5) / 6
 			s.mux.RUnlock()
 
@@ -286,11 +292,15 @@ func (cl *Client) renewTGT(s *session) error {
 		NameString: slices.Clone(tgt.SName.NameString),
 	}
 
+	// RFC4120 §2.3 (INFO / PARTIAL): the renewal is always asked of the KDC of the client, which cannot renew a ticket
+	// that another realm issued after a referral.
 	_, tgsRep, err := cl.TGSREQGenerateAndExchange(spn, cl.principal().realm, tgt, skey, true)
 	if err != nil {
 		return krberror.Errorf(err, krberror.KRBMsgError, "error renewing TGT for %s", realm)
 	}
 
+	// ASVS v5.0.0-7.4.1 (L1 / PARTIAL): a renewal that is under way when the client is destroyed puts its session back
+	// with a new ticket.
 	s.update(tgsRep.Ticket, tgsRep.DecryptedEncPart)
 	cl.sessions.update(s)
 	cl.Log("TGT session renewed for %s (EndTime: %v)", realm, tgsRep.DecryptedEncPart.EndTime)
@@ -305,6 +315,9 @@ func (cl *Client) refreshSession(s *session) (bool, error) {
 	s.mux.RUnlock()
 	cl.Log("refreshing TGT session for %s", realm)
 
+	// RFC4120 §3.3 (INFO / NONE): once a renewable ticket has expired the client has to log in again. The end time is
+	// not looked at here, so an expired one is presented for renewal, which the KDC refuses, until renew-till has
+	// passed.
 	if time.Now().UTC().Before(renewTill) {
 		err := cl.renewTGT(s)
 		return true, err

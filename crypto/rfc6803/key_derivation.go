@@ -21,6 +21,9 @@ import (
 //
 //	K(0) = zeros
 //	K(i) = CMAC(key, K(i-1) | i | constant | 0x00 | k)
+//
+// RFC6803 §3 (INFO / FULL): this is the function KDF-FEEDBACK-CMAC. The counter and the length of the key are four
+// octets, big-endian.
 func DeriveKey(protocolKey, constant []byte, e etype.EType) ([]byte, error) {
 	mac, err := newCMAC(protocolKey, e)
 	if err != nil {
@@ -48,12 +51,15 @@ func DeriveKey(protocolKey, constant []byte, e etype.EType) ([]byte, error) {
 //
 //	Kp = KDF-FEEDBACK-CMAC(protocol-key, "prf")
 //	PRF = CMAC(Kp, octet-string)
+//
+// RFC6803 §6 (INFO / FULL): the pseudo-random function is the CMAC of the input with a key derived with "prf".
 func DeriveRandom(protocolKey, b []byte, e etype.EType) ([]byte, error) {
 	return getMAC(protocolKey, []byte(prfLabel), b, e)
 }
 
 // RandomToKey returns a key from the bytes provided according to the definition in RFC 6803.
 func RandomToKey(b []byte) []byte {
+	// RFC6803 §6 (INFO / FULL): the random octets are the key.
 	return b
 }
 
@@ -61,14 +67,17 @@ func RandomToKey(b []byte) []byte {
 //
 // The salt must have the name of the encryption type in front, see rfc8009.GetSaltP.
 //
-// UNAVOIDABLE MISS ASVS v5.0.0-11.4.1, v5.0.0-11.4.4: RFC 6803 has PBKDF2 with HMAC-SHA1, and the KDC chooses the
-// iterations. The default is 32768.
+// ASVS v5.0.0-11.4.1 (L1 / NONE): RFC 6803 fixes PBKDF2 with HMAC-SHA1, and SHA-1 isn't approved to derive keys.
+// ASVS v5.0.0-11.4.4 (L2 / NONE): ASVS has PBKDF2-HMAC-SHA1 only for legacy use, with 1,300,000 iterations. The KDC
+// chooses them, and the default is 32768.
 func StringToKey(secret, salt, s2kparams string, e etype.EType) ([]byte, error) {
 	i, err := rfc3962.S2KparamsToIterations(s2kparams)
 	if err != nil {
 		return nil, err
 	}
 
+	// RFC6803 §4 (INFO / FULL): the key is derived from the output of PBKDF2 with HMAC-SHA1, using the function of
+	// section 3 and "kerberos".
 	tkey := e.RandomToKey(pbkdf2.Key([]byte(secret), []byte(salt), int(i), e.GetKeyByteSize(), e.GetHashFunc()))
 
 	return e.DeriveKey(tkey, []byte(kerberosLabel))
@@ -84,6 +93,7 @@ func newCMAC(key []byte, e etype.EType) (*cmac.CMAC, error) {
 		return nil, fmt.Errorf("error creating cipher: %w", err)
 	}
 
+	// RFC6803 §5 (INFO / FULL): the block cipher of CMAC is Camellia with the size of the key.
 	return cmac.New(b), nil
 }
 

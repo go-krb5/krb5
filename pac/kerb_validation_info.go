@@ -15,6 +15,9 @@ import (
 )
 
 // KerbValidationInfo implement https://msdn.microsoft.com/en-us/library/cc237948.aspx
+//
+// MS-PAC §2.5 (INFO / FULL): all fields are decoded, in their order.
+// MS-PAC §2.5 (MUST / FULL): the reserved fields and undefined user flags are ignored.
 type KerbValidationInfo struct {
 	LogOnTime              mstypes.FileTime
 	LogOffTime             mstypes.FileTime
@@ -55,7 +58,9 @@ type KerbValidationInfo struct {
 
 // Unmarshal bytes into the DeviceInfo struct.
 //
-// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
+// ASVS v5.0.0-1.5.2 (L2 / FULL): the data is only decoded to this fixed type.
+// MS-PAC §2.5 (MUST / NONE): the lists have the length that NDR gives them, which is not compared with GroupCount,
+// SidCount and ResourceGroupCount.
 func (k *KerbValidationInfo) Unmarshal(b []byte) (err error) {
 	dec := ndr.NewDecoder(bytes.NewReader(b))
 
@@ -69,21 +74,28 @@ func (k *KerbValidationInfo) Unmarshal(b []byte) (err error) {
 
 // GetGroupMembershipSIDs returns a slice of strings containing the group membership SIDs found in the PAC.
 //
-// ASVS v5.0.0-8.4.1: Groups are identified with the SID of their domain, so those of two domains aren't mistaken for
-// each other.
+// ASVS v5.0.0-8.4.1 (L2 / FULL): a group is named with the SID of its domain, so those of two domains aren't mistaken
+// for each other.
 func (k *KerbValidationInfo) GetGroupMembershipSIDs() []string {
 	var g []string
 
+	// MS-PAC §2.2.2 (INFO / NONE): the attributes are ignored, so a group which is not enabled is returned too.
+	// MS-PAC §2.5 (INFO / PARTIAL): the SIDs of the groups are made from the domain and the RID, but the SIDs of the
+	// user and the primary group are not.
 	lSID := k.LogonDomainID.String()
 	for i := range k.GroupIDs {
 		g = append(g, fmt.Sprintf("%s-%d", lSID, k.GroupIDs[i].RelativeID))
 	}
 
+	// MS-PAC §2.2.1 (INFO / NONE): the attributes are ignored, so a group which is not enabled is returned too.
+	// MS-PAC §2.2.1 (MUST / FULL): the undefined bits of the attributes are ignored.
+	// MS-PAC §2.5 (MUST / NONE): the extra SIDs are used without a check that the D flag is set.
+	// MS-PAC §4.1.2.2 (INFO / NONE): the SIDs are not filtered, such as those that only have a meaning on one machine.
 	for _, s := range k.ExtraSIDs {
 		var exists = false
 
-		// MISS ASVS v5.0.0-15.2.2: The work should be limited. Each group is compared with all of the others, so it
-		// grows with the square of their number. The size of the ticket limits it.
+		// ASVS v5.0.0-15.2.2 (L2 / PARTIAL): only the size of the ticket limits the number of groups. Each is compared
+		// with all others, so the time grows with its square.
 		for _, es := range g {
 			if es == s.SID.String() {
 				exists = true
@@ -96,6 +108,7 @@ func (k *KerbValidationInfo) GetGroupMembershipSIDs() []string {
 		}
 	}
 
+	// MS-PAC §2.5 (MUST / NONE): the resource groups are used without a check that the H flag is set.
 	for _, r := range k.ResourceGroupIDs {
 		var exists = false
 

@@ -1,0 +1,202 @@
+section,qualifier,summary,status,reason
+1,INFO,The extensions add authorization data and other features of Windows to Kerberos.,N/A,It is an introduction.
+1.1,MUST,The keywords as RFC 2119 defines them.,N/A,It is the glossary.
+1.1,SHOULD,The keywords as RFC 2119 defines them.,N/A,It is the glossary.
+1.1,MAY,The keywords as RFC 2119 defines them.,N/A,It is the glossary.
+1.2,INFO,Links to the documents of Microsoft may change.,N/A,It is the list of references.
+1.2.1,INFO,The normative references.,N/A,It is the list of references.
+1.2.2,INFO,The informative references.,N/A,It is the list of references.
+1.3,INFO,The document extends Kerberos with authorization data and other information.,N/A,It is an overview.
+1.3.1,INFO,The security background that a reader needs.,N/A,It is an overview.
+1.3.2,INFO,The Kerberos network authentication service in short.,N/A,It is an overview.
+1.3.3,INFO,FAST protects the messages of the AS and TGS exchanges.,N/A,It is an overview.
+1.3.4,INFO,Compound identity adds the identity of the device to a request.,N/A,It is an overview.
+1.3.5,INFO,How the extensions fit together.,N/A,It is an overview.
+1.4,INFO,The documents and protocols the extensions are based on.,N/A,It is an overview.
+1.5,INFO,"What the extensions need of their environment, such as a directory and synchronized clocks.",N/A,It is an overview.
+1.6,INFO,When the extensions are suitable.,N/A,It is an overview.
+1.7,INFO,Versions and capabilities are negotiated by Kerberos.,N/A,It is an overview.
+1.7.1,INFO,Pre-authentication proves that the client knows its key.,N/A,"It is an overview, see §3.1.5.1."
+1.7.2,INFO,The encryption type is negotiated.,N/A,"It is an overview, see §3.1.5.2."
+1.8,INFO,There are no vendor extensions besides those of RFC 4120 and RFC 6113.,N/A,It is an overview.
+1.9,INFO,The numbers are those that RFC 4120 and RFC 6113 assign.,N/A,It refers to other documents.
+1.9.1,INFO,The OID of the Kerberos mechanism is 1.2.840.113554.1.2.2.,,
+2,INFO,The messages of the extensions.,N/A,It is only a heading.
+2.1,MUST,There must be a working DNS infrastructure.,N/A,It is for the operator of the realm.
+2.1,SHOULD,"TCP should be used for messages above a threshold, and the IP addresses of the KDCs should not be used.",,
+2.2,MUST,Authorization data must be encoded as a PAC and marked as AD-IF-RELEVANT.,,
+2.2.1,MUST,The reserved field of KERB-EXT-ERROR must be ignored.,NONE,"KERB-EXT-ERROR is not implemented, so the e-data of an error is given to the caller as it is."
+2.2.1,SHOULD,"The KDC should return KERB-EXT-ERROR, and unknown flags should be ignored.",NONE,"A client does not decode it, so the NTSTATUS of the KDC is not shown."
+2.2.2,SHOULD,The application server should return KERB-ERROR-DATA when it tries to recover from a clock skew.,,
+2.2.2,MAY,The data value is optional.,NONE,KERB-ERROR-DATA is not implemented.
+2.2.3,INFO,KERB-PA-PAC-REQUEST asks for a ticket with or without a PAC.,,
+2.2.4,MUST,The data must be ignored when the client is not local.,N/A,The library has no local authentication and never reads the element.
+2.2.4,SHOULD,KERB_AUTH_DATA_LOOPBACK should have data for a client and server on the same host.,NONE,The element is not implemented.
+2.2.5,MUST,The flags and the integrity level must have one of the defined values.,NONE,LSAP_TOKEN_INFO_INTEGRITY is not implemented.
+2.2.6,MUST,The type of the restriction must be zero.,NONE,KERB-AD-RESTRICTION-ENTRY is not implemented.
+2.2.6,SHOULD,KERB-AD-RESTRICTION-ENTRY should have the restrictions of the client.,NONE,The element is neither sent nor read.
+2.2.7,MUST,Bits that are not defined must be zero when sent and ignored when received.,,
+2.2.7,INFO,"The flags of the encryption types and of FAST, claims and compound identity.",,
+2.2.8,SHOULD,PA-SUPPORTED-ENCTYPES should have the flags of the supported encryption types.,,
+2.2.9,INFO,OCTET STRING is the ASN.1 type.,N/A,It is a definition from X.680.
+2.2.10,SHOULD,"PA-PAC-OPTIONS should ask for claims, branch awareness or a full DC.",NONE,PA-PAC-OPTIONS is not implemented.
+2.2.11,INFO,KERB-KEY-LIST-REQ asks the KDC for long-term keys of the client.,NONE,The structure is not implemented.
+2.2.12,INFO,KERB-KEY-LIST-REP has the long-term keys of the client.,NONE,The structure is not implemented.
+2.2.13,INFO,KERB-SUPERSEDED-BY-USER names the account that replaces the one of the client.,NONE,"It is not read from an error, so the client does not try again with the new account."
+2.2.14,MAY,KERB-DMSA-KEY-PACKAGE has the current and previous keys of a managed account.,NONE,"The structure is not implemented, so delegated managed service accounts are not supported."
+2.2.15,MUST,The initiator must copy the cookie of an IAKERB-HEADER to the next message.,NONE,IAKERB is not implemented. Only its OID is known.
+2.2.15,MAY,The cookie and the flags for locating a DC are optional.,NONE,IAKERB is not implemented.
+2.3,INFO,The classes and attributes of the directory that are used.,N/A,It is for the directory of the KDC.
+3,INFO,What the following sections specify.,N/A,It is only an introduction to them.
+3.1,INFO,What the following sections specify.,N/A,It is only an introduction to them.
+3.1.1,INFO,The list of the common elements of the data model.,N/A,"It is only a list, see its subsections."
+3.1.1.1,MUST,"A replay cache must be used, whatever the application does itself.",,
+3.1.1.2,MUST,The password must be converted to UTF-8 to make an AES key.,,
+3.1.1.2,INFO,"The salts of user and computer accounts, and which subkey is the session key.",,
+3.1.1.3,INFO,A cache keeps service tickets and TGTs.,,
+3.1.1.4,INFO,A random identifier of the machine that is made at every start.,NONE,The identifier is not implemented.
+3.1.1.5,MUST,The identifier that is kept on disk must not change when the machine starts.,NONE,The identifier is not implemented.
+3.1.1.6,INFO,"The supported encryption types, by default RC4 and AES with SHA-1.",,
+3.1.1.7,INFO,The truncated OID 1.2.840.48018.1.2.2 is also used.,,
+3.1.2,INFO,"The section says ""None"" or is only a heading.",N/A,It has no content.
+3.1.3,INFO,"Random numbers for keys and nonces come from another component, which complies with FIPS 140.",N/A,The generator is the one of Go and the operating system.
+3.1.4,INFO,"The section says ""None"" or is only a heading.",N/A,It has no content.
+3.1.5,INFO,The following sections are about tickets and names in general.,N/A,It is only an introduction to them.
+3.1.5.1,MUST,A client with a password must send PA-ENC-TIMESTAMP in its first AS request.,,
+3.1.5.1,INFO,"The supported pre-authentication types, and that a client can ask for a PAC.",,
+3.1.5.2,MUST,The four encryption types with AES must be supported.,,
+3.1.5.2,SHOULD,"RC4 and DES should be supported, and all other types should be rejected.",,
+3.1.5.3,INFO,The supported checksum types.,,
+3.1.5.4,MUST,Servers must ignore TRANSITED-POLICY-CHECKED. The other flags are for the KDC.,,
+3.1.5.4,SHOULD,Clients should pre-authenticate.,,
+3.1.5.4,MAY,"The name of the MAY-POSTDATE flag, as postdated tickets are not supported.",N/A,It is the name of a flag and not a keyword.
+3.1.5.5,MUST,KRB_ERR_RESPONSE_TOO_BIG must be supported.,,
+3.1.5.5,INFO,Unknown authorization data does not make the authentication fail.,,
+3.1.5.6,MUST,"Directional addresses must not be supported, and must be ignored when present.",,
+3.1.5.6,SHOULD,IPv6 addresses should be supported.,,
+3.1.5.7,MUST,"Names are compared without regard to case, are encoded in UTF-8, and are not normalized.",,
+3.1.5.7,SHOULD,Names should match.,,
+3.1.5.8,INFO,"Key versions have 32 bits, and the upper half is the number of an RODC.",,
+3.1.5.9,INFO,The key usage numbers 16 and 17 are used for data outside of Kerberos.,,
+3.1.5.10,MUST,Referrals to other realms must be supported.,,
+3.1.5.11,MUST,An application must give a target name that is an SPN.,,
+3.1.5.11,MAY,An application may use RestrictedKrbHost with the name of the host.,N/A,"The application chooses the name, and the library accepts any."
+3.1.5.11,INFO,The format of an SPN.,,
+3.1.5.12,INFO,"A request with a target sets a password, and one without changes it.",,
+3.1.6,INFO,"The section says ""None"" or is only a heading.",N/A,It has no content.
+3.1.7,INFO,"The section says ""None"" or is only a heading.",N/A,It has no content.
+3.1.8,INFO,Public keys are used as MS-PKCA specifies.,N/A,It refers to another document.
+3.2,INFO,"The section says ""None"" or is only a heading.",N/A,It has no content.
+3.2.1,MUST,"An application must be able to set the parameters of a context, such as delegation and channel binding.",,
+3.2.1,SHOULD,"There should be settings to enable claims, to require FAST and to canonicalize the realm.",NONE,"Claims and FAST are not implemented. Only canonicalize can be configured, for all realms."
+3.2.2,INFO,A timer determines when a request to the KDC is sent again.,N/A,It refers to §3.2.6.
+3.2.3,MUST,The client must find the KDCs and start with an empty ticket cache.,,
+3.2.4,INFO,"The section says ""None"" or is only a heading.",N/A,It has no content.
+3.2.4.1,INFO,What happens when a user logs on.,N/A,The library has no logon of an operating system. The application calls Login.
+3.2.4.2,INFO,What happens when an application asks for authentication.,N/A,"It is an overview of the exchanges, see §3.2.5."
+3.2.5,INFO,"The section says ""None"" or is only a heading.",N/A,It has no content.
+3.2.5.1,MUST,"The name of the MUTUAL-REQUIRED flag, which is set for mutual authentication.",N/A,"It is the name of a flag and not a keyword, see the INFO row."
+3.2.5.1,INFO,"The options of the requests, when a TGT is forwarded, and the use of a KDC proxy.",,
+3.2.5.2,INFO,The parameters that set flags in the checksum of the authenticator.,,
+3.2.5.3,INFO,How a DC with the functional level of Windows Server 2012 is found.,NONE,The locator of MS-NRPC is not implemented. A KDC is only taken from the configuration or DNS.
+3.2.5.4,SHOULD,PA-SUPPORTED-ENCTYPES of the TGT should tell the client whether to use FAST.,NONE,FAST is not implemented.
+3.2.5.5,SHOULD,The client should ask for claims and use FAST.,,
+3.2.5.5,INFO,The client always sends a PA-PAC-REQUEST.,,
+3.2.5.6,SHOULD,A forwarded TGT should be asked for with the common encryption types.,,
+3.2.5.7,SHOULD,The client should use FAST and compound identity.,,
+3.2.5.7,INFO,The authorization data and PA-PAC-OPTIONS of a TGS request.,,
+3.2.5.8,MUST,"The type 145 must not be sent, and servers must ignore it unless the client is local.",,
+3.2.5.8,INFO,"The authorization data of the authenticator, and trying again after a clock skew.",,
+3.2.6,INFO,A client can try a KDC several times with a growing timeout.,,
+3.2.7,INFO,"The section says ""None"" or is only a heading.",N/A,It has no content.
+3.3,INFO,"The section says ""None"" or is only a heading.",N/A,It has no content.
+3.3.1,SHOULD,The settings and account attributes that a KDC should have.,N/A,It is for the KDC.
+3.3.1.1,MUST,The KDC must have a database of the principals with their keys.,N/A,It is for the KDC.
+3.3.2,INFO,"The section says ""None"" or is only a heading.",N/A,It has no content.
+3.3.3,MUST,All KDCs of a domain must have the same key.,N/A,It is for the KDC.
+3.3.4,INFO,"The section says ""None"" or is only a heading.",N/A,It has no content.
+3.3.4.1,SHOULD,The KDC should read its settings again when they change.,N/A,It is for the KDC.
+3.3.5,INFO,"The section says ""None"" or is only a heading.",N/A,It has no content.
+3.3.5.1,MUST,How a KDC must process options and flags that concern every request.,N/A,It is for the KDC.
+3.3.5.1,SHOULD,How a KDC should answer requests with regard to FAST and claims.,N/A,It is for the KDC.
+3.3.5.1.1,MUST,The KDC must return an error when the server principal is not found.,N/A,It is for the KDC.
+3.3.5.1.1,SHOULD,How a KDC should look up a server principal in the directory.,N/A,It is for the KDC.
+3.3.5.1.2,SHOULD,The KDC should return krbtgt with the FQDN for initial and referral TGTs.,N/A,It is for the KDC.
+3.3.5.2,SHOULD,The KDC should make a UPN for users that have none.,N/A,It is for the KDC.
+3.3.5.3,MUST,The KDC must include a PAC in TGTs and in most service tickets.,N/A,It is for the KDC.
+3.3.5.4,SHOULD,How a KDC should find out whether an account belongs to a policy silo.,N/A,It is for the KDC.
+3.3.5.5,SHOULD,How a KDC should find the authentication policy of an account.,N/A,It is for the KDC.
+3.3.5.6,MUST,"Which AS requests a KDC must refuse, for example with DES.",N/A,It is for the KDC.
+3.3.5.6,SHOULD,The KDC should return PA-SUPPORTED-ENCTYPES in the encrypted part.,N/A,It is for the KDC.
+3.3.5.6.1,MUST,The KDC must return an error when the client principal is not found.,N/A,It is for the KDC.
+3.3.5.6.1,SHOULD,How a KDC should look up a client principal in the directory.,N/A,It is for the KDC.
+3.3.5.6.2,INFO,"The KDC sends referrals, and the salts of the keys of realm trusts.",N/A,It is for the KDC.
+3.3.5.6.3,MUST,"The KDC must refuse accounts that are disabled, expired or locked.",N/A,It is for the KDC.
+3.3.5.6.4,MUST,The PAC must not end with a buffer of zero length.,N/A,It is for the KDC.
+3.3.5.6.4.1,MUST,How a KDC must fill the fields of KERB_VALIDATION_INFO.,N/A,It is for the KDC.
+3.3.5.6.4.1,SHOULD,The KDC should add the SID for the asserted identity.,N/A,It is for the KDC.
+3.3.5.6.4.2,INFO,How a KDC fills PAC_CLIENT_INFO.,N/A,It is for the KDC. The check of a service is in MS-PAC.
+3.3.5.6.4.3,INFO,How a KDC makes the server signature.,N/A,It is for the KDC. The check of a service is in MS-PAC.
+3.3.5.6.4.4,INFO,How a KDC makes its own signatures.,N/A,It is for the KDC. The check of a service is in MS-PAC.
+3.3.5.6.4.5,SHOULD,How a KDC should fill UPN_DNS_INFO.,N/A,It is for the KDC.
+3.3.5.6.4.6,SHOULD,How a KDC should fill PAC_CLIENT_CLAIMS_INFO.,N/A,It is for the KDC.
+3.3.5.6.4.7,SHOULD,A KDC should only put PAC_ATTRIBUTES_INFO in TGTs.,N/A,It is for the KDC.
+3.3.5.6.4.8,SHOULD,A KDC should only put PAC_REQUESTOR in TGTs.,N/A,It is for the KDC.
+3.3.5.7,MUST,"Which TGS requests a KDC must refuse, and how it copies the PAC.",N/A,It is for the KDC.
+3.3.5.7,SHOULD,A client should get a TGT from a full DC after KDC_ERR_POLICY for a TGT of an RODC. The rest is for the KDC.,NONE,The client returns the error KDC_ERR_POLICY and does not ask another DC for a new TGT.
+3.3.5.7.1,MUST,The KDC must check the account again when the TGT is old.,N/A,It is for the KDC.
+3.3.5.7.2,MUST,How a KDC must find the user for a TGT without a PAC.,N/A,It is for the KDC.
+3.3.5.7.2,SHOULD,The KDC should add a PAC when the TGT has none.,N/A,It is for the KDC.
+3.3.5.7.3,MUST,The KDC must add the domain local groups to the PAC.,N/A,It is for the KDC.
+3.3.5.7.4,MUST,How a KDC must fill the information of the device.,N/A,It is for the KDC.
+3.3.5.7.4,SHOULD,The KDC should add the information of the device for a compound identity.,N/A,It is for the KDC.
+3.3.5.7.5,MUST,How a KDC must process requests over a trust.,N/A,It is for the KDC.
+3.3.5.7.6,SHOULD,The KDC should choose the strongest type of PA-SUPPORTED-ENCTYPES for a forwarded TGT.,N/A,It is for the KDC.
+3.3.5.7.7,INFO,How a KDC processes a TGT of an RODC.,N/A,It is for the KDC.
+3.3.5.7.8,SHOULD,The KDC should return the long-term keys that a KERB-KEY-LIST-REQ asks for.,N/A,It is for the KDC.
+3.3.5.7.9,MUST,The KDC must remove PAC_REQUESTOR and PAC_ATTRIBUTES_INFO from some service tickets.,N/A,It is for the KDC.
+3.3.5.8,INFO,"A service can send a ticket to a DC, which verifies all signatures of the PAC.",NONE,"MS-NRPC is not implemented, so a service cannot have the KDC verify the PAC."
+3.3.5.8.1,INFO,How a KDC verifies the ticket that a service has sent.,N/A,It is for the KDC.
+3.3.6,INFO,"The section says ""None"" or is only a heading.",N/A,It has no content.
+3.3.7,INFO,"The section says ""None"" or is only a heading.",N/A,It has no content.
+3.4,INFO,GSS-API is extended with GSS_WrapEx and GSS_UnwrapEx.,N/A,"It is only an introduction, see §3.4.5.4 and §3.4.5.5."
+3.4.1,INFO,"The parameters of an application server, such as ApplicationRequiresCBT.",,
+3.4.2,INFO,"The section says ""None"" or is only a heading.",N/A,It has no content.
+3.4.3,MUST,The replay cache must be empty at the start.,,
+3.4.3.1,SHOULD,The supported encryption types of a service should be stored in its account.,N/A,"It is an attribute in the directory, which the operator sets."
+3.4.4,MUST,The application must give the name of the server.,,
+3.4.5,MUST,A ticket that is encrypted with DES must be refused with KRB_AP_ERR_MODIFIED.,,
+3.4.5,SHOULD,A request without channel binding should be refused when ApplicationRequiresCBT is set.,,
+3.4.5,INFO,The errors and exceptions when an AP request is processed.,,
+3.4.5.1,MUST,"The DCE style has no framing and a third message, which the client sends and the server verifies.",,
+3.4.5.2,MUST,"With the datagram style, the client must choose the session key before it talks to the server.",NONE,The datagram style is not implemented.
+3.4.5.3,MUST,"The server must verify the server signature of the PAC, and look for the token restrictions.",,
+3.4.5.3,SHOULD,The claims and the groups of the device should be added to the token.,,
+3.4.5.3,MAY,All AD-IF-RELEVANT containers may be searched for other data.,,
+3.4.5.3,INFO,How the SIDs of the PAC are added to the token of the user.,,
+3.4.5.4,INFO,GSS_WrapEx protects several buffers in one call.,NONE,Wrap takes one message. Parts that are only signed cannot be given.
+3.4.5.4.1,INFO,How EC and RRC are set for GSS_WrapEx.,,
+3.4.5.5,INFO,GSS_UnwrapEx reads several buffers in one call.,NONE,Unwrap takes one message. Parts that are only signed cannot be given.
+3.4.5.6,INFO,GSS_GetMICEx signs several buffers in one call.,NONE,A MIC is made of one payload. The caller has to join the buffers.
+3.4.5.7,INFO,GSS_VerifyMICEx verifies several buffers in one call.,NONE,A MIC is verified with one payload. The caller has to join the buffers.
+3.4.6,INFO,"The section says ""None"" or is only a heading.",N/A,It has no content.
+3.4.7,INFO,"The section says ""None"" or is only a heading.",N/A,It has no content.
+4,INFO,Examples of the protocol.,N/A,It is only a heading.
+4.1,INFO,The messages of an interactive logon with a password.,N/A,It is an example.
+4.2,INFO,The messages of a network logon.,N/A,It is an example.
+4.3,INFO,The tokens of GSS_WrapEx with AES128-CTS-HMAC-SHA1-96.,N/A,It is an example.
+4.4,INFO,How an AES128 key is made from a password.,N/A,It is an example.
+4.5,INFO,The tokens of GSS_WrapEx with RC4.,N/A,It is an example.
+5,INFO,Old versions of MIT Kerberos only share DES with Windows and should be upgraded.,N/A,It is advice for the operator of other implementations.
+5.1,INFO,"The security considerations of Kerberos and GSS-API apply, and RC4 or DES alone are weak.",N/A,It refers to other documents and to §2.2.7. For the encryption types see §3.1.5.2.
+5.1.1,INFO,"Each RODC has its own key, so that a stolen one does not expose the domain.",N/A,It is for the KDC. For the key versions see §3.1.5.8.
+5.1.2,INFO,RestrictedKrbHost authenticates the computer and not the service.,N/A,The application chooses the name of the service.
+5.1.3,INFO,The KDC checks for revoked accounts when the TGT is older than 20 minutes.,N/A,It is for the KDC.
+5.1.4,INFO,"PA-SUPPORTED-ENCTYPES is not protected, so it is not used when the KDC knows the type.",N/A,It is for the KDC.
+5.1.5,INFO,The KDC can refuse DES to prevent a downgrade.,N/A,It is for the KDC. The library does not implement DES.
+5.2,INFO,There are no security parameters.,N/A,It has no content.
+6,MUST,Which versions of Windows follow each MUST.,N/A,It describes the versions of Windows.
+6,SHOULD,Which versions of Windows follow each SHOULD.,N/A,It describes the versions of Windows.
+6,MAY,Which versions of Windows follow each MAY.,N/A,It describes the versions of Windows.
+7,INFO,The changes to the document.,N/A,It is the list of changes.
+8,INFO,The index of the document.,N/A,It is the index.

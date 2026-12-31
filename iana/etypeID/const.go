@@ -8,6 +8,15 @@ package etypeID
 import "slices"
 
 // Kerberos encryption type assigned numbers.
+//
+// RFC4556 §3.1.4 (INFO / FULL): the numbers 9 to 15, which stand for CMS algorithms, have constants.
+// RFC3961 §8 (INFO / FULL): these are the numbers assigned there. Later specifications added 19, 20, 25 and 26.
+// RFC6649 §5 (SHOULD / FULL): 1, 2, 3 and 24 are only numbers here, without an implementation.
+// RFC3962 §7 (INFO / FULL): the AES types with SHA-1 are 17 and 18.
+// RFC8009 §7 (INFO / FULL): the AES types with SHA-2 are 19 and 20.
+// RFC4757 §5 (INFO / FULL): the RC4 types are 23 and 24.
+// RFC4757 §9 (INFO / FULL): the RC4 types are 23 and 24.
+// RFC6803 §9 (INFO / FULL): the Camellia types are 25 and 26.
 const (
 	// RESERVED : 0.
 
@@ -46,6 +55,9 @@ const (
 )
 
 // ETypesByName is a map of EncType names to their assigned EncType number.
+//
+// RFC3961 §8 (INFO / PARTIAL): des3-hmac-sha1 is 8, which is not assigned there. MIT krb5 has this name for 16, which
+// is what the config package takes it for.
 var ETypesByName = map[string]int32{
 	"des-cbc-crc":                  DES_CBC_CRC,
 	"des-cbc-md4":                  DES_CBC_MD4,
@@ -94,8 +106,8 @@ var ETypesByName = map[string]int32{
 // it will use. Which encryption types are usable is decided by the crypto package registry and is configurable at
 // runtime, so resolve the name with ETypesByName and then check crypto.GetEType instead.
 //
-// MISS ASVS v5.0.0-9.1.2: An allowlist should only have approved algorithms. This one is fixed, has triple DES and RC4,
-// and doesn't reflect the registry. It is deprecated and the library doesn't use it.
+// ASVS v5.0.0-9.1.2 (L1 / NONE): this list is fixed, has triple DES and RC4, and isn't that of the registry. It is
+// deprecated and the library doesn't use it.
 func ETypeSupported(etype string) int32 {
 	// Slice of supported enctype IDs.
 	s := []int32{

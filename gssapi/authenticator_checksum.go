@@ -49,6 +49,9 @@ type AuthenticatorChecksum struct {
 
 	// Exts is carried verbatim and never interpreted. RFC 4121 Section 4.1.1 requires that acceptors which do not
 	// understand the extensions ignore any octets past Deleg, so they are preserved rather than rejected.
+	//
+	// RFC6542 §3.1 (MUST / NONE): there must be no more than one extension of a type. They are neither parsed nor
+	// checked.
 	Exts []byte
 }
 
@@ -76,11 +79,15 @@ func (c *AuthenticatorChecksum) Mutual() bool {
 // Flags outside the set RFC 4121 Section 4.1.1.1 permits are cleared, as that section requires of senders. See
 // checksumFlagMask for which survive and why clearing them costs a caller nothing.
 func (c *AuthenticatorChecksum) Marshal() ([]byte, error) {
+	// RFC8062 §6 (MUST / NONE): ContextFlagAnon is cleared without an error, and the token is made with the identity of
+	// the client, where an initiator that asked for anonymity must not send one.
+	//
+	// RFC4121 §4.1.1.1 (MUST / FULL): flags that aren't defined are cleared, other than those reserved for vendors.
 	flags := c.Flags & checksumFlagMask
 
 	switch {
-	// ASVS v5.0.0-1.4.2, v5.0.0-2.2.1: A credential that is too long is refused rather than written with a wrong
-	// length.
+	// ASVS v5.0.0-1.4.2 (L2 / FULL): the length is checked before it is converted to 16 bits.
+	// ASVS v5.0.0-2.2.1 (L1 / FULL): a credential that is too long is refused.
 	case len(c.Deleg) > ChecksumMaxDelegLen:
 		return nil, fmt.Errorf("%w: %d octets exceeds the %d octet interoperable maximum",
 			ErrDelegationTooLarge, len(c.Deleg), ChecksumMaxDelegLen)
@@ -95,6 +102,8 @@ func (c *AuthenticatorChecksum) Marshal() ([]byte, error) {
 		n = ChecksumDelegMinLen + len(c.Deleg)
 	}
 
+	// RFC4121 §4.1.1 (MUST / FULL): the fields have this layout, and those for delegation are only there with the flag.
+	// RFC1964 §1.1.1 (MUST / FULL): the fields have this layout, and those for delegation are only there with the flag.
 	b := make([]byte, n, n+len(c.Exts))
 
 	binary.LittleEndian.PutUint32(b[:4], ChecksumBndLgth)
@@ -119,7 +128,9 @@ func (c *AuthenticatorChecksum) Marshal() ([]byte, error) {
 // caller's decision, not this parser's. Once the checksum is long enough and claims delegation, every defect in the
 // delegation fields is an error.
 //
-// ASVS v5.0.0-1.4.1, v5.0.0-1.5.2: Every length is checked against the data before it is used.
+// ASVS v5.0.0-1.4.1 (L2 / FULL): every length is checked against the data before it is used.
+// ASVS v5.0.0-1.5.2 (L2 / FULL): the data is only decoded to these fixed fields, and what follows them is kept but not
+// read.
 func (c *AuthenticatorChecksum) Unmarshal(b []byte) error {
 	*c = AuthenticatorChecksum{}
 
@@ -127,12 +138,13 @@ func (c *AuthenticatorChecksum) Unmarshal(b []byte) error {
 		return nil
 	}
 
-	// ASVS v5.0.0-2.2.1: Input that doesn't have the expected structure is refused.
+	// ASVS v5.0.0-2.2.1 (L1 / FULL): another length is refused, since the fields after it would then be misread.
 	if lgth := binary.LittleEndian.Uint32(b[:4]); lgth != ChecksumBndLgth {
 		return ChecksumLgthError{Lgth: lgth}
 	}
 
 	copy(c.Bnd[:], b[4:20])
+	// RFC4121 §4.1.1.1 (MUST / FULL): flags that aren't known are kept but ignored.
 	c.Flags = binary.LittleEndian.Uint32(b[20:24])
 
 	rest := b[ChecksumMinLen:]
@@ -148,7 +160,7 @@ func (c *AuthenticatorChecksum) Unmarshal(b []byte) error {
 		}
 
 		dlgth := int(binary.LittleEndian.Uint16(b[26:28]))
-		// ASVS v5.0.0-1.4.1: The credential cannot extend beyond the data.
+		// ASVS v5.0.0-1.4.1 (L2 / FULL): the credential cannot extend beyond the data.
 		if ChecksumDelegMinLen+dlgth > len(b) {
 			return fmt.Errorf("%w: declares a Deleg length of %d with only %d octets remaining",
 				ErrDelegationMalformed, dlgth, len(b)-ChecksumDelegMinLen)
@@ -158,6 +170,7 @@ func (c *AuthenticatorChecksum) Unmarshal(b []byte) error {
 		rest = b[ChecksumDelegMinLen+dlgth:]
 	}
 
+	// RFC4121 §4.1.1 (MUST / FULL): extensions are ignored. They are only kept for the caller.
 	if len(rest) > 0 {
 		c.Exts = bytes.Clone(rest)
 	}

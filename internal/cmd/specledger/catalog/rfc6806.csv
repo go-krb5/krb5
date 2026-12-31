@@ -1,0 +1,33 @@
+section,qualifier,summary,status,reason
+1,INFO,Why clients need aliases and referrals.,N/A,It is an introduction.
+2,INFO,The meaning of the key words.,N/A,It only refers to RFC 2119.
+3,MUST,A client that wants referrals sets the canonicalize option.,,
+3,MAY,The reply may have other names than the request.,,
+4,INFO,The KDC has a trusted service for the names in its enterprise.,N/A,It describes how realms are organized.
+4.1,INFO,What realms and services trust each other with.,N/A,It is background for the administrators of realms.
+5,INFO,"An enterprise name has one component, which is an alias in the enterprise.",,
+6,MUST,A TGS reply does not change names. Services do not treat aliases differently.,,
+6,SHOULD,A client refuses an AS reply with another server name that it does not expect. FAST is used for more protection.,,
+6,MAY,The KDC may change the names in an AS reply. The client may refuse this when the reply is not protected.,,
+7,MUST,The client does not use the client name in the error that refers it to another realm.,,
+7,SHOULD,"The client repeats the request with the realm it is referred to, until it finds its own.",,
+7,MAY,The client may start with the realm in the enterprise name. The user may have to confirm a referral.,NONE,The first request is for the realm of the credentials. There is no way to have the user or the application confirm a referral.
+7,INFO,The number of referrals and the realms that a client can be referred to are limited.,,
+8,MAY,"The KDC may answer a request for a service with a TGT for the next realm, which the client follows.",,
+9,MAY,The KDC may give a TGT for a closer realm for any service. The client then makes the request to that realm.,,
+10,SHOULD,"What a client knows from a referral is kept for the service that it was for, as long as the TGT is valid.",,
+11,MUST,A client sends PA-REQ-ENC-PA-REP in every AS request and refuses a reply with the flag but without the right checksum.,,
+11,SHOULD,The value of PA-REQ-ENC-PA-REP is empty.,,
+11,MAY,PA-REQ-ENC-PA-REP may be sent in TGS requests.,NONE,It is only sent in AS requests.
+12,INFO,The number of PA-REQ-ENC-PA-REP.,N/A,It is for IANA.
+13,MUST,The client name in an authenticator is that of the ticket. The name of the password-changing service cannot be changed.,,
+13,SHOULD,Only expected changes of a server name are accepted. A workstation takes the name of the user from a ticket for itself.,,
+13,MAY,An attacker may prevent a client from getting an armor ticket.,N/A,"It describes an attack on FAST, which is not implemented."
+13.1,INFO,An attacker can have a user with the same password for several accounts use the wrong one.,,
+13.2,INFO,The service that a ticket was for can read a TGS exchange with it.,N/A,It describes a limit of the protocol that is not seen as a problem.
+14,INFO,Acknowledgments.,N/A,It has credits only.
+15,INFO,References.,N/A,It is a list of references.
+15.1,INFO,Normative References.,N/A,It is a list of references.
+15.2,INFO,Informative References.,N/A,It is a list of references.
+A,MAY,Fields marked OPTIONAL in the ASN.1 can be left out.,N/A,The keyword is only the ASN.1 word OPTIONAL. The other rows have the format.
+A,INFO,Windows 2000 and 2003 return the realm of a referral in PA-SVR-REFERRAL-INFO.,NONE,"Nothing reads PA-SVR-REFERRAL-INFO. It repeats the realm in the name of the referral TGT, which is used."

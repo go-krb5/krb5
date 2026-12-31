@@ -1,0 +1,79 @@
+section,qualifier,summary,status,reason
+1,INFO,An introduction to the C binding.,N/A,It is an introduction.
+2,INFO,A list of the C functions.,N/A,It is a list for the C binding. RFC2743 §2 has the calls.
+3,INFO,Data types and conventions.,N/A,It is only a heading.
+3.1,INFO,The integer type OM_uint32.,N/A,It is for the C binding.
+3.2,INFO,The type gss_buffer_t.,N/A,It is for the C binding. Go has slices.
+3.2.1,INFO,Opaque data in buffers.,N/A,It is for the C binding. Go has slices.
+3.2.2,INFO,Text in buffers.,N/A,It is for the C binding. Go has strings.
+3.3,INFO,The type gss_OID.,N/A,It is for the C binding. Go has asn1.ObjectIdentifier.
+3.4,INFO,The type gss_OID_set.,N/A,It is for the C binding. Go has slices.
+3.5,INFO,"The type gss_cred_id_t, and its default value.",N/A,It is for the C binding. RFC2743 §1.1.1.3 has the default credential.
+3.6,INFO,The type gss_ctx_id_t.,N/A,It is for the C binding.
+3.7,INFO,"Tokens are passed as buffers, and an empty one means that there is none.",N/A,It is for the C binding. A token is a slice or a type of its own in Go.
+3.8,INFO,Tokens for another process are in buffers.,NONE,A context cannot be transferred to another process.
+3.9,INFO,A function returns two status values.,N/A,It is only a heading.
+3.9.1,INFO,"The values of the major status, with fields for errors of the caller, of the routine and for information.",,
+3.9.2,INFO,The minor status of a mechanism.,NONE,There are no minor status codes.
+3.10,INFO,"Names are opaque and have types, and mechanism names can be exported and compared.",NONE,"There are no names with a type of the GSS-API, only Kerberos principal names."
+3.11,INFO,"The structure of channel bindings, the types of addresses, and how bindings are compared.",,
+3.12,INFO,Optional arguments.,N/A,It is only a heading.
+3.12.1,INFO,The value for no buffer.,N/A,It is for the C binding.
+3.12.2,INFO,The values for default integers as input.,N/A,It is for the C binding.
+3.12.3,INFO,The value for unwanted integers as output.,N/A,It is for the C binding.
+3.12.4,INFO,The value for unwanted pointers.,N/A,It is for the C binding.
+3.12.5,INFO,The value for the default identifier.,N/A,It is for the C binding.
+3.12.6,INFO,The value for the default set of identifiers.,N/A,It is for the C binding.
+3.12.7,INFO,The value for no channel bindings.,N/A,It is for the C binding. In Go it is nil.
+4,INFO,Services that are optional.,N/A,It is an introduction.
+4.1,INFO,Delegation only happens on request.,,
+4.2,INFO,Mutual authentication is requested with a flag.,,
+4.3,INFO,Replayed and reordered messages get a status of their own if the caller asked for it.,,
+4.4,INFO,An initiator can be anonymous.,,
+4.5,INFO,A flag says whether messages can be encrypted.,,
+4.6,INFO,A context can be transferred to another process.,NONE,A context cannot be exported or imported.
+4.7,INFO,A flag says whether a context that isn't complete can be used.,NONE,There is no GSS_C_PROT_READY_FLAG. Nothing says whether a session can already be used.
+5,INFO,The descriptions of the C functions.,N/A,It is only a heading.
+5.1,INFO,The arguments and status values of gss_accept_sec_context.,N/A,It is the C function. RFC2743 §2.2.2 has what the call does.
+5.2,INFO,The arguments and status values of gss_acquire_cred.,N/A,It is the C function. RFC2743 §2.1.1 has what the call does.
+5.3,INFO,The arguments and status values of gss_add_cred.,N/A,It is the C function. RFC2743 §2.1.4 has what the call does.
+5.4,INFO,The arguments and status values of gss_add_oid_set_member.,N/A,It is the C function. RFC2743 §2.4.10 has what the call does.
+5.5,INFO,The arguments and status values of gss_canonicalize_name.,N/A,It is the C function. RFC2743 §2.4.14 has what the call does.
+5.6,INFO,The arguments and status values of gss_compare_name.,N/A,It is the C function. RFC2743 §2.4.3 has what the call does.
+5.7,INFO,The arguments and status values of gss_context_time.,N/A,It is the C function. RFC2743 §2.2.5 has what the call does.
+5.8,INFO,The arguments and status values of gss_create_empty_oid_set.,N/A,It is the C function. RFC2743 §2.4.9 has what the call does.
+5.9,INFO,The arguments and status values of gss_delete_sec_context.,N/A,It is the C function. RFC2743 §2.2.3 has what the call does.
+5.10,INFO,The arguments and status values of gss_display_name.,N/A,It is the C function. RFC2743 §2.4.4 has what the call does.
+5.11,INFO,The arguments and status values of gss_display_status.,N/A,It is the C function. RFC2743 §2.4.1 has what the call does.
+5.12,INFO,The arguments and status values of gss_duplicate_name.,N/A,It is the C function. RFC2743 §2.4.16 has what the call does.
+5.13,INFO,The arguments and status values of gss_export_name.,N/A,It is the C function. RFC2743 §2.4.15 has what the call does.
+5.14,INFO,The arguments and status values of gss_export_sec_context.,N/A,It is the C function. RFC2743 §2.2.8 has what the call does.
+5.15,INFO,The arguments and status values of gss_get_mic.,N/A,It is the C function. RFC2743 §2.3.1 has what the call does.
+5.16,INFO,The arguments and status values of gss_import_name.,N/A,It is the C function. RFC2743 §2.4.5 has what the call does.
+5.17,INFO,The arguments and status values of gss_import_sec_context.,N/A,It is the C function. RFC2743 §2.2.9 has what the call does.
+5.18,INFO,The arguments and status values of gss_indicate_mechs.,N/A,It is the C function. RFC2743 §2.4.2 has what the call does.
+5.19,INFO,The arguments and status values of gss_init_sec_context.,N/A,It is the C function. RFC2743 §2.2.1 has what the call does.
+5.20,INFO,The arguments and status values of gss_inquire_context.,N/A,It is the C function. RFC2743 §2.2.6 has what the call does.
+5.21,INFO,The arguments and status values of gss_inquire_cred.,N/A,It is the C function. RFC2743 §2.1.3 has what the call does.
+5.22,INFO,The arguments and status values of gss_inquire_cred_by_mech.,N/A,It is the C function. RFC2743 §2.1.5 has what the call does.
+5.23,INFO,The arguments and status values of gss_inquire_mechs_for_name.,N/A,It is the C function. RFC2743 §2.4.13 has what the call does.
+5.24,INFO,The arguments and status values of gss_inquire_names_for_mech.,N/A,It is the C function. RFC2743 §2.4.12 has what the call does.
+5.25,INFO,The arguments and status values of gss_process_context_token.,N/A,It is the C function. RFC2743 §2.2.4 has what the call does.
+5.26,INFO,The arguments and status values of gss_release_buffer.,N/A,It is the C function. RFC2743 §2.4.7 has what the call does.
+5.27,INFO,The arguments and status values of gss_release_cred.,N/A,It is the C function. RFC2743 §2.1.2 has what the call does.
+5.28,INFO,The arguments and status values of gss_release_name.,N/A,It is the C function. RFC2743 §2.4.6 has what the call does.
+5.29,INFO,The arguments and status values of gss_release_oid_set.,N/A,It is the C function. RFC2743 §2.4.8 has what the call does.
+5.30,INFO,The arguments and status values of gss_test_oid_set_member.,N/A,It is the C function. RFC2743 §2.4.11 has what the call does.
+5.31,INFO,The arguments and status values of gss_unwrap.,N/A,It is the C function. RFC2743 §2.3.4 has what the call does.
+5.32,INFO,The arguments and status values of gss_verify_mic.,N/A,It is the C function. RFC2743 §2.3.2 has what the call does.
+5.33,INFO,The arguments and status values of gss_wrap.,N/A,It is the C function. RFC2743 §2.3.3 has what the call does.
+5.34,INFO,The arguments and status values of gss_wrap_size_limit.,N/A,It is the C function. RFC2743 §2.2.7 has what the call does.
+6,INFO,Security considerations.,N/A,It is advice for applications.
+A,INFO,"The C header, with the values of the flags and the status.",,
+B,INFO,Constraints for binary compatibility.,N/A,It is for the C binding.
+B.1,INFO,The size of pointers.,N/A,It is for the C binding.
+B.2,INFO,The alignment of structures.,N/A,It is for the C binding.
+B.3,INFO,The types of handles.,N/A,It is for the C binding.
+B.4,INFO,The type gss_name_t.,N/A,It is for the C binding.
+B.5,INFO,The size of int and size_t.,N/A,It is for the C binding.
+B.6,INFO,How functions are called.,N/A,It is for the C binding.

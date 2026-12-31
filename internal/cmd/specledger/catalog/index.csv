@@ -1,0 +1,81 @@
+document,title,coverage,status,reason
+RFC4120,The Kerberos Network Authentication Service (V5),all,,
+RFC4537,Kerberos Cryptosystem Negotiation Extension,all,,
+RFC5021,Extended Kerberos Version 5 Key Distribution Center (KDC) Exchanges over TCP,all,,
+RFC6111,Additional Kerberos Naming Constraints,all,,
+RFC6806,Kerberos Principal Name Canonicalization and Cross-Realm Referrals,all,,
+RFC2782,A DNS RR for specifying the location of services (DNS SRV),all,,
+RFC3244,Microsoft Windows 2000 Kerberos Change Password and Set Password Protocols,all,,
+draft-ietf-cat-kerb-chg-password-02,Kerberos Change Password Protocol,all,,
+RFC3961,Encryption and Checksum Specifications for Kerberos 5,all,,
+RFC3962,Advanced Encryption Standard (AES) Encryption for Kerberos 5,all,,
+RFC8009,AES Encryption with HMAC-SHA2 for Kerberos 5,all,,
+RFC4757,The RC4-HMAC Kerberos Encryption Types Used by Microsoft Windows,all,,
+RFC6803,Camellia Encryption for Kerberos 5,all,,
+RFC3713,A Description of the Camellia Encryption Algorithm,all,,
+RFC4493,The AES-CMAC Algorithm,all,,
+RFC6649,"Deprecate DES, RC4-HMAC-EXP, and Other Weak Cryptographic Algorithms in Kerberos",all,,
+RFC8429,Deprecate Triple-DES (3DES) and RC4 in Kerberos,all,,
+RFC2743,"Generic Security Service Application Program Interface Version 2, Update 1",all,,
+RFC2744,Generic Security Service API Version 2: C-bindings,all,,
+RFC5554,Clarifications and Extensions to the GSS-API for the Use of Channel Bindings,all,,
+RFC7546,Structure of the Generic Security Service (GSS) Negotiation Loop,all,,
+RFC1964,The Kerberos Version 5 GSS-API Mechanism,all,,
+RFC4121,The Kerberos Version 5 GSS-API Mechanism: Version 2,all,,
+RFC5896,GSS-API: Delegate if Approved by Policy,all,,
+RFC6542,Kerberos Version 5 GSS-API Channel Binding Hash Agility,all,,
+RFC7802,A Pseudo-Random Function (PRF) for the Kerberos V GSS-API Mechanism,all,,
+RFC4178,The Simple and Protected GSS-API Negotiation Mechanism,all,,
+RFC4559,SPNEGO-based Kerberos and NTLM HTTP Authentication in Microsoft Windows,all,,
+MS-SPNG,Simple and Protected GSS-API Negotiation Mechanism (SPNEGO) Extension,all,,
+RFC7235,"Hypertext Transfer Protocol (HTTP/1.1): Authentication, which RFC 9110 replaces",all,,
+RFC7617,The 'Basic' HTTP Authentication Scheme,all,,
+RFC4422,Simple Authentication and Security Layer (SASL),all,,
+RFC4752,"The Kerberos V5 (""GSSAPI"") SASL Mechanism",all,,
+RFC5929,Channel Bindings for TLS,all,,
+RFC9266,Channel Bindings for TLS 1.3,all,,
+MS-KILE,Kerberos Protocol Extensions,all,,
+MS-PAC,Privilege Attribute Certificate Data Structure,all,,
+MS-SFU,Kerberos Protocol Extensions: Service for User and Constrained Delegation Protocol,all,,
+RFC6113,A Generalized Framework for Kerberos Pre-Authentication,all,,
+RFC4556,Public Key Cryptography for Initial Authentication in Kerberos (PKINIT),all,,
+RFC8636,PKINIT Algorithm Agility,all,,
+RFC8070,PKINIT Freshness Extension,all,,
+RFC8062,Anonymity Support for Kerberos,all,,
+RFC6560,One-Time Password (OTP) Pre-Authentication,all,,
+RFC9588,Kerberos Simple Password-Authenticated Key Exchange (SPAKE) Pre-authentication,all,,
+RFC6448,The Unencrypted Form of Kerberos 5 KRB-CRED Message,all,,
+RFC7751,Kerberos Authorization Data Container Authenticated by Multiple Message Authentication Codes (MACs),all,,
+RFC8129,Authentication Indicator in Kerberos Tickets,all,,
+RFC6251,Using Kerberos Version 5 over the Transport Layer Security (TLS) Protocol,all,,
+ASVS,OWASP Application Security Verification Standard 5.0.0,all,,
+RFC4557,OCSP Support for PKINIT,none,NONE,There is no PKINIT.
+RFC5349,Elliptic Curve Cryptography (ECC) Support for PKINIT,none,NONE,There is no PKINIT.
+RFC4401,A Pseudo-Random Function (PRF) API Extension for the GSS-API,none,NONE,There is no GSS_Pseudo_random. RFC7802 has the mechanism for it.
+RFC5178,GSS-API Internationalization and Domain-Based Service Names and Name Type,none,NONE,There are no domain-based service names.
+RFC5179,GSS-API Domain-Based Service Names Mapping for the Kerberos V GSS Mechanism,none,NONE,There are no domain-based service names.
+RFC5587,Extended Generic Security Service Mechanism Inquiry APIs,none,NONE,"There is only one mechanism, and no calls to inquire about it."
+RFC5588,GSS-API Extension for Storing Delegated Credentials,none,NONE,There is no GSS_Store_cred.
+RFC6339,Context Token Encapsulate/Decapsulate and OID Comparison Functions for the GSS-API,none,NONE,There are no such functions in the API.
+RFC6680,GSS-API Naming Extensions,none,NONE,There are no name attributes.
+RFC5801,Using GSS-API Mechanisms in SASL: The GS2 Mechanism Family,none,NONE,There is no GS2. The security layers of RFC4752 are implemented.
+RFC1510,The Kerberos Network Authentication Service (V5),none,N/A,RFC4120 replaces it.
+RFC2078,"Generic Security Service Application Program Interface, Version 2",none,N/A,RFC2743 replaces it.
+RFC2478,The Simple and Protected GSS-API Negotiation Mechanism,none,N/A,RFC4178 replaces it.
+RFC4402,A PRF for the Kerberos V GSS-API Mechanism,none,N/A,RFC7802 replaces it.
+RFC6112,Anonymity Support for Kerberos,none,N/A,RFC8062 replaces it.
+RFC5868,Problem Statement on the Cross-Realm Operation of Kerberos,none,N/A,It describes problems and has no requirements.
+RFC6784,Kerberos Options for DHCPv6,none,N/A,It is for DHCPv6 clients and servers.
+RFC6880,An Information Model for Kerberos Version 5,none,N/A,It is for the administration of a KDC.
+RFC2712,Addition of Kerberos Cipher Suites to Transport Layer Security (TLS),none,N/A,It is for implementations of TLS.
+RFC2942,Telnet Authentication: Kerberos Version 5,none,N/A,It is for Telnet.
+RFC4462,GSS-API Authentication and Key Exchange for the Secure Shell (SSH) Protocol,none,N/A,It is for implementations of SSH.
+RFC3645,GSS-TSIG,none,N/A,It is for implementations of DNS.
+RFC1961,GSS-API Authentication Method for SOCKS Version 5,none,N/A,It is for implementations of SOCKS.
+RFC2623,NFS Version 2 and Version 3 Security Issues and the Use of RPCSEC_GSS and Kerberos V5,none,N/A,It is for implementations of NFS.
+RFC8353,GSS-API Version 2: Java Bindings Update,none,N/A,It is for Java.
+RFC5056,On the Use of Channel Bindings to Secure Channels,none,N/A,It is for those who design channel bindings. Those of TLS are covered by RFC5929 and RFC9266.
+RFC2315,PKCS #7: Cryptographic Message Syntax Version 1.5,none,N/A,Only its padding is used.
+RFC8018,PKCS #5: Password-Based Cryptography Specification Version 2.1,none,N/A,"PBKDF2 is from the standard library, and its parameters are covered by RFC3962, RFC6803 and RFC8009."
+RFC4511,Lightweight Directory Access Protocol (LDAP): The Protocol,none,N/A,"It is for implementations of LDAP, which only the interoperability tests have."
+RFC4513,LDAP: Authentication Methods and Security Mechanisms,none,N/A,It is for implementations of LDAP. The security layers for it are covered by RFC4752.

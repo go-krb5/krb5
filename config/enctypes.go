@@ -46,6 +46,8 @@ func weakEType(id int32) bool {
 	return false
 }
 
+// MS-KILE §3.1.1.6 (INFO / PARTIAL): the encryption types that are supported can be configured, but as names and not as
+// these flags. RC4 is not among the default ones unless it is registered.
 func parseETypes(words []string, allowWeak bool) []int32 {
 	var ids []int32
 
@@ -54,12 +56,14 @@ func parseETypes(words []string, allowWeak bool) []int32 {
 		// encryption type must not have it advertised to the KDC, and one that registers an additional
 		// implementation must be able to name it here.
 		//
-		// ASVS v5.0.0-11.3.2: Single DES and the export types are withheld unless allow_weak_crypto is set.
+		// ASVS v5.0.0-11.3.2 (L1 / FULL): single DES and the export types are withheld unless allow_weak_crypto is set.
 		if !allowWeak && weakEType(id) {
 			return
 		}
 
-		// ASVS v5.0.0-9.1.2: Only algorithms on the allowlist of the registry are asked for.
+		// ASVS v5.0.0-9.1.2 (L1 / FULL): only types in the registry are asked for.
+		// RFC4556 §3.1.4 (SHOULD / NONE): the numbers of CMS algorithms, such as rsaEncryption-EnvOID, are dropped here
+		// and never sent.
 		if _, err := crypto.GetEType(id); err != nil {
 			return
 		}

@@ -18,8 +18,11 @@ import (
 
 // RC4HMAC implements Kerberos encryption type rc4-hmac.
 //
-// UNAVOIDABLE MISS ASVS v5.0.0-11.2.3, v5.0.0-11.3.2, v5.0.0-11.3.5: RC4 is a disallowed cipher, and the MAC is over
-// the plaintext. RegisterDeprecatedRC4HMAC is needed to use it. RFC 4757 defines both.
+// ASVS v5.0.0-11.2.3 (L2 / NONE): known biases of RC4 leave it with less than 128 bits of security. RFC 4757 fixes it,
+// and the type is only used after RegisterDeprecatedRC4HMAC.
+// ASVS v5.0.0-11.3.2 (L1 / NONE): RC4 is a disallowed cipher. RFC 4757 fixes it, and the type is only used after
+// RegisterDeprecatedRC4HMAC.
+// ASVS v5.0.0-11.3.5 (L3 / NONE): the MAC is over the plaintext, which RFC 4757 fixes.
 type RC4HMAC struct {
 }
 
@@ -45,8 +48,7 @@ func (e RC4HMAC) GetKeySeedBitLength() int {
 
 // GetHashFunc returns the hash function for this etype.
 func (e RC4HMAC) GetHashFunc() func() hash.Hash {
-	// UNAVOIDABLE MISS ASVS v5.0.0-11.4.1: MD5 must not be used for any cryptographic purpose. RFC 4757 defines this
-	// encryption type with it.
+	// ASVS v5.0.0-11.4.1 (L1 / NONE): MD5 is used for the MAC and to derive keys. RFC 4757 fixes it.
 	return md5.New
 }
 
@@ -77,8 +79,8 @@ func (e RC4HMAC) GetCypherBlockBitLength() int {
 
 // StringToKey returns a key derived from the string provided.
 func (e RC4HMAC) StringToKey(secret string, salt string, s2kparams string) ([]byte, error) {
-	// UNAVOIDABLE MISS ASVS v5.0.0-11.4.4: The key is an unsalted MD4 hash of the password, without stretching. RFC
-	// 4757 Section 2 defines it like this.
+	// ASVS v5.0.0-11.4.4 (L2 / NONE): the key is an MD4 hash of the password, with no salt or stretching. RFC 4757
+	// fixes it.
 	return rfc4757.StringToKey(secret)
 }
 
@@ -122,6 +124,8 @@ func (e RC4HMAC) DeriveRandom(protocolKey, usage []byte) ([]byte, error) {
 
 // VerifyIntegrity checks the integrity of the plaintext message.
 func (e RC4HMAC) VerifyIntegrity(protocolKey, ct, pt []byte, usage uint32) bool {
+	// RFC4757 §5 (INFO / NONE): the checksum is keyed with a key derived from the usage, but this takes the key given,
+	// so that it is false for a valid message unless that is the derived key. DecryptMessage does not use this.
 	return rfc4757.VerifyIntegrity(protocolKey, pt, ct, e)
 }
 
@@ -137,6 +141,6 @@ func (e RC4HMAC) VerifyChecksum(protocolKey, data, chksum []byte, usage uint32) 
 		return false
 	}
 
-	// ASVS v5.0.0-11.2.4: MACs are compared in constant time.
+	// ASVS v5.0.0-11.2.4 (L3 / FULL): MACs are compared in constant time.
 	return hmac.Equal(checksum, chksum)
 }

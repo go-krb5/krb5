@@ -23,10 +23,15 @@ import (
 // k: key length / key seed length in bits. Eg. for AES256 this value is 256.
 //
 // e: the encryption etype function to use.
+//
+// RFC3961 §5.1 (INFO / FULL): this is the function DR.
 func DeriveRandom(key, usage []byte, e etype.EType) ([]byte, error) {
 	n := e.GetCypherBlockBitLength()
 	k := e.GetKeySeedBitLength()
 	// Ensure the usage constant is at least the size of the cypher block size. Pass it through the nfold algorithm that will "stretch" it if needs be.
+	//
+	// RFC3961 §5.1 (MUST / PARTIAL): the constant must not be longer than a block, but a longer one is folded rather
+	// than refused. All constants of this library are short enough.
 	nFoldUsage := Nfold(usage, n)
 	// k-truncate implemented by creating a byte array the size of k (k is in bits hence /8).
 	out := make([]byte, k/8)
@@ -48,6 +53,8 @@ func DeriveRandom(key, usage []byte, e etype.EType) ([]byte, error) {
 }
 
 // DeriveKey derives a key from the protocol key based on the usage and the etype's specific methods.
+//
+// RFC3961 §5.1 (INFO / FULL): this is the function DK, which makes a key of the output of DR.
 func DeriveKey(protocolKey, usage []byte, e etype.EType) ([]byte, error) {
 	r, err := e.DeriveRandom(protocolKey, usage)
 	if err != nil {
@@ -63,6 +70,9 @@ func RandomToKey(b []byte) []byte {
 }
 
 // DES3RandomToKey returns a key from the bytes provided according to the definition in RFC 3961 for DES3 etypes.
+//
+// RFC3961 §6.3.1 (INFO / FULL): three groups of 56 bits become three keys, each with parity and corrected if it is
+// weak.
 func DES3RandomToKey(b []byte) []byte {
 	r := fixWeakKey(stretch56Bits(b[:7]))
 	r2 := fixWeakKey(stretch56Bits(b[7:14]))
@@ -79,17 +89,17 @@ func DES3RandomToKey(b []byte) []byte {
 // by the least common multiple of n and the input's length, which an empty input does not have. An empty password and
 // salt is refused rather than given a key.
 //
-// MISS ASVS v5.0.0-11.2.4: Operations on secrets should be constant-time. The n-fold, the parity and the weak key check
-// branch on bits of the password and key.
-//
-// UNAVOIDABLE MISS ASVS v5.0.0-11.4.4: A key derived from a password has to be stretched. RFC 3961 Section 6.3.1
-// defines this function without iterations, so it cannot be.
+// ASVS v5.0.0-11.2.4 (L3 / NONE): the n-fold, the parity and the check for weak keys branch on bits of the password and
+// key.
+// ASVS v5.0.0-11.4.4 (L2 / NONE): RFC 3961 fixes a derivation without iterations.
 func DES3StringToKey(secret, salt string, e etype.EType) ([]byte, error) {
 	s := secret + salt
 	if len(s) == 0 {
 		return nil, errors.New("des3 string-to-key is undefined for an empty password and salt")
 	}
 
+	// RFC3961 §6.3.1 (INFO / FULL): the 168-fold of the password and the salt makes the intermediate key, and DK with
+	// "kerberos" the final one.
 	tkey := e.RandomToKey(Nfold([]byte(s), e.GetKeySeedBitLength()))
 
 	return e.DeriveKey(tkey, []byte("kerberos"))
@@ -109,12 +119,15 @@ func DES3StringToKey(secret, salt string, e etype.EType) ([]byte, error) {
 // The encryption types that do not follow the simplified profile define a function of their own: see
 // rfc4757.PseudoRandom, rfc6803.DeriveRandom, and rfc8009.DeriveRandom for the PRF of RFC 8009 Section 5.
 //
-// UNAVOIDABLE MISS ASVS v5.0.0-11.4.1: The hash is SHA-1 for the encryption types this serves, which is not approved
-// for key derivation. RFC 3961 Section 5.3 defines it.
+// ASVS v5.0.0-11.4.1 (L1 / NONE): the encryption types this serves have SHA-1, which isn't approved to derive keys. RFC
+// 3961 fixes it.
+// RFC3961 §5.3 (INFO / FULL): the hash is truncated to a multiple of the cipher block rather than of m, which is one
+// octet for AES. That agrees with the test vectors of RFC 6113.
 func PseudoRandom(key, b []byte, e etype.EType) ([]byte, error) {
 	h := e.GetHashFunc()()
 	h.Write(b)
 	tmp := h.Sum(nil)
+	// RFC6113 §A (INFO / FULL): the hash is truncated to 128 bits for AES and triple DES.
 	tmp = tmp[:len(tmp)-len(tmp)%(e.GetCypherBlockBitLength()/8)]
 
 	k, err := e.DeriveKey(key, []byte(prfconstant))
@@ -130,6 +143,8 @@ func PseudoRandom(key, b []byte, e etype.EType) ([]byte, error) {
 	return prf, nil
 }
 
+// RFC3961 §6.3.1 (INFO / FULL): the lowest bits of the seven octets are collected in the eighth, in the order given
+// there.
 func stretch56Bits(b []byte) []byte {
 	d := append(make([]byte, 0, len(b)+1), b...)
 
@@ -152,6 +167,7 @@ func stretch56Bits(b []byte) []byte {
 	return d
 }
 
+// RFC3961 §6.3.1 (INFO / FULL): the lowest bit is the parity bit, which makes the number of ones odd.
 func calcEvenParity(b byte) (uint8, uint8) {
 	lowestbit := b & 0x01
 	// c counter of 1s in the first 7 bits of the byte.
@@ -175,7 +191,9 @@ func calcEvenParity(b byte) (uint8, uint8) {
 	return lowestbit, b
 }
 
-// ASVS v5.0.0-11.6.1: Key generation doesn't return keys that are known to be weak.
+// ASVS v5.0.0-11.6.1 (L2 / FULL): a weak or semi-weak DES key is changed to another one.
+// RFC3961 §6.2 (MUST / FULL): none of the three keys that a triple DES key is made of is weak or semi-weak. There is no
+// single DES.
 func fixWeakKey(b []byte) []byte {
 	if weak(b) {
 		b[7] ^= 0xF0
@@ -186,6 +204,8 @@ func fixWeakKey(b []byte) []byte {
 
 func weak(b []byte) bool {
 	// weak keys from https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-67r1.pdf
+	//
+	// RFC3961 §6.2 (INFO / FULL): these are the four weak keys and the twelve semi-weak ones.
 	weakKeys := [4][]byte{
 		{0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01, 0x01},
 		{0xFE, 0xFE, 0xFE, 0xFE, 0xFE, 0xFE, 0xFE, 0xFE},

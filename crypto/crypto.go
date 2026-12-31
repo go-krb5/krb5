@@ -20,13 +20,12 @@ import (
 // The key is of the encryption type etypeID, unless the ETYPE-INFO2 or ETYPE-INFO in pas has no entry for it. It is then
 // of the first type listed there that is supported, which the key and the EType returned both say.
 //
-// ASVS v5.0.0-6.2.8, v5.0.0-6.2.9: The password is used exactly as given, with no truncation, case change or maximum
-// length.
+// ASVS v5.0.0-6.2.8 (L1 / FULL): the password is used exactly as given, with no truncation or change of case.
+// ASVS v5.0.0-6.2.9 (L2 / FULL): the password can have any length.
 func GetKeyFromPassword(passwd string, cname types.PrincipalName, realm string, etypeID int32, pas types.PADataSequence) (types.EncryptionKey, etype.EType, error) { //nolint:gocyclo // One case per type of pre-authentication data.
 	var key types.EncryptionKey
 
-	// ASVS v5.0.0-9.1.2: Only algorithms on an allowlist may be used, so an encryption type that is not in the registry
-	// is refused.
+	// ASVS v5.0.0-9.1.2 (L1 / FULL): an encryption type that isn't registered is refused.
 	et, err := GetEType(etypeID)
 	if err != nil {
 		return key, et, fmt.Errorf("error getting encryption type: %w", err)
@@ -38,6 +37,8 @@ func GetKeyFromPassword(passwd string, cname types.PrincipalName, realm string, 
 		paID int32
 	)
 
+	// RFC4120 §5.2.7.5 (INFO / FULL): ETYPE-INFO2 is preferred over ETYPE-INFO, and that over PW-SALT, in whatever
+	// order they are.
 	for _, pa := range pas {
 		switch pa.PADataType {
 		case patype.PA_PW_SALT:
@@ -62,9 +63,8 @@ func GetKeyFromPassword(passwd string, cname types.PrincipalName, realm string, 
 			// decodes to no entries rather than to an error. The entry for the encryption type asked for is taken,
 			// since each has a salt of its own, or else the first one this library supports.
 			//
-			// MISS ASVS v5.0.0-9.1.2: The algorithm should come from an allowlist for the context. When the KDC doesn't
-			// list the type asked for, any registered type it lists is used instead, and permitted_enctypes is not
-			// consulted.
+			// ASVS v5.0.0-9.1.2 (L1 / PARTIAL): when the KDC doesn't list the type asked for, any registered type it
+			// lists is used. The permitted_enctypes setting isn't checked, and only crypto.DeleteEType limits this.
 			i := selectETypeInfo(eti.ETypes(), etypeID)
 			if i < 0 {
 				continue
@@ -88,9 +88,8 @@ func GetKeyFromPassword(passwd string, cname types.PrincipalName, realm string, 
 				return key, et, fmt.Errorf("error unmarshalling PA Data to PA-ETYPE-INFO2: %w", err)
 			}
 
-			// MISS ASVS v5.0.0-9.1.2: The algorithm should come from an allowlist for the context. When the KDC doesn't
-			// list the type asked for, any registered type it lists is used instead, and permitted_enctypes is not
-			// consulted.
+			// ASVS v5.0.0-9.1.2 (L1 / PARTIAL): when the KDC doesn't list the type asked for, any registered type it
+			// lists is used. The permitted_enctypes setting isn't checked, and only crypto.DeleteEType limits this.
 			i := selectETypeInfo(et2.ETypes(), etypeID)
 			if i < 0 {
 				continue
@@ -103,10 +102,15 @@ func GetKeyFromPassword(passwd string, cname types.PrincipalName, realm string, 
 
 			sk2p = ""
 
+			// RFC3961 §6.3.1 (INFO / PARTIAL): parameters for triple DES are refused if they have four octets, but
+			// ignored if they have another length.
+			// RFC3962 §4 (INFO / PARTIAL): parameters that do not have four octets are ignored, and the default is
+			// used.
 			if len(et2[i].S2KParams) == 4 {
 				sk2p = hex.EncodeToString(et2[i].S2KParams)
 			}
 
+			// RFC8009 §8.1 (INFO / FULL): the salt of the KDC is used as it is, so it can have a random part.
 			salt = et2[i].Salt
 			paID = pa.PADataType
 		}
@@ -117,12 +121,15 @@ func GetKeyFromPassword(passwd string, cname types.PrincipalName, realm string, 
 	}
 
 	if sk2p == "" {
-		// UNAVOIDABLE MISS ASVS v5.0.0-11.4.4: Key stretching has to use current parameters. Without parameters from
-		// the KDC the defaults of the RFCs apply, 4096 or 32768 iterations, where ASVS asks for 600,000 or more. The
-		// KDC and the client have to agree on them, so the client cannot raise them alone.
+		// ASVS v5.0.0-11.4.4 (L2 / PARTIAL): PBKDF2 is used, but without parameters from the KDC it has the defaults of
+		// the RFCs, 4096 or 32768 iterations, where ASVS has 600,000 or more. The KDC has to use the same number, so
+		// the client cannot raise it alone.
+		// RFC3961 §3 (SHOULD / FULL): the default of the encryption type is used if the KDC gives no parameters.
 		sk2p = et.GetDefaultStringToKeyParams()
 	}
 
+	// RFC3961 §3 (MUST / PARTIAL): the password has to be UTF-8. It is not converted and, except for RC4, not checked,
+	// so that one in another encoding gives another key.
 	k, err := et.StringToKey(passwd, salt, sk2p)
 	if err != nil {
 		return key, et, fmt.Errorf("error deriving key from string: %+v", err)
@@ -154,8 +161,7 @@ func selectETypeInfo(ids []int32, wanted int32) int {
 // previously promised to encrypt with the key undivided, which is not a Kerberos operation and was never
 // implemented: it produced an empty derived key and an error about the key size.
 //
-// ASVS v5.0.0-11.3.3: Encrypted data is protected against modification, as EncryptMessage of every encryption type adds
-// a keyed integrity hash.
+// ASVS v5.0.0-11.3.3 (L2 / FULL): EncryptMessage of every encryption type adds a keyed integrity hash.
 func GetEncryptedData(plainBytes []byte, key types.EncryptionKey, usage uint32, kvno int) (types.EncryptedData, error) {
 	var ed types.EncryptedData
 
@@ -185,14 +191,15 @@ func DecryptEncPart(ed types.EncryptedData, key types.EncryptionKey, usage uint3
 
 // DecryptMessage decrypts the ciphertext and verifies the integrity.
 //
-// ASVS v5.0.0-11.2.5, v5.0.0-11.3.3: The integrity of the ciphertext is verified, and no plaintext is returned when
-// that fails.
+// ASVS v5.0.0-11.2.5 (L3 / FULL): every failure is an error and no plaintext is returned with it.
+// ASVS v5.0.0-11.3.3 (L2 / FULL): the integrity hash is verified before the plaintext is returned.
 func DecryptMessage(ciphertext []byte, key types.EncryptionKey, usage uint32) ([]byte, error) {
 	et, err := GetEType(key.KeyType)
 	if err != nil {
 		return []byte{}, fmt.Errorf("error decrypting: %w", err)
 	}
 
+	// RFC4120 §3.2.3 (MUST / FULL): every encryption type detects a modified ciphertext.
 	b, err := et.DecryptMessage(key.KeyValue, ciphertext, usage)
 	if err != nil {
 		return nil, fmt.Errorf("error decrypting: %w", err)

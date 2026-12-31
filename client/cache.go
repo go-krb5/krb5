@@ -21,22 +21,25 @@ import (
 )
 
 // Cache for service tickets held by the client.
+//
+// MS-KILE §3.1.1.3 (INFO / FULL): service tickets are kept here. The TGTs are in the sessions of the client.
 type Cache struct {
 	Entries map[string]CacheEntry
-	// ASVS v5.0.0-15.4.1: Shared state is synchronized. The entries are only accessed while holding this lock.
+	// ASVS v5.0.0-15.4.1 (L3 / FULL): the entries are only accessed while holding this lock.
 	mux sync.RWMutex
 }
 
 // CacheEntry holds details for a cache entry.
 type CacheEntry struct {
 	SPN string
-	// ASVS v5.0.0-14.2.6, v5.0.0-16.2.5: Tickets are left out of the JSON output that is used for diagnostics.
+	// ASVS v5.0.0-14.2.6 (L3 / FULL): the ticket is left out of the JSON for diagnostics.
 	Ticket    messages.Ticket `json:"-"`
 	AuthTime  time.Time
 	StartTime time.Time
 	EndTime   time.Time
 	RenewTill time.Time
-	// ASVS v5.0.0-14.2.6, v5.0.0-16.2.5: Keys are left out of the JSON output that is used for diagnostics.
+	// ASVS v5.0.0-14.2.6 (L3 / FULL): the key is left out of the JSON for diagnostics.
+	// ASVS v5.0.0-16.2.5 (L2 / FULL): the key can't get into a log with the JSON for diagnostics.
 	SessionKey types.EncryptionKey `json:"-"`
 
 	// SupportedETypes are the encryption types the application server advertised in the PA-SUPPORTED-ENCTYPES
@@ -55,6 +58,8 @@ type CacheEntry struct {
 }
 
 // NewCache creates a new client ticket cache instance.
+//
+// MS-KILE §3.2.3 (MUST / FULL): the ticket cache is empty at the start.
 func NewCache() *Cache {
 	return &Cache{
 		Entries: map[string]CacheEntry{},
@@ -113,7 +118,10 @@ func (c *Cache) addEntry(tkt messages.Ticket, authTime, startTime, endTime, rene
 	return c.Entries[spn]
 }
 
-// ASVS v5.0.0-7.4.1, v5.0.0-14.2.2: Cached tickets and their keys are removed when the client is destroyed.
+// ASVS v5.0.0-7.4.1 (L1 / FULL): the tickets for services are removed when the client is destroyed or logs in as
+// someone else.
+// ASVS v5.0.0-14.2.2 (L2 / PARTIAL): the tickets and their keys are only removed here, so one that has expired stays
+// until another replaces it.
 func (c *Cache) clear() {
 	c.mux.Lock()
 	defer c.mux.Unlock()
@@ -137,11 +145,19 @@ func (cl *Client) GetCachedTicket(spn string) (messages.Ticket, types.Encryption
 	if e, ok := cl.cache.getEntry(spn); ok {
 		// If within time window of ticket return it.
 		//
-		// ASVS v5.0.0-9.2.1: A cached ticket is only used within its validity time.
+		// ASVS v5.0.0-9.2.1 (L1 / FULL): a cached ticket is only used between its start and end times.
+		// RFC4120 §2.2 (MUST / NONE): an invalid ticket has to be validated by the KDC before use. The INVALID flag of
+		// a ticket, which one from a credential cache can have, is not looked at, and nothing sends a request with the
+		// VALIDATE option.
+		// RFC4120 §2.4 (MUST / NONE): a postdated ticket has to be validated by the KDC before use. It is used as it is
+		// once its start time has passed.
+		// RFC4120 §3.2.2 (MAY / FULL): a ticket is used again until it expires.
 		if time.Now().UTC().After(e.StartTime) && time.Now().UTC().Before(e.EndTime) {
 			cl.Log("ticket received from cache for %s", spn)
 			return e.Ticket, e.SessionKey, true
 		} else if time.Now().UTC().Before(e.RenewTill) {
+			// RFC4120 §2.3 (INFO / NONE): a ticket has to be renewed before it expires. This is only tried after that,
+			// which the KDC refuses, and then a new ticket is requested.
 			e, err := cl.renewTicket(e)
 			if err != nil {
 				return e.Ticket, e.SessionKey, false
@@ -184,8 +200,8 @@ func (cl *Client) renewTicket(e CacheEntry) (CacheEntry, error) {
 // A ticket that is not cached reports false. The flag gates handing a service the client's whole identity, so an
 // unknown answer is treated as a refusal rather than as permission.
 //
-// ASVS v5.0.0-8.2.1, v5.0.0-16.5.3: The identity of the client is only delegated where the KDC permits it, and an
-// unknown answer is a refusal.
+// ASVS v5.0.0-13.2.2 (L2 / FULL): a service only counts as trusted with delegation if the KDC flagged its ticket.
+// ASVS v5.0.0-16.5.3 (L2 / FULL): a ticket that isn't in the cache counts as one without the flag.
 func (cl *Client) OKAsDelegate(spn types.PrincipalName) bool {
 	e, ok := cl.cache.getEntry(spn.PrincipalNameString())
 	if !ok {

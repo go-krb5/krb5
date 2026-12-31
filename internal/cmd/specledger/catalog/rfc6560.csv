@@ -1,0 +1,58 @@
+section,qualifier,summary,status,reason
+1,INFO,Title of the introduction.,N/A,It is an introduction.
+1.1,INFO,One-time passwords as a FAST factor.,N/A,It is an introduction.
+1.2,INFO,Overview of the variants with four and two passes.,N/A,It is an introduction.
+1.3,INFO,Key words and terms.,N/A,It defines terms and conventions.
+2,INFO,Title of the overview.,N/A,It is an introduction.
+2.1,SHOULD,"There is a mechanism, such as an interface, to add support for an OTP mechanism.",NONE,There is no interface for OTP mechanisms.
+2.2,MAY,"Overview of the exchange, with optional information about how the OTP is made.",NONE,"There is no OTP pre-authentication, nor the FAST channel that it needs."
+2.3,SHOULD,The KDC returns KDC_ERR_PIN_EXPIRED when the PIN has to change.,N/A,It is for the KDC.
+2.3,MAY,"The KDC sends PA-OTP-PIN-CHANGE, with the new PIN or its expiration.",NONE,A client does not read PA-OTP-PIN-CHANGE.
+2.4,SHOULD,After an error with the nextOTP flag the client tries again with the next value of the token.,NONE,"The client has no OTP, and no retry with the next value."
+2.4,MAY,The KDC sends a challenge with the nextOTP flag when the token is out of step.,N/A,It is for the KDC.
+3,INFO,Title of the protocol details.,N/A,It has no text of its own.
+3.1,MAY,A client that has all it needs sends PA-OTP-REQUEST in its first request.,NONE,"There is no OTP pre-authentication, nor the FAST channel that it needs."
+3.2,MUST,What a PA-OTP-CHALLENGE has. The OTP is generated as one of its otp-tokenInfo elements says.,NONE,A client does not read PA-OTP-CHALLENGE.
+3.2,SHOULD,The KDC sets the flags for the nonce and the PIN as the token needs.,N/A,It is for the KDC.
+3.2,MAY,The KDC helps the client to find the token with optional fields.,N/A,It is for the KDC.
+3.3,MUST,"The client generates the OTP as the flags say, uses it for its keys or sends it, and encrypts the nonce or the time.",NONE,"There is no PA-OTP-REQUEST, and nothing asks for an OTP or a PIN."
+3.3,RECOMMENDED,The iteration count makes a search for the OTP infeasible.,NONE,"There is no OTP pre-authentication, nor the FAST channel that it needs."
+3.3,SHOULD,"The client finds connected tokens by the fields of the challenge, reports what it knows of the OTP and does not normalize it.",NONE,"There is no OTP pre-authentication, nor the FAST channel that it needs."
+3.3,MAY,"The client shows the fields of the challenge to the user, and uses a larger iteration count.",NONE,"There is no OTP pre-authentication, nor the FAST channel that it needs."
+3.4,MUST,"The KDC verifies the request, with an error for the hash, the iteration count or a missing PIN.",N/A,It is for the KDC.
+3.4,RECOMMENDED,The KDC uses the information about the OTP in the request.,N/A,It is for the KDC.
+3.4,SHOULD,"The KDC returns a challenge with the values it needs, or tells of a changed PIN.",N/A,It is for the KDC.
+3.4,MAY,"The KDC ignores values it cannot use, and tells when the PIN or account expires.",N/A,It is for the KDC.
+3.5,MUST,The client does not continue if the reply does not decrypt with its generated reply key.,NONE,There is no generated reply key. A reply is only decrypted with the long-term key.
+3.6,MUST,"The client key and reply key are the armor key, or KRB-FX-CF2 of the armor key and a key from the OTP.",NONE,"There is no key from an OTP, no armor key and no KRB-FX-CF2."
+3.6,MAY,The KDC gives the salt and parameters for string-to-key.,NONE,"There is no OTP pre-authentication, nor the FAST channel that it needs."
+4,INFO,Title of the message types.,N/A,It has no text of its own.
+4.1,MUST,"The fields of PA-OTP-CHALLENGE, how flags limit the client, and SHA-256 as the hash that is always supported.",NONE,There is no type for PA-OTP-CHALLENGE.
+4.1,SHOULD,"The PIN is returned separately if asked for. A challenge is unique, and the algorithm is a registered URI.",NONE,There is no type for PA-OTP-CHALLENGE.
+4.1,MAY,"The optional fields of PA-OTP-CHALLENGE, and when a client ignores them.",NONE,There is no type for PA-OTP-CHALLENGE.
+4.2,MUST,"The fields of PA-OTP-REQUEST, and when each is there.",NONE,There is no type for PA-OTP-REQUEST.
+4.2,RECOMMENDED,The KDC uses the information about the OTP.,N/A,It is for the KDC.
+4.2,SHOULD,"The client sets otp-vendor if it is known, and otp-algID to a registered URI.",NONE,There is no type for PA-OTP-REQUEST.
+4.2,MAY,"The client reports the time, counter, format, token and algorithm of the OTP.",NONE,There is no type for PA-OTP-REQUEST.
+4.3,MUST,"The fields of PA-OTP-PIN-CHANGE, with the new PIN if the system has set it.",NONE,There is no type for PA-OTP-PIN-CHANGE.
+4.3,SHOULD,The client ignores the mandatory flag if the system has set the PIN.,NONE,There is no type for PA-OTP-PIN-CHANGE.
+4.3,MAY,"The optional limits, format and expiration of a new PIN.",NONE,There is no type for PA-OTP-PIN-CHANGE.
+5,INFO,"The padata types 141, 142 and 144, the error codes 94 to 97 and the key usage number 45.",,
+6,INFO,Title of the security considerations.,N/A,It has no text of its own.
+6.1,MUST,"Anonymous PKINIT is not used for an OTP that is sent to the KDC, unless the KDC has been verified.",NONE,There is no OTP pre-authentication and no anonymous PKINIT.
+6.2,INFO,Different keys for the client and the KDC protect against reflection.,N/A,It is a rationale.
+6.3,INFO,The KDC limits the iteration count.,N/A,It is for the KDC.
+6.4,INFO,How the KDC and the OTP server detect replays.,N/A,It is for the KDC.
+6.5,INFO,The policy of the client for the iteration count protects a short OTP.,NONE,"There is no OTP pre-authentication, and no setting for an iteration count."
+6.6,INFO,Which facilities of RFC 6113 the mechanism provides.,N/A,It is a rationale.
+7,INFO,Acknowledgments.,N/A,It has credits only.
+8,INFO,References.,N/A,It is a list of references.
+8.1,INFO,Normative References.,N/A,It is a list of references.
+8.2,INFO,Informative References.,N/A,It is a list of references.
+A,MUST,"The ASN.1 module, in which AnyURI is a valid URI.",NONE,None of its types exist.
+A,MAY,The optional fields of the types.,N/A,"It is only the OPTIONAL of ASN.1, which is not a requirement."
+B,INFO,Title of the examples.,N/A,It is an example.
+B.1,INFO,An example of authentication with four passes.,N/A,It is an example.
+B.2,INFO,An example of authentication with two passes.,N/A,It is an example.
+B.3,INFO,An example of a PIN change.,N/A,It is an example.
+B.4,INFO,An example of resynchronization.,N/A,It is an example.

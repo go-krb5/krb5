@@ -91,15 +91,17 @@ const (
 
 // WeakETypeList is a list of encryption types that have been deemed weak.
 //
-// MISS ASVS v5.0.0-9.1.2, v5.0.0-11.3.2: The allowlist should not have disallowed algorithms. Triple DES and RC4 are
-// missing here, as they are in MIT krb5, so allow_weak_crypto = false doesn't withhold them once an application
-// registers them. By default they are not registered.
+// ASVS v5.0.0-11.3.2 (L1 / PARTIAL): triple DES and RC4 are missing here, as they are in MIT krb5, so allow_weak_crypto
+// = false doesn't withhold them once the application registers them. By default they aren't registered.
+// RFC6649 §5 (SHOULD / FULL): single DES and RC4-HMAC-EXP are withheld even if an application registers them, unless
+// allow_weak_crypto is set.
+// RFC8429 §7 (SHOULD / NONE): triple DES and RC4-HMAC are not in the list, so allow_weak_crypto does not withhold them
+// once an application registers them.
 const WeakETypeList = "des-cbc-crc des-cbc-md4 des-cbc-md5 des-cbc-raw des3-cbc-raw des-hmac-sha1 arcfour-hmac-exp rc4-hmac-exp arcfour-hmac-md5-exp des"
 
 const (
-	// DEFAULT MISS ASVS v5.0.0-13.3.1: Secrets should be in a solution made for them. The default credential cache is a
-	// file with unencrypted session keys, in a directory that all users can write to. Use a KCM cache or set
-	// default_ccache_name to change it.
+	// ASVS v5.0.0-13.3.1 (L2 / PARTIAL): the default credential cache is a file with unencrypted session keys, in a
+	// directory that all users can write to. Set default_ccache_name, such as to a KCM cache, to change it.
 	defaultCCacheName       = "FILE:/tmp/krb5cc_%{uid}"
 	defaultConfigPath       = "/etc/krb5.conf"
 	defaultClientKeytabName = "/usr/local/var/krb5/user/%{euid}/client.keytab"
@@ -113,7 +115,7 @@ const (
 	portKpasswd = 464
 )
 
-// ASVS v5.0.0-15.2.2: Files that include themselves cannot exhaust the stack.
+// ASVS v5.0.0-15.2.2 (L2 / FULL): a file that includes itself can't exhaust the stack.
 const maxIncludeDepth = 32
 
 const (
@@ -156,9 +158,13 @@ var mitETypeFamilies = map[string][]int32{
 	"camellia": {etypeID.CAMELLIA256_CTS_CMAC, etypeID.CAMELLIA128_CTS_CMAC},
 }
 
-// DEFAULT MISS ASVS v5.0.0-11.2.3, v5.0.0-11.4.1: The strongest algorithms should be preferred. This order is that of
-// MIT krb5, with the types that have HMAC-SHA1 first. Triple DES and RC4 are named but are only used when an
-// application registers them. Set permitted_enctypes to change it.
+// ASVS v5.0.0-11.2.3 (L2 / PARTIAL): this is the order of MIT krb5, and the types that come first have a MAC of only 96
+// bits. Set permitted_enctypes to change it.
+// ASVS v5.0.0-11.4.1 (L1 / PARTIAL): the types with HMAC-SHA1 come before those with SHA-2. Triple DES and RC4 are
+// named, but only used if the application registers them.
+// RFC4757 §8 (RECOMMENDED / FULL): RC4 is after the AES types.
+// RFC8429 §7 (SHOULD / PARTIAL): triple DES and RC4-HMAC are named, and so asked for by default once an application
+// registers them.
 var defaultETypeNames = []string{
 	etypeNameAES256SHA1,
 	etypeNameAES128SHA1,

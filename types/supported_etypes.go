@@ -21,6 +21,8 @@ type SupportedETypes uint32
 
 // NewSupportedETypesFromIDs builds a bitmask advertising the encryption types given. Encryption types with no bit
 // assigned by MS-KILE Section 2.2.7 are skipped: the specification requires that all other bits be zero when sent.
+//
+// MS-KILE §2.2.7 (MUST / FULL): bits that are not defined are never set.
 func NewSupportedETypesFromIDs(ids []int32) SupportedETypes {
 	var s SupportedETypes
 
@@ -37,7 +39,8 @@ func NewSupportedETypesFromIDs(ids []int32) SupportedETypes {
 
 // UnmarshalSupportedETypes reads the four octet little-endian value MS-KILE Section 2.2.7 defines.
 func UnmarshalSupportedETypes(b []byte) (SupportedETypes, error) {
-	// ASVS v5.0.0-1.4.1, v5.0.0-2.2.1: The length of the untrusted value is checked before it is read.
+	// ASVS v5.0.0-1.4.1 (L2 / FULL): the length is checked before the value is read.
+	// ASVS v5.0.0-2.2.1 (L1 / FULL): only a value of exactly four octets is accepted.
 	if len(b) != supportedETypeLen {
 		return 0, fmt.Errorf("PA-SUPPORTED-ENCTYPES is %d octets rather than %d", len(b), supportedETypeLen)
 	}
@@ -75,6 +78,9 @@ func (s SupportedETypes) PAData() PAData {
 }
 
 // Marshal returns the four octet little-endian encoding.
+//
+// MS-KILE §2.2.8 (SHOULD / FULL): the value is the four octets of the flags and not an ASN.1 integer, as MS-KILE §2.2.7
+// describes.
 func (s SupportedETypes) Marshal() []byte {
 	b := make([]byte, supportedETypeLen)
 	binary.LittleEndian.PutUint32(b, uint32(s))
@@ -101,6 +107,8 @@ func (s SupportedETypes) Contains(id int32) bool {
 
 // ETypeIDs returns the encryption types advertised, in the order iana/etypeID assigns them so that the result is
 // deterministic. Capability bits that name no encryption type are omitted.
+//
+// MS-KILE §2.2.7 (MUST / FULL): bits that are not defined are ignored.
 func (s SupportedETypes) ETypeIDs() []int32 {
 	ids := make([]int32, 0, len(supportedETypeIDs))
 

@@ -1,0 +1,24 @@
+section,qualifier,summary,status,reason
+1,INFO,Overview and rationale: what the SRV record is for.,N/A,It is an introduction.
+2,MUST,Definitions: the meaning of the word MUST.,N/A,It only refers to BCP 14.
+2,SHOULD,Definitions: the meaning of the word SHOULD.,N/A,It only refers to BCP 14.
+2,MAY,Definitions: the meaning of the word MAY.,N/A,It only refers to BCP 14.
+2,INFO,Definitions: the meaning of the key words and terms.,N/A,It only refers to other documents.
+3,MUST,Applicability Statement: a specification that uses SRV records defines the name of its service and has security considerations.,N/A,It is for authors of specifications.
+3,SHOULD,Applicability Statement: SRV records are not used without such a specification.,N/A,It is for authors of specifications. RFC 4120 and the documentation of MIT krb5 have the services that are looked up.
+4,INFO,Introductory example: the lookup for an LDAP server.,N/A,It is an example.
+5,MUST,The format of the SRV RR: the client tries the target with the lowest priority number that it can reach.,,
+5,SHOULD,"The format of the SRV RR: targets with the same priority are ordered at random by weight, with a small chance for those with weight 0.",,
+5,INFO,"The format of the SRV RR: a target of ""."" means that the service is not available.",,
+6,INFO,"Domain administrator advice: address records for older clients, and short replies.",N/A,It is for administrators of DNS.
+7,INFO,"The ""Weight"" field: it is only meant for static differences between servers.",N/A,It is a rationale. The order by weight is in section 5.
+8,INFO,The Port number: it comes from DNS instead of a local file.,,
+9,SHOULD,"Usage rules: look up the records, order them, and try each address of each target. Without records, try the address of the name itself.",,
+10,MUST,"Notes: all records of the reply are read, and the addresses of targets are looked up when they are not in it.",,
+10,SHOULD,Notes: port numbers are not used in place of the names of the service and protocol.,,
+11,INFO,Fictional example: a zone with SRV records.,N/A,It is an example.
+12,INFO,IANA Considerations: the type of the record.,N/A,It is for IANA.
+13,INFO,Changes from RFC 2052: the names now have an underscore.,N/A,It is a list of changes.
+14,INFO,Security Considerations: false records can give wrong hosts and ports.,N/A,It describes the risks of DNS and requires nothing.
+15,INFO,References.,N/A,It is a list of references.
+16,INFO,Acknowledgements.,N/A,It has credits only.

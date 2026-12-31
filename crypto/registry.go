@@ -24,12 +24,16 @@ import (
 // concurrent use. Registration is safe to perform concurrently with use of the registry, though changing the registry
 // while Kerberos exchanges are in flight may cause those exchanges to fail.
 //
-// ASVS v5.0.0-11.2.2: Crypto agility. Algorithms can be added or replaced at runtime without a change to the library.
+// ASVS v5.0.0-11.2.2 (L2 / FULL): encryption types can be added or replaced at runtime, without a change to the
+// library.
 func AddEType(id int32, e etype.EType) (err error) {
 	if e == nil {
 		return errors.New("no EType provided")
 	}
 
+	// RFC6448 §4 (INFO / FULL): no encryption type can have the number 0.
+	// RFC3961 §8 (MUST / FULL): zero is not a valid encryption type.
+	// RFC3961 §11 (INFO / FULL): negative numbers can be registered for local use, but not zero.
 	if id == etypeIDReserved {
 		return fmt.Errorf("cannot register reserved EType: %d", id)
 	}
@@ -46,7 +50,8 @@ func AddEType(id int32, e etype.EType) (err error) {
 // registered is a no-op. This is the mechanism by which an application restricts itself to a set of encryption types
 // it considers acceptable.
 //
-// ASVS v5.0.0-9.1.2, v5.0.0-11.2.2: The allowlist of algorithms can be narrowed, for example to those of RFC 8009 only.
+// ASVS v5.0.0-9.1.2 (L1 / FULL): the allowlist can be narrowed, for example to the encryption types of RFC 8009.
+// ASVS v5.0.0-11.2.2 (L2 / FULL): a broken encryption type can be turned off at runtime.
 func DeleteEType(id int32) {
 	muRegistryEType.Lock()
 	defer muRegistryEType.Unlock()
@@ -64,13 +69,17 @@ func ETypeIDs() (ids []int32) {
 
 // GetEType returns an instances of the required etype struct for the etype ID.
 //
-// ASVS v5.0.0-9.1.2: Only algorithms on the allowlist resolve, and there is no null or none algorithm.
+// ASVS v5.0.0-9.1.2 (L1 / FULL): only registered encryption types are returned, and there is none without encryption.
 func GetEType(id int32) (e etype.EType, err error) {
 	muRegistryEType.RLock()
 	defer muRegistryEType.RUnlock()
 
 	var ok bool
 
+	// RFC4556 §3.1.4 (MUST / FULL): the numbers 9 to 15 that stand for CMS algorithms have no encryption type, so
+	// nothing is encrypted with them.
+	// RFC4120 §7.5 (MUST / FULL): an encryption type that is not known gives an error.
+	// RFC4120 §7.5 (MAY / FULL): an encryption type that is not known gives an error.
 	if e, ok = registryEType[id]; !ok {
 		return nil, fmt.Errorf("unknown or unsupported EType: %d", id)
 	}
@@ -85,12 +94,14 @@ func GetEType(id int32) (e etype.EType, err error) {
 //
 // The same concurrency requirements as AddEType apply to the registered value.
 //
-// ASVS v5.0.0-11.2.2: Crypto agility. Checksum algorithms can be added or replaced at runtime.
+// ASVS v5.0.0-11.2.2 (L2 / FULL): checksum types can be added or replaced at runtime.
 func AddChecksumEType(id int32, e etype.EType) (err error) {
 	if e == nil {
 		return errors.New("no EType provided")
 	}
 
+	// RFC3961 §8 (MUST / FULL): zero is not a valid checksum type.
+	// RFC3961 §11 (INFO / FULL): negative numbers can be registered for local use, but not zero.
 	if id == chksumtypeIDReserved {
 		return fmt.Errorf("cannot register reserved checksum type: %d", id)
 	}
@@ -106,7 +117,8 @@ func AddChecksumEType(id int32, e etype.EType) (err error) {
 // DeleteChecksumEType unregisters the checksum type ID so that GetChecksumEType no longer resolves it. Deleting an ID that
 // is not registered is a no-op.
 //
-// ASVS v5.0.0-9.1.2, v5.0.0-11.2.2: The allowlist of checksum algorithms can be narrowed.
+// ASVS v5.0.0-9.1.2 (L1 / FULL): the allowlist of checksum types can be narrowed.
+// ASVS v5.0.0-11.2.2 (L2 / FULL): a broken checksum type can be turned off at runtime.
 func DeleteChecksumEType(id int32) {
 	muRegistryChecksumEType.Lock()
 	defer muRegistryChecksumEType.Unlock()
@@ -124,8 +136,11 @@ func ChecksumETypeIDs() (ids []int32) {
 
 // GetChecksumEType returns an instances of the required etype struct for the checksum ID.
 //
-// ASVS v5.0.0-9.1.2: Only keyed checksum algorithms on the allowlist resolve. Unkeyed ones such as CRC32 and RSA-MD5
-// are not implemented.
+// ASVS v5.0.0-9.1.2 (L1 / FULL): only registered checksum types are returned. They are all keyed, as unkeyed ones such
+// as CRC32 and RSA-MD5 aren't implemented.
+// RFC3961 §4 (MUST / FULL): no unkeyed checksum resolves, so none can be used where it is not protected.
+// RFC3961 §6.1 (INFO / FULL): only keyed checksums are implemented.
+// RFC6649 §5 (MAY / NONE): RSA-MD5 is not implemented, also not for the checksum in an encrypted Authenticator.
 func GetChecksumEType(id int32) (e etype.EType, err error) {
 	muRegistryChecksumEType.RLock()
 	defer muRegistryChecksumEType.RUnlock()
@@ -146,8 +161,16 @@ func GetChecksumEType(id int32) (e etype.EType, err error) {
 // Messages of a GSS-API context are only encrypted with it if the context has mutual authentication, see
 // gssapi.AllowSharedKeystream, and are never only signed with it, see gssapi.AllowReplayableIntegrity.
 //
-// MISS ASVS v5.0.0-11.2.3, v5.0.0-11.3.2, v5.0.0-11.4.1, v5.0.0-11.4.4: RC4, HMAC-MD5 and unsalted MD4 keys are
-// disallowed. An application that calls this no longer meets these requirements. It is never called by the library.
+// ASVS v5.0.0-11.2.3 (L2 / PARTIAL): the library never calls this. An application which does accepts RC4, whose known
+// biases leave it with less than 128 bits of security.
+// ASVS v5.0.0-11.3.2 (L1 / PARTIAL): the library never calls this. An application which does accepts RC4, which is a
+// disallowed cipher.
+// ASVS v5.0.0-11.4.1 (L1 / PARTIAL): the library never calls this. An application which does accepts MACs and keys that
+// are derived with MD5, and keys from passwords that are MD4 hashes.
+// ASVS v5.0.0-11.4.4 (L2 / PARTIAL): the library never calls this. An application which does derives keys from
+// passwords without a salt or stretching.
+// RFC8429 §7 (SHOULD / PARTIAL): RC4-HMAC should not be implemented. It is for interoperability, and only used if an
+// application calls this.
 func RegisterDeprecatedRC4HMAC() {
 	e := &RC4HMAC{}
 
@@ -159,9 +182,14 @@ func RegisterDeprecatedRC4HMAC() {
 // is registered by default. RFC 8429 deprecates des3-cbc-sha1-kd and it should not be used. Call this during
 // application start up if a realm that still requires it must be supported.
 //
-// MISS ASVS v5.0.0-11.2.3, v5.0.0-11.3.2, v5.0.0-11.4.4: Triple DES is disallowed and has 112 bits of security, and its
-// keys are derived without stretching. An application that calls this no longer meets these requirements. It is never
-// called by the library.
+// ASVS v5.0.0-11.2.3 (L2 / PARTIAL): the library never calls this. An application which does accepts triple DES, which
+// has 112 bits of security.
+// ASVS v5.0.0-11.3.2 (L1 / PARTIAL): the library never calls this. An application which does accepts triple DES, which
+// is a disallowed cipher.
+// ASVS v5.0.0-11.4.4 (L2 / PARTIAL): the library never calls this. An application which does derives keys from
+// passwords without stretching.
+// RFC8429 §7 (SHOULD / PARTIAL): DES3-CBC-SHA1-KD and HMAC-SHA1-DES3-KD should not be implemented. They are for
+// interoperability, and only used if an application calls this. DES3-CBC-MD5 and DES3-CBC-SHA1 are not implemented.
 func RegisterDeprecatedDes3CbcSha1Kd() {
 	e := &Des3CbcSha1Kd{}
 
@@ -177,9 +205,13 @@ func RegisterDeprecatedDes3CbcSha1Kd() {
 // They are also slower, since Camellia has no support in hardware here and is implemented without tables so that the
 // timing of the cache doesn't leak keys: https://www.rfc-editor.org/rfc/rfc6803#section-8
 //
-// MISS ASVS v5.0.0-11.3.2, v5.0.0-11.3.5, v5.0.0-11.4.1: Camellia isn't an approved cipher, its MAC is over the plaintext,
-// and keys are derived from passwords with SHA-1. An application that calls this no longer meets these requirements. It
-// is never called by the library.
+// ASVS v5.0.0-11.3.2 (L1 / PARTIAL): the library never calls this. An application which does accepts Camellia, which
+// isn't on the list of approved ciphers.
+// ASVS v5.0.0-11.3.5 (L3 / PARTIAL): the library never calls this. An application which does accepts messages with the
+// MAC over the plaintext.
+// ASVS v5.0.0-11.4.1 (L1 / PARTIAL): the library never calls this. An application which does derives keys from
+// passwords with SHA-1.
+// RFC6803 §8 (INFO / FULL): Camellia is only used if an application asks for it.
 func RegisterCamellia() {
 	e128, e256 := &Camellia128CtsCmac{}, &Camellia256CtsCmac{}
 

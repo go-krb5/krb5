@@ -1,0 +1,8 @@
+section,qualifier,summary,status,reason
+1,INFO,The differences to the original protocol for changing passwords.,N/A,It is an introduction.
+2,MAY,The name and realm of the target are OPTIONAL in the ASN.1.,N/A,The keyword is only the ASN.1 word OPTIONAL. The other rows have the format.
+2,INFO,"The request and the reply for setting a password, over UDP and TCP, and the result codes.",,
+3,INFO,"Policies for passwords are enforced, and administrators protect their credentials.",N/A,It is for the server and its administrators.
+4,INFO,References.,N/A,It is a list of references.
+5,INFO,Authors' Addresses.,N/A,It has contact details only.
+6,INFO,Full Copyright Statement.,N/A,It is about the copyright of the document.

@@ -1,0 +1,47 @@
+section,qualifier,summary,status,reason
+1,INFO,Purpose of the document.,N/A,It is an introduction.
+2,MUST,Key usage zero is not permitted.,,
+2,INFO,"What encryption and checksum mechanisms have to provide, and the terms for keys and key usages.",N/A,It is for the authors of encryption types.
+3,MUST,"Strings are converted to UTF-8, keys are made in the proper format, the checksum type is available, and a failed integrity check is an error.",,
+3,SHOULD,"Encryption has a random confounder, and the default string-to-key parameters are used if there are none.",,
+3,INFO,"The attributes and operations of an encryption type, with the cipher state and the pseudo-random function.",,
+4,MUST,An unkeyed checksum is only used where the checksum itself is protected.,,
+4,INFO,"The operations of a checksum type, and the encryption types that it is associated with.",,
+5,INFO,Why there is a simplified profile.,N/A,It is an introduction to the subsections.
+5.1,MUST,"The base key is only used to derive keys, and the constant is not longer than the cipher block.",,
+5.1,INFO,"The functions DR, DK, k-truncate and n-fold.",,
+5.2,INFO,The parameters of the simplified profile.,,
+5.3,INFO,"Key derivation with the constants for Kc, Ke and Ki, encryption, decryption and the pseudo-random function.",,
+5.4,INFO,A checksum is the HMAC of the message with Kc.,,
+6,INFO,The profiles that follow are for backward compatibility.,N/A,It is an introduction to the subsections.
+6.1,INFO,"Unkeyed checksums are for limited use, and keyed ones are recommended.",,
+6.1.1,INFO,The checksum rsa-md5.,NONE,There is no rsa-md5 checksum.
+6.1.2,INFO,The checksum rsa-md4.,NONE,There is no rsa-md4 checksum.
+6.1.3,INFO,"The checksum crc32, modified from ISO 3309.",NONE,There is no crc32 checksum.
+6.2,MUST,Weak and semi-weak DES keys are not used to encrypt.,,
+6.2,INFO,"The weak and semi-weak keys, and what the DES types have in common.",,
+6.2.1,INFO,The encryption type des-cbc-md5.,NONE,"There is no single DES, so no encryption type of this section."
+6.2.2,INFO,The encryption type des-cbc-md4.,NONE,"There is no single DES, so no encryption type of this section."
+6.2.3,INFO,The encryption type des-cbc-crc.,NONE,"There is no single DES, so no encryption type of this section."
+6.2.4,INFO,The checksum rsa-md5-des.,NONE,"There is no single DES, so no checksum type of this section."
+6.2.5,INFO,The checksum rsa-md4-des.,NONE,"There is no single DES, so no checksum type of this section."
+6.2.6,INFO,The checksum rsa-md4-des-k.,NONE,"There is no single DES, so no checksum type of this section."
+6.2.7,INFO,The checksum des-mac.,NONE,"There is no single DES, so no checksum type of this section."
+6.2.8,INFO,The checksum des-mac-k.,NONE,"There is no single DES, so no checksum type of this section."
+6.3,MUST,"The plaintext of triple DES is padded with zeros, and the confounder has eight random octets.",,
+6.3,INFO,The format and the parameters of des3-cbc-hmac-sha1-kd and hmac-sha1-des3-kd.,,
+6.3.1,INFO,"Random-to-key with parity and a check for weak keys, and string-to-key, for triple DES.",,
+7,INFO,Other protocols use the operations of the profiles rather than an algorithm.,,
+8,MUST,Zero is not a valid encryption or checksum type.,,
+8,INFO,The numbers of the encryption and checksum types.,,
+9,INFO,"An implementation can offer more than the profile, such as the largest message that fits in a buffer.",,
+10,INFO,Weaknesses of the algorithms.,N/A,It discusses the algorithms for those who choose or define encryption types.
+11,INFO,"Negative numbers are for private use, and zero is reserved.",,
+12,INFO,Acknowledgements.,N/A,It has credits only.
+A,INFO,Test vectors.,N/A,It is an introduction to the subsections.
+A.1,INFO,Test vectors for n-fold.,N/A,"They are examples, which TestNfold in crypto/rfc3961 has."
+A.2,INFO,Test vectors for the string-to-key function of single DES.,N/A,"They are examples, for single DES, which the library does not have."
+A.3,INFO,Test vectors for DR and DK with triple DES.,N/A,"They are examples, which TestDes3CbcSha1KdDRDK in crypto has."
+A.4,INFO,Test vectors for the string-to-key function of triple DES.,N/A,"They are examples, which TestDes3CbcSha1KdStringToKey in crypto has."
+A.5,INFO,Test vectors for the modified CRC-32.,N/A,"They are examples, for a checksum that the library does not have."
+B,INFO,What changed since RFC 1510.,N/A,It is a list of changes.

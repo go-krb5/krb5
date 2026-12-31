@@ -25,7 +25,8 @@ type ClientInfo struct {
 
 // Unmarshal bytes into the ClientInfo struct.
 //
-// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
+// ASVS v5.0.0-1.5.2 (L2 / FULL): the data is only decoded to this fixed type.
+// MS-PAC §2.7 (INFO / FULL): the time, the length and the name are read as little-endian values.
 func (k *ClientInfo) Unmarshal(b []byte) (err error) {
 	// The PAC_CLIENT_INFO structure is a simple structure that is not NDR-encoded.
 	r := mstypes.NewReader(bytes.NewReader(b))
@@ -40,7 +41,7 @@ func (k *ClientInfo) Unmarshal(b []byte) (err error) {
 		return err
 	}
 
-	// ASVS v5.0.0-1.4.1: The reader returns an error rather than read beyond the data.
+	// ASVS v5.0.0-1.4.1 (L2 / FULL): a length beyond the end of the data is an error.
 	k.Name, err = r.UTF16String(int(k.NameLength))
 
 	return

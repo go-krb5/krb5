@@ -56,7 +56,9 @@ func (cl *Client) ForwardedTGT(spn types.PrincipalName, svcKey types.EncryptionK
 		return tkt, dep, fmt.Errorf("could not find TGT session for %s", realm)
 	}
 
-	// ASVS v5.0.0-8.2.1: The identity of the client is only delegated when the KDC allows its ticket to be forwarded.
+	// ASVS v5.0.0-8.2.1 (L1 / FULL): the identity of the client is only delegated if the KDC marked its ticket as
+	// forwardable.
+	// RFC4120 §2 (MUST / FULL): that the KDC has made the ticket forwardable is confirmed before it is forwarded.
 	if !s.forwardable() {
 		return tkt, dep, errNotForwardable()
 	}
@@ -69,11 +71,15 @@ func (cl *Client) ForwardedTGT(spn types.PrincipalName, svcKey types.EncryptionK
 		}
 	}
 
+	// MS-KILE §3.2.5.6 (SHOULD / FULL): PA-SUPPORTED-ENCTYPES has the types that both the KDC and the application
+	// server have announced.
 	supported := s.supported()
 	if e, ok := cl.cache.getEntry(spn.PrincipalNameString()); ok {
 		supported = supported.Intersect(e.SupportedETypes)
 	}
 
+	// MS-KILE §3.2.5.6 (SHOULD / FULL): the only encryption type of the request is that of the session key of the
+	// service ticket.
 	tkt, dep, err = cl.forwardedTGSExchange(realm, tgt, sessionKey, addrs, []int32{svcKey.KeyType}, supported)
 	if err == nil || !kdcRefused(err) {
 		return tkt, dep, err
@@ -117,17 +123,19 @@ func (cl *Client) forwardedTGSExchange(realm string, tgt messages.Ticket, sessio
 		return tkt, dep, krberror.Errorf(err, krberror.EncodingError, "failed to process the forwarded TGS_REP")
 	}
 
-	// ASVS v5.0.0-9.1.1: The integrity of the reply is verified with the session key before its contents are used.
+	// ASVS v5.0.0-9.1.1 (L1 / FULL): the reply is verified with the session key before its contents are used.
 	if err = rep.DecryptEncPart(sessionKey); err != nil {
 		return tkt, dep, krberror.Errorf(err, krberror.DecryptingError, "failed to decrypt the forwarded TGS_REP")
 	}
 
-	// ASVS v5.0.0-2.2.3, v5.0.0-9.2.1: The reply has to be for the request that was sent, with times that are valid.
+	// ASVS v5.0.0-2.2.3 (L2 / FULL): the reply has to match the request that was sent.
+	// RFC4120 §2 (MUST / NONE): the client has to confirm that the ticket meets its needs. Whether it has the FORWARDED
+	// and FORWARDABLE flags that were asked for is not checked.
 	if ok, err := rep.Verify(cl.Config, req); !ok {
 		return tkt, dep, krberror.Errorf(err, krberror.KRBMsgError, "the forwarded TGS_REP is not valid")
 	}
 
-	// ASVS v5.0.0-14.2.2: The delegated ticket is not kept in the cache.
+	// ASVS v5.0.0-14.2.2 (L2 / FULL): the delegated ticket isn't kept in the cache.
 	return rep.Ticket, rep.DecryptedEncPart, nil
 }
 

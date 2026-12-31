@@ -1,0 +1,28 @@
+section,qualifier,summary,status,reason
+1,INFO,Why the types are registered again.,N/A,It is an introduction.
+2,INFO,The key words of RFC 2119.,N/A,It only defines the key words.
+3,INFO,The type tls-unique has another definition than before.,N/A,It introduces the sections below.
+3.1,MUST,A server does not ask for renegotiation while authentication takes place.,N/A,It is for the application that has the TLS connection. A crypto/tls server cannot renegotiate.
+3.1,SHOULD,"A client does not start renegotiation during authentication, and protocols do not need it.",N/A,It is for the application that has the TLS connection and for authors of protocols. A crypto/tls client only renegotiates if that is enabled.
+3.1,INFO,The binding is the first Finished message of the latest handshake of the connection.,,
+3.2,INFO,"The registration of tls-unique, with its prefix.",,
+4,INFO,The registration of tls-server-end-point was updated.,N/A,It introduces the sections below.
+4.1,INFO,"The binding is the hash of the certificate of the server, with the hash function of its signature or SHA-256 instead of MD5 and SHA-1. It is undefined if there is no single hash function.",,
+4.2,INFO,"The registration of tls-server-end-point, with its prefix.",,
+5,INFO,The registration of tls-unique-for-telnet was updated.,N/A,It introduces the sections below.
+5.1,INFO,"The binding is the Finished messages of the client and the server, in an order that depends on the side.",NONE,"There is no tls-unique-for-telnet. It is only for TELNET, and crypto/tls does not give both messages."
+5.2,INFO,"The registration of tls-unique-for-telnet, with its prefix.",NONE,There is no tls-unique-for-telnet.
+6,MUST,Specifications of protocols name a type that has to be implemented.,N/A,It is for authors of specifications.
+6,RECOMMENDED,"Protocols use tls-unique, except where proxies in front of servers are common.",,
+6,SHOULD,Specifications of protocols prefer tls-unique to tls-server-end-point.,N/A,It is for authors of specifications.
+6,MAY,"Protocols can use tls-server-end-point where it is available, and the type can be negotiated or configured.",,
+7,MUST,TLS implementations give applications the binding of a connection.,N/A,"It is for the implementation of TLS, which is crypto/tls."
+7,SHOULD,TLS implementations let applications control renegotiation.,N/A,"It is for the implementation of TLS, which is crypto/tls."
+8,INFO,How the definition of tls-unique has changed.,N/A,It explains the change. Section 3.1 has the new definition.
+9,INFO,The considerations for IANA.,N/A,It is for IANA.
+10,MUST,"With a TLS implementation without secure renegotiation, the application takes precautions before authentication.",N/A,"It is for the application that has the TLS connection. Renegotiation is disabled in crypto/tls by default, which supports RFC 5746."
+10.1,INFO,The hash function of tls-server-end-point follows from the signature of the certificate.,N/A,It is a rationale that repeats section 4.1.
+10.2,INFO,Disclosing the bindings does not harm the connection.,N/A,It is a rationale.
+11,INFO,The references.,N/A,It is the heading of the lists of references.
+11.1,INFO,The normative references.,N/A,It is a list of references.
+11.2,INFO,The informative references.,N/A,It is a list of references.

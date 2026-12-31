@@ -1,0 +1,13 @@
+section,qualifier,summary,status,reason
+1,INFO,Why Kerberos is used over TLS.,N/A,It is an introduction.
+2,MUST,"The client asks for STARTTLS with bit 0 of the TCP extension, then uses TLS. It ends TLS with close_notify and closes the connection.",,
+3,INFO,The packets of an exchange over TLS.,N/A,It is an example.
+4,INFO,KDCs that support STARTTLS have _kerberos-tls records in the DNS.,,
+5,MUST,"A client that is able to validates the certificate of the KDC, with the realm in id-krb5starttls-san or another binding.",,
+5,MAY,"The client compares the certificate to a configured one, or validates its path.",,
+6,INFO,The allocation of bit 0 of the TCP extensions.,N/A,It is for IANA.
+7,INFO,Acknowledgements.,N/A,It has credits only.
+8,SHOULD,"There is a policy that requires STARTTLS for a realm or in general, which is off by default.",,
+9,INFO,References.,N/A,It is a list of references.
+9.1,INFO,Normative References.,N/A,It is a list of references.
+9.2,INFO,Informative References.,N/A,It is a list of references.

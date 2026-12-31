@@ -25,6 +25,10 @@ type AuthorizationDataEntry struct {
 type ADIfRelevant AuthorizationData
 
 // ADKDCIssued implements RFC 4120 type: https://tools.ietf.org/html/rfc4120#section-5.2.6.2
+//
+// RFC4120 §5.2.6.2 (MUST / PARTIAL): elements without a valid signature are not used, since the library never looks
+// into this element. An application that decodes it has nothing to verify the checksum with.
+// RFC4120 §5.2.6.2 (MAY / FULL): the element is ignored when a ticket is verified.
 type ADKDCIssued struct {
 	ADChecksum Checksum          `asn1:"explicit,tag:0"`
 	IRealm     string            `asn1:"optional,general,explicit,tag:1"`
@@ -43,7 +47,7 @@ type ADMandatoryForKDC AuthorizationData
 
 // Unmarshal bytes into the ADKDCIssued.
 //
-// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
+// ASVS v5.0.0-1.5.2 (L2 / FULL): the data is only decoded to this fixed type.
 func (a *ADKDCIssued) Unmarshal(b []byte) error {
 	_, err := asn1.Unmarshal(b, a, asn1.WithUnmarshalAllowTypeGeneralString(true))
 	return err
@@ -51,7 +55,7 @@ func (a *ADKDCIssued) Unmarshal(b []byte) error {
 
 // Unmarshal bytes into the AuthorizationData.
 //
-// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
+// ASVS v5.0.0-1.5.2 (L2 / FULL): the data is only decoded to this fixed type.
 func (a *AuthorizationData) Unmarshal(b []byte) error {
 	_, err := asn1.Unmarshal(b, a, asn1.WithUnmarshalAllowTypeGeneralString(true))
 	return err
@@ -59,7 +63,7 @@ func (a *AuthorizationData) Unmarshal(b []byte) error {
 
 // Unmarshal bytes into the AuthorizationDataEntry.
 //
-// ASVS v5.0.0-1.5.2: Untrusted data is only decoded to this fixed type.
+// ASVS v5.0.0-1.5.2 (L2 / FULL): the data is only decoded to this fixed type.
 func (a *AuthorizationDataEntry) Unmarshal(b []byte) error {
 	_, err := asn1.Unmarshal(b, a, asn1.WithUnmarshalAllowTypeGeneralString(true))
 	return err

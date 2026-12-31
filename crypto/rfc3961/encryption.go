@@ -20,9 +20,10 @@ import (
 
 // DES3EncryptData encrypts the data provided using DES3 and methods specific to the etype provided.
 //
-// UNAVOIDABLE MISS ASVS v5.0.0-11.2.3, v5.0.0-11.3.2: Triple DES is a disallowed cipher with 112 bits of security. It
-// is only used when RegisterDeprecatedDes3CbcSha1Kd was called. RFC 3961 Section 6.3 defines the encryption type with
-// it.
+// ASVS v5.0.0-11.2.3 (L2 / NONE): triple DES has 112 bits of security, which RFC 3961 fixes. It is only used after
+// RegisterDeprecatedDes3CbcSha1Kd.
+// ASVS v5.0.0-11.3.2 (L1 / NONE): triple DES is a disallowed cipher, which RFC 3961 fixes. It is only used after
+// RegisterDeprecatedDes3CbcSha1Kd.
 func DES3EncryptData(key, data []byte, e etype.EType) ([]byte, []byte, error) {
 	if len(key) != e.GetKeyByteSize() {
 		return nil, nil, fmt.Errorf("incorrect keysize: expected: %v actual: %v", e.GetKeyByteSize(), len(key))
@@ -30,13 +31,15 @@ func DES3EncryptData(key, data []byte, e etype.EType) ([]byte, []byte, error) {
 
 	data, _ = common.ZeroPad(data, e.GetMessageBlockByteSize())
 
-	// ASVS v5.0.0-11.2.1: The cipher is the implementation of the Go standard library.
+	// ASVS v5.0.0-11.2.1 (L2 / FULL): the cipher is that of the Go standard library.
 	block, err := des.NewTripleDESCipher(key) //nolint:gosec // G405: see the import.
 	if err != nil {
 		return nil, nil, fmt.Errorf("error creating cipher: %w", err)
 	}
 
 	// RFC 3961: initial cipher state      All bits zero.
+	//
+	// RFC3961 §5.3 (INFO / FULL): the initial cipher state is zero.
 	ivz := make([]byte, des.BlockSize)
 
 	ct := make([]byte, len(data))
@@ -47,34 +50,38 @@ func DES3EncryptData(key, data []byte, e etype.EType) ([]byte, []byte, error) {
 		return nil, nil, fmt.Errorf("ciphertext too short: %v bytes", len(ct))
 	}
 
+	// RFC3961 §5.3 (INFO / FULL): the last block is the new cipher state.
 	return ct[len(ct)-e.GetMessageBlockByteSize():], ct, nil
 }
 
 // DES3EncryptMessage encrypts the message provided using DES3 and methods specific to the etype provided.
 // The encrypted data is concatenated with its integrity hash to create an encrypted message.
 //
-// ASVS v5.0.0-11.3.3: The ciphertext is combined with a MAC to detect modification.
-//
-// UNAVOIDABLE MISS ASVS v5.0.0-11.3.5: The MAC should be over the ciphertext. RFC 3961 Section 5.3 defines it over the
-// plaintext.
+// ASVS v5.0.0-11.3.3 (L2 / FULL): a MAC is added to the ciphertext.
+// ASVS v5.0.0-11.3.5 (L3 / NONE): the MAC is over the plaintext, which RFC 3961 fixes.
 func DES3EncryptMessage(key, message []byte, usage uint32, e etype.EType) ([]byte, []byte, error) {
 	c := make([]byte, e.GetConfounderByteSize())
 
-	// ASVS v5.0.0-11.3.4, v5.0.0-11.5.1: The initial vector is all zeros, and this random first block from a CSPRNG
-	// takes its place so that equal messages encrypt differently.
-	//
-	// UNAVOIDABLE MISS ASVS v5.0.0-11.5.1: A random value should have 128 bits of entropy. The block size of triple DES
-	// limits it to 64.
+	// ASVS v5.0.0-11.3.4 (L3 / FULL): the initial vector is all zeros, and the random first block takes its place, so
+	// that equal messages encrypt differently.
+	// ASVS v5.0.0-11.5.1 (L2 / PARTIAL): the first block is from crypto/rand, but only has 64 bits, the block size of
+	// triple DES.
+	// RFC3961 §3 (SHOULD / FULL): a random confounder makes equal messages encrypt differently.
+	// RFC3961 §6.3 (MUST / FULL): the confounder has eight random octets.
 	_, err := rand.Read(c)
 	if err != nil {
 		return []byte{}, []byte{}, fmt.Errorf("could not generate random confounder: %w", err)
 	}
 
 	plainBytes := slices.Concat(c, message)
+
+	// RFC3961 §6.3 (MUST / FULL): the plaintext is padded with zeros to a multiple of eight octets.
 	plainBytes, _ = common.ZeroPad(plainBytes, e.GetMessageBlockByteSize())
 
 	// RFC 4120 Section 7.5.1 assigns no key usage number zero, and decryption derives unconditionally, so a
 	// message encrypted without deriving could never be decrypted by this library.
+	//
+	// RFC3961 §2 (MUST / FULL): key usage zero is refused.
 	if usage == 0 {
 		return []byte{}, []byte{}, errors.New("key usage 0 is not assigned by RFC 4120 section 7.5.1")
 	}
@@ -95,6 +102,8 @@ func DES3EncryptMessage(key, message []byte, usage uint32, e etype.EType) ([]byt
 		return iv, b, fmt.Errorf("error encrypting data: %w", err)
 	}
 
+	// RFC3961 §5.3 (INFO / FULL): the ciphertext is the encrypted confounder, message and padding, and then their HMAC
+	// with Ki.
 	b = append(b, ih...)
 
 	return iv, b, nil
@@ -106,7 +115,7 @@ func DES3DecryptData(key, data []byte, e etype.EType) ([]byte, error) {
 		return []byte{}, fmt.Errorf("incorrect keysize: expected: %v actual: %v", e.GetKeyByteSize(), len(key))
 	}
 
-	// ASVS v5.0.0-1.4.1: The length of the untrusted ciphertext is checked before it is decrypted, as CryptBlocks
+	// ASVS v5.0.0-1.4.1 (L2 / FULL): the length of the ciphertext is checked before it is decrypted, as CryptBlocks
 	// panics on a partial block.
 	if len(data) < des.BlockSize || len(data)%des.BlockSize != 0 {
 		return []byte{}, errors.New("ciphertext is not a multiple of the block size")
@@ -132,7 +141,8 @@ func DES3DecryptMessage(key, ciphertext []byte, usage uint32, e etype.EType) ([]
 	// shorter than a confounder plus a hash cannot be one, and slicing the hash off it would index out of range.
 	// The length is chosen by whoever encoded the message, so this has to be a returned error rather than a panic.
 	//
-	// ASVS v5.0.0-1.4.1, v5.0.0-1.4.2: The length of the untrusted ciphertext is checked before it is sliced.
+	// ASVS v5.0.0-1.4.1 (L2 / FULL): the length of the ciphertext is checked before it is sliced.
+	// ASVS v5.0.0-1.4.2 (L2 / FULL): what is left without the MAC cannot have a negative length.
 	if min := e.GetConfounderByteSize() + e.GetHMACBitLength()/8; len(ciphertext) < min {
 		return nil, fmt.Errorf("ciphertext is too short to be an encrypted message: %d bytes, need at least %d", len(ciphertext), min)
 	}
@@ -149,8 +159,11 @@ func DES3DecryptMessage(key, ciphertext []byte, usage uint32, e etype.EType) ([]
 	}
 	// Verify checksum.
 	//
-	// ASVS v5.0.0-11.2.5, v5.0.0-11.3.3: A message whose integrity doesn't verify is refused, and its plaintext is not
-	// returned.
+	// ASVS v5.0.0-11.2.5 (L3 / FULL): one error is returned whatever part of the message was changed, and no plaintext
+	// with it.
+	// ASVS v5.0.0-11.3.3 (L2 / FULL): the plaintext is only returned after the MAC over it has been verified.
+	// RFC3961 §3 (MUST / FULL): a message whose integrity is not intact gives an error and no plaintext.
+	// RFC3961 §5.3 (INFO / FULL): the HMAC of the decrypted confounder, message and padding is verified.
 	if !e.VerifyIntegrity(key, ciphertext, b, usage) {
 		return nil, errors.New("error decrypting: integrity verification failed")
 	}
@@ -162,7 +175,7 @@ func DES3DecryptMessage(key, ciphertext []byte, usage uint32, e etype.EType) ([]
 //
 // A ct too short to carry an integrity hash fails verification rather than indexing past its end.
 //
-// ASVS v5.0.0-16.5.3: An integrity hash that is missing or cannot be computed fails verification.
+// ASVS v5.0.0-16.5.3 (L2 / FULL): an integrity hash that is missing or cannot be computed fails the verification.
 func VerifyIntegrity(key, ct, pt []byte, usage uint32, etype etype.EType) bool {
 	if len(ct) < etype.GetHMACBitLength()/8 {
 		return false
@@ -172,6 +185,7 @@ func VerifyIntegrity(key, ct, pt []byte, usage uint32, etype etype.EType) bool {
 	copy(h, ct[len(ct)-etype.GetHMACBitLength()/8:])
 	expectedMAC, _ := common.GetIntegrityHash(pt, key, usage, etype)
 
-	// ASVS v5.0.0-11.2.4: MACs are compared in constant time.
+	// ASVS v5.0.0-11.2.4 (L3 / FULL): the MACs are compared in constant time.
+	// RFC3961 §5.3 (INFO / FULL): the HMAC with Ki is computed again and compared.
 	return hmac.Equal(h, expectedMAC)
 }

@@ -1,0 +1,15 @@
+section,qualifier,summary,status,reason
+1,INFO,Purpose of the document.,N/A,It is an introduction.
+2,INFO,Any octet string of the right length is a key.,,
+3,INFO,The function KDF-FEEDBACK-CMAC.,,
+4,INFO,"String-to-key with PBKDF2, the name of the encryption type in the salt, and the default of 32768 iterations.",,
+5,INFO,CMAC with Camellia.,,
+6,INFO,"The parameters of the encryption types, encryption, decryption and the pseudo-random function.",,
+7,INFO,A checksum is the CMAC of the message with Kc.,,
+8,INFO,"Camellia is only used if there is a need, and the bounds for iterations of RFC 3962 apply.",,
+9,INFO,The numbers of the encryption and checksum types.,,
+10,INFO,Test vectors.,N/A,"They are examples, which TestCamelliaStringToKey, TestCamelliaDeriveKey, TestCamelliaDecryptMessage and TestCamelliaChecksum in crypto have."
+11,INFO,References.,N/A,It is a list of references.
+11.1,INFO,Normative References.,N/A,It is a list of references.
+11.2,INFO,Informative References.,N/A,It is a list of references.
+A,INFO,Acknowledgements.,N/A,It has credits only.

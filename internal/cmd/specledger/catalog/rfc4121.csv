@@ -1,0 +1,41 @@
+section,qualifier,summary,status,reason
+1,MUST,The new token formats are used with all newer encryption types.,,
+1,MAY,The new formats may be used with the older types if both sides are known to support them.,,
+2,MUST,Tokens protected with the subkey of the acceptor have the flag AcceptorSubkey.,,
+2,MAY,The acceptor may send a subkey in the AP-REP.,,
+2,INFO,"Four key usages derive the keys, and the key is a subkey of the acceptor, one of the initiator, or the session key.",,
+3,INFO,"The value for the quality of protection is ignored, as the key decides the algorithms.",,
+4,INFO,An introduction to the tokens.,N/A,It is an introduction.
+4.1,MUST,All context tokens have the framing of the GSS-API. An unknown token is answered with a KRB_ERROR.,,
+4.1,INFO,"A token starts with the identifier 01 00, 02 00 or 03 00.",,
+4.1.1,MUST,"The authenticator has a sequence number and a checksum of type 0x8003 in this format. A credential is encrypted in the session key, and extensions are ignored.",,
+4.1.1,SHOULD,A delegated ticket has its forwardable flag set.,,
+4.1.1.1,MUST,"The flags of active services are set, undefined flags are cleared, and unknown flags are ignored.",,
+4.1.1.2,MUST,"The hash is over all integers and lengths in little-endian order, and zero without channel bindings.",,
+4.1.1.2,MAY,"An acceptor without bindings may ignore those of the initiator, and data over 4 GiB may be rejected.",,
+4.2,INFO,The new per-message tokens don't have the framing of the GSS-API.,N/A,It is an introduction. The sections which follow have the formats.
+4.2.1,MUST,The sequence number has 64 bits and increases by one with every token.,,
+4.2.2,MUST,"The sealed flag isn't set in MIC tokens, reserved bits are cleared, and unknown flags are ignored.",,
+4.2.3,MUST,"EC is the number of filler octets with encryption, and the length of the checksum without.",,
+4.2.4,MUST,"The header is encrypted after the message without residue, and checksums are over the data and then the header.",,
+4.2.4,MAY,Filler may be inserted between the message and the header.,,
+4.2.5,MUST,A receiver accepts every rotation count.,,
+4.2.6,INFO,Per-message tokens start with an identifier.,N/A,It is an introduction. The sections which follow have the formats.
+4.2.6.1,INFO,The fields of a MIC token.,,
+4.2.6.2,MUST,The fields of a Wrap token.,,
+4.3,INFO,"Each side deletes its context by itself, without a token, and its data is deleted too.",NONE,There is no call that deletes a context. Its keys stay in memory until Go collects them.
+4.4,MUST,The identifiers from 60 00 to 60 FF aren't assigned.,N/A,It is for whoever assigns identifiers.
+5,INFO,An introduction to parameters for the C binding.,N/A,It is an introduction.
+5.1,INFO,Minor status codes have common names that can be translated.,NONE,"There are no minor status codes. Errors only have a text, and some have a Go error value."
+5.1.1,INFO,The minor status codes which aren't specific to Kerberos.,NONE,There are no minor status codes.
+5.1.2,INFO,The minor status codes which are specific to Kerberos.,NONE,There are no minor status codes.
+5.2,MUST,Messages of 16K octets and their tokens are accepted.,,
+5.2,SHOULD,Messages of 64K octets are accepted.,,
+5.2,MAY,Even larger messages may be accepted.,,
+6,RECOMMENDED,The new formats are only used if both peers are known to support them.,,
+6,SHOULD,The new formats are only used if both peers are known to support them.,,
+7,INFO,"An acceptor can ignore channel bindings without the initiator knowing, and the KDC selects the session key type.",,
+8,INFO,Acknowledgements.,N/A,It is a list of thanks.
+9,INFO,References.,N/A,It is a list of references.
+9.1,INFO,Normative references.,N/A,It is a list of references.
+9.2,INFO,Informative references.,N/A,It is a list of references.

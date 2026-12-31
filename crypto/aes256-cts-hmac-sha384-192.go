@@ -21,9 +21,11 @@ import (
 
 // Aes256CtsHmacSha384192 implements Kerberos encryption type aes256-cts-hmac-sha384-192.
 //
-// ASVS v5.0.0-11.3.3, v5.0.0-11.3.5: Encryption with an approved MAC, in encrypt-then-MAC order.
-//
-// UNAVOIDABLE MISS ASVS v5.0.0-11.3.2: AES-CBC with ciphertext stealing is a legacy mode, which RFC 8009 defines.
+// ASVS v5.0.0-11.3.3 (L2 / FULL): AES is combined with HMAC-SHA384, which is an approved MAC.
+// ASVS v5.0.0-11.3.5 (L3 / FULL): the MAC is over the ciphertext.
+// ASVS v5.0.0-11.3.2 (L1 / PARTIAL): AES-256 is approved, but CBC mode is legacy in ASVS. RFC 8009 fixes it, and
+// Kerberos has no type with an approved mode.
+// RFC8009 §5 (INFO / FULL): the methods have the parameters that are listed there.
 type Aes256CtsHmacSha384192 struct {
 }
 
@@ -43,7 +45,7 @@ func (e Aes256CtsHmacSha384192) GetHashID() int32 {
 // derives its base key at the AES key length. The 192 in its name is the length of the truncated HMAC, which
 // GetHMACBitLength reports, not the length of the key.
 func (e Aes256CtsHmacSha384192) GetKeyByteSize() int {
-	// ASVS v5.0.0-11.2.3: The key has 256 bits, where at least 128 are needed.
+	// ASVS v5.0.0-11.2.3 (L2 / FULL): the key has 256 bits.
 	return 256 / 8
 }
 
@@ -54,7 +56,7 @@ func (e Aes256CtsHmacSha384192) GetKeySeedBitLength() int {
 
 // GetHashFunc returns the hash function for this etype.
 func (e Aes256CtsHmacSha384192) GetHashFunc() func() hash.Hash {
-	// ASVS v5.0.0-11.4.1: SHA-384 is approved for HMAC and key derivation.
+	// ASVS v5.0.0-11.4.1 (L1 / FULL): SHA-384 is approved for HMAC and to derive keys.
 	return sha512.New384
 }
 
@@ -65,8 +67,9 @@ func (e Aes256CtsHmacSha384192) GetMessageBlockByteSize() int {
 
 // GetDefaultStringToKeyParams returns the default key derivation parameters in string form.
 func (e Aes256CtsHmacSha384192) GetDefaultStringToKeyParams() string {
-	// UNAVOIDABLE MISS ASVS v5.0.0-11.4.4: 32768 iterations of PBKDF2-HMAC-SHA384, where ASVS asks for 210,000 with
-	// SHA-512 and 600,000 with SHA-256. This is the default of RFC 8009 Section 4, which the KDC can raise.
+	// ASVS v5.0.0-11.4.4 (L2 / PARTIAL): the default is 32768 iterations of PBKDF2-HMAC-SHA384, where ASVS has 210,000
+	// with SHA-512 and 600,000 with SHA-256. RFC 8009 fixes the default, which the KDC can raise.
+	// RFC8009 §4 (INFO / FULL): 32768 iterations are the default.
 	return defaultS2Kparams32768
 }
 
@@ -77,7 +80,8 @@ func (e Aes256CtsHmacSha384192) GetConfounderByteSize() int {
 
 // GetHMACBitLength returns the bit count size of the integrity hash.
 func (e Aes256CtsHmacSha384192) GetHMACBitLength() int {
-	// ASVS v5.0.0-11.2.3, v5.0.0-11.4.3: A MAC of 192 bits has 192 bits of security.
+	// ASVS v5.0.0-11.2.3 (L2 / FULL): the MAC has 192 bits.
+	// ASVS v5.0.0-11.4.3 (L2 / FULL): 192 bits are enough to resist a second preimage.
 	return 192
 }
 
@@ -88,11 +92,11 @@ func (e Aes256CtsHmacSha384192) GetCypherBlockBitLength() int {
 
 // StringToKey returns a key derived from the string provided.
 func (e Aes256CtsHmacSha384192) StringToKey(secret string, salt string, s2kparams string) ([]byte, error) {
-	// ASVS v5.0.0-11.4.4: The KDC cannot ask for fewer iterations than the default.
 	if err := checkIterationCount(e, s2kparams); err != nil {
 		return nil, err
 	}
 
+	// RFC8009 §4 (INFO / FULL): the name of the encryption type is put in front of the salt.
 	saltp := rfc8009.GetSaltP(salt, "aes256-cts-hmac-sha384-192")
 
 	return rfc8009.StringToKey(secret, saltp, s2kparams, e)
@@ -153,6 +157,7 @@ func (e Aes256CtsHmacSha384192) VerifyChecksum(protocolKey, data, chksum []byte,
 		return false
 	}
 
-	// ASVS v5.0.0-11.2.4: MACs are compared in constant time.
+	// ASVS v5.0.0-11.2.4 (L3 / FULL): MACs are compared in constant time.
+	// RFC8009 §6 (INFO / FULL): a checksum is verified by computing it again.
 	return hmac.Equal(chksum, c)
 }

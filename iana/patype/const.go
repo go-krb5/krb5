@@ -6,6 +6,17 @@
 package patype
 
 // Kerberos pre-authentication type assigned numbers.
+//
+// RFC6113 §7.1 (INFO / FULL): every type registered by the document has a constant with its number.
+// RFC4556 §3.1.3 (INFO / FULL): PA_PK_AS_REQ, PA_PK_AS_REP and the typed data 104, 105 and 109 have their numbers,
+// where TD_CERTIFICATE_INDEX is the name of RFC 6113 for TD_INVALID_CERTIFICATES.
+// RFC6113 §6.4 (INFO / FULL): the types from PA_FX_COOKIE to PA_ENCRYPTED_CHALLENGE have their numbers.
+// RFC6560 §5 (INFO / FULL): the PA_OTP types have their numbers. PA_OTP_CONFIRM is obsolete.
+// RFC8062 §9 (INFO / FULL): PA_PKINIT_KX has its number.
+// RFC8070 §3 (INFO / FULL): PA_AS_FRESHNESS has its number.
+// RFC8070 §5 (INFO / FULL): PA_AS_FRESHNESS has its number.
+// RFC8636 §10 (INFO / FULL): TD_CMS_DIGEST_ALGORITHMS and TD_CERT_DIGEST_ALGORITHMS have their numbers.
+// RFC4120 §7.5.2 (INFO / FULL): the pre-authentication types are those of the RFC, with the later ones added.
 const (
 	PA_TGS_REQ       int32 = 1
 	PA_ENC_TIMESTAMP int32 = 2
@@ -91,6 +102,8 @@ const (
 	PA_AS_FRESHNESS   int32 = 150
 
 	// UNASSIGNED : 151-164.
+
+	// RFC9588 §12 (INFO / NONE): there is no constant for PA-SPAKE, which is 151.
 
 	PA_SUPPORTED_ETYPES int32 = 165
 	PA_EXTENDED_ERROR   int32 = 166

@@ -1,0 +1,83 @@
+section,qualifier,summary,status,reason
+1,INFO,The structure carries authorization data of a DC in Kerberos tickets.,N/A,It is an introduction.
+1.1,MUST,The keywords as RFC 2119 defines them.,N/A,It is the glossary.
+1.1,SHOULD,The keywords as RFC 2119 defines them.,N/A,It is the glossary.
+1.1,MAY,The keywords as RFC 2119 defines them.,N/A,It is the glossary.
+1.2,INFO,Links to the documents of Microsoft may change.,N/A,It is the list of references.
+1.2.1,INFO,The normative references.,N/A,It is the list of references.
+1.2.2,INFO,The informative references.,N/A,It is the list of references.
+1.3,INFO,How a PAC gets the groups of a user from the DC to a service.,N/A,It is an overview.
+1.4,INFO,The PAC is used by MS-KILE and other protocols.,N/A,It is an overview.
+1.5,INFO,The PAC is used where Active Directory gives the authorization data.,N/A,It is a statement of applicability.
+1.6,INFO,"There is no negotiation of versions, and new types of buffers extend the PAC.",N/A,"It is an overview. Unknown types are ignored, see §2.4."
+1.7,INFO,Vendors cannot add fields other than error codes.,N/A,It is for vendors.
+2,INFO,"The PAC is in an AD-WIN2K-PAC element inside of AD-IF-RELEVANT, and its data blocks don't overlap.",,
+2.1,INFO,The common types are those of MS-DTYP.,N/A,It refers to another document. The module go-krb5/x has these types.
+2.2,INFO,The constructed security types.,N/A,It is only a heading.
+2.2.1,MUST,"Bits of the attributes which are not defined are zero, and are ignored on receipt.",,
+2.2.1,INFO,"A SID with attributes, such as whether the group is enabled.",,
+2.2.2,INFO,"The RID of a group with attributes, such as whether it is enabled.",,
+2.2.3,MUST,The number of groups in the list equals GroupCount.,,
+2.3,MUST,"The version is zero, and all elements are on an 8-byte boundary.",,
+2.3,INFO,"The PAC starts with the number of buffers, the version and the array of buffers.",,
+2.4,MUST,"Unknown types and additional buffers of a type are ignored, logon and client information, checksums and requestor SID are present, and offsets are multiples of eight.",,
+2.4,SHOULD,"There is at most one buffer of each optional type, such as UPN and DNS information, claims and attributes.",N/A,"It is for the KDC. Additional ones are ignored, see the MUST row."
+2.5,MUST,"Counts match the lists, the D and H flags say which lists are there, and reserved fields and flags are ignored. Fields without a value have fixed values.",,
+2.5,SHOULD,"The recipient warns the user at the LogoffTime, and the lifetime of a service ticket isn't longer than the KickOffTime.",,
+2.5,INFO,"The fields of the logon information, and how the SIDs of the user and the groups are made from them.",,
+2.6,MUST,"The credentials are only present for Kerberos, and are protected.",N/A,"It is for the KDC, which adds and encrypts them. For their decryption see §2.6.1."
+2.6,INFO,"With PKINIT the client gets credentials for other protocols, such as NTLM.",,
+2.6.1,MUST,"The version is zero, and the encryption type is one of DES, RC4 and AES with SHA-1.",,
+2.6.1,INFO,The data is encrypted with the AS reply key and key usage 16.,,
+2.6.2,INFO,"An array of credentials of security packages with its count, in NDR.",,
+2.6.3,MUST,"The name of the package, the length of the credentials and the credentials themselves.",,
+2.6.4,MUST,"The version is zero, at least one flag is set, other flags are ignored, and a hash without its flag is ignored.",,
+2.7,INFO,"The name and the authentication time of the client, which verify that the PAC corresponds to the client of the ticket.",,
+2.8,MUST,"The signature type is HMAC-MD5 or HMAC-SHA1-96 with AES128 or AES256, which gives the size of the signature.",,
+2.8,INFO,An RODC adds its identifier behind the signature.,,
+2.8.1,MUST,"The extended KDC signature is zeroed with the others, and the KDC signature is computed after the server signature.",N/A,"It is for the KDC, which makes the signatures. For the verification see §2.8.4."
+2.8.2,MUST,"The type and key of the ticket signature are those of the KDC signature, with key usage 17.",N/A,It is for the KDC. A service doesn't have the key to verify it.
+2.8.2,SHOULD,"The ticket signature is in service tickets, and is verified and computed again when a ticket is altered.",N/A,It is for the KDC. A service doesn't have the key to verify it.
+2.8.3,MUST,"The extended KDC signature is made before the server signature, with the type and key of the KDC signature and key usage 17.",N/A,It is for the KDC. A service doesn't have the key to verify it.
+2.8.3,SHOULD,"The extended KDC signature is in service tickets, and is verified and computed again when a ticket is altered.",N/A,It is for the KDC. A service doesn't have the key to verify it.
+2.8.4,MUST,"The server signature is made after the extended KDC signature, has a type of §2.8 and key usage 17.",,
+2.8.4,INFO,"The server signature covers the PAC with both signatures zeroed, with the key of the service and the checksum type of that key.",,
+2.8.5,MUST,"The KDC signature is made after the server signature, has a type of §2.8 and key usage 17.",N/A,It is for the KDC. A service doesn't have the key to verify it.
+2.8.5,INFO,"The KDC signature is a checksum of the server signature, which other KDCs can verify.",,
+2.9,MUST,"The target, the list of the services which were delegated through, and the number of them.",,
+2.9,INFO,"The structure lists the services of constrained delegation, for example for audits.",,
+2.10,MUST,Flags which are not defined are ignored.,,
+2.10,INFO,"The UPN and DNS domain name of the client, and with the S flag the SAM name and the SID.",,
+2.11,SHOULD,The buffer contains the claims of the client.,N/A,It is for the KDC. For how they are read see the INFO row.
+2.11,INFO,"The claims are in a CLAIMS_SET_METADATA structure, which can be compressed.",,
+2.12,MUST,The numbers of groups and domains in the lists equal their counts.,,
+2.12,SHOULD,The buffer contains the authorization data of the device.,N/A,It is for the KDC. For how it is read see the INFO row.
+2.12,INFO,"The account, the groups and the extra SIDs of the device.",,
+2.13,SHOULD,The buffer contains the claims of the device.,N/A,It is for the KDC. For how they are read see the INFO row.
+2.13,INFO,"The claims are in a CLAIMS_SET_METADATA structure, which can be compressed.",,
+2.14,MUST,Undefined bits of the attributes are ignored.,NONE,"The buffer isn't decoded at all, see the INFO row."
+2.14,SHOULD,The buffer contains supplemental information about the PAC.,N/A,It is for the KDC. For how it is read see the INFO row.
+2.14,INFO,The attributes say whether the client requested the PAC or got it implicitly.,,
+2.15,SHOULD,The buffer contains the SID of the client that requested the ticket.,N/A,It is for the KDC. For how it is read see the INFO row.
+2.15,INFO,With delegation the SID of the requestor may differ from that of the client in the ticket.,,
+2.16,MUST,The buffer contains the GUID of the client that requested the ticket.,N/A,It is for the KDC. For how it is read see the INFO row.
+2.16,MAY,The buffer is present in the PAC.,N/A,It is for the KDC.
+2.16,INFO,The GUID of the requestor is that of its object in Active Directory.,,
+2.17,INFO,The definitions of the structures in MIDL.,N/A,It repeats the structures of the sections before it.
+3,INFO,A dump of an encoded PAC.,N/A,It is an example.
+3.1,INFO,The logon information of the example.,N/A,It is an example.
+3.2,INFO,The client information of the example.,N/A,It is an example.
+3.3,INFO,The signatures of the example.,N/A,It is an example.
+4,INFO,Security.,N/A,It is only a heading.
+4.1,INFO,Security considerations for implementers.,N/A,It is only a heading.
+4.1.1,INFO,The signature of a PAC has to be verified to prevent an elevation of privilege.,,
+4.1.2,INFO,A KDC which accepts a PAC from another domain filters out SIDs which are not correct.,N/A,It is for the KDC. For the filtering on a member server see §4.1.2.2.
+4.1.2.1,INFO,The rules for which SIDs the KDC adds to the PAC.,N/A,It is for the KDC.
+4.1.2.2,SHOULD,A trusting domain transforms the claims that come over a trust.,N/A,It is for the KDC.
+4.1.2.2,INFO,"SIDs are filtered at the boundary of a trust, and also by a member server those of its own machine and of the AlwaysFilter class.",,
+4.1.2.3,INFO,The crealm of a cross-realm TGT is compared to the realm of the trust.,N/A,"It is for the KDC, which decrypts the TGT."
+4.2,INFO,An index of the security fields.,N/A,It is an index.
+5,SHOULD,Which versions of Windows follow each SHOULD.,N/A,It describes the versions of Windows.
+5,MAY,Which versions of Windows follow each MAY.,N/A,It describes the versions of Windows.
+6,INFO,The changes to the document.,N/A,It is the list of changes.
+7,INFO,The index.,N/A,It is the index.

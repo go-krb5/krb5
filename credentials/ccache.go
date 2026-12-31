@@ -66,13 +66,10 @@ type Credential struct {
 
 // LoadCCache loads a credential cache file into a CCache type.
 //
-// UNAVOIDABLE MISS ASVS v5.0.0-13.3.1: Secrets should be in a secrets manager. The format of the file has the session
-// keys unencrypted.
-//
-// MISS ASVS v5.0.0-13.3.2: Access to secrets should have the least privilege. The file is read without checking its
-// owner and permissions.
-//
-// MISS ASVS v5.0.0-15.2.2: The size of the file is not limited before all of it is read.
+// ASVS v5.0.0-13.3.1 (L2 / NONE): the format of the file has the session keys unencrypted.
+// ASVS v5.0.0-13.3.2 (L2 / SCOPE): the owner and permissions of the file aren't checked. Only let the account that
+// needs it read it.
+// ASVS v5.0.0-5.2.1 (L1 / NONE): the size isn't checked before the whole file is read.
 func LoadCCache(cpath string) (*CCache, error) {
 	c := new(CCache)
 
@@ -94,7 +91,7 @@ func LoadCCache(cpath string) (*CCache, error) {
 // FILE:path or a path is a file, KCM:name a cache of the KCM daemon on the
 // kcm_socket of cfg, and KCM: its default cache. The cfg may be nil.
 //
-// ASVS v5.0.0-2.2.1: The type of a cache has to be on this list of supported types.
+// ASVS v5.0.0-2.2.1 (L1 / FULL): only the types of cache listed here are accepted.
 func ResolveCCache(name string, cfg *config.Config) (*CCache, error) {
 	if cfg == nil {
 		cfg = config.New()
@@ -114,8 +111,8 @@ func ResolveCCache(name string, cfg *config.Config) (*CCache, error) {
 
 // Unmarshal a byte slice of credential cache data into CCache type.
 //
-// ASVS v5.0.0-1.4.1, v5.0.0-1.4.2, v5.0.0-1.5.2: Every length and count is checked against the data that remains before
-// it is used.
+// ASVS v5.0.0-1.5.2 (L2 / FULL): only this structure is read, and every length and count is checked against the data
+// that remains.
 func (c *CCache) Unmarshal(b []byte) error {
 	p := 0
 
@@ -133,7 +130,7 @@ func (c *CCache) Unmarshal(b []byte) error {
 	p++
 
 	c.Version = b[p]
-	// ASVS v5.0.0-2.2.1: Only known versions of the format are accepted.
+	// ASVS v5.0.0-2.2.1 (L1 / FULL): only known versions of the format are accepted.
 	if c.Version < 1 || c.Version > 4 {
 		return errors.New("invalid credential cache data. Keytab version is not within 1 to 4")
 	}
@@ -187,7 +184,7 @@ func parseHeader(b []byte, p *int, c *CCache, e *binary.ByteOrder) error {
 	h.length = uint16(l) //nolint:gosec // G115: the same 16 bits.
 
 	endOfHeader := *p + int(h.length)
-	// ASVS v5.0.0-1.4.1: The header cannot extend beyond the data.
+	// ASVS v5.0.0-1.4.1 (L2 / FULL): the header can't extend beyond the data.
 	if endOfHeader > len(b) {
 		return fmt.Errorf("credential cache header of %d bytes extends beyond the %d bytes available", h.length, len(b)-*p)
 	}
@@ -209,7 +206,7 @@ func parseHeader(b []byte, p *int, c *CCache, e *binary.ByteOrder) error {
 
 		f.length = uint16(fl) //nolint:gosec // G115: the same 16 bits.
 
-		// ASVS v5.0.0-1.4.1: A field cannot extend beyond the header.
+		// ASVS v5.0.0-1.4.1 (L2 / FULL): a field can't extend beyond the header.
 		if *p+int(f.length) > endOfHeader {
 			return errors.New("credential cache header field extends beyond buffer")
 		}
@@ -250,7 +247,7 @@ func parsePrincipal(b []byte, p *int, c *CCache, e *binary.ByteOrder) (princ pri
 		nc--
 	}
 
-	// ASVS v5.0.0-1.4.2: A negative count is refused.
+	// ASVS v5.0.0-1.4.2 (L2 / FULL): a negative count is refused.
 	if nc < 0 {
 		return princ, fmt.Errorf("credential cache principal declares %d name components", nc)
 	}
@@ -265,7 +262,7 @@ func parsePrincipal(b []byte, p *int, c *CCache, e *binary.ByteOrder) (princ pri
 	// The components are appended rather than pre-allocated from nc, so that a count larger than the remaining
 	// data can supply fails on the first read past the end instead of sizing an allocation of its own choosing.
 	//
-	// ASVS v5.0.0-15.2.2: No memory is allocated for a count until the data for it has been read.
+	// ASVS v5.0.0-15.2.2 (L2 / FULL): no memory is allocated for a count until the data for it has been read.
 	for range nc {
 		comp, err := readData(b, p, e)
 		if err != nil {
@@ -345,7 +342,7 @@ func parseCredential(b []byte, p *int, c *CCache, e *binary.ByteOrder) (cred *Cr
 	}
 
 	if l < 0 {
-		// ASVS v5.0.0-1.4.2: A negative count is refused.
+		// ASVS v5.0.0-1.4.2 (L2 / FULL): a negative count is refused.
 		return nil, fmt.Errorf("credential cache credential declares %d addresses", l)
 	}
 
@@ -363,7 +360,7 @@ func parseCredential(b []byte, p *int, c *CCache, e *binary.ByteOrder) (cred *Cr
 	}
 
 	if l < 0 {
-		// ASVS v5.0.0-1.4.2: A negative count is refused.
+		// ASVS v5.0.0-1.4.2 (L2 / FULL): a negative count is refused.
 		return nil, fmt.Errorf("credential cache credential declares %d authorization data entries", l)
 	}
 
@@ -455,7 +452,7 @@ func (c *CCache) GetEntries() []*Credential {
 	return creds
 }
 
-// ASVS v5.0.0-2.2.1: The fields of the header are validated.
+// ASVS v5.0.0-2.2.1 (L1 / FULL): only the one known field is accepted in the header, with its exact length.
 func (h *headerField) valid() bool {
 	return h.tag == headerFieldTagKDCOffset && h.length == 8 && len(h.value) == 8
 }
@@ -570,8 +567,8 @@ func readBytes(b []byte, p *int, s int) ([]byte, error) {
 	return r, nil
 }
 
-// ASVS v5.0.0-1.4.1, v5.0.0-1.4.2: Reads outside of the data and negative lengths are refused, without the sum
-// overflowing.
+// ASVS v5.0.0-1.4.1 (L2 / FULL): reads outside of the data are refused.
+// ASVS v5.0.0-1.4.2 (L2 / FULL): negative lengths are refused, and the comparison can't overflow.
 func checkBounds(b []byte, p, n int) error {
 	if p < 0 || n < 0 {
 		return fmt.Errorf("invalid credential cache data: cannot read %d bytes at offset %d", n, p)
@@ -588,8 +585,8 @@ func checkBounds(b []byte, p, n int) error {
 func isNativeEndianLittle() bool {
 	var (
 		x = 0x012345678
-		// MISS ASVS v5.0.0-1.4.1: Memory-safe operations should be used. This has no need of unsafe, as encoding/binary
-		// has the native byte order. It only reads a local variable, so it isn't exploitable.
+		// ASVS v5.0.0-1.4.1 (L2 / NONE): unsafe isn't needed, as encoding/binary has the native byte order. It only
+		// reads a local variable, so it isn't exploitable.
 		p  = unsafe.Pointer(&x)
 		bp = (*[4]byte)(p)
 	)
