@@ -127,6 +127,7 @@ func TestSessionTGTRefreshesOnlyWhenItHasTo(t *testing.T) {
 		authTime        time.Duration
 		startTime       time.Duration
 		endTime         time.Duration
+		renewTill       time.Duration
 		expectedRefresh bool
 		expectedErr     string
 	}{
@@ -134,6 +135,7 @@ func TestSessionTGTRefreshesOnlyWhenItHasTo(t *testing.T) {
 		{name: "RenewedWithMostOfItsLifetimeLeft", authTime: -72 * time.Hour, startTime: -time.Hour, endTime: 9 * time.Hour},
 		{name: "CloseToItsEndTime", authTime: -9 * time.Hour, startTime: -9 * time.Hour, endTime: 30 * time.Minute, expectedRefresh: true},
 		{name: "Expired", authTime: -11 * time.Hour, startTime: -11 * time.Hour, endTime: -time.Hour, expectedRefresh: true, expectedErr: "failed sending AS_REQ to KDC"},
+		{name: "ExpiredButRenewable", authTime: -11 * time.Hour, startTime: -11 * time.Hour, endTime: -time.Hour, renewTill: 72 * time.Hour, expectedRefresh: true, expectedErr: "failed sending AS_REQ to KDC"},
 	}
 
 	for _, tc := range testCases {
@@ -143,7 +145,7 @@ func TestSessionTGTRefreshesOnlyWhenItHasTo(t *testing.T) {
 			kdc := newCountingKDC(t)
 			now := time.Now().UTC()
 
-			cl := renewedSessionClient(t, kdc.addr, now.Add(tc.authTime), now.Add(tc.startTime), now.Add(tc.endTime))
+			cl := renewedSessionClient(t, kdc.addr, now.Add(tc.authTime), now.Add(tc.startTime), now.Add(tc.endTime), now.Add(max(tc.endTime, tc.renewTill)))
 
 			tgt, _, err := cl.sessionTGT(sessionTestRealm)
 
@@ -196,7 +198,7 @@ func newCountingKDC(t *testing.T) *countingKDC {
 	return k
 }
 
-func renewedSessionClient(t *testing.T, kdcAddr string, authTime, startTime, endTime time.Time) *Client {
+func renewedSessionClient(t *testing.T, kdcAddr string, authTime, startTime, endTime, renewTill time.Time) *Client {
 	t.Helper()
 
 	c := config.New()
@@ -212,7 +214,7 @@ func renewedSessionClient(t *testing.T, kdcAddr string, authTime, startTime, end
 		authTime:  authTime,
 		startTime: startTime,
 		endTime:   endTime,
-		renewTill: endTime,
+		renewTill: renewTill,
 		tgt: messages.Ticket{
 			Realm: sessionTestRealm,
 			SName: types.NewPrincipalName(nametype.KRB_NT_SRV_INST, "krbtgt/"+sessionTestRealm),
