@@ -901,6 +901,11 @@ func (s *SecurityLayerSession) UnwrapFromSASLFraming(r io.Reader) ([]byte, error
 
 	token := make([]byte, n)
 	if _, err := io.ReadFull(r, token); err != nil {
+		// The end of the stream is only expected between two buffers.
+		if errors.Is(err, io.EOF) {
+			err = io.ErrUnexpectedEOF
+		}
+
 		return nil, fmt.Errorf("could not read the SASL buffer: %w", err)
 	}
 
@@ -913,6 +918,9 @@ func (s *SecurityLayerSession) UnwrapFromSASLFraming(r io.Reader) ([]byte, error
 //
 // A connection is safe for concurrent use to the extent [net.Conn] is: one reader and one writer at a time.
 //
+// The connection is closed when a message can't be verified, protected or completely written, and every later Read and
+// Write then returns that error.
+//
 // ASVS v5.0.0-12.3.1 (L2 / PARTIAL): a connection without TLS is encrypted if the session has
 // SecurityLayerConfidentiality, but not with the other layers.
 type SecureConn struct {
@@ -922,9 +930,60 @@ type SecureConn struct {
 	// ASVS v5.0.0-15.4.1 (L3 / FULL): what is left of a message is only read and changed while this lock is held.
 	rmu     sync.Mutex
 	readBuf []byte
+	frame   frameReader
 
 	// ASVS v5.0.0-15.4.1 (L3 / FULL): messages are written in the order of their sequence numbers.
 	wmu sync.Mutex
+
+	emu sync.Mutex
+	err error
+}
+
+type frameReader struct {
+	conn net.Conn
+	buf  []byte
+	off  int
+	err  error
+
+	// An error that came with data is returned when more is needed, as the connection may not return it again.
+	pending error
+}
+
+func (r *frameReader) Read(b []byte) (int, error) {
+	if r.off < len(r.buf) {
+		n := copy(b, r.buf[r.off:])
+		r.off += n
+
+		return n, nil
+	}
+
+	if r.pending != nil {
+		r.err, r.pending = r.pending, nil
+
+		return 0, r.err
+	}
+
+	n, err := r.conn.Read(b)
+	r.buf = append(r.buf, b[:n]...)
+	r.off = len(r.buf)
+
+	if n > 0 {
+		r.pending = err
+
+		return n, nil
+	}
+
+	r.err = err
+
+	return 0, err
+}
+
+func (r *frameReader) restart() {
+	r.off, r.err = 0, nil
+}
+
+func (r *frameReader) truncated() bool {
+	return errors.Is(r.err, io.EOF) && len(r.buf) > 0
 }
 
 // NewSecureConn returns a connection that protects the traffic of the connection provided with the security layer
@@ -941,10 +1000,32 @@ func NewSecureConn(conn net.Conn, session *SecurityLayerSession) *SecureConn {
 	return &SecureConn{
 		conn:    conn,
 		session: session,
+		frame:   frameReader{conn: conn},
 	}
 }
 
-// Read reads the next of the data protected by the peer into b.
+func (c *SecureConn) fail(err error) error {
+	c.emu.Lock()
+	defer c.emu.Unlock()
+
+	if c.err == nil {
+		c.err = err
+		// RFC4422 §3.7 (SHOULD / FULL): the connection is closed as with Close, so what was written before is still sent.
+		_ = c.conn.Close()
+	}
+
+	return c.err
+}
+
+func (c *SecureConn) failure() error {
+	c.emu.Lock()
+	defer c.emu.Unlock()
+
+	return c.err
+}
+
+// Read reads the next of the data protected by the peer into b. It can be called again after a deadline has passed, and
+// goes on where it stopped.
 func (c *SecureConn) Read(b []byte) (int, error) {
 	if c.session.Layer() == SecurityLayerNone {
 		// ASVS v5.0.0-12.3.1 (L2 / SCOPE): nothing is encrypted with SecurityLayerNone. Only use it over TLS.
@@ -954,19 +1035,33 @@ func (c *SecureConn) Read(b []byte) (int, error) {
 	c.rmu.Lock()
 	defer c.rmu.Unlock()
 
+	if err := c.failure(); err != nil {
+		return 0, err
+	}
+
 	for len(c.readBuf) == 0 {
-		message, err := c.session.UnwrapFromSASLFraming(c.conn)
+		c.frame.restart()
+
+		message, err := c.session.UnwrapFromSASLFraming(&c.frame)
 		if err != nil {
-			// RFC4422 §3.7 (MUST / NONE): the connection has to be closed if a buffer cannot be decoded. It stays open,
-			// and the next Read goes on with the next buffer.
-			// RFC4422 §3.7 (SHOULD / NONE): it should be closed if a length is over the maximum. It stays open too.
-			// RFC4422 §6.1.1 (SHOULD / NONE): it should be closed if the integrity is lost. It stays open too.
-			// RFC4422 §6.1.5 (SHOULD / NONE): it should be closed if a buffer is too large. It stays open too.
-			// RFC4752 §3.3 (MUST / PARTIAL): a message that fails is refused. That isn't fatal, as the session can
-			// still be used.
-			return 0, err
+			if c.frame.err != nil && !c.frame.truncated() {
+				if failure := c.failure(); failure != nil {
+					return 0, failure
+				}
+
+				return 0, err
+			}
+
+			// ASVS v5.0.0-16.5.3 (L2 / FULL): nothing is read or written after a message that fails.
+			// RFC4422 §3.7 (MUST / FULL): the connection is closed if a buffer cannot be decoded.
+			// RFC4422 §3.7 (SHOULD / FULL): it is closed if a length is over the maximum.
+			// RFC4422 §6.1.1 (SHOULD / FULL): it is closed if the integrity is lost.
+			// RFC4422 §6.1.5 (SHOULD / FULL): it is closed if a buffer is too large.
+			// RFC4752 §3.3 (MUST / FULL): a message that fails is fatal, as the connection can't be used after it.
+			return 0, c.fail(err)
 		}
 
+		c.frame.buf = nil
 		c.readBuf = message
 	}
 
@@ -977,19 +1072,20 @@ func (c *SecureConn) Read(b []byte) (int, error) {
 }
 
 // Write protects b and writes it to the connection. Data longer than the maximum buffer size the session was
-// negotiated with is written as several buffers of protected data.
+// negotiated with is written as several buffers of protected data. The connection can't be used again after a deadline has
+// passed, as the peer may have received a part of a buffer.
 func (c *SecureConn) Write(b []byte) (int, error) {
 	if c.session.Layer() == SecurityLayerNone {
 		// ASVS v5.0.0-12.3.1 (L2 / SCOPE): nothing is encrypted with SecurityLayerNone. Only use it over TLS.
 		return c.conn.Write(b)
 	}
 
-	if len(b) == 0 {
-		return 0, nil
-	}
-
 	c.wmu.Lock()
 	defer c.wmu.Unlock()
+
+	if err := c.failure(); err != nil {
+		return 0, err
+	}
 
 	limit := c.session.WrapSizeLimit()
 
@@ -1003,12 +1099,12 @@ func (c *SecureConn) Write(b []byte) (int, error) {
 
 		frame, err := c.session.WrapWithSASLFraming(message)
 		if err != nil {
-			// RFC4422 §3.7 (MUST / NONE): the connection has to be closed if data cannot be protected. It stays open.
-			return written, err
+			// RFC4422 §3.7 (MUST / FULL): the connection is closed if data cannot be protected.
+			return written, c.fail(err)
 		}
 
 		if _, err = c.conn.Write(frame); err != nil {
-			return written, err
+			return written, c.fail(err)
 		}
 
 		written += len(message)

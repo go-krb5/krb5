@@ -60,8 +60,8 @@ those of the others are all of them.
 | [MS-SPNG](docs/ledger/ms-spng.md) | Simple and Protected GSS-API Negotiation Mechanism (SPNEGO) Extension | 3 | 8 | 18 | 0 | 52 |
 | [RFC7235](docs/ledger/rfc7235.md) | Hypertext Transfer Protocol (HTTP/1.1): Authentication, which RFC 9110 replaces | 8 | 2 | 4 | 0 | 26 |
 | [RFC7617](docs/ledger/rfc7617.md) | The 'Basic' HTTP Authentication Scheme | 1 | 1 | 8 | 0 | 9 |
-| [RFC4422](docs/ledger/rfc4422.md) | Simple Authentication and Security Layer (SASL) | 3 | 2 | 13 | 0 | 30 |
-| [RFC4752](docs/ledger/rfc4752.md) | The Kerberos V5 ("GSSAPI") SASL Mechanism | 1 | 3 | 8 | 0 | 12 |
+| [RFC4422](docs/ledger/rfc4422.md) | Simple Authentication and Security Layer (SASL) | 7 | 1 | 10 | 0 | 30 |
+| [RFC4752](docs/ledger/rfc4752.md) | The Kerberos V5 ("GSSAPI") SASL Mechanism | 2 | 2 | 8 | 0 | 12 |
 | [RFC5929](docs/ledger/rfc5929.md) | Channel Bindings for TLS | 4 | 1 | 3 | 0 | 19 |
 | [RFC9266](docs/ledger/rfc9266.md) | Channel Bindings for TLS 1.3 | 6 | 0 | 2 | 0 | 5 |
 | [MS-KILE](docs/ledger/ms-kile.md) | Kerberos Protocol Extensions | 29 | 18 | 36 | 0 | 118 |
@@ -457,9 +457,7 @@ The requirements which the code does not implement in full, and the comments whi
 | MS-SPNG §3.3.5 | PARTIAL | NONE [`negotiationNext`](spnego/http_negotiate.go): a token has to be complete. The fragments of one are not assembled.<br>PARTIAL [`negotiationNext`](spnego/http_negotiate.go): supportedMech has to be ignored in a reply after the first. One that is not Kerberos ends the negotiation in any reply. |
 | RFC7617 §2 | NONE | NONE [`parseBasicHeaderValue`](service/authenticator.go): the name and the password must not have control characters. They are not refused. |
 | RFC7617 §2.1 | PARTIAL | PARTIAL [`parseBasicHeaderValue`](service/authenticator.go): every character except a colon should be supported in the name of a user. A backslash or an at sign separates it from the realm instead. |
-| RFC4422 §3.7 | PARTIAL | NONE [`SecureConn.Read`](gssapi/security_layer.go): the connection has to be closed if a buffer cannot be decoded. It stays open, and the next Read goes on with the next buffer.<br>NONE [`SecureConn.Write`](gssapi/security_layer.go): the connection has to be closed if data cannot be protected. It stays open. |
 | RFC4752 §3.1 | PARTIAL | PARTIAL [`SPNEGO.NewSecurityLayerSession`](spnego/security_context.go): a security layer needs mutual authentication and sequence detection. This doesn't check that they were asked for with MutualAuthentication and SequenceDetection. |
-| RFC4752 §3.3 | PARTIAL | PARTIAL [`SecureConn.Read`](gssapi/security_layer.go): a message that fails is refused. That isn't fatal, as the session can still be used. |
 | RFC9266 §4.1 | NONE | NONE [`TokenOptions`](spnego/http.go): a tls-exporter binding should only be used for one authentication on a connection, which should be closed after it. The client uses the binding for every request and keeps the connection. |
 | MS-KILE §3.1.5.1 | PARTIAL | PARTIAL [`setPAData`](client/as_xchange.go): the first request only has PA-ENC-TIMESTAMP with AssumePreAuthentication or after an earlier one. Otherwise it is in the second request, when the KDC asks for it. |
 | MS-KILE §3.1.5.4 | NONE | NONE [`Ticket.verifyTransited`](messages/transited.go): TRANSITED-POLICY-CHECKED is not ignored. Without it the realms are checked, as RFC 4120 requires. |
@@ -542,10 +540,7 @@ The requirements which the code does not implement in full, and the comments whi
 | MS-SPNG §3.3.5.2 | NONE | NONE [`negotiationNext`](spnego/http_negotiate.go): a NegTokenInit2 from the server is refused. |
 | RFC7235 §3.1 | PARTIAL | PARTIAL [`Client.nextNegotiationLeg`](spnego/http.go): a response with the same challenge again should be presented to the user. The client tries four times, and then returns it together with an error. |
 | RFC7617 §4 | NONE | NONE [`KRB5BasicAuthenticator.Authenticate`](service/authenticator.go): Basic should not be used without TLS. This gets only the value of the header, so the caller has to check the connection. |
-| RFC4422 §3.7 | NONE | NONE [`SecureConn.Read`](gssapi/security_layer.go): it should be closed if a length is over the maximum. It stays open too. |
-| RFC4422 §6.1.1 | NONE | NONE [`SecureConn.Read`](gssapi/security_layer.go): it should be closed if the integrity is lost. It stays open too. |
 | RFC4422 §6.1.2 | PARTIAL | PARTIAL [`SecurityLayerSession.Unwrap`](gssapi/security_layer.go): messages that are protected less than was negotiated are refused. The negotiation itself is left to the application. |
-| RFC4422 §6.1.5 | NONE | NONE [`SecureConn.Read`](gssapi/security_layer.go): it should be closed if a buffer is too large. It stays open too. |
 | RFC4422 §6.3 | NONE | NONE [`SecurityLayerSession`](gssapi/security_layer.go): a layer should be replaced by authenticating again before it expires. A session doesn't know when the ticket ends, so that is left to the application. |
 | RFC4752 §5 | PARTIAL | PARTIAL [`canonicalizeHostname`](spnego/http.go): the name of a host should not come from an insecure directory. DNS is used unless dns_canonicalize_hostname is false. |
 | MS-KILE §2.1 | PARTIAL | PARTIAL [`Config.GetKDCs`](config/hosts.go): KDCs from DNS are contacted by their names, but the configuration can list IP addresses. |
