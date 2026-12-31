@@ -244,6 +244,11 @@ change will be elaborated on in time):
   2.7 requires this check, and without it any realm on the way could claim to be a client of another. Realms that share
   a key directly aren't affected. Name the realms to trust with `service.PermitTransitedRealms`.
   `service.AcceptUncheckedTransitedRealms` turns the check off.
+- `messages.APReq.Verify`, and so `service.VerifyAPREQ` and `spnego`, refuse a ticket or authenticator with authorization
+  data of a type that this library doesn't know, unless it is in AD-IF-RELEVANT, as RFC 4120 Section 5.2.6 requires. So
+  does the basic authenticator of `service`. Such data can restrict what the ticket is for. Windows ignores it, and
+  `service.AcceptUnknownAuthorizationData` does the same. Code that calls `messages.APReq.Verify` itself has to use
+  `messages.AcceptUnknownAuthorizationData`.
 - With `canonicalize = true`, a client takes the name and the realm that the KDC gives it (RFC 6806 Sections 6 and 7),
   where the login failed before. `client.Client.Principal` returns them, and `Credentials` keeps the name that the
   client was created with. Code that builds authenticators from `Credentials` has to use `Principal`. The basic

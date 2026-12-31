@@ -37,6 +37,15 @@ func TestAcceptUnframedAPReqShouldBeOffUnlessSet(t *testing.T) {
 	assert.False(t, NewSettings(nil, AcceptUnframedAPReq(false)).AcceptUnframedAPReq())
 }
 
+// RFC 4120 Section 5.2.6.
+func TestAcceptUnknownAuthorizationDataShouldBeOffUnlessSet(t *testing.T) {
+	t.Parallel()
+
+	assert.False(t, NewSettings(nil).AcceptUnknownAuthorizationData())
+	assert.True(t, NewSettings(nil, AcceptUnknownAuthorizationData(true)).AcceptUnknownAuthorizationData())
+	assert.False(t, NewSettings(nil, AcceptUnknownAuthorizationData(false)).AcceptUnknownAuthorizationData())
+}
+
 // RFC 4120 Section 3.2.4.
 func TestAnswerWithoutMutualRequestShouldBeOffUnlessSet(t *testing.T) {
 	t.Parallel()

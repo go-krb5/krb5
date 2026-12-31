@@ -22,7 +22,7 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
-func transitedOptions(s *Settings) (opts []messages.VerifyOption) {
+func ticketOptions(s *Settings) (opts []messages.VerifyOption) {
 	if r := s.PermittedTransitedRealms(); len(r) > 0 {
 		opts = append(opts, messages.PermitTransitedRealms(r...))
 	}
@@ -31,6 +31,12 @@ func transitedOptions(s *Settings) (opts []messages.VerifyOption) {
 		// Interoperability, not RFC 4120 Section 2.7, which has the realms transited checked:
 		// https://www.rfc-editor.org/rfc/rfc4120#section-2.7
 		opts = append(opts, messages.AcceptUncheckedTransitedRealms())
+	}
+
+	if s.AcceptUnknownAuthorizationData() {
+		// Interoperability, not RFC 4120 Section 5.2.6, which has such a ticket refused:
+		// https://www.rfc-editor.org/rfc/rfc4120#section-5.2.6
+		opts = append(opts, messages.AcceptUnknownAuthorizationData())
 	}
 
 	return opts
@@ -57,7 +63,7 @@ func VerifyAPREQ(apReq *messages.APReq, s *Settings) (bool, *credentials.Credent
 		opts = append(opts, messages.IgnoreNetBIOSTicketAddresses())
 	}
 
-	opts = append(opts, transitedOptions(s)...)
+	opts = append(opts, ticketOptions(s)...)
 
 	// ASVS v5.0.0-9.1.1 (L1 / FULL): the ticket has to decrypt with a key of this service, and the authenticator with
 	// the key in the ticket.
