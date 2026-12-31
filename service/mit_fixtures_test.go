@@ -220,6 +220,7 @@ func forgetPresentation(apreq *messages.APReq, s *Settings) {
 	}
 
 	delete(ce.replayMap, newReplayKey(sname, srealm, a))
+	delete(ce.replayMap, newAnyServiceKey(a))
 
 	if len(ce.replayMap) == 0 {
 		delete(rc.entries, clientKey(a.CName, a.CRealm))

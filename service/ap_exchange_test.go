@@ -9,6 +9,7 @@ import (
 	"bytes"
 	"encoding/binary"
 	"encoding/hex"
+	"slices"
 	"testing"
 	"time"
 
@@ -788,6 +789,61 @@ func TestVerifyAPREQReplayWithRewrittenTicketSName(t *testing.T) {
 	ok, err = verify(t, wire)
 	assert.False(t, ok, "the entry for the original presentation must survive a presentation under another name")
 	assert.EqualError(t, err, "KRB Error: (34) KRB_AP_ERR_REPEAT Request is a replay - replay detected")
+}
+
+func TestVerifyAPREQShouldRefuseAReplayToAnotherNameWithTheSameKey(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name string
+		have []func(*Settings)
+	}{
+		{name: "Default"},
+		{name: "DistinctAuthenticators", have: []func(*Settings){AcceptDistinctAuthenticatorsWithSameTime(true)}},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			b, err := hex.DecodeString(fixture.Read(t, "../test/fixtures/gokrb5/http.keytab.hex"))
+			require.NoError(t, err)
+
+			kt := keytab.New()
+			require.NoError(t, kt.Unmarshal(b))
+
+			for _, e := range slices.Clone(kt.Entries) {
+				e.Principal.Components = []string{"cifs", "host.test.gokrb5"}
+				kt.Entries = append(kt.Entries, e)
+			}
+
+			sname := types.NewPrincipalName(nametype.KRB_NT_PRINCIPAL, "HTTP/host.test.gokrb5")
+			cname := types.NewPrincipalName(nametype.KRB_NT_PRINCIPAL, "replayalias"+tc.name)
+			st := time.Now().UTC()
+
+			tkt, sessionKey, err := messages.NewTicket(cname, "TEST.GOKRB5", sname, "TEST.GOKRB5", types.NewKrbFlags(), kt, 18, 1,
+				st, st, st.Add(time.Hour), st.Add(time.Hour))
+			require.NoError(t, err)
+
+			auth, err := types.NewAuthenticator("TEST.GOKRB5", cname)
+			require.NoError(t, err)
+
+			apReq, err := messages.NewAPReq(tkt, sessionKey, auth)
+			require.NoError(t, err)
+
+			s := NewSettings(kt, tc.have...)
+
+			ok, _, err := VerifyAPREQ(&apReq, s)
+			require.NoError(t, err)
+			require.True(t, ok)
+
+			apReq.Ticket.SName = types.NewPrincipalName(nametype.KRB_NT_PRINCIPAL, "cifs/host.test.gokrb5")
+
+			ok, _, err = VerifyAPREQ(&apReq, s)
+			assert.False(t, ok)
+			assert.EqualError(t, err, "KRB Error: (34) KRB_AP_ERR_REPEAT Request is a replay - replay detected")
+		})
+	}
 }
 
 func testAPReqWithChecksum(cksumType int32, checksum []byte) *messages.APReq {
