@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"math"
 
 	"github.com/go-krb5/x/encoding/asn1"
 
@@ -184,13 +185,16 @@ func mutualRequested(mt *KRB5Token) bool {
 // this initiator actually sent, which is what stops an AP-REP captured from an earlier exchange
 // with the same service from being replayed at this one.
 //
+// If the reply has a mechListMIC, that has to be correct as well. RFC 4178 Section 5 makes it optional for a mechanism
+// that both ends prefer, so a reply without one is accepted.
+//
 // ASVS v5.0.0-12.3.5 (L3 / FULL): a reply that doesn't prove that the service has the key of the ticket is an error.
 func (s *SPNEGO) VerifyMutual(b []byte) error {
 	if len(s.sessionKey.KeyValue) == 0 {
 		return errors.New("spnego: this context never initiated, so there is no reply to check")
 	}
 
-	rep, err := s.acceptorReply(b)
+	rep, mic, err := s.acceptorReply(b)
 	if err != nil {
 		return err
 	}
@@ -220,55 +224,91 @@ func (s *SPNEGO) VerifyMutual(b []byte) error {
 
 	// RFC 4121 Section 2 has a subkey the acceptor asserts here protect every per-message token from now on, and
 	// Section 4.2.6 seeds the sequence numbers of the acceptor's tokens from the one it sends here.
-	s.acceptorSubkey, s.acceptorSeqNum, s.acceptorReplied = enc.Subkey, enc.SequenceNumber, true
+	//
+	// The context only changes once all of the reply has been verified.
+	next := *s
+	next.acceptorSubkey, next.acceptorSeqNum, next.acceptorReplied = enc.Subkey, seqNum(enc.SequenceNumber), true
 
 	// Interoperability with Apache Kerby when allowed, not RFC 4121 Section 4.2.2, which has the messages flagged when the
 	// acceptor sends a subkey: https://www.rfc-editor.org/rfc/rfc4121#section-4.2.2
 	if newKRB5TokenOptions(s.tokenOptions...).apRepUnderSubkey && hmac.Equal(enc.Subkey.KeyValue, s.initiatorSubkey.KeyValue) {
-		s.acceptorSubkey = types.EncryptionKey{}
+		next.acceptorSubkey = types.EncryptionKey{}
 	}
+
+	// RFC4178 §5 (MAY / FULL): a reply without a checksum is accepted, as Kerberos is the first mechanism that was
+	// offered.
+	if mic != nil {
+		if err = next.verifyAcceptorMechListMIC(mic); err != nil {
+			return fmt.Errorf("spnego: %w", err)
+		}
+	}
+
+	*s = next
 
 	return nil
 }
 
-func (s *SPNEGO) acceptorReply(b []byte) (rep messages.APRep, err error) {
+func (s *SPNEGO) verifyAcceptorMechListMIC(mic []byte) error {
+	key, acceptorSubkey, err := s.protocolKey()
+	if err != nil {
+		return err
+	}
+
+	payload, err := mechListMICPayload(nil, s.mechTypes)
+	if err != nil {
+		return err
+	}
+
+	// RFC4178 §5 (MUST / FULL): an incorrect checksum of the acceptor ends the negotiation.
+	seq, err := verifyMechListMIC(mic, payload, key, true, acceptorSubkey)
+	if err != nil {
+		return err
+	}
+
+	// The checksum is the first token of the acceptor, so its next one has the number after it.
+	s.acceptorSeqNum = seq&math.MaxUint32 + 1
+
+	return nil
+}
+
+func (s *SPNEGO) acceptorReply(b []byte) (rep messages.APRep, mic []byte, err error) {
 	// Interoperability with Kerberos.NET when allowed, not RFC 4121 Section 4.1, which has all tokens framed:
 	// https://www.rfc-editor.org/rfc/rfc4121#section-4.1
 	//
 	// RFC4121 §4.1 (MUST / FULL): a reply without the framing is refused unless AcceptUnframedAPRep is given.
 	if newKRB5TokenOptions(s.tokenOptions...).unframedAPRep {
 		if err = rep.Unmarshal(b); err == nil {
-			return rep, nil
+			return rep, nil, nil
 		}
 	}
 
 	var resp NegTokenResp
 	if err = resp.Unmarshal(b); err != nil {
-		return rep, fmt.Errorf("spnego: the acceptor's reply is not a NegTokenResp: %w", err)
+		return rep, nil, fmt.Errorf("spnego: the acceptor's reply is not a NegTokenResp: %w", err)
 	}
 
 	// RFC4178 §4.2.2 (INFO / FULL): a reply with the state reject ends the negotiation.
 	if NegState(resp.NegState) == NegStateReject {
-		return rep, errors.New("spnego: the acceptor rejected the negotiation")
+		return rep, nil, errors.New("spnego: the acceptor rejected the negotiation")
 	}
 
-	// RFC4178 §5 (MUST / NONE): a checksum in the reply is not verified here, so an incorrect one does not end the
-	// negotiation.
+	// RFC4178 §5 (MUST / PARTIAL): a reply with the state request-mic is taken like any other, and the caller isn't told
+	// that the acceptor waits for a checksum. Client, for HTTP, sends it.
 	// MS-SPNG §3.3.5 (MUST / FULL): the supportedMech of the reply is ignored here.
 	if len(resp.ResponseToken) == 0 {
-		return rep, errors.New("spnego: the acceptor sent no AP-REP, so it has not proved who it is")
+		return rep, nil, errors.New("spnego: the acceptor sent no AP-REP, so it has not proved who it is")
 	}
 
 	var mt KRB5Token
 	if err = mt.Unmarshal(resp.ResponseToken); err != nil {
-		return rep, fmt.Errorf("spnego: the acceptor's response token is not a KRB5 token: %w", err)
+		return rep, nil, fmt.Errorf("spnego: the acceptor's response token is not a KRB5 token: %w", err)
 	}
 
 	if hex.EncodeToString(mt.tokID) != TOK_ID_KRB_AP_REP {
-		return rep, errors.New("spnego: the acceptor's response token is not an AP-REP")
+		return rep, nil, errors.New("spnego: the acceptor's response token is not an AP-REP")
 	}
 
-	return mt.APRep, nil
+	return mt.APRep, resp.MechListMIC, nil
 }
 
 // ASVS v5.0.0-9.1.1 (L1 / FULL): the reply has to decrypt with the session key, or with the subkey that was sent

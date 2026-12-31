@@ -248,6 +248,7 @@ func negotiateWithMechListMIC(t *testing.T, init *SPNEGO, key types.EncryptionKe
 
 	n := ct.(*SPNEGOToken).NegTokenInit
 	n.MechTypes = append(n.MechTypes, oidNTLMSSP)
+	init.mechTypes = n.MechTypes
 
 	payload, err := mechListMICPayload(nil, n.MechTypes)
 	require.NoError(t, err)

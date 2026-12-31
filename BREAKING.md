@@ -254,6 +254,9 @@ change will be elaborated on in time):
   new `pac.VerifyClient` for this.
 - `keytab.Keytab.String` has no column with the keys, and formatting a `types.EncryptionKey` with `fmt` doesn't print its
   value with any verb. Read `KeyValue` for that.
+- `spnego.SPNEGO.VerifyMutual`, and so `spnego.Client` with `spnego.MutualAuthentication`, refuses a reply whose
+  `mechListMIC` is incorrect, as RFC 4178 Section 5 requires. It was ignored before. A reply without one is still
+  accepted. The checksum is over the mechanisms that `InitSecContext` offers, so don't change that list in its token.
 - With `canonicalize = true`, a client takes the name and the realm that the KDC gives it (RFC 6806 Sections 6 and 7),
   where the login failed before. `client.Client.Principal` returns them, and `Credentials` keeps the name that the
   client was created with. Code that builds authenticators from `Credentials` has to use `Principal`. The basic

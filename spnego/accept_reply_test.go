@@ -6,6 +6,7 @@ package spnego
 
 import (
 	"encoding/hex"
+	"math"
 	"testing"
 	"time"
 
@@ -14,6 +15,7 @@ import (
 
 	"github.com/go-krb5/x/encoding/asn1"
 
+	"github.com/go-krb5/krb5/asn1tools"
 	"github.com/go-krb5/krb5/client"
 	"github.com/go-krb5/krb5/credentials"
 	"github.com/go-krb5/krb5/crypto"
@@ -245,6 +247,153 @@ func TestVerifyMutualRefusesAReplyToAnotherExchange(t *testing.T) {
 			err := initiatorOf(tc.key, other).VerifyMutual(reply)
 			require.Error(t, err)
 			assert.Contains(t, err.Error(), tc.expected)
+		})
+	}
+}
+
+// RFC 4121 Section 4.2.1.
+func TestTheMessagesAfterAMechListMICContinueFromItsSequenceNumber(t *testing.T) {
+	t.Parallel()
+
+	key := mutualSessionKey(0x64)
+	mt, auth := verifiedAPREQ(t, key)
+
+	payload, err := mechListMICPayload(nil, initiatorMechTypes())
+	require.NoError(t, err)
+
+	testCases := []struct {
+		name     string
+		have     int64
+		opts     []gssapi.SecurityLayerOption
+		expected uint64
+	}{
+		{name: "InTheMiddle", have: 4242, expected: 4243},
+		{name: "AtTheEndOf32Bits", have: math.MaxUint32, expected: 1 << 32},
+		{name: "AtTheEndOf32BitsAsSigned", have: -1, expected: 1 << 32},
+		{name: "AtTheEndOfAllNumbers", have: math.MaxUint32, opts: []gssapi.SecurityLayerOption{gssapi.SequenceNumbersOf32Bits()}},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			rep, err := subkeyAPRep(key, auth, types.EncryptionKey{}, tc.have)
+			require.NoError(t, err)
+
+			mic, err := newSequencedMechListMIC(payload, key, true, false, seqNum(tc.have))
+			require.NoError(t, err)
+
+			s := initiator(key, mt)
+			require.NoError(t, s.VerifyMutual(negTokenRespBytes(t, NegTokenResp{
+				NegState:      asn1.Enumerated(NegStateAcceptCompleted),
+				ResponseToken: rep,
+				MechListMIC:   mic,
+			})))
+
+			session, err := s.NewSecurityLayerSession(gssapi.SecurityLayerConfidentiality, 0, tc.opts...)
+			require.NoError(t, err)
+
+			token, err := acceptorSession(t, gssapi.SecurityLayerConfidentiality, key, false, tc.expected, seqNum(auth.SeqNumber)).Wrap([]byte("message"))
+			require.NoError(t, err)
+
+			actual, err := session.Unwrap(token)
+			require.NoError(t, err)
+			assert.Equal(t, "message", string(actual))
+		})
+	}
+}
+
+// RFC 4178 Section 5.
+func TestVerifyMutualRefusesAnEmptyMechListMIC(t *testing.T) {
+	t.Parallel()
+
+	key := mutualSessionKey(0x65)
+	mt, auth := verifiedAPREQ(t, key)
+
+	rep, err := subkeyAPRep(key, auth, types.EncryptionKey{}, 4242)
+	require.NoError(t, err)
+
+	// Marshal leaves an empty checksum out.
+	b, err := asn1tools.Marshal(struct {
+		NegState      asn1.Enumerated `asn1:"explicit,tag:0"`
+		ResponseToken []byte          `asn1:"explicit,tag:2"`
+		MechListMIC   []byte          `asn1:"explicit,tag:3"`
+	}{NegState: asn1.Enumerated(NegStateAcceptCompleted), ResponseToken: rep, MechListMIC: []byte{}})
+	require.NoError(t, err)
+
+	b, err = asn1tools.Marshal(asn1.RawValue{Class: asn1.ClassContextSpecific, Tag: 1, IsCompound: true, Bytes: b})
+	require.NoError(t, err)
+
+	s := initiator(key, mt)
+	require.ErrorContains(t, s.VerifyMutual(b), "mechListMIC")
+	assert.False(t, s.acceptorReplied)
+}
+
+// RFC 4178 Section 5.
+func TestVerifyMutualVerifiesTheMechListMIC(t *testing.T) {
+	t.Parallel()
+
+	const seq = 4242
+
+	key, subkey := mutualSessionKey(0x61), mutualSessionKey(0x62)
+	mt, auth := verifiedAPREQ(t, key)
+
+	payload, err := mechListMICPayload(nil, initiatorMechTypes())
+	require.NoError(t, err)
+
+	other, err := mechListMICPayload(nil, append(initiatorMechTypes(), oidNTLMSSP))
+	require.NoError(t, err)
+
+	mic := func(payload []byte, key types.EncryptionKey, fromAcceptor, acceptorSubkey bool) []byte {
+		b, err := newSequencedMechListMIC(payload, key, fromAcceptor, acceptorSubkey, seq)
+		require.NoError(t, err)
+
+		return b
+	}
+
+	testCases := []struct {
+		name     string
+		have     []byte
+		subkey   types.EncryptionKey
+		seq      uint64
+		expected string
+	}{
+		{name: "Absent", seq: seq},
+		{name: "SessionKey", have: mic(payload, key, true, false), seq: seq + 1},
+		{name: "AcceptorSubkey", have: mic(payload, subkey, true, true), subkey: subkey, seq: seq + 1},
+		{name: "Malformed", have: []byte{0x04, 0x04}, expected: "mechListMIC"},
+		{name: "OfAnotherList", have: mic(other, key, true, false), expected: "does not verify"},
+		{name: "OfAnotherKey", have: mic(payload, mutualSessionKey(0x63), true, false), expected: "does not verify"},
+		{name: "OfTheInitiator", have: mic(payload, key, false, false), expected: "mechListMIC"},
+		{name: "NotWithTheAcceptorSubkey", have: mic(payload, key, true, false), subkey: subkey, expected: "subkey"},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			rep, err := subkeyAPRep(key, auth, tc.subkey, seq)
+			require.NoError(t, err)
+
+			s := initiator(key, mt)
+			err = s.VerifyMutual(negTokenRespBytes(t, NegTokenResp{
+				NegState:      asn1.Enumerated(NegStateAcceptCompleted),
+				SupportedMech: gssapi.OIDKRB5.OID(),
+				ResponseToken: rep,
+				MechListMIC:   tc.have,
+			}))
+
+			if tc.expected != "" {
+				require.ErrorContains(t, err, tc.expected)
+				assert.False(t, s.acceptorReplied)
+				assert.Empty(t, s.acceptorSubkey.KeyValue)
+
+				return
+			}
+
+			require.NoError(t, err)
+			assert.True(t, s.acceptorReplied)
+			assert.Equal(t, tc.seq, s.acceptorSeqNum)
 		})
 	}
 }

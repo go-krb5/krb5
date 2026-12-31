@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"strings"
 
@@ -289,13 +290,13 @@ func setSPNEGOMechListMICHeader(cl *client.Client, r *http.Request, spn string, 
 	// The target's MIC is a per-message token of the context, so it consumes the acceptor's sequence number as
 	// GSS_GetMIC does in MIT krb5, and the target's first Wrap token after it carries the next one.
 	if s != nil {
-		s.acceptorSeqNum, s.acceptorReplied = int64(targetSeq&0xffffffff)+1, true
+		s.acceptorSeqNum, s.acceptorReplied = targetSeq&math.MaxUint32+1, true
 	}
 
 	var seq uint64
 
 	if s != nil {
-		seq = seqNum(s.sentSeqNum)
+		seq = s.sentSeqNum
 	}
 
 	mic, err := newSequencedMechListMIC(payload, key, false, acceptorSubkey, seq)
@@ -306,7 +307,7 @@ func setSPNEGOMechListMICHeader(cl *client.Client, r *http.Request, spn string, 
 	// The client's MIC consumes the initiator's sequence number in the same way, so the first Wrap token the client
 	// sends after it carries the next one.
 	if s != nil {
-		s.sentSeqNum = int64(seq) + 1
+		s.sentSeqNum = seq + 1
 	}
 
 	// RFC4178 §5 (MUST / FULL): the checksum of the client is sent back to the target.
