@@ -876,6 +876,39 @@ func TestSecurityLayerSessionConcurrentWrap(t *testing.T) {
 	}
 }
 
+// RFC 4121 Section 4.2.1 has 64 bits, which SequenceNumbersOf32Bits reduces.
+func TestSecurityLayerSessionStopsBeforeNumbersOf32BitsRepeat(t *testing.T) {
+	key := testSecurityLayerKey(t, etypeID.AES256_CTS_HMAC_SHA1_96)
+
+	initiator, err := NewSecurityLayerSession(key, SecurityLayerConfidentiality, true, 0, InitialSendSequenceNumber(5), SequenceNumbersOf32Bits())
+	require.NoError(t, err)
+
+	acceptor, err := NewSecurityLayerSession(key, SecurityLayerConfidentiality, false, 0, InitialReceiveSequenceNumber(5), SequenceNumbersOf32Bits())
+	require.NoError(t, err)
+
+	first, err := initiator.Wrap([]byte("the first one"))
+	require.NoError(t, err)
+
+	_, err = acceptor.Unwrap(first)
+	require.NoError(t, err)
+
+	// All but one of the numbers are used up, and the last one is 4, as the first one was 5.
+	initiator.sent, initiator.sendSeqNum = 1<<32-1, 4
+	acceptor.received, acceptor.recvSeqNum = 1<<32-1, 4
+
+	last, err := initiator.Wrap([]byte("the last one"))
+	require.NoError(t, err)
+
+	_, err = acceptor.Unwrap(last)
+	require.NoError(t, err)
+
+	_, err = initiator.Wrap([]byte("one too many"))
+	require.ErrorIs(t, err, ErrSequenceNumbersExhausted)
+
+	_, err = acceptor.Unwrap(first)
+	assert.ErrorIs(t, err, ErrSequenceNumbersExhausted)
+}
+
 func TestSecurityLayerSessionInteroperability(t *testing.T) {
 	fromAcceptor, err := hex.DecodeString(testChallengeFromAcceptor)
 	require.NoError(t, err)

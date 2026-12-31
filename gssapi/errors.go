@@ -14,6 +14,11 @@ var (
 	// ErrReplayableIntegrity is returned for a session that would only sign messages with an RC4-HMAC key. See
 	// AllowReplayableIntegrity.
 	ErrReplayableIntegrity = errors.New("messages that are only signed with an RC4-HMAC key can be replayed or returned to their sender, so they must be encrypted")
+
+	// ErrSequenceNumbersExhausted is returned when a session can't send or receive another message without using a
+	// sequence number again. Establish a new context. It only affects the encryption types that UsesRFC1964Tokens
+	// reports and sessions with SequenceNumbersOf32Bits, whose numbers have 32 bits.
+	ErrSequenceNumbersExhausted = errors.New("the sequence numbers of the context are used up, so a new one has to be established")
 )
 
 // ErrDelegationMissing is returned by Marshal when GSS_C_DELEG_FLAG is set in Flags but Deleg is empty. RFC 4121

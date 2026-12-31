@@ -90,6 +90,12 @@ type SecurityLayerSession struct {
 	sendSeqSet bool
 	seqMask    uint64
 
+	// The limits are zero unless the sequence numbers have 32 bits. That to send can be lower than the one to receive.
+	sent         uint64
+	received     uint64
+	sendLimit    uint64
+	receiveLimit uint64
+
 	allowSharedKeystream     bool
 	allowReplayableIntegrity bool
 }
@@ -138,8 +144,7 @@ func MaxReceiveBufferSize(n int) SecurityLayerOption {
 // OpenJDK and Apache Kerby only count 32 bits. That matters where the initial number is close to the end, such as with
 // Apache Kerby, whose initiator starts from 4294967295 and sends 0 with its second message.
 //
-// ASVS v5.0.0-4.1.5 (L3 / PARTIAL): with this option a message can be replayed once 2^32 others have followed it.
-// Establish a new context before.
+// Each end stops with ErrSequenceNumbersExhausted after 2^32 messages, before a number is used again.
 //
 // RFC4121 §4.2.1 (MUST / PARTIAL): the number has 64 bits unless this is given.
 func SequenceNumbersOf32Bits() SecurityLayerOption {
@@ -264,8 +269,10 @@ func rotatableEType(id int32) bool {
 // length prefix of RFC 4422 section 3.7. Zero means unlimited. MaxReceiveBufferSize sets another size for those it accepts.
 //
 // To encrypt with an RC4-HMAC key, both InitialSendSequenceNumber and InitialReceiveSequenceNumber have to be given and
-// have to differ. ErrSharedKeystream is returned otherwise, see AllowSharedKeystream. Messages can't be only signed with
-// such a key, and ErrReplayableIntegrity is returned for the integrity layer, see AllowReplayableIntegrity.
+// have to differ. ErrSharedKeystream is returned otherwise, see AllowSharedKeystream. Such a session can send as many
+// messages as there are numbers from the first to the second, and then returns ErrSequenceNumbersExhausted. Messages
+// can't be only signed with such a key, and ErrReplayableIntegrity is returned for the integrity layer, see
+// AllowReplayableIntegrity.
 func NewSecurityLayerSession(key types.EncryptionKey, layer SecurityLayer, isInitiator bool, maxBufferSize int, opts ...SecurityLayerOption) (*SecurityLayerSession, error) { //nolint:gocyclo // One check after the other, which are easier to audit together.
 	switch layer {
 	case SecurityLayerNone, SecurityLayerIntegrity, SecurityLayerConfidentiality:
@@ -311,12 +318,22 @@ func NewSecurityLayerSession(key types.EncryptionKey, layer SecurityLayer, isIni
 		}
 	}
 
+	if UsesRFC1964Tokens(key.KeyType) || s.seqMask == math.MaxUint32 {
+		s.sendLimit, s.receiveLimit = 1<<32, 1<<32
+	}
+
 	// RFC4757 §8 (INFO / FULL): the sequence numbers of the two directions have to be different, as they decide the
 	// keystream. AllowSharedKeystream turns this off.
 	if s.sharesKeystream() && !s.allowSharedKeystream {
 		// ASVS v5.0.0-11.3.4 (L3 / FULL): a session in which both ends would use the same RC4 keystream is refused,
 		// unless AllowSharedKeystream is given.
 		return nil, ErrSharedKeystream
+	}
+
+	if s.layer == SecurityLayerConfidentiality && isRC4(key.KeyType) && !s.allowSharedKeystream {
+		// ASVS v5.0.0-11.3.4 (L3 / FULL): the session stops before it gets to the number that the other end started
+		// from, whose keystream has been used. AllowSharedKeystream turns this off.
+		s.sendLimit = uint64(uint32(s.recvSeqNum) - uint32(s.sendSeqNum)) //nolint:gosec // G115: the numbers of RFC 1964 have 32 bits.
 	}
 
 	if s.layer == SecurityLayerIntegrity && isRC4(key.KeyType) && !s.allowReplayableIntegrity {
@@ -425,6 +442,12 @@ func (s *SecurityLayerSession) Wrap(message []byte) ([]byte, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
+	// ASVS v5.0.0-1.4.2 (L2 / FULL): a session whose numbers have 32 bits ends before one is used again. 64 bits don't
+	// run out.
+	if s.sendLimit > 0 && s.sent >= s.sendLimit {
+		return nil, ErrSequenceNumbersExhausted
+	}
+
 	// RFC4121 §4.2.2 (MUST / FULL): only flags that are defined are set.
 	flags := byte(0)
 	if !s.isInitiator {
@@ -464,15 +487,14 @@ func (s *SecurityLayerSession) Wrap(message []byte) ([]byte, error) {
 		return nil, fmt.Errorf("wrap token of %d bytes exceeds the maximum buffer size of %d bytes", len(token), s.maxBufferSize)
 	}
 
-	// ASVS v5.0.0-11.3.4 (L3 / PARTIAL): each message has a new number, but the tokens of RFC 1964 only have 32 bits of
-	// it, so an RC4 keystream repeats after 2^32 messages.
-	// ASVS v5.0.0-1.4.2 (L2 / NONE): the number isn't checked for a wrap around.
-	// RFC4757 §8 (RECOMMENDED / NONE): RC4 should not be used for connections with much data, but nothing limits how
-	// much is sent with a key.
+	// ASVS v5.0.0-11.3.4 (L3 / FULL): each message has a new number, which decides the keystream of RC4.
+	// RFC4757 §8 (RECOMMENDED / PARTIAL): RC4 should not be used for connections with much data. Only the number of
+	// messages is limited, to at most 2^32.
 	//
 	// RFC4121 §4.2.1 (MUST / FULL): the number increases by one with every token.
 	// RFC1964 §1.2.2.2 (INFO / FULL): the number increases by one with every token.
 	s.sendSeqNum = (s.sendSeqNum + 1) & s.seqMask
+	s.sent++
 
 	return token, nil
 }
@@ -580,6 +602,12 @@ func (s *SecurityLayerSession) Unwrap(token []byte) ([]byte, error) { //nolint:g
 		return nil, fmt.Errorf("wrap token of %d bytes exceeds the maximum buffer size of %d bytes", len(token), s.maxReceiveBufferSize)
 	}
 
+	// ASVS v5.0.0-4.1.5 (L3 / FULL): a session whose numbers have 32 bits ends before one is expected again, so an old
+	// message can't be replayed then.
+	if s.receiveLimit > 0 && s.received >= s.receiveLimit {
+		return nil, ErrSequenceNumbersExhausted
+	}
+
 	if UsesRFC1964Tokens(s.key.KeyType) {
 		return s.unwrapRFC1964(token)
 	}
@@ -682,6 +710,7 @@ func (s *SecurityLayerSession) Unwrap(token []byte) ([]byte, error) { //nolint:g
 	// verified.
 	s.recvSeqNum = (seq + 1) & s.seqMask
 	s.recvSeqSet = true
+	s.received++
 
 	return message, nil
 }
@@ -708,6 +737,7 @@ func (s *SecurityLayerSession) unwrapRFC1964(token []byte) ([]byte, error) {
 
 	s.recvSeqNum = uint64(seq) + 1
 	s.recvSeqSet = true
+	s.received++
 
 	return message, nil
 }
