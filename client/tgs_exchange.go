@@ -14,6 +14,12 @@ import (
 
 // TGSREQGenerateAndExchange generates the TGS_REQ and performs a TGS exchange to retrieve a ticket to the specified SPN.
 func (cl *Client) TGSREQGenerateAndExchange(spn types.PrincipalName, kdcRealm string, tgt messages.Ticket, sessionKey types.EncryptionKey, renewal bool) (tgsReq messages.TGSReq, tgsRep messages.TGSRep, err error) {
+	tgsReq, tgsRep, _, err = cl.requestTicket(spn, kdcRealm, tgt, sessionKey, renewal, cl.okAsDelegateTGT(tgt))
+
+	return tgsReq, tgsRep, err
+}
+
+func (cl *Client) requestTicket(spn types.PrincipalName, kdcRealm string, tgt messages.Ticket, sessionKey types.EncryptionKey, renewal, okAsDelegate bool) (tgsReq messages.TGSReq, tgsRep messages.TGSRep, okPath bool, err error) {
 	p := cl.principal()
 
 	// MS-KILE §3.2.5.7 (INFO / NONE): the request has neither KERB_AUTH_DATA_LOOPBACK nor PA-PAC-OPTIONS, and a new TGT
@@ -21,46 +27,52 @@ func (cl *Client) TGSREQGenerateAndExchange(spn types.PrincipalName, kdcRealm st
 	// MS-KILE §3.2.5.7 (SHOULD / NONE): there is no FAST and no compound identity.
 	tgsReq, err = messages.NewTGSReq(p.name, p.realm, kdcRealm, cl.Config, tgt, sessionKey, spn, renewal)
 	if err != nil {
-		return tgsReq, tgsRep, krberror.Errorf(err, krberror.KRBMsgError, "TGS Exchange Error: failed to generate a new TGS_REQ")
+		return tgsReq, tgsRep, false, krberror.Errorf(err, krberror.KRBMsgError, "TGS Exchange Error: failed to generate a new TGS_REQ")
 	}
 
-	return cl.TGSExchange(tgsReq, kdcRealm, tgt, sessionKey, 0)
+	return cl.exchangeTGS(tgsReq, kdcRealm, sessionKey, 0, okAsDelegate)
 }
 
 // TGSExchange exchanges the provided TGS_REQ with the KDC to retrieve a TGS_REP.
 // Referrals are automatically handled.
 // The client's cache is updated with the ticket received.
 func (cl *Client) TGSExchange(tgsReq messages.TGSReq, kdcRealm string, tgt messages.Ticket, sessionKey types.EncryptionKey, referral int) (messages.TGSReq, messages.TGSRep, error) {
+	tgsReq, tgsRep, _, err := cl.exchangeTGS(tgsReq, kdcRealm, sessionKey, referral, cl.okAsDelegateTGT(tgt))
+
+	return tgsReq, tgsRep, err
+}
+
+func (cl *Client) exchangeTGS(tgsReq messages.TGSReq, kdcRealm string, sessionKey types.EncryptionKey, referral int, okAsDelegate bool) (messages.TGSReq, messages.TGSRep, bool, error) {
 	var tgsRep messages.TGSRep
 
 	b, err := tgsReq.Marshal()
 	if err != nil {
-		return tgsReq, tgsRep, krberror.Errorf(err, krberror.EncodingError, "TGS Exchange Error: failed to marshal TGS_REQ")
+		return tgsReq, tgsRep, false, krberror.Errorf(err, krberror.EncodingError, "TGS Exchange Error: failed to marshal TGS_REQ")
 	}
 
 	r, err := cl.sendToKDC(b, kdcRealm)
 	if err != nil {
 		if _, ok := err.(messages.KRBError); ok {
-			return tgsReq, tgsRep, krberror.Errorf(err, krberror.KDCError, "TGS Exchange Error: kerberos error response from KDC when requesting for %s", tgsReq.ReqBody.SName.PrincipalNameString())
+			return tgsReq, tgsRep, false, krberror.Errorf(err, krberror.KDCError, "TGS Exchange Error: kerberos error response from KDC when requesting for %s", tgsReq.ReqBody.SName.PrincipalNameString())
 		}
 
-		return tgsReq, tgsRep, krberror.Errorf(err, krberror.NetworkingError, "TGS Exchange Error: issue sending TGS_REQ to KDC")
+		return tgsReq, tgsRep, false, krberror.Errorf(err, krberror.NetworkingError, "TGS Exchange Error: issue sending TGS_REQ to KDC")
 	}
 
 	err = tgsRep.Unmarshal(r)
 	if err != nil {
-		return tgsReq, tgsRep, krberror.Errorf(err, krberror.EncodingError, "TGS Exchange Error: failed to process the TGS_REP")
+		return tgsReq, tgsRep, false, krberror.Errorf(err, krberror.EncodingError, "TGS Exchange Error: failed to process the TGS_REP")
 	}
 
 	// ASVS v5.0.0-9.1.1 (L1 / FULL): the reply is verified with the session key before its contents are used.
 	err = tgsRep.DecryptEncPart(sessionKey)
 	if err != nil {
-		return tgsReq, tgsRep, krberror.Errorf(err, krberror.EncodingError, "TGS Exchange Error: failed to process the TGS_REP")
+		return tgsReq, tgsRep, false, krberror.Errorf(err, krberror.EncodingError, "TGS Exchange Error: failed to process the TGS_REP")
 	}
 
 	// ASVS v5.0.0-2.2.3 (L2 / FULL): the reply has to match the request that was sent.
 	if ok, err := tgsRep.Verify(cl.Config, tgsReq); !ok {
-		return tgsReq, tgsRep, krberror.Errorf(err, krberror.EncodingError, "TGS Exchange Error: TGS_REP is not valid")
+		return tgsReq, tgsRep, false, krberror.Errorf(err, krberror.EncodingError, "TGS Exchange Error: TGS_REP is not valid")
 	}
 
 	if len(tgsRep.Ticket.SName.NameString) > 0 && tgsRep.Ticket.SName.NameString[0] == tgsName && !tgsRep.Ticket.SName.Equal(tgsReq.ReqBody.SName) {
@@ -68,7 +80,7 @@ func (cl *Client) TGSExchange(tgsReq messages.TGSReq, kdcRealm string, tgt messa
 		// RFC4120 §3.3.1 (INFO / FULL): a loop in the authentication path is not recognized as one, but ends at this
 		// limit.
 		if referral > 5 {
-			return tgsReq, tgsRep, krberror.NewErrorf(krberror.KRBMsgError, "TGS Exchange Error: maximum number of referrals exceeded")
+			return tgsReq, tgsRep, false, krberror.NewErrorf(krberror.KRBMsgError, "TGS Exchange Error: maximum number of referrals exceeded")
 		}
 		// Server referral https://tools.ietf.org/html/rfc6806.html#section-8
 		// The TGS Rep contains a TGT for another domain as the service resides in that domain.
@@ -82,7 +94,9 @@ func (cl *Client) TGSExchange(tgsReq messages.TGSReq, kdcRealm string, tgt messa
 		// RFC6806 §9 (MAY / FULL): the next request is for the realm of the referral.
 		// RFC6806 §10 (SHOULD / NONE): the ticket for the other realm is kept, but not which service it was a referral
 		// for. The next request for that service asks the first realm again.
-		cl.addSession(tgsRep.Ticket, tgsRep.DecryptedEncPart)
+		cl.addSession(tgsRep.Ticket, tgsRep.DecryptedEncPart, okAsDelegate)
+		okAsDelegate = okAsDelegate && types.IsFlagSet(&tgsRep.DecryptedEncPart.Flags, flags.OKAsDelegate)
+
 		// RFC4120 §3.3.1 (MAY / NONE): the path that the KDC chooses is followed without a check, and the client cannot
 		// choose one, as there is no support for capaths.
 		// MS-KILE §3.1.5.10 (MUST / FULL): a referral to another realm is followed until the realm of the service is
@@ -98,10 +112,10 @@ func (cl *Client) TGSExchange(tgsReq messages.TGSReq, kdcRealm string, tgt messa
 		}
 
 		if err != nil {
-			return tgsReq, tgsRep, err
+			return tgsReq, tgsRep, false, err
 		}
 
-		return cl.TGSExchange(tgsReq, realm, tgsRep.Ticket, tgsRep.DecryptedEncPart.Key, referral)
+		return cl.exchangeTGS(tgsReq, realm, tgsRep.DecryptedEncPart.Key, referral, okAsDelegate)
 	}
 
 	// RFC4120 §3.7 (INFO / NONE): the client should note that a ticket is for user-to-user authentication. It is stored
@@ -115,10 +129,11 @@ func (cl *Client) TGSExchange(tgsReq messages.TGSReq, kdcRealm string, tgt messa
 		tgsRep.DecryptedEncPart.Key,
 		types.SupportedETypesFromPAData(tgsRep.DecryptedEncPart.EncPAData),
 		tgsRep.DecryptedEncPart.Flags,
+		okAsDelegate,
 	)
 	cl.Log("ticket added to cache for %s (EndTime: %v)", tgsRep.Ticket.SName.PrincipalNameString(), tgsRep.DecryptedEncPart.EndTime)
 
-	return tgsReq, tgsRep, err
+	return tgsReq, tgsRep, okAsDelegate, nil
 }
 
 // GetServiceTicket makes a request to get a service ticket for the SPN specified
@@ -152,12 +167,12 @@ func (cl *Client) GetServiceTicket(spn string) (messages.Ticket, types.Encryptio
 		realm = home.realm
 	}
 
-	tgt, skey, err := cl.sessionTGT(realm)
+	tgt, skey, okAsDelegate, err := cl.sessionTGTPath(realm)
 	if err != nil {
 		return tkt, skey, err
 	}
 
-	_, tgsRep, err := cl.TGSREQGenerateAndExchange(princ, realm, tgt, skey, false)
+	_, tgsRep, _, err := cl.requestTicket(princ, realm, tgt, skey, false, okAsDelegate)
 	if err != nil {
 		return tkt, skey, err
 	}

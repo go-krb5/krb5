@@ -18,8 +18,9 @@
 //
 // [NewKRB5TokenAPREQ] takes the flags of the GSS-API instead. With gssapi.ContextFlagDeleg the client always delegates.
 // With gssapi.ContextFlagDelegPolicy it only does if the KDC marked the ticket for the service with OK-AS-DELEGATE, which
-// Active Directory does for accounts that are trusted for delegation. If both are set, the policy decides. A ticket which
-// isn't in the cache of the client counts as not marked. Nothing reports whether the ticket was forwarded, as there is no
+// Active Directory does for accounts that are trusted for delegation. For a service in another realm, the cross-realm
+// tickets on the way to it have to be marked too. If both are set, the policy decides. A ticket which isn't in the cache
+// of the client counts as not marked. Nothing reports whether the ticket was forwarded, as there is no
 // equivalent of the ret_flags of the GSS-API.
 //
 // The forwarded ticket is for one service and isn't cached, so each token takes one more exchange with the KDC. For the

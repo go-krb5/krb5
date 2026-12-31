@@ -116,9 +116,10 @@ const (
 	ContextFlagAnon     = 64
 
 	// ContextFlagDelegPolicy requests delegation only where the KDC has said the service may receive it, by
-	// setting OK-AS-DELEGATE on the service ticket. It is not an IANA assignment: it originates with Microsoft's
-	// SSPI and is implemented by MIT, and its value falls in the 4096 to 524288 range RFC 4121 Section 4.1.1.1
-	// reserves for legacy vendor-specific extensions, which is why the authenticator checksum may carry it.
+	// setting OK-AS-DELEGATE on the service ticket and on every cross-realm ticket on the way to it. It is not an IANA
+	// assignment: it originates with Microsoft's SSPI and is implemented by MIT, and its value falls in the 4096 to
+	// 524288 range RFC 4121 Section 4.1.1.1 reserves for legacy vendor-specific extensions, which is why the
+	// authenticator checksum may carry it.
 	//
 	// RFC5896 §3 (INFO / PARTIAL): the flag has the value of GSS_C_DELEG_POLICY_FLAG. Whether the policy recommended
 	// the delegation isn't returned.

@@ -34,6 +34,23 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
+// RFC 5896 Section 5.
+func TestDelegationPolicyShouldExamineTheTicketThatIsSent(t *testing.T) {
+	t.Parallel()
+
+	allowed := types.NewKrbFlags()
+	types.SetFlag(&allowed, flags.OKAsDelegate)
+
+	cl := mutualClientWithFlags(t, allowed)
+
+	tkt, _, ok := cl.GetCachedTicket(impersonationSPN)
+	require.True(t, ok)
+	assert.True(t, delegationRequested(cl, tkt, []int{gssapi.ContextFlagDelegPolicy}))
+
+	tkt.EncPart.Cipher = []byte("another ticket for the same service")
+	assert.False(t, delegationRequested(cl, tkt, []int{gssapi.ContextFlagDelegPolicy}))
+}
+
 func TestKRB5TokenUnmarshal(t *testing.T) {
 	t.Parallel()
 

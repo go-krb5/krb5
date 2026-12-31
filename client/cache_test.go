@@ -47,7 +47,7 @@ func TestCacheAddEntryGetEntryRemoveClear(t *testing.T) {
 			KeyValue: []byte{byte(i)},
 		}
 		go func(i int) {
-			e := c.addEntry(tkt, time.Unix(int64(0+i), 0).UTC(), time.Unix(int64(10+i), 0).UTC(), time.Unix(int64(20+i), 0).UTC(), time.Unix(int64(30+i), 0).UTC(), key, 0, asn1.BitString{})
+			e := c.addEntry(tkt, time.Unix(int64(0+i), 0).UTC(), time.Unix(int64(10+i), 0).UTC(), time.Unix(int64(20+i), 0).UTC(), time.Unix(int64(30+i), 0).UTC(), key, 0, asn1.BitString{}, true)
 			assert.Equal(t, fmt.Sprintf("%d/test.cache", i), e.SPN)
 			wg.Done()
 		}(i)
@@ -143,7 +143,7 @@ func TestCacheJSON(t *testing.T) {
 			KeyType:  1,
 			KeyValue: []byte{byte(i)},
 		}
-		e := c.addEntry(tkt, time.Unix(int64(0+i), 0).UTC(), time.Unix(int64(10+i), 0).UTC(), time.Unix(int64(20+i), 0).UTC(), time.Unix(int64(30+i), 0).UTC(), key, 0, asn1.BitString{})
+		e := c.addEntry(tkt, time.Unix(int64(0+i), 0).UTC(), time.Unix(int64(10+i), 0).UTC(), time.Unix(int64(20+i), 0).UTC(), time.Unix(int64(30+i), 0).UTC(), key, 0, asn1.BitString{}, true)
 		assert.Equal(t, fmt.Sprintf("%d/test.cache", i), e.SPN)
 	}
 
@@ -188,7 +188,7 @@ func TestCacheShouldRetainTheServerSupportedEncryptionTypes(t *testing.T) {
 	}
 
 	c.addEntry(tkt, time.Unix(0, 0).UTC(), time.Unix(10, 0).UTC(), time.Unix(20, 0).UTC(), time.Unix(30, 0).UTC(),
-		types.EncryptionKey{}, expected, asn1.BitString{})
+		types.EncryptionKey{}, expected, asn1.BitString{}, true)
 
 	e, ok := c.getEntry("HTTP/host.test.gokrb5")
 	require.True(t, ok)
@@ -209,13 +209,13 @@ func TestOKAsDelegateShouldReportTheCachedTicketFlag(t *testing.T) {
 	tkt := messages.Ticket{SName: spn}
 
 	cl.cache.addEntry(tkt, time.Unix(0, 0).UTC(), time.Unix(10, 0).UTC(), time.Unix(20, 0).UTC(),
-		time.Unix(30, 0).UTC(), types.EncryptionKey{}, 0, types.NewKrbFlags())
+		time.Unix(30, 0).UTC(), types.EncryptionKey{}, 0, types.NewKrbFlags(), true)
 	assert.False(t, cl.OKAsDelegate(spn))
 
 	okFlags := types.NewKrbFlags()
 	types.SetFlag(&okFlags, flags.OKAsDelegate)
 
 	cl.cache.addEntry(tkt, time.Unix(0, 0).UTC(), time.Unix(10, 0).UTC(), time.Unix(20, 0).UTC(),
-		time.Unix(30, 0).UTC(), types.EncryptionKey{}, 0, okFlags)
+		time.Unix(30, 0).UTC(), types.EncryptionKey{}, 0, okFlags, true)
 	assert.True(t, cl.OKAsDelegate(spn))
 }

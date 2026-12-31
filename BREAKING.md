@@ -257,6 +257,10 @@ change will be elaborated on in time):
 - `spnego.SPNEGO.VerifyMutual`, and so `spnego.Client` with `spnego.MutualAuthentication`, refuses a reply whose
   `mechListMIC` is incorrect, as RFC 4178 Section 5 requires. It was ignored before. A reply without one is still
   accepted. The checksum is over the mechanisms that `InitSecContext` offers, so don't change that list in its token.
+- `client.Client.OKAsDelegate`, and so `gssapi.ContextFlagDelegPolicy`, also requires OK-AS-DELEGATE on every cross-realm
+  ticket on the way to the service, as RFC 5896 Section 5 does. Before, only the ticket for the service needed it, so any
+  realm on the way could have the credentials of the user delegated. If a trusted realm needs them, have the KDC set the
+  flag on the trust. With a credential cache, the cross-realm tickets have to be in it.
 - With `canonicalize = true`, a client takes the name and the realm that the KDC gives it (RFC 6806 Sections 6 and 7),
   where the login failed before. `client.Client.Principal` returns them, and `Credentials` keeps the name that the
   client was created with. Code that builds authenticators from `Credentials` has to use `Principal`. The basic

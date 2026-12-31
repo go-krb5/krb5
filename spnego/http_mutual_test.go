@@ -396,6 +396,12 @@ func requestMICAcceptor(t *testing.T, apRep func([]byte) []byte) http.Handler {
 func mutualClient(t *testing.T) *client.Client {
 	t.Helper()
 
+	return mutualClientWithFlags(t, types.NewKrbFlags())
+}
+
+func mutualClientWithFlags(t *testing.T, ticketFlags asn1.BitString) *client.Client {
+	t.Helper()
+
 	cname := fixtureClient()
 	now := time.Now().UTC()
 
@@ -438,7 +444,7 @@ func mutualClient(t *testing.T) *client.Client {
 		StartTime:   now,
 		EndTime:     now.Add(time.Hour),
 		RenewTill:   now.Add(2 * time.Hour),
-		TicketFlags: types.NewKrbFlags(),
+		TicketFlags: ticketFlags,
 		Ticket:      tktb,
 	})
 

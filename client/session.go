@@ -6,6 +6,7 @@
 package client
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -72,6 +73,19 @@ func (s *sessions) get(realm string) (*session, bool) {
 	return sess, ok
 }
 
+func (s *sessions) okAsDelegate(tgt messages.Ticket) bool {
+	s.mux.RLock()
+	defer s.mux.RUnlock()
+
+	for _, sess := range s.Entries {
+		if _, held, _, ok := sess.tgtPath(); held.Realm == tgt.Realm && bytes.Equal(held.EncPart.Cipher, tgt.EncPart.Cipher) {
+			return ok
+		}
+	}
+
+	return false
+}
+
 type session struct {
 	realm                string
 	authTime             time.Time
@@ -85,7 +99,13 @@ type session struct {
 	addresses            types.HostAddresses
 	supportedETypes      types.SupportedETypes
 	cancel               chan bool
-	mux                  sync.RWMutex
+
+	// Whether the ticket was issued by another realm than the one it is for, and whether it and every such ticket that it
+	// was obtained with has OK-AS-DELEGATE. The latter is always true for the ticket of the home realm.
+	crossRealm   bool
+	okAsDelegate bool
+
+	mux sync.RWMutex
 }
 
 // ASVS v5.0.0-14.2.6 (L3 / FULL): only the realm and the times of a session are output, not its key or ticket.
@@ -97,21 +117,32 @@ type jsonSession struct {
 	SessionKeyExpiration time.Time
 }
 
-func (cl *Client) addSession(tgt messages.Ticket, dep messages.EncKDCRepPart) {
+func (cl *Client) addSession(tgt messages.Ticket, dep messages.EncKDCRepPart, okAsDelegate bool) {
 	if len(tgt.SName.NameString) == 0 || strings.ToLower(tgt.SName.NameString[0]) != tgsName {
 		// Not a TGT.
 		return
 	}
 
-	cl.addSessionFor(tgt.SName.NameString[len(tgt.SName.NameString)-1], tgt, dep)
+	s := newSession(tgt.SName.NameString[len(tgt.SName.NameString)-1], tgt, dep)
+	s.crossRealm = true
+	s.okAsDelegate = okAsDelegate && types.IsFlagSet(&dep.Flags, flags.OKAsDelegate)
+
+	cl.startSession(s)
 }
 
-func (cl *Client) addSessionFor(realm string, tgt messages.Ticket, dep messages.EncKDCRepPart) {
+func (cl *Client) addHomeSession(realm string, tgt messages.Ticket, dep messages.EncKDCRepPart) {
+	s := newSession(realm, tgt, dep)
+	s.okAsDelegate = true
+
+	cl.startSession(s)
+}
+
+func newSession(realm string, tgt messages.Ticket, dep messages.EncKDCRepPart) *session {
 	// RFC4120 §3.1.5 (INFO / FULL): the ticket, the session key, the times, the flags and the addresses are stored for
 	// later use.
 	// RFC4120 §3.1.5 (MAY / PARTIAL): key-expiration is only shown by Diagnostics, and last-req is not used, so the
 	// user is not told that the password is about to expire.
-	s := &session{
+	return &session{
 		realm:                realm,
 		authTime:             dep.AuthTime,
 		startTime:            dep.StartTime,
@@ -124,9 +155,14 @@ func (cl *Client) addSessionFor(realm string, tgt messages.Ticket, dep messages.
 		supportedETypes:      types.SupportedETypesFromPAData(dep.EncPAData),
 		addresses:            types.HostAddresses(dep.CAddr),
 	}
+}
+
+func (cl *Client) startSession(s *session) {
+	realm, _, endTime, _, _ := s.timeDetails()
+
 	cl.sessions.update(s)
 	cl.enableAutoSessionRenewal(s)
-	cl.Log("TGT session added for %s (EndTime: %v)", realm, dep.EndTime)
+	cl.Log("TGT session added for %s (EndTime: %v)", realm, endTime)
 }
 
 func (s *session) update(tgt messages.Ticket, dep messages.EncKDCRepPart) {
@@ -141,6 +177,7 @@ func (s *session) update(tgt messages.Ticket, dep messages.EncKDCRepPart) {
 	s.sessionKey = dep.Key
 	s.sessionKeyExpiration = dep.KeyExpiration
 	s.flags = dep.Flags
+	s.okAsDelegate = s.okAsDelegate && (!s.crossRealm || types.IsFlagSet(&dep.Flags, flags.OKAsDelegate))
 	s.supportedETypes = types.SupportedETypesFromPAData(dep.EncPAData)
 	s.addresses = types.HostAddresses(dep.CAddr)
 }
@@ -177,11 +214,11 @@ func (s *session) valid() bool {
 	return false
 }
 
-func (s *session) tgtDetails() (string, messages.Ticket, types.EncryptionKey) {
+func (s *session) tgtPath() (realm string, tgt messages.Ticket, sessionKey types.EncryptionKey, okAsDelegate bool) {
 	s.mux.RLock()
 	defer s.mux.RUnlock()
 
-	return s.realm, s.tgt, s.sessionKey
+	return s.realm, s.tgt, s.sessionKey, s.okAsDelegate
 }
 
 func (s *session) timeDetails() (string, time.Time, time.Time, time.Time, time.Time) {
@@ -284,7 +321,7 @@ func (cl *Client) enableAutoSessionRenewal(s *session) {
 }
 
 func (cl *Client) renewTGT(s *session) error {
-	realm, tgt, skey := s.tgtDetails()
+	realm, tgt, skey, okAsDelegate := s.tgtPath()
 
 	// A ticket is renewed for the service it names, which can have another name for the realm than the client.
 	spn := types.PrincipalName{
@@ -294,7 +331,7 @@ func (cl *Client) renewTGT(s *session) error {
 
 	// RFC4120 §2.3 (INFO / PARTIAL): the renewal is always asked of the KDC of the client, which cannot renew a ticket
 	// that another realm issued after a referral.
-	_, tgsRep, err := cl.TGSREQGenerateAndExchange(spn, cl.principal().realm, tgt, skey, true)
+	_, tgsRep, _, err := cl.requestTicket(spn, cl.principal().realm, tgt, skey, true, okAsDelegate)
 	if err != nil {
 		return krberror.Errorf(err, krberror.KRBMsgError, "error renewing TGT for %s", realm)
 	}
@@ -360,19 +397,24 @@ func (s *session) refreshDue() bool {
 }
 
 func (cl *Client) sessionTGT(realm string) (tgt messages.Ticket, sessionKey types.EncryptionKey, err error) {
-	err = cl.ensureValidSession(realm)
-	if err != nil {
-		return tgt, sessionKey, err
+	tgt, sessionKey, _, err = cl.sessionTGTPath(realm)
+
+	return tgt, sessionKey, err
+}
+
+func (cl *Client) sessionTGTPath(realm string) (tgt messages.Ticket, sessionKey types.EncryptionKey, okAsDelegate bool, err error) {
+	if err = cl.ensureValidSession(realm); err != nil {
+		return tgt, sessionKey, false, err
 	}
 
 	s, ok := cl.sessions.get(realm)
 	if !ok {
-		return tgt, sessionKey, fmt.Errorf("could not find TGT session for %s", realm)
+		return tgt, sessionKey, false, fmt.Errorf("could not find TGT session for %s", realm)
 	}
 
-	_, tgt, sessionKey = s.tgtDetails()
+	_, tgt, sessionKey, okAsDelegate = s.tgtPath()
 
-	return
+	return tgt, sessionKey, okAsDelegate, nil
 }
 
 func (cl *Client) sessionTimes(realm string) (authTime, endTime time.Time, err error) {

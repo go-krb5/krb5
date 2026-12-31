@@ -660,8 +660,8 @@ func delegationRequested(cl *client.Client, tkt messages.Ticket, flags []int) bo
 	// credentials are delegated whether the KDC has set it or not.
 	//
 	// RFC5896 §3 (SHOULD / FULL): with the policy flag, the identity is delegated if the KDC recommends it.
-	// RFC5896 §5 (MUST / PARTIAL): the service ticket has to have OK-AS-DELEGATE. The cross-realm tickets on the way to
-	// it aren't examined, which have to have it too.
+	// RFC5896 §5 (MUST / FULL): the service ticket and all cross-realm tickets on the way to it have to have
+	// OK-AS-DELEGATE.
 	// RFC5896 §5 (INFO / NONE): with both flags, delegation is unconditional. Here the ticket decides, so that no more
 	// is delegated than expected. If it doesn't allow it, the token cannot be made.
 	// MS-KILE §3.2.5.1 (INFO / PARTIAL): only with ContextFlagDelegPolicy is the TGT kept back from a service without
@@ -669,7 +669,7 @@ func delegationRequested(cl *client.Client, tkt messages.Ticket, flags []int) bo
 	if policy {
 		// ASVS v5.0.0-13.2.2 (L2 / FULL): with this flag, the identity is only delegated to services that the KDC
 		// trusts with it.
-		return cl.OKAsDelegate(tkt.SName)
+		return cl.OKAsDelegateTicket(tkt)
 	}
 
 	// RFC2743 §1.2.9 (INFO / FULL): the identity is only delegated if the application asks for it.
