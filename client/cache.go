@@ -28,6 +28,9 @@ type Cache struct {
 	Entries map[string]CacheEntry
 	// ASVS v5.0.0-15.4.1 (L3 / FULL): the entries are only accessed while holding this lock.
 	mux sync.RWMutex
+
+	// How often the cache was cleared. What was requested before must not be added after it.
+	epoch uint64
 }
 
 // CacheEntry holds details for a cache entry.
@@ -106,6 +109,28 @@ func (c *Cache) JSON() (string, error) {
 	return string(b), nil
 }
 
+func (c *Cache) current() uint64 {
+	c.mux.RLock()
+	defer c.mux.RUnlock()
+
+	return c.epoch
+}
+
+func (c *Cache) add(e CacheEntry, epoch uint64) bool {
+	c.mux.Lock()
+	defer c.mux.Unlock()
+
+	// ASVS v5.0.0-7.4.1 (L1 / FULL): a ticket that was requested before the client was destroyed, or logged in as
+	// someone else, isn't kept.
+	if c.epoch != epoch {
+		return false
+	}
+
+	c.Entries[e.SPN] = e
+
+	return true
+}
+
 func (c *Cache) addEntry(tkt messages.Ticket, authTime, startTime, endTime, renewTill time.Time, sessionKey types.EncryptionKey, supported types.SupportedETypes, ticketFlags asn1.BitString, okAsDelegatePath bool) CacheEntry {
 	spn := tkt.SName.PrincipalNameString()
 
@@ -137,6 +162,8 @@ func (c *Cache) addEntry(tkt messages.Ticket, authTime, startTime, endTime, rene
 func (c *Cache) clear() {
 	c.mux.Lock()
 	defer c.mux.Unlock()
+
+	c.epoch++
 
 	for k := range c.Entries {
 		delete(c.Entries, k)
@@ -190,7 +217,10 @@ func (cl *Client) GetCachedTicket(spn string) (messages.Ticket, types.Encryption
 func (cl *Client) renewTicket(e CacheEntry) (CacheEntry, error) {
 	spn := e.Ticket.SName
 
-	_, _, _, err := cl.requestTicket(spn, e.Ticket.Realm, e.Ticket, e.SessionKey, true, e.okAsDelegatePath)
+	o := cl.origin()
+	o.okAsDelegate = e.okAsDelegatePath
+
+	_, _, _, err := cl.requestTicket(spn, e.Ticket.Realm, e.Ticket, e.SessionKey, true, o)
 	if err != nil {
 		return e, err
 	}

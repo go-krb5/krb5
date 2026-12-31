@@ -209,7 +209,7 @@ func renewedSessionClient(t *testing.T, kdcAddr string, authTime, startTime, end
 
 	cl := NewWithPassword("testuser", sessionTestRealm, "passwordvalue", c)
 
-	cl.sessions.update(&session{
+	require.NoError(t, cl.sessions.add(&session{
 		realm:     sessionTestRealm,
 		authTime:  authTime,
 		startTime: startTime,
@@ -221,7 +221,7 @@ func renewedSessionClient(t *testing.T, kdcAddr string, authTime, startTime, end
 		},
 		sessionKey: types.EncryptionKey{KeyType: etypeID.AES256_CTS_HMAC_SHA1_96, KeyValue: make([]byte, 32)},
 		flags:      types.NewKrbFlags(),
-	})
+	}, cl.sessions.current()))
 
 	return cl
 }

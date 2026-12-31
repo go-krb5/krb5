@@ -170,8 +170,6 @@ The library could do better with these:
   - 11.7.2, 13.3.3, 14.2.7: keys and passwords are in the memory of the process, and aren't overwritten after use.
   - 9.1.2, 9.2.1: a client doesn't check that a reply has an encryption type it asked for, nor the end time of the
     ticket. A forged error can make it choose a weaker type that is registered.
-  - 7.4.1, 15.4.3: a renewal that is in progress can make a session of a destroyed client.Client valid again, and
-    destroying one can block.
   - 6.8.4: the credentials don't say how the client authenticated to the KDC, or when.
   - 16.5.3: parts of a PAC that can't be decoded, such as the claims, are only logged.
   - 5.2.1: the sizes of keytab and credential cache files aren't limited.

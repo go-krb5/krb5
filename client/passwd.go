@@ -27,6 +27,9 @@ import (
 // ASVS v5.0.0-6.2.12 (L2 / SCOPE): breached passwords aren't refused. Look it up in a set of them before this.
 // ASVS v5.0.0-7.4.3 (L2 / NONE): the sessions of this client are kept, and Kerberos has no way to end those of others.
 func (cl *Client) ChangePasswd(newPasswd string) (bool, error) {
+	// Destroy replaces the credentials, and a client that is destroyed during the change must not get the new password.
+	creds := cl.Credentials
+
 	// ASVS v5.0.0-6.2.3 (L1 / FULL): the current password or key is needed to get the ticket for the change.
 	// ASVS v5.0.0-7.5.1 (L2 / FULL): that ticket is from a new login, and not from the session of the client.
 	ASRep, err := cl.kpasswdASExchange()
@@ -44,7 +47,7 @@ func (cl *Client) ChangePasswd(newPasswd string) (bool, error) {
 	}
 
 	// ASVS v5.0.0-15.4.1 (L3 / NONE): the credentials are changed without a lock, while other goroutines can read them.
-	cl.Credentials.WithPassword(newPasswd)
+	creds.WithPassword(newPasswd)
 
 	return true, nil
 }

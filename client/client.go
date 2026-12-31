@@ -367,12 +367,18 @@ func (cl *Client) Login() error {
 		return nil
 	}
 
+	epoch := cl.sessions.current()
+
 	ASReq, err := messages.NewASReqForTGT(cl.Credentials.Domain(), cl.Config, cl.Credentials.CName())
 	if err != nil {
 		return krberror.Errorf(err, krberror.KRBMsgError, "error generating new AS_REQ")
 	}
 
 	ASRep, err := cl.ASExchange(cl.Credentials.Domain(), ASReq, 0)
+	if cl.sessions.current() != epoch {
+		return ErrDestroyed
+	}
+
 	if err != nil {
 		return err
 	}
@@ -380,9 +386,7 @@ func (cl *Client) Login() error {
 	cl.setPrincipal(ASRep)
 
 	// The ticket granting service can be named by the realm that was asked for, where the client's realm has another name.
-	cl.addHomeSession(ASRep.CRealm, ASRep.Ticket, ASRep.DecryptedEncPart)
-
-	return nil
+	return cl.addHomeSession(ASRep.CRealm, ASRep.Ticket, ASRep.DecryptedEncPart, epoch)
 }
 
 // AffirmLogin will only perform an AS exchange with the KDC if the client does not already have a TGT.
@@ -412,7 +416,7 @@ func (cl *Client) realmLogin(realm string) (err error) {
 		return nil
 	}
 
-	tgt, skey, okAsDelegate, err := cl.sessionTGTPath(home)
+	tgt, skey, o, err := cl.sessionTGTPath(home)
 	if err != nil {
 		return err
 	}
@@ -424,17 +428,16 @@ func (cl *Client) realmLogin(realm string) (err error) {
 
 	// RFC4120 §1.2 (INFO / FULL): a ticket for the ticket granting service of another realm is requested from the KDC
 	// of the realm of the client.
-	_, tgsRep, okAsDelegate, err := cl.requestTicket(spn, home, tgt, skey, false, okAsDelegate)
+	_, tgsRep, o, err := cl.requestTicket(spn, home, tgt, skey, false, o)
 	if err != nil {
 		return err
 	}
 
-	cl.addSession(tgsRep.Ticket, tgsRep.DecryptedEncPart, okAsDelegate)
-
-	return nil
+	return cl.addSession(tgsRep.Ticket, tgsRep.DecryptedEncPart, o)
 }
 
-// Destroy stops the auto-renewal of all sessions and removes the sessions and cache entries from the client.
+// Destroy stops the auto-renewal of all sessions and removes the sessions and cache entries from the client. A login or
+// a request that is in progress adds none after it, and the login returns ErrDestroyed.
 //
 // ASVS v5.0.0-7.4.1 (L1 / PARTIAL): the renewal stops and the tickets are removed from the client, but those that were
 // issued stay valid until they expire, since Kerberos has no revocation.
@@ -445,13 +448,12 @@ func (cl *Client) realmLogin(realm string) (err error) {
 //
 // RFC2743 §2.1.2 (INFO / FULL): the tickets, their keys, and the password or keytab are dropped.
 func (cl *Client) Destroy() {
-	creds := credentials.New("", "")
-
-	cl.sessions.destroy()
-	cl.cache.clear()
+	// The credentials go first, so that a renewal which finds its session ended can't log in again.
+	//
 	// ASVS v5.0.0-15.4.1 (L3 / NONE): this field is replaced without a lock, while other goroutines such as those that
 	// renew sessions can read it.
-	cl.Credentials = creds
+	cl.Credentials = credentials.New("", "")
+	cl.sessions.end(cl.cache)
 	cl.Log("client destroyed")
 }
 
