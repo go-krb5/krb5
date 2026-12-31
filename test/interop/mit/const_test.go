@@ -9,12 +9,13 @@ import (
 )
 
 var implementation = suite.Implementation{
-	Name:      "mit",
-	ETypes:    suite.MITETypes,
-	KDC:       true,
-	Passwords: true,
-	CCache:    true,
-	Aliases:   true,
-	Transited: true,
-	S4U2Self:  true,
+	Name:        "mit",
+	ETypes:      suite.MITETypes,
+	KDC:         true,
+	Passwords:   true,
+	CCache:      true,
+	Aliases:     true,
+	Transited:   true,
+	S4U2Self:    true,
+	MechListMIC: true,
 }

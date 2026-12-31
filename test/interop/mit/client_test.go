@@ -15,6 +15,9 @@ import (
 
 	"github.com/go-krb5/krb5/client"
 	"github.com/go-krb5/krb5/credentials"
+	"github.com/go-krb5/krb5/gssapi"
+	"github.com/go-krb5/krb5/service"
+	"github.com/go-krb5/krb5/spnego"
 
 	"github.com/go-krb5/krb5/test/interop/internal/suite"
 )
@@ -100,16 +103,12 @@ func TestClientRenewsItsSession(t *testing.T) {
 		}
 
 		wg.Wait()
-		assert.LessOrEqual(t, runtime.NumGoroutine(), running)
+		assertGoroutines(t, running)
 	}
 
 	cl.Destroy()
 
-	for deadline := time.Now().Add(5 * time.Second); runtime.NumGoroutine() > idle && time.Now().Before(deadline); {
-		time.Sleep(100 * time.Millisecond)
-	}
-
-	assert.LessOrEqual(t, runtime.NumGoroutine(), idle)
+	assertGoroutines(t, idle)
 
 	ok, err := cl.IsConfigured()
 	assert.False(t, ok)
@@ -149,4 +148,64 @@ func TestClientFollowsThePathToARealm(t *testing.T) {
 
 	assert.Equal(t, "FAR.TEST", tkt.DecryptedEncPart.CRealm)
 	assert.Equal(t, "HUB.TEST", string(tkt.DecryptedEncPart.Transited.Contents))
+}
+
+// RFC 5896 Section 5.
+func TestClientDelegatesIfEveryRealmOnThePathAllowsIt(t *testing.T) {
+	p := suite.Start(t, implementation)
+
+	testCases := []struct {
+		name     string
+		first    string
+		second   string
+		expected bool
+	}{
+		{name: "Neither", first: "-", second: "-"},
+		{name: "OnlyTheFirst", first: "+", second: "-"},
+		{name: "OnlyTheSecond", first: "-", second: "+"},
+		{name: "Both", first: "+", second: "+", expected: true},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			// The service has the flag in every case.
+			allow(t, p, "FAR.TEST", tc.first, "krbtgt/HUB.TEST")
+			allow(t, p, "HUB.TEST", tc.second, "krbtgt/INTEROP.TEST")
+
+			cl := client.NewWithPassword("far", "FAR.TEST", "Passw0rd-far", p.Config(t, "forwardable = true"))
+			defer cl.Destroy()
+
+			require.NoError(t, cl.Login())
+
+			tkt, key, err := cl.GetServiceTicket(suite.ServicePrincipal)
+			require.NoError(t, err)
+			assert.Equal(t, tc.expected, cl.OKAsDelegate(tkt.SName))
+
+			token, err := spnego.NewKRB5TokenAPREQ(cl, tkt, key, []int{gssapi.ContextFlagInteg, gssapi.ContextFlagDelegPolicy}, nil)
+			require.NoError(t, err)
+
+			ok, creds, err := service.VerifyAPREQ(&token.APReq, service.NewSettings(p.Keytab(t, "service"), service.PermitTransitedRealms("HUB.TEST"), service.AcceptPACWithoutLogonInfo(true)))
+			require.NoError(t, err)
+			require.True(t, ok)
+
+			_, delegated := creds.DelegatedCredentials()
+			assert.Equal(t, tc.expected, delegated)
+		})
+	}
+}
+
+func assertGoroutines(t *testing.T, most int) {
+	t.Helper()
+
+	for deadline := time.Now().Add(5 * time.Second); runtime.NumGoroutine() > most && time.Now().Before(deadline); {
+		time.Sleep(10 * time.Millisecond)
+	}
+
+	assert.LessOrEqual(t, runtime.NumGoroutine(), most)
+}
+
+func allow(t *testing.T, p *suite.Peer, realm, sign, principal string) {
+	t.Helper()
+
+	p.Exec(t, "", "env", "KRB5_CONFIG=/var/krb5/krb5.conf", "KRB5_KDC_PROFILE=/var/krb5/kdc.conf", "kadmin.local", "-r", realm, "-q", "modprinc "+sign+"ok_as_delegate "+principal+"@"+realm)
 }

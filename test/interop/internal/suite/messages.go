@@ -13,8 +13,11 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/go-krb5/x/encoding/asn1"
+
 	"github.com/go-krb5/krb5/gssapi"
 	"github.com/go-krb5/krb5/iana/keyusage"
+	"github.com/go-krb5/krb5/messages"
 	"github.com/go-krb5/krb5/service"
 	"github.com/go-krb5/krb5/spnego"
 )
@@ -115,6 +118,82 @@ func testSubkeys(t *testing.T, p *Peer) {
 			assert.Equal(t, "user", p.accept(t, etype, []string{"init", "spnego", Hostname}, service.AssertAcceptorSubkey(true)).UserName())
 		})
 	}
+}
+
+// RFC 4178 Section 5.
+func testMechListMIC(t *testing.T, p *Peer) {
+	for _, etype := range []string{AES256, AES128} {
+		t.Run(etype, func(t *testing.T) {
+			p.allowETypes(t, etype)
+
+			s := spnego.SPNEGOClient(p.Login(t, "user", "Passw0rd-user", Only(etype)), ServicePrincipal, append(p.Initiator, Mutual)...)
+
+			token, err := s.InitSecContext()
+			require.NoError(t, err)
+
+			st, ok := token.(*spnego.SPNEGOToken)
+			require.True(t, ok)
+
+			// A service answers a checksum with its own, and otherwise leaves it out.
+			mic, next := initiatorMIC(t, p, st.NegTokenInit)
+			st.NegTokenInit.MechListMIC = mic
+
+			b, err := st.Marshal()
+			require.NoError(t, err)
+
+			c := p.Converse(t, "accept")
+			c.Put(t, b)
+
+			var reply spnego.NegTokenResp
+
+			have := c.Get(t)
+			require.NoError(t, reply.Unmarshal(have))
+			require.NotEmpty(t, reply.MechListMIC)
+
+			forged := reply
+			forged.MechListMIC = bytes.Clone(reply.MechListMIC)
+			forged.MechListMIC[len(forged.MechListMIC)-1] ^= 0xFF
+
+			b, err = forged.Marshal()
+			require.NoError(t, err)
+			require.ErrorContains(t, s.VerifyMutual(b), "mechListMIC does not verify")
+			require.NoError(t, s.VerifyMutual(have))
+
+			// The acceptor waits for another checksum in this state, which SPNEGO doesn't make. Heimdal does this, and refused
+			// one that was made here, so only its own checksum is tested.
+			if spnego.NegState(reply.NegState) == spnego.NegStateAcceptIncomplete {
+				return
+			}
+
+			// Each checksum was a message of its side, and has a sequence number.
+			session, err := s.NewSecurityLayerSession(gssapi.SecurityLayerConfidentiality, 0, gssapi.InitialSendSequenceNumber(next))
+			require.NoError(t, err)
+			assert.NotEmpty(t, c.Exchange(t, session))
+		})
+	}
+}
+
+func initiatorMIC(t *testing.T, p *Peer, n spnego.NegTokenInit) (mic []byte, next uint64) {
+	t.Helper()
+
+	var token spnego.KRB5Token
+
+	require.NoError(t, token.Unmarshal(n.MechTokenBytes))
+	require.NoError(t, token.APReq.Ticket.DecryptEncPart(p.Keytab(t, "service"), nil))
+	require.NoError(t, token.APReq.DecryptAuthenticator(token.APReq.Ticket.DecryptedEncPart.Key))
+
+	payload, err := asn1.Marshal(n.MechTypes)
+	require.NoError(t, err)
+
+	seq := uint64(uint32(token.APReq.Authenticator.SeqNumber))
+	mt := gssapi.MICToken{SndSeqNum: seq, Payload: payload}
+
+	require.NoError(t, mt.SetChecksum(contextKey(token.APReq, messages.EncAPRepPart{}), keyusage.GSSAPI_INITIATOR_SIGN))
+
+	mic, err = mt.Marshal()
+	require.NoError(t, err)
+
+	return mic, seq + 1
 }
 
 // RFC 4121 Section 4.1.1.2.

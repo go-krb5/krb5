@@ -70,6 +70,9 @@ type Implementation struct {
 	// PasswordOverUDP is set if its service for passwords only listens on UDP.
 	PasswordOverUDP bool
 
+	// MechListMIC is set if its service answers a checksum over the list of mechanisms with its own.
+	MechListMIC bool
+
 	// StartsAtZero is set if its sequence numbers start at 0 without mutual authentication.
 	StartsAtZero bool
 

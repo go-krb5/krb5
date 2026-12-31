@@ -369,6 +369,7 @@ func Run(t *testing.T, i Implementation) {
 		{name: "ReplayedMessage", can: !i.WithoutMessages, run: testReplayedMessage},
 		{name: "MessageIntegrityCodes", can: !i.WithoutMessages && !i.WithoutMICs, run: testMessageIntegrityCodes},
 		{name: "Subkeys", can: !i.Application, run: testSubkeys},
+		{name: "MechListMIC", can: i.MechListMIC, run: testMechListMIC},
 		{name: "ChannelBinding", can: !i.WithoutChannelBinding, run: testChannelBinding},
 	}
 
