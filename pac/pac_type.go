@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"time"
 
 	"github.com/go-krb5/x/rpc/mstypes"
 
@@ -133,6 +134,30 @@ type ProcessOption func(*processOptions)
 
 type processOptions struct {
 	allowMissingLogonInfo bool
+	client                *ticketClient
+}
+
+type ticketClient struct {
+	name     types.PrincipalName
+	realm    string
+	authTime time.Time
+}
+
+// VerifyClient compares the client information of the PAC with the name, the realm and the authentication time of the
+// client in the ticket that has the PAC. Without it only the presence of that information is checked.
+// messages.Ticket.GetPACType gives this option.
+//
+// MS-PAC Section 2.7 has the information "used to verify that the PAC corresponds to the client of the ticket".
+//
+// The name can have the realm after an "@", as MS-SFU Section 3.2.5.1.1 describes for tickets of other realms.
+//
+// MS-PAC §2.7 (INFO / PARTIAL): the client isn't compared unless this is given. Ticket.GetPACType always gives it, but
+// code that calls ProcessPACInfoBuffers itself has to do so.
+// ASVS v5.0.0-2.2.3 (L2 / PARTIAL): without this, a PAC that isn't of the client in the ticket is accepted.
+func VerifyClient(name types.PrincipalName, realm string, authTime time.Time) ProcessOption {
+	return func(o *processOptions) {
+		o.client = &ticketClient{name: name, realm: realm, authTime: authTime}
+	}
 }
 
 // AllowMissingLogonInfo accepts a PAC that carries no logon information (KERB_VALIDATION_INFO) buffer. Without it such
@@ -379,13 +404,9 @@ func (pac *PACType) verify(key types.EncryptionKey, o processOptions) (bool, err
 		return false, errors.New("PAC Info Buffers does not contain a KDCChecksum")
 	}
 
-	// ASVS v5.0.0-2.2.3 (L2 / NONE): the name and time in the client information have to be those of the ticket in
-	// MS-PAC, but only its presence is checked.
 	// MS-PAC §2.4 (MUST / FULL): there has to be a buffer with the client information.
 	// MS-PAC §2.4 (MUST / NONE): there should also be a buffer with the SID of the requestor. A PAC without it is
 	// accepted, since the KDC removes it from service tickets (MS-KILE §3.3.5.7.9).
-	// MS-PAC §2.7 (INFO / NONE): the name and the authentication time are not compared with those of the ticket, so it
-	// is not verified that the PAC belongs to the client of the ticket.
 	if pac.ClientInfo == nil {
 		return false, errors.New("PAC Info Buffers does not contain a ClientInfo")
 	}
@@ -413,6 +434,12 @@ func (pac *PACType) verify(key types.EncryptionKey, o processOptions) (bool, err
 		pac.ServerChecksum.Signature,
 		keyusage.KERB_NON_KERB_CKSUM_SALT); !ok {
 		return false, errors.New("PAC service checksum verification failed")
+	}
+
+	if o.client != nil {
+		if err = pac.ClientInfo.verify(o.client); err != nil {
+			return false, err
+		}
 	}
 
 	return true, nil

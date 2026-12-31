@@ -7,6 +7,9 @@ package pac
 
 import (
 	"bytes"
+	"fmt"
+	"strings"
+	"time"
 
 	"github.com/go-krb5/x/rpc/mstypes"
 )
@@ -45,4 +48,22 @@ func (k *ClientInfo) Unmarshal(b []byte) (err error) {
 	k.Name, err = r.UTF16String(int(k.NameLength))
 
 	return
+}
+
+// ASVS v5.0.0-2.2.3 (L2 / FULL): the name and time in the PAC have to be those of the ticket.
+// MS-PAC §2.7 (INFO / FULL): the name and the authentication time are compared with those of the ticket, so a PAC of
+// another client is refused.
+func (k *ClientInfo) verify(c *ticketClient) error {
+	name := strings.Join(c.name.NameString, "/")
+
+	if k.Name != name && k.Name != name+"@"+c.realm {
+		return fmt.Errorf("the PAC is for the client %q, but the ticket is for %q", k.Name, name)
+	}
+
+	if t := k.ClientID.Time(); t.Unix() != c.authTime.Unix() {
+		return fmt.Errorf("the PAC is for the authentication at %s, but that of the ticket was at %s",
+			t.UTC().Format(time.RFC3339), c.authTime.UTC().Format(time.RFC3339))
+	}
+
+	return nil
 }

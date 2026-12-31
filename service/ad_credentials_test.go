@@ -16,6 +16,7 @@ import (
 	"github.com/go-krb5/x/rpc/mstypes"
 
 	"github.com/go-krb5/krb5/asn1tools"
+	"github.com/go-krb5/krb5/credentials"
 	"github.com/go-krb5/krb5/crypto"
 	"github.com/go-krb5/krb5/crypto/etype"
 	"github.com/go-krb5/krb5/iana/asn1apptag"
@@ -77,7 +78,8 @@ func TestVerifyAPREQCarriesThePACIntoTheCredentials(t *testing.T) {
 	var ad types.AuthorizationData
 	require.NoError(t, ad.Unmarshal(b))
 
-	cl := getClient(t)
+	creds := credentials.New("testuser1", "USER.GOKRB5")
+
 	sessionKey, err := types.GenerateEncryptionKey(mustEType(t, 18))
 	require.NoError(t, err)
 
@@ -85,10 +87,10 @@ func TestVerifyAPREQCarriesThePACIntoTheCredentials(t *testing.T) {
 	part, err := asn1.Marshal(messages.EncTicketPart{
 		Flags:             types.NewKrbFlags(),
 		Key:               sessionKey,
-		CRealm:            cl.Credentials.Domain(),
-		CName:             cl.Credentials.CName(),
+		CRealm:            creds.Domain(),
+		CName:             creds.CName(),
 		Transited:         messages.TransitedEncoding{},
-		AuthTime:          now,
+		AuthTime:          time.Date(2017, 5, 6, 15, 53, 11, 0, time.UTC),
 		StartTime:         now,
 		EndTime:           now.Add(time.Hour),
 		RenewTill:         now.Add(time.Hour),
@@ -101,7 +103,7 @@ func TestVerifyAPREQCarriesThePACIntoTheCredentials(t *testing.T) {
 
 	tkt := messages.Ticket{TktVNO: 5, Realm: testSRealm, SName: sname, EncPart: encPart}
 
-	apReq, err := messages.NewAPReq(tkt, sessionKey, newTestAuthenticator(t, *cl.Credentials))
+	apReq, err := messages.NewAPReq(tkt, sessionKey, newTestAuthenticator(t, *creds))
 	require.NoError(t, err)
 
 	h, _ := types.GetHostAddress("127.0.0.1:1234")
