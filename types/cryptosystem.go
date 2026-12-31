@@ -7,6 +7,8 @@ package types
 
 import (
 	"crypto/rand"
+	"fmt"
+	"io"
 
 	"github.com/go-krb5/x/encoding/asn1"
 
@@ -32,9 +34,20 @@ type EncryptedData struct {
 type EncryptionKey struct {
 	KeyType int32 `asn1:"explicit,tag:0"`
 	// ASVS v5.0.0-14.2.6 (L3 / FULL): the value of the key is left out of JSON.
-	// ASVS v5.0.0-16.2.5 (L2 / PARTIAL): the key is left out of JSON, which the diagnostics use, but formatting the
-	// struct with fmt prints it.
 	KeyValue []byte `asn1:"explicit,tag:1" json:"-"`
+}
+
+// String describes the key without its value, so that it isn't printed by accident.
+func (a EncryptionKey) String() string {
+	return fmt.Sprintf("encryption key of type %d with %d octets", a.KeyType, len(a.KeyValue))
+}
+
+// Format writes String for every verb, as those for numbers would print the value of the key otherwise.
+//
+// ASVS v5.0.0-16.2.5 (L2 / PARTIAL): formatting a key, such as for a log, doesn't print its value. The fmt package can't
+// call this for an unexported field, so formatting a struct which has the key in one prints it.
+func (a EncryptionKey) Format(s fmt.State, _ rune) {
+	_, _ = io.WriteString(s, a.String())
 }
 
 // Checksum implements RFC 4120 type: https://tools.ietf.org/html/rfc4120#section-5.2.9

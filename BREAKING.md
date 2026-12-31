@@ -252,6 +252,8 @@ change will be elaborated on in time):
 - `messages.Ticket.GetPACType`, and so `service.VerifyAPREQ`, refuses a PAC whose client name or authentication time isn't
   that of the ticket (MS-PAC Section 2.7). Code that calls `pac.PACType.ProcessPACInfoBuffers` itself has to give it the
   new `pac.VerifyClient` for this.
+- `keytab.Keytab.String` has no column with the keys, and formatting a `types.EncryptionKey` with `fmt` doesn't print its
+  value with any verb. Read `KeyValue` for that.
 - With `canonicalize = true`, a client takes the name and the realm that the KDC gives it (RFC 6806 Sections 6 and 7),
   where the login failed before. `client.Client.Principal` returns them, and `Credentials` keeps the name that the
   client was created with. Code that builds authenticators from `Credentials` has to use `Principal`. The basic

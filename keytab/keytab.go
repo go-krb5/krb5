@@ -39,16 +39,14 @@ type entry struct {
 	KVNO      uint32
 }
 
+// ASVS v5.0.0-14.2.6 (L3 / FULL): the text of an entry has the type of the key, but not the key.
+// ASVS v5.0.0-16.2.5 (L2 / FULL): a keytab can be formatted, such as for a log, without printing its keys.
 func (e entry) String() string {
-	return fmt.Sprintf("% 4d %s %-56s %2d %-64x",
+	return fmt.Sprintf("% 4d %s %-56s %2d",
 		e.KVNO8,
 		e.Timestamp.Format("02/01/06 15:04:05"),
 		e.Principal.String(),
 		e.Key.KeyType,
-		// ASVS v5.0.0-14.2.6 (L3 / NONE): the text of an entry has the whole key.
-		// ASVS v5.0.0-16.2.5 (L2 / NONE): formatting a keytab with %v or %s, such as for a log, prints its keys. Use
-		// JSON, which leaves them out.
-		e.Key.KeyValue,
 	)
 }
 
@@ -158,8 +156,8 @@ func newEntry() entry {
 func (kt Keytab) String() string {
 	var s string
 
-	s = `KVNO Timestamp         Principal                                                ET Key
----- ----------------- -------------------------------------------------------- -- ----------------------------------------------------------------
+	s = `KVNO Timestamp         Principal                                                ET
+---- ----------------- -------------------------------------------------------- --
 `
 	for _, entry := range kt.Entries {
 		s += entry.String() + "\n"

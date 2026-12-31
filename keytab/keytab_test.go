@@ -9,6 +9,7 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/hex"
+	"fmt"
 	"math"
 	"os"
 	"path/filepath"
@@ -273,6 +274,43 @@ func TestUnmarshalErrorsShouldNotContainKeyMaterial(t *testing.T) {
 	}
 
 	require.Positive(t, errs, "the truncated keytabs must produce errors for this to be testing anything")
+}
+
+func TestFormattingShouldNotPrintKeys(t *testing.T) {
+	t.Parallel()
+
+	b, err := hex.DecodeString(fixture.Read(t, "../test/fixtures/gokrb5/testuser1.keytab.hex"))
+	require.NoError(t, err)
+
+	kt := New()
+	require.NoError(t, kt.Unmarshal(b))
+
+	key := kt.Entries[0].Key.KeyValue
+
+	testCases := []struct {
+		name string
+		have any
+	}{
+		{name: "Keytab", have: *kt},
+		{name: "Pointer", have: kt},
+		{name: "Entries", have: kt.Entries},
+	}
+
+	for _, tc := range testCases {
+		for _, verb := range []string{"%v", "%+v", "%#v", "%s", "%q", "%d", "%x", "%X"} {
+			t.Run(tc.name+verb, func(t *testing.T) {
+				t.Parallel()
+
+				actual := fmt.Sprintf(verb, tc.have)
+
+				assert.NotContains(t, strings.ToLower(actual), hex.EncodeToString(key))
+				assert.NotContains(t, actual, strings.Trim(fmt.Sprintf("%d", key), "[]"))
+				assert.NotContains(t, actual, strings.TrimPrefix(fmt.Sprintf("%#v", key), "[]byte"))
+			})
+		}
+	}
+
+	assert.Contains(t, kt.String(), "testuser1@TEST.GOKRB5")
 }
 
 func TestReaderErrorsShouldNotContainTheBuffer(t *testing.T) {

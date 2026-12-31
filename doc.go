@@ -212,8 +212,9 @@ The library can't do these, or leaves them to the application:
     with the user that was authenticated, before acting with it.
   - 13.3.2: give keytabs and credential caches only to the account that needs them. The library doesn't check their
     permissions.
-  - 14.2.6, 16.2.5: never format or log a keytab.Keytab or a types.EncryptionKey, which prints the keys. The session
-    identifier is in the log of the SPNEGO handler and in the output of credentials.Credentials.JSON.
+  - 14.2.6, 16.2.5: the session identifier is in the log of the SPNEGO handler and in the output of
+    credentials.Credentials.JSON. Don't give a logger the KeyValue of a types.EncryptionKey, or a struct which has the
+    key in an unexported field.
   - 16.2.1, 16.2.4, 16.4.1: give the [log.Logger] a writer that adds the time and encodes control characters. Names from
     clients are logged as they are.
   - 16.3.1: log each result of service.KRB5BasicAuthenticator, which doesn't.
