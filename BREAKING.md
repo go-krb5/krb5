@@ -252,6 +252,9 @@ change will be elaborated on in time):
 - `messages.Ticket.GetPACType`, and so `service.VerifyAPREQ`, refuses a PAC whose client name or authentication time isn't
   that of the ticket (MS-PAC Section 2.7). Code that calls `pac.PACType.ProcessPACInfoBuffers` itself has to give it the
   new `pac.VerifyClient` for this.
+- `messages.Ticket.GetPACType`, `pac.PACType.ProcessPACInfoBuffers` and so `service.VerifyAPREQ` refuse a PAC whose server
+  checksum has another type than the one of the key of the service (MS-PAC Section 2.8.4). The PAC could choose a weaker
+  one before.
 - `keytab.Keytab.String` has no column with the keys, and formatting a `types.EncryptionKey` with `fmt` doesn't print its
   value with any verb. Read `KeyValue` for that.
 - `spnego.SPNEGO.VerifyMutual`, and so `spnego.Client` with `spnego.MutualAuthentication`, refuses a reply whose

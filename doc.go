@@ -177,8 +177,7 @@ The library could do better with these:
   - 6.8.3, 15.2.2: the replay cache is in the memory of one process and has no limit. A replay to another instance, or
     after a restart, isn't detected. TLS keeps tokens from being recorded.
   - 9.1.2: permitted_enctypes doesn't limit what is accepted. Only crypto.DeleteEType and crypto.DeleteChecksumEType do.
-  - 6.8.2, 9.1.2: the signature of the KDC in a PAC isn't checked, and neither is that the checksum type is the one of the
-    key.
+  - 6.8.2: the signature of the KDC in a PAC isn't checked, as only the KDC has the key.
   - 13.2.2: a service can't refuse a ticket that a client delegates to it.
   - 13.2.6: service.KRB5BasicAuthenticator ignores the client settings it is given.
   - 15.4.1: changing the password or destroying a client.Client isn't safe while other goroutines use it. Neither is

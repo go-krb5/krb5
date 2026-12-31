@@ -16,6 +16,10 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/go-krb5/krb5/crypto"
+	"github.com/go-krb5/krb5/iana/chksumtype"
+	"github.com/go-krb5/krb5/iana/etypeID"
+	"github.com/go-krb5/krb5/iana/keyusage"
 	"github.com/go-krb5/krb5/internal/fixture"
 	"github.com/go-krb5/krb5/keytab"
 	"github.com/go-krb5/krb5/types"
@@ -80,6 +84,63 @@ func TestPACTypeVerify(t *testing.T) {
 			}
 
 			assert.EqualError(t, err, tc.expected)
+			assert.False(t, ok)
+		})
+	}
+}
+
+// MS-PAC Section 2.8.4.
+func TestPACTypeVerifyShouldRequireTheChecksumTypeOfTheKey(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name     string
+		key      int32
+		have     int32
+		expected string
+	}{
+		{name: "SameType", key: etypeID.AES256_CTS_HMAC_SHA384_192, have: chksumtype.HMAC_SHA384_192_AES256},
+		{name: "WeakerType", key: etypeID.AES256_CTS_HMAC_SHA384_192, have: chksumtype.HMAC_SHA256_128_AES128, expected: "the server checksum of the PAC has the type 19, but the key needs 20"},
+		{name: "StrongerType", key: etypeID.AES128_CTS_HMAC_SHA256_128, have: chksumtype.HMAC_SHA384_192_AES256, expected: "the server checksum of the PAC has the type 20, but the key needs 19"},
+		{name: "UnknownType", key: etypeID.AES256_CTS_HMAC_SHA384_192, have: 9999, expected: "unknown or unsupported checksum type: 9999"},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			et, err := crypto.GetEType(tc.key)
+			require.NoError(t, err)
+
+			key := types.EncryptionKey{KeyType: tc.key, KeyValue: bytes.Repeat([]byte{0x42}, et.GetKeyByteSize())}
+			data := []byte("the PAC with its signatures zeroed")
+
+			// The checksum itself is always correct for its type.
+			var signature []byte
+
+			if cet, err := crypto.GetChecksumEType(tc.have); err == nil {
+				signature, err = cet.GetChecksumHash(key.KeyValue, data, keyusage.KERB_NON_KERB_CKSUM_SALT)
+				require.NoError(t, err)
+			}
+
+			p := PACType{
+				KerbValidationInfo: &KerbValidationInfo{},
+				ServerChecksum:     &SignatureData{SignatureType: uint32(tc.have), Signature: signature},
+				KDCChecksum:        &SignatureData{},
+				ClientInfo:         &ClientInfo{},
+				ZeroSigData:        data,
+			}
+
+			ok, err := p.verify(key, processOptions{})
+
+			if tc.expected == "" {
+				require.NoError(t, err)
+				assert.True(t, ok)
+
+				return
+			}
+
+			require.EqualError(t, err, tc.expected)
 			assert.False(t, ok)
 		})
 	}
