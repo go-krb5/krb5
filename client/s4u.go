@@ -141,22 +141,26 @@ func (cl *Client) S4U2Self(user types.PrincipalName, userRealm string) (messages
 	return rep.Ticket, rep.DecryptedEncPart, nil
 }
 
+func (cl *Client) decryptOwnTicket(tkt *messages.Ticket) error {
+	et, err := crypto.GetEType(tkt.EncPart.EType)
+	if err != nil {
+		return err
+	}
+
+	key, _, err := cl.Key(et, tkt.EncPart.KVNO, nil)
+	if err != nil {
+		return err
+	}
+
+	return tkt.Decrypt(key)
+}
+
 func (cl *Client) verifySelfTicket(tkt messages.Ticket, user types.PrincipalName, userRealm string, unconfirmed error) error {
 	if !cl.Credentials.HasKeytab() && !cl.Credentials.HasPassword() {
 		return fmt.Errorf("%w, and without a keytab or password the ticket cannot be decrypted to check it", unconfirmed)
 	}
 
-	et, err := crypto.GetEType(tkt.EncPart.EType)
-	if err != nil {
-		return fmt.Errorf("%w, and the ticket cannot be decrypted to check it: %w", unconfirmed, err)
-	}
-
-	key, _, err := cl.Key(et, tkt.EncPart.KVNO, nil)
-	if err != nil {
-		return fmt.Errorf("%w, and the ticket cannot be decrypted to check it: %w", unconfirmed, err)
-	}
-
-	if err = tkt.Decrypt(key); err != nil {
+	if err := cl.decryptOwnTicket(&tkt); err != nil {
 		return fmt.Errorf("%w, and the ticket cannot be decrypted to check it: %w", unconfirmed, err)
 	}
 
@@ -171,12 +175,20 @@ func (cl *Client) verifySelfTicket(tkt messages.Ticket, user types.PrincipalName
 
 // S4U2Proxy obtains a ticket to the service spn in the name of user, the client of evidence: the constrained
 // delegation of MS-SFU Section 3.1.5.2. evidence is a forwardable ticket to this client in the user's name, from
-// S4U2Self or presented by the user.
+// S4U2Self or presented by the user. ErrEvidenceNotForwardable is returned for one that isn't forwardable, without asking
+// the KDC. That is only known if the ticket is decrypted, or can be with the keytab or password of this client. The KDC
+// decides otherwise.
 func (cl *Client) S4U2Proxy(evidence messages.Ticket, user types.PrincipalName, userRealm, spn string) (messages.Ticket, messages.EncKDCRepPart, error) {
 	var (
 		tkt messages.Ticket
 		dep messages.EncKDCRepPart
 	)
+
+	// MS-SFU §3.1.5.2.1 (SHOULD / PARTIAL): a ticket that is not forwardable is refused if it can be decrypted. One
+	// from S4U2self is as well, as the KDC only takes that with the bit for resource-based delegation, which isn't sent.
+	if cl.knownNotForwardable(evidence) {
+		return tkt, dep, fmt.Errorf("constrained delegation to %s on behalf of %s@%s: %w", spn, user.PrincipalNameString(), userRealm, ErrEvidenceNotForwardable)
+	}
 
 	self, err := cl.home()
 	if err != nil {
@@ -202,8 +214,6 @@ func (cl *Client) S4U2Proxy(evidence messages.Ticket, user types.PrincipalName, 
 		return tkt, dep, err
 	}
 
-	// MS-SFU §3.1.5.2.1 (SHOULD / NONE): the caller has to know that the ticket is forwardable, as it is not checked
-	// here.
 	req, err := messages.NewS4U2ProxyTGSReq(self.name, realm, realm, cl.Config, tgt, sessionKey, princ, evidence)
 	if err != nil {
 		return tkt, dep, krberror.Errorf(err, krberror.KRBMsgError, "failed to generate an S4U2Proxy TGS_REQ")
@@ -215,6 +225,21 @@ func (cl *Client) S4U2Proxy(evidence messages.Ticket, user types.PrincipalName, 
 	}
 
 	return rep.Ticket, rep.DecryptedEncPart, nil
+}
+
+func (cl *Client) knownNotForwardable(evidence messages.Ticket) bool {
+	// Decrypt sets the key, so a ticket without one hasn't been decrypted.
+	if len(evidence.DecryptedEncPart.Key.KeyValue) == 0 {
+		if !cl.Credentials.HasKeytab() && !cl.Credentials.HasPassword() {
+			return false
+		}
+
+		if err := cl.decryptOwnTicket(&evidence); err != nil {
+			return false
+		}
+	}
+
+	return !types.IsFlagSet(&evidence.DecryptedEncPart.Flags, flags.Forwardable)
 }
 
 func (cl *Client) onBehalfOfExchange(req messages.TGSReq, realm string, sessionKey types.EncryptionKey, user types.PrincipalName, userRealm string) (messages.TGSRep, error) {

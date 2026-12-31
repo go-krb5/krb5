@@ -553,7 +553,7 @@ The requirements which the code does not implement in full, and the comments whi
 | MS-SFU §3.1.1 | NONE | NONE [`NewS4U2SelfTGSReq`](messages/kdc_req.go): there is no setting to phase out PA-FOR-USER, which is always sent. |
 | MS-SFU §3.1.5.1.1 | NONE | NONE [`NewS4U2SelfTGSReq`](messages/kdc_req.go): there is no PA-PAC-OPTIONS to ask for claims or resource-based constrained delegation. |
 | MS-SFU §3.1.5.1.1.2 | NONE | NONE [`Client.S4U2Self`](client/s4u.go): an empty realm is refused rather than taken to be the realm of the service. |
-| MS-SFU §3.1.5.2.1 | PARTIAL | NONE [`Client.S4U2Proxy`](client/s4u.go): the caller has to know that the ticket is forwardable, as it is not checked here. |
+| MS-SFU §3.1.5.2.1 | PARTIAL | PARTIAL [`Client.S4U2Proxy`](client/s4u.go): a ticket that is not forwardable is refused if it can be decrypted. One from S4U2self is as well, as the KDC only takes that with the bit for resource-based delegation, which isn't sent. |
 | MS-SFU §3.1.5.2.2 | NONE | NONE [`Client.S4U2Proxy`](client/s4u.go): a referral is refused rather than followed with S4U2proxy. |
 | MS-SFU §3.1.5.2.3 | NONE | NONE [`Client.onBehalfOfExchange`](client/s4u.go): a KDC_ERR_BADOPTION is returned to the caller, without a try with another KDC. |
 | RFC6113 §2.3 | PARTIAL | PARTIAL [`setPAData`](client/as_xchange.go): only one mechanism is used, but always this one, whether the KDC offers PA-ENC-TIMESTAMP or not. |
