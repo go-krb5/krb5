@@ -218,8 +218,7 @@ The library can't do these, or leaves them to the application:
   - 16.2.1, 16.2.4, 16.4.1: give the [log.Logger] a writer that adds the time and encodes control characters. Names from
     clients are logged as they are.
   - 16.3.1: log each result of service.KRB5BasicAuthenticator, which doesn't.
-  - 6.3.8, 16.5.1: don't send errors of the library to a peer. They can say whether a user exists, and those for tokens
-    in gssapi have the correct checksum, with which a peer could forge a token.
+  - 6.3.8, 16.5.1: don't send errors of the library to a peer. They can say whether a user exists.
   - 6.2.1, 6.2.4, 6.2.12: check the length of a new password, and look for common and breached ones, before
     client.Client.ChangePasswd or client.Client.SetPasswd, or set a policy in the KDC.
   - 14.3.2: set Cache-Control: no-store in the handler for sensitive responses.

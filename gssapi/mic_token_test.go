@@ -102,7 +102,7 @@ func TestMICTokenVerify(t *testing.T) {
 			ok, err := mt.Verify(tc.key, tc.usage)
 
 			if tc.expectedErr != "" {
-				assert.ErrorContains(t, err, tc.expectedErr)
+				assert.EqualError(t, err, tc.expectedErr)
 			} else {
 				assert.NoError(t, err)
 			}
