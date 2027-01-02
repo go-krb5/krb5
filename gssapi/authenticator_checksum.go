@@ -77,11 +77,9 @@ func (c *AuthenticatorChecksum) Mutual() bool {
 // unrepresentable. Clearing the flag instead would be a silent downgrade the caller could not observe.
 //
 // Flags outside the set RFC 4121 Section 4.1.1.1 permits are cleared, as that section requires of senders. See
-// checksumFlagMask for which survive and why clearing them costs a caller nothing.
+// checksumFlagMask for which survive. ContextFlagAnon is among those cleared, so a caller that asks for anonymity has to
+// make sure that its ticket is anonymous, as spnego.NewKRB5TokenAPREQ does.
 func (c *AuthenticatorChecksum) Marshal() ([]byte, error) {
-	// RFC8062 §6 (MUST / NONE): ContextFlagAnon is cleared without an error, and the token is made with the identity of
-	// the client, where an initiator that asked for anonymity must not send one.
-	//
 	// RFC4121 §4.1.1.1 (MUST / FULL): flags that aren't defined are cleared, other than those reserved for vendors.
 	flags := c.Flags & checksumFlagMask
 

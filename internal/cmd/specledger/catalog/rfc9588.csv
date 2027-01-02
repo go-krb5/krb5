@@ -7,7 +7,7 @@ section,qualifier,summary,status,reason
 2,INFO,Key words and terms.,N/A,It defines terms and conventions.
 3,INFO,Title of the prerequisites.,N/A,It has no text of its own.
 3.1,MUST,The KDC sends a PA-ETYPE-INFO2 with one entry.,N/A,It is for the KDC.
-3.2,MUST,Clients support PA-FX-COOKIE. The KDC keeps its state securely.,NONE,"There is no SPAKE, and the client ignores PA-FX-COOKIE."
+3.2,MUST,Clients support PA-FX-COOKIE. The KDC keeps its state securely.,NONE,There is no SPAKE. The client returns PA-FX-COOKIE with its other mechanisms.
 3.3,MUST,KDC_ERR_MORE_PREAUTH_DATA_REQUIRED is supported.,NONE,"There is no SPAKE, and the client takes this error as the end of the exchange."
 4,MUST,"The full protocol and the edwards25519 group are supported, with the padata type PA-SPAKE.",NONE,"There is no SPAKE pre-authentication, no PA-SPAKE type and no group."
 4,MAY,Edwards25519 is not offered or accepted by default.,NONE,There is no SPAKE pre-authentication.
@@ -16,7 +16,7 @@ section,qualifier,summary,status,reason
 4.2,SHOULD,The KDC picks one of the groups of the client.,N/A,It is for the KDC.
 4.2,MAY,The KDC picks another group if it supports none of them.,N/A,It is for the KDC.
 4.3,MUST,"The client picks a scalar that the cofactor divides, computes the shared element and answers with a second factor that was offered.",NONE,There is no SPAKEResponse.
-4.4,MUST,"The client answers encdata with encdata, or gives up.",NONE,"There is no SPAKE, and the client makes no more than two requests."
+4.4,MUST,"The client answers encdata with encdata, or gives up.",NONE,There is no SPAKE pre-authentication.
 4.5,MUST,"The reply key is replaced by K'[0], with the initial reply key as the base of all keys.",NONE,There is no SPAKE pre-authentication.
 4.6,MUST,"The client answers a challenge in the first error directly, and goes on after KDC_ERR_PREAUTH_FAILED if it skipped the first pass.",NONE,There is no SPAKE pre-authentication.
 4.6,MAY,"The client skips the first pass, and the KDC sends a challenge at once.",NONE,There is no SPAKE pre-authentication.

@@ -495,6 +495,9 @@ func (o *krb5TokenOptions) withSequenceFlags(flags []int) []int {
 // option, by gssapi.ContextFlagMutual in flagsGSSAPI or by flags.APOptionMutualRequired in optionsAP, the token
 // carries both the checksum flag and the AP option. RFC 4121 carries the request in both, and acceptors differ in
 // which one they read, so a token carrying one of them asks some acceptors and not others.
+//
+// With gssapi.ContextFlagAnon the error is gssapi.ErrNotAnonymous unless the client is anonymous, such as one of
+// client.NewAnonymous. The flag doesn't make a client anonymous, and isn't sent.
 func NewKRB5TokenAPREQ(cl *client.Client, tkt messages.Ticket, sessionKey types.EncryptionKey, flagsGSSAPI []int, optionsAP []int, opts ...KRB5TokenOption) (KRB5Token, error) {
 	// TODO consider providing the SPN rather than the specific tkt and key and get these from the krb client.
 	var m KRB5Token
@@ -531,14 +534,9 @@ func NewKRB5TokenAPREQ(cl *client.Client, tkt messages.Ticket, sessionKey types.
 		}
 	}
 
-	cname, crealm := cl.Principal()
-
-	if imp := opt.onBehalfOf; imp != nil {
-		if delegationFlagged(flagsGSSAPI) {
-			return m, errors.New("a ticket obtained on behalf of another principal cannot carry a delegated credential: only a principal holding its own TGT can forward it")
-		}
-
-		crealm, cname = imp.CRealm, imp.CName
+	crealm, cname, err := opt.identity(cl, flagsGSSAPI)
+	if err != nil {
+		return m, err
 	}
 
 	auth, err := krb5TokenAuthenticator(cl, crealm, cname, tkt, sessionKey, flagsGSSAPI, opt.channelBinding)
@@ -681,6 +679,34 @@ func delegationFlagged(flags []int) bool {
 	deleg, policy := delegationFlags(flags)
 
 	return deleg || policy
+}
+
+func (o *krb5TokenOptions) identity(cl *client.Client, contextFlags []int) (crealm string, cname types.PrincipalName, err error) {
+	cname, crealm = cl.Principal()
+
+	if imp := o.onBehalfOf; imp != nil {
+		if delegationFlagged(contextFlags) {
+			return "", cname, errors.New("a ticket obtained on behalf of another principal cannot carry a delegated credential: only a principal holding its own TGT can forward it")
+		}
+
+		crealm, cname = imp.CRealm, imp.CName
+	}
+
+	return crealm, cname, verifyAnonymity(contextFlags, crealm, cname)
+}
+
+// RFC8062 §6 (MUST / FULL): there is no token for an initiator that asked for anonymity and has an identity.
+// RFC2743 §1.2.5 (INFO / PARTIAL): an initiator with an anonymous ticket can ask to be anonymous. One with another ticket
+// gets an error, as no anonymous ticket is requested for it.
+// RFC2744 §4.4 (INFO / PARTIAL): an initiator with an anonymous ticket can ask to be anonymous. One with another ticket gets
+// an error, as no anonymous ticket is requested for it.
+func verifyAnonymity(contextFlags []int, crealm string, cname types.PrincipalName) error {
+	asked := slices.ContainsFunc(contextFlags, func(i int) bool { return i&gssapi.ContextFlagAnon != 0 })
+	if asked && (crealm != types.AnonymousRealm || !cname.IsAnonymous()) {
+		return gssapi.ErrNotAnonymous
+	}
+
+	return nil
 }
 
 func mutualFlagged(contextFlags []int) bool {

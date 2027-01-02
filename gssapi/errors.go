@@ -15,6 +15,10 @@ var (
 	// AllowReplayableIntegrity.
 	ErrReplayableIntegrity = errors.New("messages that are only signed with an RC4-HMAC key can be replayed or returned to their sender, so they must be encrypted")
 
+	// ErrNotAnonymous is returned for a token with ContextFlagAnon that would have the identity of the client. Use a client
+	// of client.NewAnonymous for an anonymous one.
+	ErrNotAnonymous = errors.New("an anonymous context was asked for, but the ticket has the identity of the client")
+
 	// ErrSequenceNumbersExhausted is returned when a session can't send or receive another message without using a
 	// sequence number again. Establish a new context. It only affects the encryption types that UsesRFC1964Tokens
 	// reports and sessions with SequenceNumbersOf32Bits, whose numbers have 32 bits.
