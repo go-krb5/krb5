@@ -10,6 +10,7 @@ package patype
 // RFC6113 §7.1 (INFO / FULL): every type registered by the document has a constant with its number.
 // RFC4556 §3.1.3 (INFO / FULL): PA_PK_AS_REQ, PA_PK_AS_REP and the typed data 104, 105 and 109 have their numbers,
 // where TD_CERTIFICATE_INDEX is the name of RFC 6113 for TD_INVALID_CERTIFICATES.
+// RFC9588 §12 (INFO / FULL): PA_SPAKE has its number.
 // RFC6113 §6.4 (INFO / FULL): the types from PA_FX_COOKIE to PA_ENCRYPTED_CHALLENGE have their numbers.
 // RFC6560 §5 (INFO / FULL): the PA_OTP types have their numbers. PA_OTP_CONFIRM is obsolete.
 // RFC8062 §9 (INFO / FULL): PA_PKINIT_KX has its number.
@@ -100,10 +101,9 @@ const (
 	PA_PKU2U_NAME     int32 = 148
 	PA_REQ_ENC_PA_REP int32 = 149
 	PA_AS_FRESHNESS   int32 = 150
+	PA_SPAKE          int32 = 151
 
-	// UNASSIGNED : 151-164.
-
-	// RFC9588 §12 (INFO / NONE): there is no constant for PA-SPAKE, which is 151.
+	// UNASSIGNED : 152-164.
 
 	PA_SUPPORTED_ETYPES int32 = 165
 	PA_EXTENDED_ERROR   int32 = 166

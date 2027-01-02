@@ -45,6 +45,9 @@ the services that it may get tickets for. Everything else is the same with both.
 - **PKINIT works with every group and curve, and with required freshness tokens.** The KDC refuses the group with 1024 bits by default, and the
   client then takes one that the KDC lists. It has the key derivation of [RFC 8636](https://datatracker.ietf.org/doc/html/rfc8636), so
   `client.RequirePKINITKeyDerivation` can be set.
+- **SPAKE has to be turned on for its KDC**, with `spake_preauth_groups = edwards25519` in `[libdefaults]` of its `krb5.conf`. The client then
+  uses it for passwords and keytabs, with and without FAST ([RFC 9588](https://datatracker.ietf.org/doc/html/rfc9588)). The library has no other group, so a KDC
+  without `edwards25519` gets an encrypted timestamp. `disable_encrypted_timestamp = true` for the realm in the `krb5.conf` of the client prevents that.
 - **Other realms need `service.PermitTransitedRealms`** if the KDC of the service didn't check the way there, which is so with
   `reject_bad_transit = false`. The library then accepts realms on the hierarchical path between the two, and
   those that the setting names. This follows from

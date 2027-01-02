@@ -47,11 +47,13 @@ const (
 	ConfigKeyRealmTryDomains         = "realm_try_domains"
 	ConfigKeyRenewLifetime           = "renew_lifetime"
 	ConfigKeySafeChecksumType        = "safe_checksum_type"
+	ConfigKeySPAKEPreauthGroups      = "spake_preauth_groups"
 	ConfigKeyTicketLifetime          = "ticket_lifetime"
 	ConfigKeyUDPPreferenceLimit      = "udp_preference_limit"
 	ConfigKeyVerifyAPReqNoFail       = "verify_ap_req_nofail"
 	ConfigKeyAdminServer             = "admin_server"
 	ConfigKeyDefaultDomain           = "default_domain"
+	ConfigKeyDisableEncTimestamp     = "disable_encrypted_timestamp"
 	ConfigKeyKDC                     = "kdc"
 	ConfigKeyKPasswdServer           = "kpasswd_server"
 	ConfigKeyMasterKDC               = "master_kdc"
@@ -251,6 +253,11 @@ var libDefaultSetters = map[string]libDefaultSetter{
 	ConfigKeySafeChecksumType: integerSetter(func(l *LibDefaults, v int) {
 		l.SafeChecksumType = v
 	}),
+	ConfigKeySPAKEPreauthGroups: func(l *LibDefaults, v string) error {
+		l.SPAKEPreauthGroups = splitETypeList(v)
+
+		return nil
+	},
 	ConfigKeyTicketLifetime: durationSetter(func(l *LibDefaults, v time.Duration) {
 		l.TicketLifetime = v
 	}),

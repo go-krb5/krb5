@@ -36,3 +36,11 @@ const sessionTestRealm = "TEST.GOKRB5"
 const u2uReferralRealm = "OTHER.EXAMPLE"
 
 const loopingRealm = "LOOP.EXAMPLE"
+
+// What PA-SPAKE has in a request.
+const (
+	noSPAKE       = ""
+	spakeSupport  = "support"
+	spakeResponse = "response"
+	timestamp     = "timestamp"
+)

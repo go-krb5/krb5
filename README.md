@@ -103,6 +103,9 @@ httpd, curl, OpenLDAP and PostgreSQL, as a client, a service or both. The
 - A service doesn't bind the authentication to the TLS connection by default, so it can be relayed. See
   `RequireChannelBinding` of the `service` package.
 - The replay cache is in the memory of one process, so another instance doesn't refuse a token that this one has seen.
+- A client with a password uses SPAKE if the KDC offers it, so that whoever records the login can't guess the password
+  offline. Set `disable_encrypted_timestamp` for the realm in `krb5.conf` if its KDCs all have SPAKE, as an attacker on the
+  network can otherwise hide the offer.
 - A client that logs in with a certificate doesn't check whether that of the KDC was revoked. See
   `VerifyPKINITCertificate` of the `client` package.
 - Delegating a credential gives the service complete use of the client's identity. See
@@ -147,6 +150,7 @@ Legend: ✅ supported, 🟡 partially supported, ❌ not supported.
 | [RFC 8062: Anonymity Support for Kerberos](https://datatracker.ietf.org/doc/html/rfc8062)                                       |   🟡   | Anonymous PKINIT of the client, such as for FAST. Services can refuse anonymous clients             |
 | [RFC 8070: PKINIT Freshness Extension](https://datatracker.ietf.org/doc/html/rfc8070)                                           |   ✅   | The client                                                                                          |
 | [RFC 8636: PKINIT Algorithm Agility](https://datatracker.ietf.org/doc/html/rfc8636)                                             |   ✅   | The client, with SHA-2                                                                              |
+| [RFC 9588: Kerberos SPAKE Pre-Authentication](https://datatracker.ietf.org/doc/html/rfc9588)                                    |   🟡   | The client, with edwards25519 and without a second factor                                           |
 | [RFC 3244: Kerberos Change Password and Set Password Protocols](https://datatracker.ietf.org/doc/html/rfc3244)                  |   ✅   | The client                                                                                          |
 | [RFC 4121: The Kerberos Version 5 GSS-API Mechanism: Version 2](https://datatracker.ietf.org/doc/html/rfc4121)                  |   ✅   | Including the delegation of credentials                                                             |
 | [RFC 1964: The Kerberos Version 5 GSS-API Mechanism](https://datatracker.ietf.org/doc/html/rfc1964)                             |   🟡   | The messages of RC4 and triple DES keys, only when these are registered                             |

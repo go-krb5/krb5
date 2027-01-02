@@ -164,8 +164,9 @@ a specification or file format leaves no other choice:
 
 The library could do better with these:
 
-  - 6.3.1, 9.1.1: FAST has to be enabled with client.FASTArmor. Without it, whoever records a login can guess the
-    password offline, and errors of the KDC aren't authenticated.
+  - 6.3.1, 9.1.1: FAST has to be enabled with client.FASTArmor. Without it, errors of the KDC aren't authenticated. Whoever
+    records a login can guess the password offline then, unless the KDC offers SPAKE. Whoever can change the errors can hide
+    that offer, which disable_encrypted_timestamp of the realm prevents.
   - 6.3.3: OTP isn't implemented, so a password or keytab is the only factor. client.NewWithCertificate can have a key in
     hardware.
   - 11.7.2, 13.3.3, 14.2.7: keys and passwords are in the memory of the process, and aren't overwritten after use.

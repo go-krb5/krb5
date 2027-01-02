@@ -68,7 +68,7 @@ those of the others are all of them.
 | [MS-PAC](docs/ledger/ms-pac.md) | Privilege Attribute Certificate Data Structure | 8 | 16 | 13 | 0 | 45 |
 | [MS-SFU](docs/ledger/ms-sfu.md) | Kerberos Protocol Extensions: Service for User and Constrained Delegation Protocol | 10 | 5 | 10 | 0 | 61 |
 | [MS-PKCA](docs/ledger/ms-pkca.md) | Public Key Cryptography for Initial Authentication (PKINIT) in Kerberos Protocol | 2 | 5 | 5 | 0 | 50 |
-| [RFC6113](docs/ledger/rfc6113.md) | A Generalized Framework for Kerberos Pre-Authentication | 38 | 9 | 8 | 0 | 27 |
+| [RFC6113](docs/ledger/rfc6113.md) | A Generalized Framework for Kerberos Pre-Authentication | 39 | 9 | 7 | 0 | 27 |
 | [RFC4556](docs/ledger/rfc4556.md) | Public Key Cryptography for Initial Authentication in Kerberos (PKINIT) | 13 | 6 | 7 | 0 | 19 |
 | [RFC5349](docs/ledger/rfc5349.md) | Elliptic Curve Cryptography (ECC) Support for PKINIT | 3 | 2 | 0 | 0 | 7 |
 | [RFC5652](docs/ledger/rfc5652.md) | Cryptographic Message Syntax (CMS) | 14 | 3 | 20 | 0 | 37 |
@@ -79,7 +79,7 @@ those of the others are all of them.
 | [RFC8070](docs/ledger/rfc8070.md) | PKINIT Freshness Extension | 6 | 1 | 0 | 0 | 9 |
 | [RFC8062](docs/ledger/rfc8062.md) | Anonymity Support for Kerberos | 12 | 4 | 2 | 0 | 12 |
 | [RFC6560](docs/ledger/rfc6560.md) | One-Time Password (OTP) Pre-Authentication | 0 | 1 | 25 | 0 | 31 |
-| [RFC9588](docs/ledger/rfc9588.md) | Kerberos Simple Password-Authenticated Key Exchange (SPAKE) Pre-authentication | 0 | 0 | 25 | 0 | 34 |
+| [RFC9588](docs/ledger/rfc9588.md) | Kerberos Simple Password-Authenticated Key Exchange (SPAKE) Pre-authentication | 22 | 0 | 3 | 0 | 34 |
 | [RFC6448](docs/ledger/rfc6448.md) | The Unencrypted Form of Kerberos 5 KRB-CRED Message | 3 | 2 | 0 | 0 | 7 |
 | [RFC7751](docs/ledger/rfc7751.md) | Kerberos Authorization Data Container Authenticated by Multiple Message Authentication Codes (MACs) | 1 | 1 | 1 | 0 | 12 |
 | [RFC8129](docs/ledger/rfc8129.md) | Authentication Indicator in Kerberos Tickets | 2 | 0 | 2 | 0 | 7 |
@@ -352,28 +352,6 @@ The requirements which no code refers to, as there is none for them.
 | RFC6560 §6.1 | MUST | Anonymous PKINIT is not used for an OTP that is sent to the KDC, unless the KDC has been verified. | There is no OTP pre-authentication. |
 | RFC6560 §6.5 | INFO | The policy of the client for the iteration count protects a short OTP. | There is no OTP pre-authentication, and no setting for an iteration count. |
 | RFC6560 §A | MUST | The ASN.1 module, in which AnyURI is a valid URI. | None of its types exist. |
-| RFC9588 §3.2 | MUST | Clients support PA-FX-COOKIE. The KDC keeps its state securely. | There is no SPAKE. The client returns PA-FX-COOKIE with its other mechanisms. |
-| RFC9588 §3.3 | MUST | KDC_ERR_MORE_PREAUTH_DATA_REQUIRED is supported. | There is no SPAKE, and the client takes this error as the end of the exchange. |
-| RFC9588 §4 | MUST | The full protocol and the edwards25519 group are supported, with the padata type PA-SPAKE. | There is no SPAKE pre-authentication, no PA-SPAKE type and no group. |
-| RFC9588 §4 | MAY | Edwards25519 is not offered or accepted by default. | There is no SPAKE pre-authentication. |
-| RFC9588 §4.2 | MUST | The client sends its groups. The KDC picks one and sends its public key and the second factors. | There is no SPAKESupport message, and SPAKEChallenge is not read. |
-| RFC9588 §4.3 | MUST | The client picks a scalar that the cofactor divides, computes the shared element and answers with a second factor that was offered. | There is no SPAKEResponse. |
-| RFC9588 §4.4 | MUST | The client answers encdata with encdata, or gives up. | There is no SPAKE pre-authentication. |
-| RFC9588 §4.5 | MUST | The reply key is replaced by K'[0], with the initial reply key as the base of all keys. | There is no SPAKE pre-authentication. |
-| RFC9588 §4.6 | MUST | The client answers a challenge in the first error directly, and goes on after KDC_ERR_PREAUTH_FAILED if it skipped the first pass. | There is no SPAKE pre-authentication. |
-| RFC9588 §4.6 | MAY | The client skips the first pass, and the KDC sends a challenge at once. | There is no SPAKE pre-authentication. |
-| RFC9588 §5 | MUST | The multiplier w is made from the initial reply key with PRF+. Scalars are not used again with another key. | There is no SPAKE pre-authentication. |
-| RFC9588 §6 | INFO | The transcript hash of the messages. | There is no transcript hash. |
-| RFC9588 §7 | MUST | The shared element is only used to derive keys, from the transcript, the inner request body and KRB-FX-CF2. | There is no key derivation of SPAKE. |
-| RFC9588 §8 | MUST | SF-NONE stands for no second factor and has no data. | There are no second-factor types. |
-| RFC9588 §10.1 | MUST | Public keys are verified to be in the group. Scalars are uniform and not used again for other keys. | There is no SPAKE pre-authentication. |
-| RFC9588 §10.3 | MUST | Computations with the key have no side channels, such as by their time. | There is no SPAKE pre-authentication. |
-| RFC9588 §12.1.2 | INFO | SF-NONE is 1. | There is no constant for SF-NONE. |
-| RFC9588 §12.2.2.1 | INFO | The parameters of the group edwards25519, which is 1. | The group is not implemented, nor are its constants M and N. |
-| RFC9588 §12.2.2.2 | INFO | The parameters of the group P-256, which is 2. | The group is not implemented, nor are its constants M and N. |
-| RFC9588 §12.2.2.3 | INFO | The parameters of the group P-384, which is 3. | The group is not implemented, nor are its constants M and N. |
-| RFC9588 §12.2.2.4 | INFO | The parameters of the group P-521, which is 4. | The group is not implemented, nor are its constants M and N. |
-| RFC9588 §A | INFO | The ASN.1 module. | None of its types exist. |
 | RFC8129 §A | INFO | The ASN.1 module, with AD-AUTHENTICATION-INDICATOR as a sequence of strings. | There is no type for AD-AUTHENTICATION-INDICATOR. |
 | ASVS v5.0.0-6.7.2 | L3 | A challenge has at least 64 bits and is unique. | The freshness token of the KDC is the challenge for a cryptographic device. The client doesn't check its length, and logs in without one if the KDC sends none. |
 | ASVS v5.0.0-6.8.4 | L2 | The strength and age of an authentication by an identity provider are verified if they matter. | The credentials of a client don't have the pre-authent and hw-authent flags or the authtime of its ticket, so a service can't check them. |
@@ -547,13 +525,12 @@ The requirements which the code does not implement in full, and the comments whi
 | MS-PKCA §2.2 | PARTIAL | PARTIAL [`package pkinit`](internal/pkinit/doc.go): the messages are those of RFC 4556, with the curves and the signatures that Windows has. SHA-1 is only verified, and only when it is allowed. |
 | MS-PKCA §2.2.3 | PARTIAL | PARTIAL [`asConversation.addPKINIT`](client/pkinit.go): PAChecksum2 is sent if the KDC has given a token, so that it knows such fields, or has refused SHA-1. It is not always sent, as Heimdal then misses the public key, which comes after it. |
 | MS-PKCA §3.1.5.1 | PARTIAL | PARTIAL [`Policy.verifyCertificate`](internal/pkinit/certificate.go): the configured name can be that of the domain, with id-pkinit-KPKdc. The certificate of a computer that logs in is not checked, as the KDC does that. |
-| RFC6113 §2.3 | PARTIAL | PARTIAL [`asConversation.proveKey`](client/as_xchange.go): only one mechanism is used: PKINIT for a client with a certificate, and otherwise the encrypted challenge with FAST or the encrypted timestamp without it. It is always the same, whether or not the KDC offers it. |
+| RFC6113 §2.3 | PARTIAL | PARTIAL [`asConversation.proveKey`](client/as_xchange.go): only one mechanism is used: PKINIT for a client with a certificate, and otherwise SPAKE if the KDC offers it. If not, it is the encrypted challenge with FAST or the encrypted timestamp without it, whether or not the KDC offers that. |
 | RFC6113 §5.4.4 | PARTIAL | PARTIAL [`FASTArmor.Error`](messages/fast.go): an error without FAST is taken as the KDC not accepting the armor. There is no other armor to try. |
 | RFC4556 §3.1.4 | NONE | NONE [`parseETypes`](config/enctypes.go): the numbers of CMS algorithms, such as rsaEncryption-EnvOID, are dropped here and never sent. |
 | RFC4556 §3.2.3 | PARTIAL | PARTIAL [`Ticket.verifyAuthorizationData`](messages/authorization_data.go): AD-INITIAL-VERIFIED-CAS outside of AD-IF-RELEVANT, which the KDC did not find acceptable, is refused. There is no policy that could accept it. |
 | RFC5349 §3 | PARTIAL | PARTIAL [`digests`](internal/cms/const.go): ecdsa-with-Sha1 is only verified, and only when SHA-1 is allowed. |
 | RFC8070 §7 | PARTIAL | PARTIAL [`asConversation.addPKINIT`](client/pkinit.go): a token is only used in the conversation that it was given for. There it is used again when the KDC asks for another group. |
-| RFC9588 §10.5 | NONE | NONE [`encryptedTimestamp`](client/as_xchange.go): there is no option to turn off the encrypted timestamp, for all realms or for one. |
 | RFC6251 §8 | PARTIAL | PARTIAL [`UseDialer`](client/settings.go): there is no setting that requires STARTTLS, for a realm or for all. A Dialer can, when it refuses UDP and fails without TLS. |
 
 ### MAY
@@ -634,7 +611,7 @@ The requirements which the code does not implement in full, and the comments whi
 | RFC3962 §8 | PARTIAL | PARTIAL [`asConversation.preAuthKey`](client/as_xchange.go): the iterations for pre-authentication without asking the KDC are those of the last login or the default. A site cannot configure them.<br>PARTIAL [`MaxS2KIterations`](crypto/common/const.go): the limit protects the client from a spoofed count, but a site cannot configure it.<br>PARTIAL [`checkIterationCount`](crypto/iteration_count.go): a low count from a spoofed reply is refused, but a site can only turn this off, not set another minimum. |
 | RFC8009 §3 | PARTIAL | PARTIAL [`KDF_HMAC_SHA2`](crypto/rfc8009/key_derivation.go): the length may be at most that of the hash. A longer one causes a panic rather than an error, but this library never asks for one. |
 | RFC8009 §5 | PARTIAL | PARTIAL [`DecryptData`](crypto/rfc8009/encryption.go): the ciphertext stealing is undone, but the new cipher state is not returned.<br>PARTIAL [`DecryptMessage`](crypto/rfc8009/encryption.go): the HMAC is of the ciphertext and should be verified before decrypting. It is verified after, but the plaintext is not returned if it is wrong. |
-| RFC8009 §8 | PARTIAL | PARTIAL [`encryptedTimestamp`](client/as_xchange.go): a password should be protected from offline dictionary attacks with a Kerberos extension or public keys. This timestamp allows them, and the encrypted challenge that FASTArmor uses doesn't. |
+| RFC8009 §8 | PARTIAL | PARTIAL [`encryptedTimestamp`](client/as_xchange.go): a password should be protected from offline dictionary attacks with a Kerberos extension or public keys. This timestamp allows them, and SPAKE and the encrypted challenge of FASTArmor don't. |
 | RFC4757 §3 | PARTIAL | PARTIAL [`UsageToMSMsgType`](crypto/rfc4757/msgtype.go): key usage 23, which signs messages of the GSS-API, is message type 13 here, where the table has 15 for them. The tokens of the gssapi package do not use this function. |
 | RFC4757 §5 | PARTIAL | NONE [`RC4HMAC.VerifyIntegrity`](crypto/rc4-hmac.go): the checksum is keyed with a key derived from the usage, but this takes the key given, so that it is false for a valid message unless that is the derived key. DecryptMessage does not use this.<br>PARTIAL [`EncryptMessage`](crypto/rfc4757/encryption.go): this is the function ENCRYPT, but for RC4-HMAC only. The export argument is ignored, so RC4-HMAC-EXP is not supported.<br>PARTIAL [`DecryptMessage`](crypto/rfc4757/encryption.go): this is the function DECRYPT, but for RC4-HMAC only, as the export argument is ignored. |
 | RFC4757 §6 | PARTIAL | PARTIAL [`KRB5Token.assertedSubkey`](spnego/krb5_token.go): a subkey of the client is used, but the service neither returns it nor suggests its own for RC4. The library never proposes a weaker encryption type. |
@@ -735,7 +712,6 @@ The requirements which the code does not implement in full, and the comments whi
 | MS-PKCA §3.1.5.1 | PARTIAL | PARTIAL [`asConversation.setReplyKey`](client/pkinit.go): only PA-PK-AS-REP is processed. That of the earlier draft is ignored. |
 | RFC6113 §2.3 | PARTIAL | PARTIAL [`asConversation.preAuthKey`](client/as_xchange.go): the first of preferred_preauth_types is the guess when no earlier error is known. The setting has pre-authentication types, but its number is used as an encryption type. |
 | RFC6113 §5.1 | PARTIAL | PARTIAL [`CombineKeys`](crypto/prf.go): KRB-FX-CF2 is here. KRB-FX-CF1, which only joins two passwords, is not. |
-| RFC6113 §5.2 | NONE | NONE [`asConversation.next`](client/as_xchange.go): KDC_ERR_MORE_PREAUTH_DATA_REQUIRED ends the exchange as well, as no mechanism here needs another round trip. |
 | RFC6113 §7.3 | NONE | NONE [`FASTArmor.protect`](messages/fast.go): no option is ever set, so the KDC isn't asked to hide the names of the client. |
 | RFC4556 §C | PARTIAL | PARTIAL [`Policy.verifyCertificate`](internal/pkinit/certificate.go): a certificate of Windows has no id-pkinit-san, and needs a configured host name. Those without id-pkinit-KPKdc are refused. |
 | RFC5652 §1 | PARTIAL | PARTIAL [`package cms`](internal/cms/doc.go): of the content types only ContentInfo and SignedData are implemented. |
@@ -743,8 +719,9 @@ The requirements which the code does not implement in full, and the comments whi
 | RFC8062 §4 | PARTIAL | PARTIAL [`NewAnonymous`](client/client.go): an anonymous ticket comes from anonymous PKINIT. There is no setting for a client with an identity to ask for one. |
 | RFC8062 §4.3 | NONE | NONE [`Ticket.verifyTransited`](messages/transited.go): any realm on the way is allowed for a client of the anonymous realm. It is treated like any other here, so its ticket can be refused. |
 | RFC6560 §5 | PARTIAL | NONE [`package errorcode`](iana/errorcode/const.go): there are no constants for 94 to 97, such as KDC_ERR_PIN_EXPIRED.<br>NONE [`package keyusage`](iana/keyusage/const.go): there is no constant for KEY_USAGE_OTP_REQUEST, which is 45. |
-| RFC9588 §11 | NONE | NONE [`package keyusage`](iana/keyusage/const.go): there is no constant for KEY_USAGE_SPAKE, which is 65. 28-511.  Reserved for future use in Kerberos and related protocols. 512-1023.  Reserved for uses internal to a Kerberos implementation. 1024.  Encryption for application use in protocols that do not specify key usage values 1025.  Checksums for application use in protocols that do not specify key usage values 1026-2047.  Reserved for application use. |
-| RFC9588 §12 | NONE | NONE [`package patype`](iana/patype/const.go): there is no constant for PA-SPAKE, which is 151. |
+| RFC9588 §12.2.2.2 | NONE | NONE [`package spake`](internal/spake/doc.go): there is no P-256, as the standard library has no supported way to add its points. |
+| RFC9588 §12.2.2.3 | NONE | NONE [`package spake`](internal/spake/doc.go): there is no P-384, for the same reason. |
+| RFC9588 §12.2.2.4 | NONE | NONE [`package spake`](internal/spake/doc.go): there is no P-521, for the same reason. |
 | RFC7751 §4 | NONE | NONE [`Ticket.GetPACType`](messages/ticket.go): there is no type for AD-CAMMAC, and nothing that verifies its svc-verifier. |
 | RFC7751 §6 | PARTIAL | NONE [`package keyusage`](iana/keyusage/const.go): there is no constant for the checksum of a Verifier-MAC, which is 64. |
 | RFC6251 §4 | NONE | NONE [`Config.GetKDCs`](config/hosts.go): the _kerberos-tls records of KDCs that support STARTTLS are not looked up. |
@@ -755,7 +732,7 @@ The requirements which the code does not implement in full, and the comments whi
 |---|---|---|
 | ASVS v5.0.0-2.2.1 | PARTIAL | PARTIAL [`AcceptUnknownAuthorizationData`](messages/authorization_data.go): unknown authorization data is refused unless this is given. An application which gives it accepts tickets without knowing what they are restricted to.<br>PARTIAL [`AllowMissingLogonInfo`](pac/pac_type.go): a PAC without logon information is refused unless this is given. An application which gives it accepts one without the groups of the user.<br>PARTIAL [`AcceptPACWithoutLogonInfo`](service/settings.go): with this option, a PAC that isn't complete is accepted, and the credentials have no groups.<br>PARTIAL [`AcceptMissingGSSAPIChecksum`](service/settings.go): with this option, a token without the checksum is accepted, and what the client asked for in it is unknown.<br>PARTIAL [`AcceptUnframedAPReq`](service/settings.go): with this option, a token without the framing is accepted, but verified like any other.<br>PARTIAL [`AcceptUnknownAuthorizationData`](service/settings.go): with this option, a ticket is accepted without knowing what it is restricted to.<br>PARTIAL [`NewPrincipalName`](types/principal_name.go): a name that isn't valid is used rather than refused. ParsePrincipalName refuses it.<br>PARTIAL [`ParseSPNString`](types/principal_name.go): a string that isn't valid is read rather than refused. ParsePrincipalName refuses it. |
 | ASVS v5.0.0-5.2.1 | NONE | NONE [`LoadCCache`](credentials/ccache.go): the size isn't checked before the whole file is read.<br>NONE [`Load`](keytab/keytab.go): the size isn't checked before the whole file is read. |
-| ASVS v5.0.0-6.3.1 | PARTIAL | PARTIAL [`encryptedTimestamp`](client/as_xchange.go): whoever records this timestamp can guess the password offline. With FASTArmor the encrypted challenge is sent instead, which prevents that.<br>SCOPE [`KRB5BasicAuthenticator.Authenticate`](service/authenticator.go): there is no limit for attempts. Limit their rate before this, and set a lockout in the KDC.<br>SCOPE [`SPNEGOKRB5Authenticate`](spnego/http.go): there is no limit for failed attempts. Limit them before this. |
+| ASVS v5.0.0-6.3.1 | PARTIAL | PARTIAL [`encryptedTimestamp`](client/as_xchange.go): whoever records this timestamp can guess the password offline. SPAKE, which is used if the KDC offers it, and FASTArmor prevent that. Without the latter, the setting DisableEncryptedTimestamp of the realm has to rule the timestamp out, as nothing authenticates the offer.<br>PARTIAL [`asConversation.useSPAKE`](client/spake.go): whoever records the login, or pretends to be the KDC, can't guess the password offline with it.<br>SCOPE [`KRB5BasicAuthenticator.Authenticate`](service/authenticator.go): there is no limit for attempts. Limit their rate before this, and set a lockout in the KDC.<br>SCOPE [`SPNEGOKRB5Authenticate`](spnego/http.go): there is no limit for failed attempts. Limit them before this. |
 | ASVS v5.0.0-7.2.1 | PARTIAL | SCOPE [`SessionManager`](service/settings.go): the session manager has to verify the tokens of sessions. |
 | ASVS v5.0.0-7.2.3 | PARTIAL | PARTIAL [`New`](credentials/credentials.go): the identifier is unique and from crypto/rand, but a version 4 UUID only has 122 random bits.<br>SCOPE [`SessionMgr`](service/settings.go): give the tokens of sessions at least 128 random bits. Those of credentials.Credentials.SessionID have fewer. |
 | ASVS v5.0.0-7.2.4 | PARTIAL | PARTIAL [`newSession`](spnego/http.go): each authentication makes a new session, but the session manager isn't asked to end the earlier one, so its New method has to. |

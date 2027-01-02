@@ -26,6 +26,7 @@ type Settings struct {
 	assumePreAuthentication atomic.Bool
 	preAuthEType            atomic.Int32
 	preAuthPAData           keptPAData
+	preAuthSPAKE            atomic.Bool
 	logger                  *log.Logger
 	dialer                  Dialer
 	armor                   *Client
@@ -243,7 +244,10 @@ func (s *Settings) DisablePAFXFAST() bool {
 	return s.disablePAFXFast
 }
 
-// AssumePreAuthentication used to configure the client to assume pre-authentication is required.
+// AssumePreAuthentication used to configure the client to assume pre-authentication is required. Its first login then
+// starts with an encrypted timestamp, before the KDC can offer SPAKE, unless the setting disable_encrypted_timestamp of
+// the realm rules that out. Without this option the client assumes it after the KDC has asked for it, and then starts
+// with SPAKE if the KDC has offered that.
 //
 // s := NewSettings(AssumePreAuthentication(true)).
 func AssumePreAuthentication(b bool) func(*Settings) {

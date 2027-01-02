@@ -7,30 +7,30 @@ section,qualifier,summary,status,reason
 2,INFO,Key words and terms.,N/A,It defines terms and conventions.
 3,INFO,Title of the prerequisites.,N/A,It has no text of its own.
 3.1,MUST,The KDC sends a PA-ETYPE-INFO2 with one entry.,N/A,It is for the KDC.
-3.2,MUST,Clients support PA-FX-COOKIE. The KDC keeps its state securely.,NONE,There is no SPAKE. The client returns PA-FX-COOKIE with its other mechanisms.
-3.3,MUST,KDC_ERR_MORE_PREAUTH_DATA_REQUIRED is supported.,NONE,"There is no SPAKE, and the client takes this error as the end of the exchange."
-4,MUST,"The full protocol and the edwards25519 group are supported, with the padata type PA-SPAKE.",NONE,"There is no SPAKE pre-authentication, no PA-SPAKE type and no group."
-4,MAY,Edwards25519 is not offered or accepted by default.,NONE,There is no SPAKE pre-authentication.
-4.1,SHOULD,The KDC offers SPAKE with an empty PA-SPAKE.,N/A,It is for the KDC. The client ignores the offer and uses the encrypted timestamp.
-4.2,MUST,The client sends its groups. The KDC picks one and sends its public key and the second factors.,NONE,"There is no SPAKESupport message, and SPAKEChallenge is not read."
+3.2,MUST,Clients support PA-FX-COOKIE. The KDC keeps its state securely.,,
+3.3,MUST,KDC_ERR_MORE_PREAUTH_DATA_REQUIRED is supported.,,
+4,MUST,"The full protocol and the edwards25519 group are supported, with the padata type PA-SPAKE.",,
+4,MAY,Edwards25519 is not offered or accepted by default.,,
+4.1,SHOULD,The KDC offers SPAKE with an empty PA-SPAKE.,N/A,It is for the KDC. The client uses SPAKE after the offer.
+4.2,MUST,The client sends its groups. The KDC picks one and sends its public key and the second factors.,,
 4.2,SHOULD,The KDC picks one of the groups of the client.,N/A,It is for the KDC.
 4.2,MAY,The KDC picks another group if it supports none of them.,N/A,It is for the KDC.
-4.3,MUST,"The client picks a scalar that the cofactor divides, computes the shared element and answers with a second factor that was offered.",NONE,There is no SPAKEResponse.
-4.4,MUST,"The client answers encdata with encdata, or gives up.",NONE,There is no SPAKE pre-authentication.
-4.5,MUST,"The reply key is replaced by K'[0], with the initial reply key as the base of all keys.",NONE,There is no SPAKE pre-authentication.
-4.6,MUST,"The client answers a challenge in the first error directly, and goes on after KDC_ERR_PREAUTH_FAILED if it skipped the first pass.",NONE,There is no SPAKE pre-authentication.
-4.6,MAY,"The client skips the first pass, and the KDC sends a challenge at once.",NONE,There is no SPAKE pre-authentication.
-5,MUST,The multiplier w is made from the initial reply key with PRF+. Scalars are not used again with another key.,NONE,There is no SPAKE pre-authentication.
-6,INFO,The transcript hash of the messages.,NONE,There is no transcript hash.
-7,MUST,"The shared element is only used to derive keys, from the transcript, the inner request body and KRB-FX-CF2.",NONE,There is no key derivation of SPAKE.
-8,MUST,SF-NONE stands for no second factor and has no data.,NONE,There are no second-factor types.
+4.3,MUST,"The client picks a scalar that the cofactor divides, computes the shared element and answers with a second factor that was offered.",,
+4.4,MUST,"The client answers encdata with encdata, or gives up.",,
+4.5,MUST,"The reply key is replaced by K'[0], with the initial reply key as the base of all keys.",,
+4.6,MUST,"The client answers a challenge in the first error directly, and goes on after KDC_ERR_PREAUTH_FAILED if it skipped the first pass.",,
+4.6,MAY,"The client skips the first pass, and the KDC sends a challenge at once.",,
+5,MUST,The multiplier w is made from the initial reply key with PRF+. Scalars are not used again with another key.,,
+6,INFO,The transcript hash of the messages.,,
+7,MUST,"The shared element is only used to derive keys, from the transcript, the inner request body and KRB-FX-CF2.",,
+8,MUST,SF-NONE stands for no second factor and has no data.,,
 9,MUST,The KDC sends PA-SPAKE-HINT only in an authentication set.,N/A,It is for the KDC.
 9,SHOULD,The KDC adds a hint to an authentication set.,N/A,It is for the KDC. There are no authentication sets in the client.
 9,MAY,The KDC leaves the data of the second factors out of the hint.,N/A,It is for the KDC.
 10,INFO,Title of the security considerations.,N/A,It has no text of its own.
-10.1,MUST,Public keys are verified to be in the group. Scalars are uniform and not used again for other keys.,NONE,There is no SPAKE pre-authentication.
+10.1,MUST,Public keys are verified to be in the group. Scalars are uniform and not used again for other keys.,,
 10.2,MUST,Specifications of second factors take into account that their challenge is not authenticated.,N/A,It is for authors of second-factor types.
-10.3,MUST,"Computations with the key have no side channels, such as by their time.",NONE,There is no SPAKE pre-authentication.
+10.3,MUST,"Computations with the key have no side channels, such as by their time.",,
 10.4,MUST,The KDC protects the cookie.,N/A,It is for the KDC.
 10.4,SHOULD,The KDC limits how long and for what a cookie is used.,N/A,It is for the KDC.
 10.5,SHOULD,"The client has an option to turn off the encrypted timestamp for a realm, and does not fall back to it when SPAKE has failed.",,
@@ -43,18 +43,18 @@ section,qualifier,summary,status,reason
 12,INFO,"The padata type PA-SPAKE is 151, and two registries are created.",,
 12.1,INFO,The registry of second-factor types.,N/A,It is for IANA.
 12.1.1,INFO,The template for second-factor types.,N/A,It is for IANA.
-12.1.2,INFO,SF-NONE is 1.,NONE,There is no constant for SF-NONE.
+12.1.2,INFO,SF-NONE is 1.,,
 12.2,INFO,The registry of groups.,N/A,It is for IANA.
 12.2.1,INFO,The template for groups.,N/A,It is for IANA.
 12.2.2,INFO,Title of the first groups.,N/A,It has no text of its own.
-12.2.2.1,INFO,"The parameters of the group edwards25519, which is 1.",NONE,"The group is not implemented, nor are its constants M and N."
-12.2.2.2,INFO,"The parameters of the group P-256, which is 2.",NONE,"The group is not implemented, nor are its constants M and N."
-12.2.2.3,INFO,"The parameters of the group P-384, which is 3.",NONE,"The group is not implemented, nor are its constants M and N."
-12.2.2.4,INFO,"The parameters of the group P-521, which is 4.",NONE,"The group is not implemented, nor are its constants M and N."
+12.2.2.1,INFO,"The parameters of the group edwards25519, which is 1.",,
+12.2.2.2,INFO,"The parameters of the group P-256, which is 2.",,
+12.2.2.3,INFO,"The parameters of the group P-384, which is 3.",,
+12.2.2.4,INFO,"The parameters of the group P-521, which is 4.",,
 13,INFO,References.,N/A,It is a list of references.
 13.1,INFO,Normative References.,N/A,It is a list of references.
 13.2,INFO,Informative References.,N/A,It is a list of references.
 A,MAY,The optional field of SPAKESecondFactor.,N/A,"It is only the OPTIONAL of ASN.1, which is not a requirement."
-A,INFO,The ASN.1 module.,NONE,None of its types exist.
+A,INFO,The ASN.1 module.,,
 B,INFO,How the constants M and N were generated.,N/A,It is a rationale.
-C,INFO,Test vectors for each group.,N/A,It has test vectors for a function that the library does not have.
+C,INFO,Test vectors for each group.,N/A,The tests have the vectors of edwards25519.

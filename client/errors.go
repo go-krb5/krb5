@@ -28,6 +28,11 @@ var ErrDestroyed = errors.New("the client was destroyed")
 // not for a KDC of the realm. Callers match against it with [errors.Is].
 var ErrUntrustedKDC = pkinit.ErrUntrustedKDC
 
+// ErrEncryptedTimestampDisabled is returned when the KDC requires pre-authentication and doesn't offer SPAKE, or has
+// refused its groups, and the configuration of the realm rules out the encrypted timestamp. Callers match against it
+// with [errors.Is].
+var ErrEncryptedTimestampDisabled = errors.New("the KDC did not use SPAKE, and the encrypted timestamp is disabled")
+
 var (
 	errWithoutPKINIT  = errors.New("the KDC did not use PKINIT for the client")
 	errWithoutAnchors = errors.New("there are no trust anchors for the certificate of the KDC")
