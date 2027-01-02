@@ -44,8 +44,8 @@ const (
 	ChecksumMaxDelegLen = 32767 - ChecksumDelegMinLen
 )
 
-// RFC2743 §1.2.5 (INFO / NONE): an initiator cannot be anonymous. The flag for that is declared but not in this mask.
-// RFC2744 §4.4 (INFO / NONE): an initiator cannot be anonymous. The flag for that is declared but not in this mask.
+// RFC2743 §1.2.5 (INFO / NONE): an initiator cannot ask to be anonymous. The flag for that is declared but not in this mask.
+// RFC2744 §4.4 (INFO / NONE): an initiator cannot ask to be anonymous. The flag for that is declared but not in this mask.
 const checksumFlagMask = ContextFlagDeleg | ContextFlagMutual | ContextFlagReplay |
 	ContextFlagSequence | ContextFlagConf | ContextFlagInteg |
 	0x000FF000

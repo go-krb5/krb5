@@ -55,6 +55,8 @@ MIT realm couldn't use services of the domain.
 
 #### Allowed, but good to know
 
+- **`client.NewAnonymous` doesn't work,** as the domain has no such principal: `KDC_ERR_C_PRINCIPAL_UNKNOWN`. Use the keytab of a computer for
+  `client.FASTArmor`.
 - **Use `client.PKINITHosts` to log in with a certificate,** with the name of the domain, if that of the domain controller only has its host name. That
   is so with those of an Active Directory certificate authority. Like [Heimdal](../heimdal/README.md), it only has RSA certificates and the group with 2048 bits.
 - **Services get RC4 tickets** unless `msDS-SupportedEncryptionTypes` of the account names AES, which was set for these tests. Call

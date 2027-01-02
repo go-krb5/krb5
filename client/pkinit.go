@@ -5,11 +5,15 @@
 package client
 
 import (
+	"crypto/subtle"
+	"errors"
 	"fmt"
 	"slices"
 
 	"github.com/go-krb5/krb5/asn1tools"
+	"github.com/go-krb5/krb5/crypto"
 	"github.com/go-krb5/krb5/iana/errorcode"
+	"github.com/go-krb5/krb5/iana/keyusage"
 	"github.com/go-krb5/krb5/iana/patype"
 	"github.com/go-krb5/krb5/internal/cms"
 	"github.com/go-krb5/krb5/internal/pkinit"
@@ -22,6 +26,9 @@ var defaultPKINITGroups = []PKINITGroup{PKINITGroupMODP2048, PKINITGroupP256, PK
 type pkinitState struct {
 	// The last request, or nil if it had no PA-PK-AS-REQ.
 	request *pkinit.Request
+
+	// The key of the reply, before FAST strengthens it.
+	replyKey types.EncryptionKey
 
 	// The group that the KDC has asked for, or zero.
 	group PKINITGroup
@@ -70,13 +77,19 @@ func (c *asConversation) addPKINIT(req *messages.ASReq) error {
 		token = freshnessToken(*c.krberr)
 	}
 
-	key, certificates := c.cl.Credentials.Certificate()
+	// RFC8062 §4.1.1 (MUST / FULL): an anonymous client uses Diffie-Hellman too, without a signature and certificates.
+	var signer *cms.Signer
+
+	if !c.cl.anonymous {
+		key, certificates := c.cl.Credentials.Certificate()
+		signer = &cms.Signer{Key: key, Certificates: certificates}
+	}
 
 	// MS-PKCA §2.2.3 (SHOULD / PARTIAL): PAChecksum2 is sent if the KDC has given a token, so that it knows such fields, or has
 	// refused SHA-1. It is not always sent, as Heimdal then misses the public key, which comes after it.
 	checksum2 := c.pkinit.checksum2 || token != nil
 
-	request, pa, err := pkinit.NewRequest(&cms.Signer{Key: key, Certificates: certificates}, group, body, req.ReqBody.Nonce, token, checksum2)
+	request, pa, err := pkinit.NewRequest(signer, group, body, req.ReqBody.Nonce, token, checksum2)
 	if err != nil {
 		return err
 	}
@@ -117,6 +130,56 @@ func (c *asConversation) setReplyKey(rep *messages.ASRep, asReq messages.ASReq, 
 	}
 
 	rep.SetReplyKey(key)
+	c.pkinit.replyKey = key
+
+	return nil
+}
+
+// Verifies that the KDC and the client have both contributed to the session key, so that nobody between the two can have the
+// same one with each.
+func (c *asConversation) verifyContribution(rep messages.ASRep) error {
+	if !c.cl.usesPKINIT() {
+		return nil
+	}
+
+	i := slices.IndexFunc(rep.PAData, func(pa types.PAData) bool { return pa.PADataType == patype.PA_PKINIT_KX })
+	if i < 0 {
+		// RFC8062 §7 (MUST / FULL): anonymous PKINIT without PA_PKINIT_KX is refused. If it is there, the session key has to be
+		// the combination of the two keys, for a client with a certificate as well.
+		if c.cl.anonymous {
+			return errors.New("AS Exchange Error: the KDC did not prove that the session key is from this key exchange")
+		}
+
+		return nil
+	}
+
+	var (
+		ed           types.EncryptedData
+		contribution types.EncryptionKey
+	)
+
+	if err := ed.Unmarshal(rep.PAData[i].PADataValue); err != nil {
+		return fmt.Errorf("AS Exchange Error: error reading the contribution of the KDC to the session key: %w", err)
+	}
+
+	b, err := crypto.DecryptEncPart(ed, c.pkinit.replyKey, keyusage.KEY_USAGE_PA_PKINIT_KX)
+	if err != nil {
+		return fmt.Errorf("AS Exchange Error: error decrypting the contribution of the KDC to the session key: %w", err)
+	}
+
+	if err = contribution.Unmarshal(b); err != nil {
+		return fmt.Errorf("AS Exchange Error: error reading the contribution of the KDC to the session key: %w", err)
+	}
+
+	key, err := crypto.CombineKeys(contribution, c.pkinit.replyKey, "PKINIT", "KEYEXCHANGE")
+	if err != nil {
+		return fmt.Errorf("AS Exchange Error: %w", err)
+	}
+
+	// ASVS v5.0.0-11.2.4 (L3 / FULL): the keys are compared in constant time.
+	if session := rep.DecryptedEncPart.Key; key.KeyType != session.KeyType || subtle.ConstantTimeCompare(key.KeyValue, session.KeyValue) != 1 {
+		return errors.New("AS Exchange Error: the session key is not from this key exchange")
+	}
 
 	return nil
 }

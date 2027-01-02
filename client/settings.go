@@ -121,14 +121,14 @@ func DisablePAFXFAST(b bool) func(*Settings) {
 //	host := client.NewWithKeytab("host/web.example.com", "EXAMPLE.COM", kt, cfg)
 //	cl := client.NewWithPassword("user", "EXAMPLE.COM", password, cfg, client.FASTArmor(host))
 //
+// A host without a key can be a client from NewAnonymous.
+//
 // The host can be from another realm, if there is a path from it to that of the client. Every login fails with
 // messages.ErrNoFAST if the KDC doesn't support FAST. In Active Directory it has to be enabled with the policy "KDC support
 // for claims, compound authentication and Kerberos armoring".
 //
 // RFC6113 §1.2 (MUST / FULL): with this setting the client has FAST with FX_FAST_ARMOR_AP_REQUEST and the encrypted
 // challenge. It always has the padata of section 5.2.
-// RFC6113 §5.4.1.1 (SHOULD / PARTIAL): the armor is a ticket from the keys of the host. There is no anonymous PKINIT for
-// hosts without one.
 func FASTArmor(host *Client) func(*Settings) {
 	return func(s *Settings) {
 		s.armor = host
@@ -161,9 +161,9 @@ const (
 	PKINITGroupP521     = pkinit.P521
 )
 
-// PKINITGroups sets the groups for the key exchange of a client from NewWithCertificate. The first one is used, and the
-// others only when the KDC refuses it and asks for them. By default these are PKINITGroupMODP2048, which most KDCs have,
-// PKINITGroupP256, PKINITGroupP384, PKINITGroupP521 and PKINITGroupMODP4096.
+// PKINITGroups sets the groups for the key exchange of a client from NewWithCertificate or NewAnonymous. The first one
+// is used, and the others only when the KDC refuses it and asks for them. By default these are PKINITGroupMODP2048,
+// which most KDCs have, PKINITGroupP256, PKINITGroupP384, PKINITGroupP521 and PKINITGroupMODP4096.
 func PKINITGroups(groups ...PKINITGroup) func(*Settings) {
 	return func(s *Settings) {
 		s.pkinitGroups = groups

@@ -370,7 +370,7 @@ func (k *ASRep) decryptEncPart(c *credentials.Credentials) (longTermKey, key typ
 }
 
 // Verify checks the validity of AS_REP message.
-func (k *ASRep) Verify(cfg *config.Config, creds *credentials.Credentials, asReq ASReq) (bool, error) {
+func (k *ASRep) Verify(cfg *config.Config, creds *credentials.Credentials, asReq ASReq) (bool, error) { //nolint:gocyclo // One check after the other, which are easier to audit together.
 	if err := k.verifyClient(asReq); err != nil {
 		return false, err
 	}
@@ -421,7 +421,12 @@ func (k *ASRep) Verify(cfg *config.Config, creds *credentials.Credentials, asReq
 
 	// RFC4120 §2 (MUST / NONE): the client has to confirm that the ticket meets its needs. The flags, the end time and
 	// the renew-till time are not compared to those that were requested.
-	// RFC8062 §4.3 (MUST / NONE): the anonymous flag is not checked when the request had the anonymous option.
+	// RFC8062 §4.3 (MUST / FULL): a ticket without the anonymous flag is refused when the request had the anonymous option,
+	// unless the client was anonymous itself.
+	if types.IsFlagSet(&asReq.ReqBody.KDCOptions, flags.RequestAnonymous) && !asReq.ReqBody.CName.IsAnonymous() && !types.IsFlagSet(&k.DecryptedEncPart.Flags, flags.Anonymous) {
+		return false, krberror.NewErrorf(krberror.KRBMsgError, "the ticket is not anonymous, although this was asked for")
+	}
+
 	if asReq.PAData.Contains(patype.PA_REQ_ENC_PA_REP) && types.IsFlagSet(&k.DecryptedEncPart.Flags, flags.EncPARep) {
 		// RFC6806 §11 (MUST / FULL): the reply is refused when the flag is set and the checksum is absent or wrong.
 		if err = k.verifyRequestChecksum(asReq, key); err != nil {
@@ -435,6 +440,16 @@ func (k *ASRep) Verify(cfg *config.Config, creds *credentials.Credentials, asReq
 // ASVS v5.0.0-2.2.3 (L2 / PARTIAL): the reply has to name the client that asked. With the canonicalize setting, which
 // is off by default, any name is accepted, and it isn't protected.
 func (k *ASRep) verifyClient(asReq ASReq) error {
+	if asReq.ReqBody.CName.IsAnonymous() {
+		// RFC8062 §4.1.1 (MUST / FULL): the realm of an anonymous client is the anonymous realm.
+		// RFC8062 §8 (MUST / FULL): a ticket that isn't for the anonymous principal is refused.
+		if !k.CName.IsAnonymous() || k.CRealm != types.AnonymousRealm {
+			return krberror.NewErrorf(krberror.KRBMsgError, "the response is for %s@%s and not for the anonymous client", k.CName.PrincipalNameString(), k.CRealm)
+		}
+
+		return nil
+	}
+
 	if types.IsFlagSet(&asReq.ReqBody.KDCOptions, flags.Canonicalize) {
 		// RFC6806 §3 (MAY / FULL): the reply can name another client when canonicalization was asked for.
 		// RFC6806 §6 (MAY / PARTIAL): another name of the client is accepted whether or not the reply shows that the
@@ -464,9 +479,10 @@ func (k *ASRep) verifyClient(asReq ASReq) error {
 // ASVS v5.0.0-2.2.3 (L2 / PARTIAL): the service in the encrypted part has to be the one that was asked for. The
 // unprotected copy in the ticket isn't compared, as it is for a TGS_REP.
 func (k *ASRep) verifyServer(asReq ASReq) error {
-	sname, srealm := asReq.ReqBody.SName, asReq.ReqBody.Realm
+	sent := asReq.ReqBody
+	sname, srealm := sent.SName, sent.Realm
 
-	if types.IsFlagSet(&asReq.ReqBody.KDCOptions, flags.Canonicalize) && k.CRealm != srealm {
+	if types.IsFlagSet(&sent.KDCOptions, flags.Canonicalize) && k.CRealm != srealm && !sent.CName.IsAnonymous() {
 		// RFC6806 §6 (SHOULD / FULL): the only other server name that is accepted is the ticket-granting service of the
 		// realm of the client.
 		// RFC6806 §13 (SHOULD / FULL): the only other server name that is accepted is the ticket-granting service of

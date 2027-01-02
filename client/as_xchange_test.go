@@ -391,7 +391,7 @@ func asRepReply(t *testing.T, req messages.ASReq, salt string) []byte {
 	return asRepWithKey(t, req, key, pas)
 }
 
-func asRepWithKey(t *testing.T, req messages.ASReq, key types.EncryptionKey, pas types.PADataSequence) []byte {
+func asRepWithKey(t *testing.T, req messages.ASReq, key types.EncryptionKey, pas types.PADataSequence, edits ...func(rep *messages.ASRep, enc *messages.EncKDCRepPart)) []byte {
 	t.Helper()
 
 	now := time.Now().UTC()
@@ -406,12 +406,6 @@ func asRepWithKey(t *testing.T, req messages.ASReq, key types.EncryptionKey, pas
 		SName:     req.ReqBody.SName,
 	}
 
-	b, err := enc.Marshal()
-	require.NoError(t, err)
-
-	ed, err := crypto.GetEncryptedData(b, key, keyusage.AS_REP_ENCPART, 0)
-	require.NoError(t, err)
-
 	rep := messages.ASRep{KDCRepFields: messages.KDCRepFields{
 		PVNO: iana.PVNO, MsgType: msgtype.KRB_AS_REP, PAData: pas, CRealm: req.ReqBody.Realm, CName: req.ReqBody.CName,
 		Ticket: messages.Ticket{
@@ -420,8 +414,17 @@ func asRepWithKey(t *testing.T, req messages.ASReq, key types.EncryptionKey, pas
 			SName:   req.ReqBody.SName,
 			EncPart: types.EncryptedData{EType: etypeID.AES256_CTS_HMAC_SHA1_96, KVNO: 1, Cipher: []byte("opaque to the client")},
 		},
-		EncPart: ed,
 	}}
+
+	for _, edit := range edits {
+		edit(&rep, &enc)
+	}
+
+	b, err := enc.Marshal()
+	require.NoError(t, err)
+
+	rep.EncPart, err = crypto.GetEncryptedData(b, key, keyusage.AS_REP_ENCPART, 0)
+	require.NoError(t, err)
 
 	out, err := rep.Marshal()
 	require.NoError(t, err)

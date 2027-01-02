@@ -57,6 +57,9 @@ type Implementation struct {
 	// PKINIT is set if its KDC accepts certificates.
 	PKINIT bool
 
+	// AnonymousPKINIT is set if its KDC gives tickets to anonymous clients.
+	AnonymousPKINIT bool
+
 	// PKINITCurves is set if its KDC has elliptic curves, for the key exchange and for certificates.
 	PKINITCurves bool
 

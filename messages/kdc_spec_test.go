@@ -218,6 +218,89 @@ func TestASRepVerifyShouldFollowCanonicalization(t *testing.T) {
 	}
 }
 
+// RFC 8062 Sections 4.1 and 4.2.
+func TestRequestsOfAnAnonymousClientShouldAskForAnonymity(t *testing.T) {
+	testCases := []struct {
+		name     string
+		have     types.PrincipalName
+		expected bool
+	}{
+		{name: "Anonymous", have: types.AnonymousPrincipalName(), expected: true},
+		{name: "User", have: types.NewPrincipalName(nametype.KRB_NT_PRINCIPAL, "testuser")},
+		{name: "OtherWellKnownName", have: types.PrincipalName{NameType: nametype.KRB_NT_WELLKNOWN, NameString: []string{"WELLKNOWN", "OTHER"}}},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			as, err := NewASReqForTGT("TEST.GOKRB5", config.New(), tc.have)
+			require.NoError(t, err)
+
+			key := types.EncryptionKey{KeyType: etypeID.AES256_CTS_HMAC_SHA1_96, KeyValue: make([]byte, 32)}
+
+			tgs, err := NewTGSReq(tc.have, types.AnonymousRealm, "TEST.GOKRB5", config.New(), Ticket{Realm: "TEST.GOKRB5"}, key,
+				types.NewServicePrincipalName("HTTP/host.test.gokrb5"), false)
+			require.NoError(t, err)
+
+			// The option is bit 16, which is the first of the third octet.
+			assert.Equal(t, tc.expected, as.ReqBody.KDCOptions.Bytes[2]&0x80 != 0)
+			assert.Equal(t, tc.expected, tgs.ReqBody.KDCOptions.Bytes[2]&0x80 != 0)
+		})
+	}
+}
+
+// RFC 8062 Section 4.3.
+func TestASRepVerifyShouldRequireTheAnonymityThatWasAskedFor(t *testing.T) {
+	testCases := []struct {
+		name     string
+		asked    bool
+		given    bool
+		expected string
+	}{
+		{name: "Given", asked: true, given: true},
+		{name: "NotGiven", asked: true, expected: "not anonymous"},
+		{name: "NotAskedFor"},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			const realm = "TEST.GOKRB5"
+
+			cfg, creds := config.New(), credentials.New("testuser", realm)
+
+			req, err := NewASReqForTGT(realm, cfg, creds.CName())
+			require.NoError(t, err)
+
+			now := time.Now().UTC()
+			key := types.EncryptionKey{KeyType: etypeID.AES256_CTS_HMAC_SHA1_96, KeyValue: make([]byte, 32)}
+			part := EncKDCRepPart{Key: key, Nonce: req.ReqBody.Nonce, Flags: types.NewKrbFlags(), AuthTime: now, EndTime: now.Add(time.Hour), SRealm: realm, SName: req.ReqBody.SName}
+
+			if tc.asked {
+				types.SetFlag(&req.ReqBody.KDCOptions, flags.RequestAnonymous)
+			}
+
+			if tc.given {
+				types.SetFlag(&part.Flags, flags.Anonymous)
+			}
+
+			b, err := part.Marshal()
+			require.NoError(t, err)
+
+			ed, err := crypto.GetEncryptedData(b, key, keyusage.AS_REP_ENCPART, 1)
+			require.NoError(t, err)
+
+			rep := ASRep{KDCRepFields{CName: creds.CName(), CRealm: realm, EncPart: ed}}
+			rep.SetReplyKey(key)
+
+			ok, err := rep.Verify(cfg, creds, req)
+			assert.Equal(t, tc.expected == "", ok)
+
+			if tc.expected != "" {
+				assert.ErrorContains(t, err, tc.expected)
+			}
+		})
+	}
+}
+
 // RFC 4120 Section 5.1.3.
 func TestKDCReqShouldLeaveOutEmptySequences(t *testing.T) {
 	req, err := NewASReqForTGT("TEST.GOKRB5", config.New(), types.NewPrincipalName(nametype.KRB_NT_PRINCIPAL, "testuser"))

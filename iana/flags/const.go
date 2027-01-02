@@ -7,8 +7,7 @@ package flags
 
 // Flag values for KRB5 messages and tickets.
 //
-// RFC8062 §3 (INFO / NONE): the anonymous option and ticket flag are bit 16. RequestAnonymous is 12, which is the
-// TransitedPolicyChecked flag of a ticket and unused in a request.
+// RFC8062 §3 (INFO / FULL): the anonymous option and ticket flag are bit 16.
 const (
 	Reserved               = 0
 	Forwardable            = 1
@@ -24,12 +23,13 @@ const (
 	PreAuthent             = 10
 	HWAuthent              = 11
 	OptHardwareAuth        = 11
-	RequestAnonymous       = 12
 	TransitedPolicyChecked = 12
 	OKAsDelegate           = 13
 	CNameInAddlTkt         = 14
 	EncPARep               = 15
 	Canonicalize           = 15
+	Anonymous              = 16
+	RequestAnonymous       = 16
 	DisableTransitedCheck  = 26
 	RenewableOK            = 27
 	EncTktInSkey           = 28

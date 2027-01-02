@@ -181,6 +181,16 @@ func ParseSPNString(spn string) (pn PrincipalName, realm string) {
 	return PrincipalName{NameType: nametype.KRB_NT_PRINCIPAL, NameString: strings.Split(spn, "/")}, realm
 }
 
+// AnonymousPrincipalName returns WELLKNOWN/ANONYMOUS, the name of every anonymous client.
+//
+// RFC8062 §3 (INFO / FULL): the anonymous principal has its name and type.
+func AnonymousPrincipalName() PrincipalName {
+	return PrincipalName{NameType: nametype.KRB_NT_WELLKNOWN, NameString: []string{principalNameWellKnown, principalNameAnonymous}}
+}
+
+// IsAnonymous says whether this is the name of an anonymous client, in the anonymous realm or any other.
+func (pn PrincipalName) IsAnonymous() bool { return pn.Equal(AnonymousPrincipalName()) }
+
 // ParsePrincipalName parses the single string form of a Kerberos principal name that RFC 1964 Section 2.1.1 defines,
 // <component>[/<component>...][@<realm>], and returns the name and the realm. The realm is "" when the string names
 // none.

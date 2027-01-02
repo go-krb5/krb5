@@ -13,9 +13,11 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/go-krb5/krb5/asn1tools"
+	"github.com/go-krb5/krb5/credentials"
 	"github.com/go-krb5/krb5/iana/addrtype"
 	"github.com/go-krb5/krb5/iana/adtype"
 	"github.com/go-krb5/krb5/iana/errorcode"
+	"github.com/go-krb5/krb5/iana/flags"
 	"github.com/go-krb5/krb5/iana/nametype"
 	"github.com/go-krb5/krb5/internal/fixture"
 	"github.com/go-krb5/krb5/keytab"
@@ -119,6 +121,58 @@ func TestVerifyAPREQShouldIgnoreTicketAddressesWithoutAClientAddressWhenSet(t *t
 	assert.True(t, creds.Authenticated())
 }
 
+// RFC 8062 Section 8.
+func TestVerifyAPREQShouldRefuseAnonymousClientsWhenSet(t *testing.T) {
+	t.Parallel()
+
+	named := func(realm string) func(etp *messages.EncTicketPart) {
+		return func(etp *messages.EncTicketPart) {
+			etp.CName, etp.CRealm = types.AnonymousPrincipalName(), realm
+			types.SetFlag(&etp.Flags, flags.Anonymous)
+		}
+	}
+
+	testCases := []struct {
+		name     string
+		have     func(etp *messages.EncTicketPart)
+		settings []func(*Settings)
+		expected bool
+	}{
+		{name: "AcceptedByDefault", have: named(types.AnonymousRealm), expected: true},
+		{name: "AcceptedByDefaultInAnotherRealm", have: named("TEST.GOKRB5"), expected: true},
+		{name: "AnonymousRealm", have: named(types.AnonymousRealm), settings: []func(*Settings){RefuseAnonymous(true)}},
+		{name: "OtherRealm", have: named("TEST.GOKRB5"), settings: []func(*Settings){RefuseAnonymous(true)}},
+		{name: "OnlyTheName", have: func(etp *messages.EncTicketPart) { etp.CName = types.AnonymousPrincipalName() }, settings: []func(*Settings){RefuseAnonymous(true)}},
+		{name: "OnlyTheFlag", have: func(etp *messages.EncTicketPart) { types.SetFlag(&etp.Flags, flags.Anonymous) }, settings: []func(*Settings){RefuseAnonymous(true)}},
+		{name: "ClientWithAnIdentity", have: func(*messages.EncTicketPart) {}, settings: []func(*Settings){RefuseAnonymous(true)}, expected: true},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			req, kt := interopAPReq(t, tc.have)
+
+			ok, creds, err := VerifyAPREQ(req, NewSettings(kt, tc.settings...))
+			assert.Equal(t, tc.expected, ok)
+
+			if tc.expected {
+				require.NoError(t, err)
+				assert.NotNil(t, creds)
+
+				return
+			}
+
+			assert.Nil(t, creds)
+
+			var krberr messages.KRBError
+
+			require.ErrorAs(t, err, &krberr)
+			assert.Equal(t, errorcode.KDC_ERR_POLICY, krberr.ErrorCode)
+		})
+	}
+}
+
 func TestVerifyAPREQShouldReturnNoCredentialsWithAnError(t *testing.T) {
 	t.Parallel()
 
@@ -188,7 +242,7 @@ func interopAPReq(t *testing.T, edit func(etp *messages.EncTicketPart)) (*messag
 	edit(&etp)
 	tkt.EncPart = resealEncTicketPart(t, etp, kt, sname)
 
-	req, err := messages.NewAPReq(tkt, sessionKey, newTestAuthenticator(t, *cl.Credentials))
+	req, err := messages.NewAPReq(tkt, sessionKey, newTestAuthenticator(t, *credentials.NewFromPrincipalName(etp.CName, etp.CRealm)))
 	require.NoError(t, err)
 
 	return &req, kt

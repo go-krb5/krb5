@@ -40,7 +40,6 @@ const (
 
 	// KRB_NT_WELLKNOWN: Well-known principal name, such as WELLKNOWN/ANONYMOUS; RFC 6111 Section 3.1.
 	//
-	// RFC8062 §3 (INFO / PARTIAL): this is the type of the anonymous principal. There are no constants for its name or
-	// for the anonymous realm, WELLKNOWN:ANONYMOUS.
+	// RFC8062 §3 (INFO / FULL): this is the type of the anonymous principal.
 	KRB_NT_WELLKNOWN int32 = 11
 )

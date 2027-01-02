@@ -41,6 +41,10 @@ type Client struct {
 	sessions    *sessions
 	cache       *Cache
 	canonical   atomic.Pointer[canonicalPrincipal]
+	anonymous   bool
+
+	// The realm of the ticket granting ticket of an anonymous client from a credential cache, which its own doesn't name.
+	cacheRealm string
 }
 
 // NewWithPassword creates a new client from a password credential.
@@ -81,6 +85,41 @@ func NewWithKeytab(username, realm string, kt *keytab.Keytab, krb5conf *config.C
 	}
 }
 
+// NewAnonymous creates a new client that logs in without an identity, with anonymous PKINIT. Its tickets are for
+// WELLKNOWN/ANONYMOUS@WELLKNOWN:ANONYMOUS. It is meant for FASTArmor, where the host has no key of its own:
+//
+//	host, err := client.NewAnonymous("EXAMPLE.COM", anchors, cfg)
+//	cl := client.NewWithPassword("user", "EXAMPLE.COM", password, cfg, client.FASTArmor(host))
+//
+// The KDC has to allow it, and shows who it is with its certificate. See NewWithCertificate for the anchors, and for what that
+// certificate has to have. The settings for PKINIT apply here as well.
+//
+// RFC8062 §4 (INFO / PARTIAL): an anonymous ticket comes from anonymous PKINIT. There is no setting for a client with an
+// identity to ask for one.
+// RFC8062 §5 (MAY / FULL): the anonymous principal with the anonymous realm is supported, with anonymous PKINIT.
+// RFC6113 §5.4.1.1 (SHOULD / FULL): a host without a key can use anonymous PKINIT for its armor. It verifies the KDC, so an
+// attacker can't be the other end of the armor.
+func NewAnonymous(realm string, anchors *x509.CertPool, krb5conf *config.Config, settings ...func(*Settings)) (*Client, error) {
+	if anchors == nil {
+		return nil, errWithoutAnchors
+	}
+
+	cl := &Client{
+		Credentials: credentials.NewFromPrincipalName(types.AnonymousPrincipalName(), realmOrDefault(realm, krb5conf)),
+		Config:      krb5conf,
+		settings:    NewSettings(settings...),
+		anonymous:   true,
+		sessions: &sessions{
+			Entries: make(map[string]*session),
+		},
+		cache: NewCache(),
+	}
+
+	cl.settings.pkinit.Anchors = anchors
+
+	return cl, nil
+}
+
 // NewWithCertificate creates a new client that logs in with a certificate and its private key, with PKINIT. A certificate of
 // the client comes first, followed by those that lead from it to a trust anchor of the KDC. The private key has to be a
 // [crypto.Signer] of RSA or ECDSA, and can be in hardware such as a smart card.
@@ -107,7 +146,7 @@ func NewWithCertificate(username, realm string, certificate tls.Certificate, anc
 	}
 
 	if anchors == nil {
-		return nil, errors.New("there are no trust anchors for the certificate of the KDC")
+		return nil, errWithoutAnchors
 	}
 
 	chain := make([]*x509.Certificate, 0, len(certificate.Certificate))
@@ -144,7 +183,7 @@ func realmOrDefault(realm string, krb5conf *config.Config) string {
 	return realm
 }
 
-// NewFromCCache create a client from a populated client cache.
+// NewFromCCache create a client from a populated client cache. That can be one of an anonymous client, such as from kinit -n.
 //
 // WARNING: A client created from CCache does not automatically renew TGTs and a failure will occur after the TGT expires.
 func NewFromCCache(c *credentials.CCache, krb5conf *config.Config, settings ...func(*Settings)) (*Client, error) {
@@ -157,13 +196,19 @@ func NewFromCCache(c *credentials.CCache, krb5conf *config.Config, settings ...f
 		},
 		cache: NewCache(),
 	}
-	spn := types.PrincipalName{
-		NameType:   nametype.KRB_NT_SRV_INST,
-		NameString: []string{tgsName, c.DefaultPrincipal.Realm},
+
+	// RFC8062 §4.1 (MUST / FULL): the name and realm of an anonymous client in the cache are used for later requests, which
+	// go to the realm that issued its ticket granting ticket.
+	if p := c.DefaultPrincipal; p.Realm == types.AnonymousRealm && p.PrincipalName.IsAnonymous() {
+		cl.cacheRealm = issuingRealm(c)
 	}
 
-	// RFC8062 §4.1 (MUST / PARTIAL): the name and realm of an anonymous client in the cache are used for later
-	// requests. A cache from anonymous PKINIT is refused, as its ticket granting ticket is not for the anonymous realm.
+	home := cl.homeRealm()
+	spn := types.PrincipalName{
+		NameType:   nametype.KRB_NT_SRV_INST,
+		NameString: []string{tgsName, home},
+	}
+
 	cred, ok := c.GetEntry(spn)
 	if !ok {
 		return cl, errors.New("TGT not found in CCache")
@@ -180,8 +225,8 @@ func NewFromCCache(c *credentials.CCache, krb5conf *config.Config, settings ...f
 	// ForwardedTGT consults to decide whether the TGT can be forwarded at all, and whether the forwarding request
 	// carries addresses, so a session built from a ccache has to answer those questions as well as one built by an
 	// AS exchange in addSession.
-	cl.sessions.Entries[c.DefaultPrincipal.Realm] = &session{
-		realm:      c.DefaultPrincipal.Realm,
+	cl.sessions.Entries[home] = &session{
+		realm:      home,
 		authTime:   cred.AuthTime,
 		startTime:  cred.StartTime,
 		endTime:    cred.EndTime,
@@ -226,7 +271,7 @@ func NewFromCCache(c *credentials.CCache, krb5conf *config.Config, settings ...f
 		)
 	}
 
-	allowed := map[string]bool{c.DefaultPrincipal.Realm: true}
+	allowed := map[string]bool{home: true}
 
 	for spn, e := range cl.cache.Entries {
 		e.okAsDelegatePath = okAsDelegatePath(issued, allowed, e.Ticket.Realm)
@@ -234,6 +279,17 @@ func NewFromCCache(c *credentials.CCache, krb5conf *config.Config, settings ...f
 	}
 
 	return cl, nil
+}
+
+// Returns the realm of the first ticket granting ticket that is for the realm which issued it, or an empty string.
+func issuingRealm(c *credentials.CCache) string {
+	for _, cred := range c.GetEntries() {
+		if n := cred.Server.PrincipalName.NameString; len(n) == 2 && n[0] == tgsName && n[1] == cred.Server.Realm {
+			return n[1]
+		}
+	}
+
+	return ""
 }
 
 type crossRealmTicket struct {
@@ -383,7 +439,7 @@ func (cl *Client) IsConfigured() (bool, error) {
 	}
 	// Client needs to have either a password, keytab, certificate or a session already (later when loading from CCache).
 	if !cl.hasCredentials() {
-		authTime, _, err := cl.sessionTimes(cl.Credentials.Domain())
+		authTime, _, err := cl.sessionTimes(cl.loginRealm())
 		if err != nil || authTime.IsZero() {
 			return false, errors.New("client has neither a keytab, a password nor a certificate set and no session")
 		}
@@ -391,7 +447,7 @@ func (cl *Client) IsConfigured() (bool, error) {
 
 	if !cl.Config.LibDefaults.DNSLookupKDC {
 		for _, r := range cl.Config.Realms {
-			if r.Realm == cl.Credentials.Domain() {
+			if r.Realm == cl.loginRealm() {
 				if len(r.KDC) > 0 {
 					return true, nil
 				}
@@ -405,8 +461,10 @@ func (cl *Client) IsConfigured() (bool, error) {
 }
 
 func (cl *Client) hasCredentials() bool {
-	return cl.Credentials.HasPassword() || cl.Credentials.HasKeytab() || cl.Credentials.HasCertificate()
+	return cl.Credentials.HasPassword() || cl.Credentials.HasKeytab() || cl.usesPKINIT()
 }
+
+func (cl *Client) usesPKINIT() bool { return cl.anonymous || cl.Credentials.HasCertificate() }
 
 // Login the client with the KDC via an AS exchange.
 func (cl *Client) Login() error {
@@ -415,7 +473,7 @@ func (cl *Client) Login() error {
 	}
 
 	if !cl.hasCredentials() {
-		_, endTime, err := cl.sessionTimes(cl.Credentials.Domain())
+		_, endTime, err := cl.sessionTimes(cl.loginRealm())
 		if err != nil {
 			return krberror.Errorf(err, krberror.KRBMsgError, "no user credentials available and error getting any existing session")
 		}
@@ -449,12 +507,12 @@ func (cl *Client) Login() error {
 	cl.setPrincipal(ASRep)
 
 	// The ticket granting service can be named by the realm that was asked for, where the client's realm has another name.
-	return cl.addHomeSession(ASRep.CRealm, ASRep.Ticket, ASRep.DecryptedEncPart, epoch)
+	return cl.addHomeSession(cl.homeRealm(), ASRep.Ticket, ASRep.DecryptedEncPart, epoch)
 }
 
 // AffirmLogin will only perform an AS exchange with the KDC if the client does not already have a TGT.
 func (cl *Client) AffirmLogin() (err error) {
-	_, endTime, err := cl.sessionTimes(cl.principal().realm)
+	_, endTime, err := cl.sessionTimes(cl.homeRealm())
 	if err != nil || time.Now().UTC().After(endTime) {
 		if err = cl.Login(); err != nil {
 			return fmt.Errorf("could not get valid TGT for client's realm: %w", err)
@@ -465,7 +523,7 @@ func (cl *Client) AffirmLogin() (err error) {
 }
 
 func (cl *Client) realmLogin(realm string) (err error) {
-	if realm == cl.principal().realm {
+	if realm == cl.homeRealm() {
 		if err = cl.Login(); err != nil {
 			return err
 		}
@@ -474,7 +532,7 @@ func (cl *Client) realmLogin(realm string) (err error) {
 	}
 
 	// The KDC may have referred the client to another realm when it logged in.
-	home := cl.principal().realm
+	home := cl.homeRealm()
 	if realm == home {
 		return nil
 	}

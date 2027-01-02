@@ -34,9 +34,15 @@ const maxAuthenticatorTimeLead = time.Second
 // MS-SFU §2.2.1 (MUST / FULL): the authentication package is always Kerberos.
 const PAForUserAuthPackage = "Kerberos"
 
+// AnonymousRealm is the realm of a client from anonymous PKINIT, which has shown nothing about who it is.
+//
+// RFC8062 §3 (INFO / FULL): the anonymous realm has its name.
+const AnonymousRealm = "WELLKNOWN:ANONYMOUS"
+
 const (
 	principalNameTGS       = "krbtgt"
 	principalNameWellKnown = "WELLKNOWN"
+	principalNameAnonymous = "ANONYMOUS"
 )
 
 // Supported encryption type bit flags, as carried in the msDS-SupportedEncryptionTypes attribute and in the

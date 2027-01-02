@@ -10,7 +10,7 @@ package keyusage
 // RFC6113 §6.2 (INFO / FULL): the usages from KEY_USAGE_FAST_REQ_CHKSUM to KEY_USAGE_ENC_CHALLENGE_KDC have their
 // numbers.
 // RFC6560 §5 (INFO / NONE): there is no constant for KEY_USAGE_OTP_REQUEST, which is 45.
-// RFC8062 §7 (INFO / NONE): there is no constant for KEY_USAGE_PA_PKINIT_KX, which is 44.
+// RFC8062 §7 (INFO / FULL): KEY_USAGE_PA_PKINIT_KX has its number.
 // RFC4120 §7.5.1 (INFO / FULL): all key usage numbers of the RFC are there. 16 and 17, which it reserves, are those of
 // Microsoft.
 const (
@@ -44,6 +44,7 @@ const (
 	GSSAPI_INITIATOR_SIGN          = 25
 	PA_S4U_X509_USER_REQUEST       = 26
 	PA_S4U_X509_USER_REPLY         = 27
+	KEY_USAGE_PA_PKINIT_KX         = 44
 	KEY_USAGE_FAST_REQ_CHKSUM      = 50
 	KEY_USAGE_FAST_ENC             = 51
 	KEY_USAGE_FAST_REP             = 52

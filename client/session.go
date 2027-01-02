@@ -409,7 +409,7 @@ func (cl *Client) renewTGT(s *session) error {
 
 	// RFC4120 §2.3 (INFO / PARTIAL): the renewal is always asked of the KDC of the client, which cannot renew a ticket
 	// that another realm issued after a referral.
-	_, tgsRep, _, err := cl.requestTicket(spn, cl.principal().realm, tgt, skey, true, o)
+	_, tgsRep, _, err := cl.requestTicket(spn, cl.homeRealm(), tgt, skey, true, o)
 	if err != nil {
 		return krberror.Errorf(err, krberror.KRBMsgError, "error renewing TGT for %s", realm)
 	}

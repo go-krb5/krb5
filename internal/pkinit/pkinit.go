@@ -151,8 +151,15 @@ func (r *Request) ReplyKey(policy Policy, rep Reply) (types.EncryptionKey, error
 		return types.EncryptionKey{}, fmt.Errorf("the KDC has chosen the key derivation function %s, which was not offered", info.KDF.ID)
 	}
 
+	// RFC 8636 Section 6 has the client as in the AS-REQ, where the realm is that of the KDC. MIT krb5 takes that of the
+	// principal, as RFC 8062 Section 4.1 has it for the reply.
+	crealm := rep.Realm
+	if rep.CName.IsAnonymous() {
+		crealm = types.AnonymousRealm
+	}
+
 	return kdfs[i].key(secret, rep.EType, exchange{
-		client: krb5PrincipalName{Realm: rep.Realm, Name: rep.CName},
+		client: krb5PrincipalName{Realm: crealm, Name: rep.CName},
 		server: krb5PrincipalName{Realm: rep.Realm, Name: rep.SName},
 		asReq:  rep.ASReq, pkASRep: rep.PAData,
 	})

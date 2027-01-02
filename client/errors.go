@@ -28,4 +28,7 @@ var ErrDestroyed = errors.New("the client was destroyed")
 // not for a KDC of the realm. Callers match against it with [errors.Is].
 var ErrUntrustedKDC = pkinit.ErrUntrustedKDC
 
-var errWithoutPKINIT = errors.New("the KDC did not use the certificate of the client")
+var (
+	errWithoutPKINIT  = errors.New("the KDC did not use PKINIT for the client")
+	errWithoutAnchors = errors.New("there are no trust anchors for the certificate of the KDC")
+)
