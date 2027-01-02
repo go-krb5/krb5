@@ -48,6 +48,12 @@ type Implementation struct {
 	// KDC is set if the KDC in the image is one of its own, rather than that of MIT krb5.
 	KDC bool
 
+	// FAST is set if its KDC protects its exchanges with it.
+	FAST bool
+
+	// NonconformingFAST is set if its KDC doesn't follow RFC 6113 with it, which a client has to accept.
+	NonconformingFAST bool
+
 	// Passwords is set if its KDC has a service which changes passwords.
 	Passwords bool
 
@@ -136,6 +142,9 @@ type Peer struct {
 
 	ID string
 	IP string
+
+	// Settings are those of the clients that the tests make.
+	Settings []func(*client.Settings)
 }
 
 // Conversation is a program of the peer that reads and writes tokens with their length in front.

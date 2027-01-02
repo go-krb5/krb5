@@ -26,6 +26,8 @@ type Settings struct {
 	preAuthPAData           keptPAData
 	logger                  *log.Logger
 	dialer                  Dialer
+	armor                   *Client
+	nonconformingFAST       bool
 }
 
 type keptPAData struct {
@@ -74,6 +76,7 @@ type Dialer interface {
 type jsonSettings struct {
 	DisablePAFXFast         bool
 	AssumePreAuthentication bool
+	FASTArmor               bool
 }
 
 // NewSettings creates a new client settings struct.
@@ -94,14 +97,50 @@ func NewSettings(settings ...func(*Settings)) *Settings {
 	return s
 }
 
-// DisablePAFXFAST used to configure the client to not use PA_FX_FAST.
+// DisablePAFXFAST used to configure the client to not send an empty PA-REQ-ENC-PA-REP, with which a KDC shows that the
+// request wasn't changed on the way. Despite its name it has nothing to do with FAST, which FASTArmor is for.
 //
 // s := NewSettings(DisablePAFXFAST(true)).
-//
-// RFC6113 §5.4 (MUST / NONE): there is no FAST. This option only decides whether an empty PA-REQ-ENC-PA-REP is sent.
 func DisablePAFXFAST(b bool) func(*Settings) {
 	return func(s *Settings) {
 		s.disablePAFXFast = b
+	}
+}
+
+// FASTArmor has the client protect its logins and its requests for service tickets with FAST (RFC 6113 Section 5.4), and
+// refuse the answers of a KDC that aren't. Nobody who records a login can then guess the password offline, and the errors
+// of the KDC can't be forged. Only the KDC of another realm than that of the client can issue service tickets without it.
+//
+// The ticket of the host is the armor. It is usually a client with the keytab of the machine, which logs in when it has
+// to and can be shared by any number of clients:
+//
+//	host := client.NewWithKeytab("host/web.example.com", "EXAMPLE.COM", kt, cfg)
+//	cl := client.NewWithPassword("user", "EXAMPLE.COM", password, cfg, client.FASTArmor(host))
+//
+// The host can be from another realm, if there is a path from it to that of the client. Every login fails with
+// messages.ErrNoFAST if the KDC doesn't support FAST. In Active Directory it has to be enabled with the policy "KDC support
+// for claims, compound authentication and Kerberos armoring".
+//
+// RFC6113 §1.2 (MUST / FULL): with this setting the client has FAST with FX_FAST_ARMOR_AP_REQUEST and the encrypted
+// challenge. It always has the padata of section 5.2.
+// RFC6113 §5.4.1.1 (SHOULD / PARTIAL): the armor is a ticket from the keys of the host. There is no anonymous PKINIT for
+// hosts without one.
+func FASTArmor(host *Client) func(*Settings) {
+	return func(s *Settings) {
+		s.armor = host
+	}
+}
+
+// AcceptNonconformingFAST accepts the replies of Heimdal 7 with FASTArmor. It doesn't strengthen the key of its reply, as
+// RFC 6113 Section 5.4.6 requires, and derives the key of its encrypted challenge in another way. Without this setting the
+// login fails with messages.ErrUnstrengthenedKey. It has no FAST for service tickets either, so requests for these aren't
+// protected with this setting.
+//
+// WARNING: whoever records the reply to a login can guess the password offline, as without FAST. The errors of a login are
+// still protected, and the password is still not exposed to a server that only pretends to be the KDC.
+func AcceptNonconformingFAST(b bool) func(*Settings) {
+	return func(s *Settings) {
+		s.nonconformingFAST = b
 	}
 }
 
@@ -117,7 +156,7 @@ func UseDialer(dialer Dialer) func(*Settings) {
 	}
 }
 
-// DisablePAFXFAST indicates is the client should disable the use of PA_FX_FAST.
+// DisablePAFXFAST indicates if the client should not send an empty PA-REQ-ENC-PA-REP.
 func (s *Settings) DisablePAFXFAST() bool {
 	return s.disablePAFXFast
 }
@@ -171,6 +210,7 @@ func (s *Settings) JSON() (string, error) {
 	js := jsonSettings{
 		DisablePAFXFast:         s.disablePAFXFast,
 		AssumePreAuthentication: s.assumePreAuthentication.Load(),
+		FASTArmor:               s.armor != nil,
 	}
 
 	b, err := json.MarshalIndent(js, "", "  ")

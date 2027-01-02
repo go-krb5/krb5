@@ -88,7 +88,7 @@ section,qualifier,summary,status,reason
 3.1.8,INFO,Public keys are used as MS-PKCA specifies.,N/A,It refers to another document.
 3.2,INFO,"The section says ""None"" or is only a heading.",N/A,It has no content.
 3.2.1,MUST,"An application must be able to set the parameters of a context, such as delegation and channel binding.",,
-3.2.1,SHOULD,"There should be settings to enable claims, to require FAST and to canonicalize the realm.",NONE,"Claims and FAST are not implemented. Only canonicalize can be configured, for all realms."
+3.2.1,SHOULD,"There should be settings to enable claims, to require FAST and to canonicalize the realm.",NONE,"Claims are not implemented. FAST is required with a setting of the client and canonicalize with one of the configuration, for all realms."
 3.2.2,INFO,A timer determines when a request to the KDC is sent again.,N/A,It refers to §3.2.6.
 3.2.3,MUST,The client must find the KDCs and start with an empty ticket cache.,,
 3.2.4,INFO,"The section says ""None"" or is only a heading.",N/A,It has no content.
@@ -99,7 +99,7 @@ section,qualifier,summary,status,reason
 3.2.5.1,INFO,"The options of the requests, when a TGT is forwarded, and the use of a KDC proxy.",,
 3.2.5.2,INFO,The parameters that set flags in the checksum of the authenticator.,,
 3.2.5.3,INFO,How a DC with the functional level of Windows Server 2012 is found.,NONE,The locator of MS-NRPC is not implemented. A KDC is only taken from the configuration or DNS.
-3.2.5.4,SHOULD,PA-SUPPORTED-ENCTYPES of the TGT should tell the client whether to use FAST.,NONE,FAST is not implemented.
+3.2.5.4,SHOULD,PA-SUPPORTED-ENCTYPES of the TGT should tell the client whether to use FAST.,NONE,The client does not read it. Whether FAST is used is a setting of the client.
 3.2.5.5,SHOULD,The client should ask for claims and use FAST.,,
 3.2.5.5,INFO,The client always sends a PA-PAC-REQUEST.,,
 3.2.5.6,SHOULD,A forwarded TGT should be asked for with the common encryption types.,,

@@ -6,6 +6,9 @@
 package client
 
 import (
+	"errors"
+	"fmt"
+
 	"github.com/go-krb5/krb5/iana/flags"
 	"github.com/go-krb5/krb5/krberror"
 	"github.com/go-krb5/krb5/messages"
@@ -24,7 +27,7 @@ func (cl *Client) requestTicket(spn types.PrincipalName, kdcRealm string, tgt me
 
 	// MS-KILE §3.2.5.7 (INFO / NONE): the request has neither KERB_AUTH_DATA_LOOPBACK nor PA-PAC-OPTIONS, and a new TGT
 	// from a full DC is not asked for when an RODC lacks the secrets.
-	// MS-KILE §3.2.5.7 (SHOULD / NONE): there is no FAST and no compound identity.
+	// MS-KILE §3.2.5.7 (SHOULD / PARTIAL): FAST is used when FASTArmor is set. There is no compound identity.
 	tgsReq, err = messages.NewTGSReq(p.name, p.realm, kdcRealm, cl.Config, tgt, sessionKey, spn, renewal)
 	if err != nil {
 		return tgsReq, tgsRep, o, krberror.Errorf(err, krberror.KRBMsgError, "TGS Exchange Error: failed to generate a new TGS_REQ")
@@ -43,31 +46,17 @@ func (cl *Client) TGSExchange(tgsReq messages.TGSReq, kdcRealm string, tgt messa
 }
 
 func (cl *Client) exchangeTGS(tgsReq messages.TGSReq, kdcRealm string, sessionKey types.EncryptionKey, referral int, o origin) (messages.TGSReq, messages.TGSRep, origin, error) {
-	var tgsRep messages.TGSRep
-
-	b, err := tgsReq.Marshal()
-	if err != nil {
-		return tgsReq, tgsRep, o, krberror.Errorf(err, krberror.EncodingError, "TGS Exchange Error: failed to marshal TGS_REQ")
+	tgsRep, _, err := cl.askTGS(tgsReq, kdcRealm, sessionKey)
+	if errors.Is(err, messages.ErrNoFAST) {
+		return tgsReq, tgsRep, o, fmt.Errorf("TGS Exchange Error: %w", err)
 	}
 
-	r, err := cl.sendToKDC(b, kdcRealm)
-	if err != nil {
-		if _, ok := err.(messages.KRBError); ok {
-			return tgsReq, tgsRep, o, krberror.Errorf(err, krberror.KDCError, "TGS Exchange Error: kerberos error response from KDC when requesting for %s", tgsReq.ReqBody.SName.PrincipalNameString())
-		}
-
-		return tgsReq, tgsRep, o, krberror.Errorf(err, krberror.NetworkingError, "TGS Exchange Error: issue sending TGS_REQ to KDC")
+	if e, ok := errors.AsType[messages.KRBError](err); ok {
+		return tgsReq, tgsRep, o, krberror.Errorf(e, krberror.KDCError, "TGS Exchange Error: kerberos error response from KDC when requesting for %s", tgsReq.ReqBody.SName.PrincipalNameString())
 	}
 
-	err = tgsRep.Unmarshal(r)
 	if err != nil {
-		return tgsReq, tgsRep, o, krberror.Errorf(err, krberror.EncodingError, "TGS Exchange Error: failed to process the TGS_REP")
-	}
-
-	// ASVS v5.0.0-9.1.1 (L1 / FULL): the reply is verified with the session key before its contents are used.
-	err = tgsRep.DecryptEncPart(sessionKey)
-	if err != nil {
-		return tgsReq, tgsRep, o, krberror.Errorf(err, krberror.EncodingError, "TGS Exchange Error: failed to process the TGS_REP")
+		return tgsReq, tgsRep, o, krberror.Errorf(err, krberror.KRBMsgError, "TGS Exchange Error: failed to get a TGS_REP")
 	}
 
 	// ASVS v5.0.0-2.2.3 (L2 / FULL): the reply has to match the request that was sent.
@@ -120,6 +109,79 @@ func (cl *Client) exchangeTGS(tgsReq messages.TGSReq, kdcRealm string, sessionKe
 	cl.keepTicket(tgsRep.Ticket, tgsRep.DecryptedEncPart, o)
 
 	return tgsReq, tgsRep, o, nil
+}
+
+// What every exchange with a ticket granting service has in common. The key it returns is the one that the KDC replies
+// with, which is the session key or the subkey of the request.
+func (cl *Client) askTGS(req messages.TGSReq, realm string, sessionKey types.EncryptionKey) (rep messages.TGSRep, replyKey types.EncryptionKey, err error) {
+	var armor *messages.FASTArmor
+
+	sent, replyKey := req, sessionKey
+
+	// A KDC without FAST for these requests ignores what is in it, so that it can't be used just in case.
+	if cl.settings.armor != nil && !cl.settings.nonconformingFAST {
+		var f messages.FASTArmor
+
+		if sent, f, replyKey, err = req.Armor(sessionKey); err != nil {
+			return rep, replyKey, err
+		}
+
+		armor = &f
+	}
+
+	b, err := sent.Marshal()
+	if err != nil {
+		return rep, replyKey, krberror.Errorf(err, krberror.EncodingError, "failed to marshal the TGS_REQ")
+	}
+
+	r, err := cl.sendToKDC(b, realm)
+	if e, ok := err.(messages.KRBError); ok {
+		// Wrapped with %w rather than krberror.Errorf, which does not implement Unwrap: the callers need errors.As to tell
+		// a refusal of the KDC from a network failure.
+		return rep, replyKey, fmt.Errorf("the KDC did not issue the ticket: %w", cl.tgsError(armor, e, req.ReqBody.Nonce, realm))
+	}
+
+	if err != nil {
+		return rep, replyKey, krberror.Errorf(err, krberror.NetworkingError, "failed to send the TGS_REQ to the KDC")
+	}
+
+	if err = rep.Unmarshal(r); err != nil {
+		return rep, replyKey, krberror.Errorf(err, krberror.EncodingError, "failed to process the TGS_REP")
+	}
+
+	// ASVS v5.0.0-9.1.1 (L1 / FULL): the reply is verified with the session key, or a key made from it, before its
+	// contents are used.
+	if armor == nil {
+		err = rep.DecryptEncPart(sessionKey)
+	} else if err = rep.Unarmor(*armor, sent); err == nil || cl.acceptsNoFAST(err, realm) {
+		err = rep.DecryptEncPartWithSubkey(replyKey)
+	}
+
+	if errors.Is(err, messages.ErrNoFAST) {
+		return rep, replyKey, err
+	}
+
+	if err != nil {
+		return rep, replyKey, krberror.Errorf(err, krberror.DecryptingError, "failed to decrypt the TGS_REP")
+	}
+
+	return rep, replyKey, nil
+}
+
+func (cl *Client) tgsError(armor *messages.FASTArmor, e messages.KRBError, nonce int, realm string) error {
+	err := protectedError(armor, e, nonce)
+	if cl.acceptsNoFAST(err, realm) {
+		return e
+	}
+
+	return err
+}
+
+// RFC6113 §5.4.3 (MAY / PARTIAL): FASTArmor is about the realm of the client. The KDC of another realm can do without
+// FAST. Its reply still has to be encrypted with the subkey, and a KDC with FAST strengthens that, so that removing the
+// PA-FX-FAST from its reply makes it useless.
+func (cl *Client) acceptsNoFAST(err error, realm string) bool {
+	return errors.Is(err, messages.ErrNoFAST) && realm != cl.principal().realm
 }
 
 func (cl *Client) referredRequest(req messages.TGSReq, rep messages.TGSRep, realm string) (messages.TGSReq, error) {

@@ -28,6 +28,14 @@ This was the package of Debian 13, `7.8.git20221117`. Everything works without s
 
   **Spec violation:** it has to be `PA-ETYPE-INFO2` if the client lists such an encryption type: [RFC 4120 Section 3.1.3](https://datatracker.ietf.org/doc/html/rfc4120#section-3.1.3).
 
+- **Use `client.AcceptNonconformingFAST`** with `client.FASTArmor`. The KDC doesn't strengthen the key of its reply, so whoever records it can guess
+  the password offline, as without FAST. Its encrypted challenge has the key that is meant for the client's. It has no FAST
+  for service tickets either. This is version 7.8; later ones weren't tried.
+
+  **Spec violation:** the KDC has to strengthen the key, and its challenge has a key of its own: [RFC 6113 Section 5.4.6](https://datatracker.ietf.org/doc/html/rfc6113#section-5.4.6).
+- **A wrong password is `KRB_AP_ERR_BAD_INTEGRITY` with FAST**, rather than `KDC_ERR_PREAUTH_FAILED`.
+- **Use AES for FAST.** The KDC can't read a request whose armor has a triple DES key, which that of MIT krb5 can.
+
 - **Use AES for separate signatures.** Those of `GSS_GetMIC` with triple DES have 2 bytes too many, and the library refuses them. Encrypted and
   signed messages with triple DES work.
 

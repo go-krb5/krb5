@@ -33,6 +33,7 @@ All of these are fixed. The tests name the section that they check.
 | A client that was referred to another realm couldn't get tickets there | [RFC 6806 Section 7](https://datatracker.ietf.org/doc/html/rfc6806#section-7) | `client` |
 | A reply without the checksum of the request was accepted, and one without `PA-FX-FAST` refused | [RFC 6806 Section 11](https://datatracker.ietf.org/doc/html/rfc6806#section-11) | `messages` |
 | Key usage 9 was translated to 8 for RC4 | [RFC 4757 Section 3](https://datatracker.ietf.org/doc/html/rfc4757#section-3) | `crypto` |
+| Random keys for triple DES had no parity, so MIT krb5 refused them | [RFC 3961 Section 6.3](https://datatracker.ietf.org/doc/html/rfc3961#section-6.3) | `types` |
 | The pseudo-random function of RC4 was that of another encryption type | [RFC 4757 Section 5](https://datatracker.ietf.org/doc/html/rfc4757#section-5) | `crypto` |
 | The pseudo-random function of AES and triple DES used too much of the hash | [RFC 3961 Section 5.3](https://datatracker.ietf.org/doc/html/rfc3961#section-5.3) | `crypto` |
 | Random keys for RC4 were hashed | [RFC 6113 Appendix A](https://datatracker.ietf.org/doc/html/rfc6113#appendix-A) | `crypto` |
@@ -48,7 +49,7 @@ Three more aren't about a specification:
 - It also ignored `service.AcceptPACWithoutLogonInfo` and `service.DecodePAC`, so it couldn't be used with the KDC of MIT krb5.
 - Times that a ticket doesn't have were written to a credential cache as a date in 2042 rather than as 0, so Heimdal took the ticket for one that isn't valid yet.
 
-These aren't violations, but are missing: FAST ([RFC 6113](https://datatracker.ietf.org/doc/html/rfc6113)), message protection for the acceptor of a context in `spnego`, which has to be set up with `gssapi`, and a context without SPNEGO, which the `GSSAPI` mechanism of SASL and PostgreSQL need. [Its test](internal/suite/peer.go) builds one from the token of `spnego`.
+These aren't violations, but are missing: message protection for the acceptor of a context in `spnego`, which has to be set up with `gssapi`, and a context without SPNEGO, which the `GSSAPI` mechanism of SASL and PostgreSQL need. [Its test](internal/suite/peer.go) builds one from the token of `spnego`.
 
 ## Others
 
@@ -57,6 +58,7 @@ These aren't violations, but are missing: FAST ([RFC 6113](https://datatracker.i
 | [MIT krb5](mit/README.md#spec-violations) | The PAC has no logon information | [MS-PAC Section 2.4](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-pac/3341cfa2-6ef5-42e0-b7bc-4544884bf399) | `service.AcceptPACWithoutLogonInfo` |
 | [Heimdal](heimdal/README.md#spec-violations) | `kpasswdd` doesn't listen on TCP | [RFC 3244 Section 2](https://datatracker.ietf.org/doc/html/rfc3244#section-2) | Nothing, unless `udp_preference_limit` is 1 |
 | [Heimdal](heimdal/README.md#spec-violations) | The salt is in `PA-PW-SALT` | [RFC 4120 Section 3.1.3](https://datatracker.ietf.org/doc/html/rfc4120#section-3.1.3) | Nothing |
+| [Heimdal](heimdal/README.md#spec-violations) | The key of a reply with FAST isn't strengthened, and its encrypted challenge has the key of the client's | [RFC 6113 Section 5.4.6](https://datatracker.ietf.org/doc/html/rfc6113#section-5.4.6) | `client.AcceptNonconformingFAST` |
 | [Apache Kerby](kerby/README.md#spec-violations) | The authenticator has no checksum of the GSS-API and no sequence number | [RFC 4121 Section 4.1.1](https://datatracker.ietf.org/doc/html/rfc4121#section-4.1.1) | `service.AcceptMissingGSSAPIChecksum`, and `gssapi.InitialReceiveSequenceNumber(math.MaxUint32)` |
 | [Apache Kerby](kerby/README.md#spec-violations) | The client waits for an AP-REP that it didn't ask for | [RFC 4120 Section 3.2.4](https://datatracker.ietf.org/doc/html/rfc4120#section-3.2.4) | `service.AnswerWithoutMutualRequest` |
 | [Apache Kerby](kerby/README.md#spec-violations) | The AP-REP is encrypted with the subkey of the client | [RFC 4120 Section 3.2.5](https://datatracker.ietf.org/doc/html/rfc4120#section-3.2.5) | `spnego.AcceptAPRepUnderSubkey` |

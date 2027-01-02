@@ -280,8 +280,8 @@ func sendTCP(conn net.Conn, b []byte) ([]byte, error) {
 	return rb, nil
 }
 
-// ASVS v5.0.0-9.1.1 (L1 / NONE): RFC 4120 has no MAC for a KRB-ERROR, so anyone on the network can make a request fail.
-// FAST (RFC 6113), which would protect it, isn't implemented.
+// ASVS v5.0.0-9.1.1 (L1 / PARTIAL): RFC 4120 has no MAC for a KRB-ERROR, so anyone on the network can make a request
+// fail. With FASTArmor the error of a login is only acted on if the KDC has protected it.
 func checkForKRBError(b []byte) (rb []byte, err error) {
 	var e messages.KRBError
 

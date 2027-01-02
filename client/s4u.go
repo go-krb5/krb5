@@ -120,7 +120,7 @@ func (cl *Client) S4U2Self(user types.PrincipalName, userRealm string) (messages
 		return tkt, dep, krberror.Errorf(err, krberror.KRBMsgError, "failed to generate an S4U2Self TGS_REQ")
 	}
 
-	rep, err := cl.onBehalfOfExchange(req, realm, sessionKey, user, userRealm)
+	rep, replyKey, err := cl.onBehalfOfExchange(req, realm, sessionKey, user, userRealm)
 	if err != nil {
 		return tkt, dep, fmt.Errorf("protocol transition for %s@%s: %w", user.PrincipalNameString(), userRealm, err)
 	}
@@ -130,7 +130,7 @@ func (cl *Client) S4U2Self(user types.PrincipalName, userRealm string) (messages
 	// ASVS v5.0.0-16.5.3 (L2 / FULL): a ticket that can't be checked in either way is refused.
 	// MS-SFU §3.1.5.1.2 (MUST / FULL): a reply without PA-S4U-X509-USER is only accepted when the ticket can be
 	// decrypted and is in the name of the user.
-	if err = rep.VerifyProtocolTransition(req, sessionKey); errors.Is(err, messages.ErrProtocolTransitionUnconfirmed) {
+	if err = rep.VerifyProtocolTransition(req, replyKey); errors.Is(err, messages.ErrProtocolTransitionUnconfirmed) {
 		err = cl.verifySelfTicket(rep.Ticket, user, userRealm, err)
 	}
 
@@ -219,7 +219,7 @@ func (cl *Client) S4U2Proxy(evidence messages.Ticket, user types.PrincipalName, 
 		return tkt, dep, krberror.Errorf(err, krberror.KRBMsgError, "failed to generate an S4U2Proxy TGS_REQ")
 	}
 
-	rep, err := cl.onBehalfOfExchange(req, realm, sessionKey, user, userRealm)
+	rep, _, err := cl.onBehalfOfExchange(req, realm, sessionKey, user, userRealm)
 	if err != nil {
 		return tkt, dep, fmt.Errorf("constrained delegation to %s on behalf of %s@%s: %w", spn, user.PrincipalNameString(), userRealm, err)
 	}
@@ -242,37 +242,19 @@ func (cl *Client) knownNotForwardable(evidence messages.Ticket) bool {
 	return !types.IsFlagSet(&evidence.DecryptedEncPart.Flags, flags.Forwardable)
 }
 
-func (cl *Client) onBehalfOfExchange(req messages.TGSReq, realm string, sessionKey types.EncryptionKey, user types.PrincipalName, userRealm string) (messages.TGSRep, error) {
-	var rep messages.TGSRep
-
-	b, err := req.Marshal()
-	if err != nil {
-		return rep, krberror.Errorf(err, krberror.EncodingError, "failed to marshal the TGS_REQ")
-	}
-
+func (cl *Client) onBehalfOfExchange(req messages.TGSReq, realm string, sessionKey types.EncryptionKey, user types.PrincipalName, userRealm string) (messages.TGSRep, types.EncryptionKey, error) {
 	// MS-SFU §3.1.5.2.3 (SHOULD / NONE): a KDC_ERR_BADOPTION is returned to the caller, without a try with another KDC.
-	r, err := cl.sendToKDC(b, realm)
+	rep, replyKey, err := cl.askTGS(req, realm, sessionKey)
 	if err != nil {
-		// Wrapped with %w rather than krberror.Errorf, which does not implement Unwrap: the caller needs errors.As
-		// to recover a KRB_ERROR and tell a KDC refusal from a network failure.
-		return rep, fmt.Errorf("the KDC did not issue the ticket: %w", err)
-	}
-
-	if err = rep.Unmarshal(r); err != nil {
-		return rep, krberror.Errorf(err, krberror.EncodingError, "failed to process the TGS_REP")
-	}
-
-	// ASVS v5.0.0-9.1.1 (L1 / FULL): the reply is verified with the session key before its contents are used.
-	if err = rep.DecryptEncPart(sessionKey); err != nil {
-		return rep, krberror.Errorf(err, krberror.DecryptingError, "failed to decrypt the TGS_REP")
+		return rep, replyKey, err
 	}
 
 	// ASVS v5.0.0-2.2.3 (L2 / FULL): the reply has to match the request and the user it was for.
 	if ok, err := rep.VerifyOnBehalfOf(cl.Config, req, user, userRealm); !ok {
-		return rep, krberror.Errorf(err, krberror.KRBMsgError, "the TGS_REP is not valid")
+		return rep, replyKey, krberror.Errorf(err, krberror.KRBMsgError, "the TGS_REP is not valid")
 	}
 
 	cl.Log("ticket for %s issued in the name of %s@%s (EndTime: %v)", rep.Ticket.SName.PrincipalNameString(), user.PrincipalNameString(), userRealm, rep.DecryptedEncPart.EndTime)
 
-	return rep, nil
+	return rep, replyKey, nil
 }

@@ -15,6 +15,7 @@ func TestInterop(t *testing.T) {
 		Name:      "mit-ldap",
 		ETypes:    suite.MITETypes,
 		KDC:       true,
+		FAST:      true,
 		Passwords: true,
 		CCache:    true,
 		Aliases:   true,
