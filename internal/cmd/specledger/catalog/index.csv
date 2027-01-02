@@ -39,6 +39,8 @@ MS-PAC,Privilege Attribute Certificate Data Structure,all,,
 MS-SFU,Kerberos Protocol Extensions: Service for User and Constrained Delegation Protocol,all,,
 RFC6113,A Generalized Framework for Kerberos Pre-Authentication,all,,
 RFC4556,Public Key Cryptography for Initial Authentication in Kerberos (PKINIT),all,,
+RFC5349,Elliptic Curve Cryptography (ECC) Support for PKINIT,all,,
+RFC5652,Cryptographic Message Syntax (CMS),all,,
 RFC8636,PKINIT Algorithm Agility,all,,
 RFC8070,PKINIT Freshness Extension,all,,
 RFC8062,Anonymity Support for Kerberos,all,,
@@ -50,7 +52,6 @@ RFC8129,Authentication Indicator in Kerberos Tickets,all,,
 RFC6251,Using Kerberos Version 5 over the Transport Layer Security (TLS) Protocol,all,,
 ASVS,OWASP Application Security Verification Standard 5.0.0,all,,
 RFC4557,OCSP Support for PKINIT,none,NONE,There is no PKINIT.
-RFC5349,Elliptic Curve Cryptography (ECC) Support for PKINIT,none,NONE,There is no PKINIT.
 RFC4401,A Pseudo-Random Function (PRF) API Extension for the GSS-API,none,NONE,There is no GSS_Pseudo_random. RFC7802 has the mechanism for it.
 RFC5178,GSS-API Internationalization and Domain-Based Service Names and Name Type,none,NONE,There are no domain-based service names.
 RFC5179,GSS-API Domain-Based Service Names Mapping for the Kerberos V GSS Mechanism,none,NONE,There are no domain-based service names.
