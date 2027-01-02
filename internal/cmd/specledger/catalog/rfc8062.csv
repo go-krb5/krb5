@@ -19,7 +19,7 @@ section,qualifier,summary,status,reason
 6,MUST,Names have the syntax of RFC 1964. An initiator that asked for anonymity does not send a token without it.,,
 6,RECOMMENDED,"Portable initiators use default credentials, and ask for anonymity with anon_req_flag only.",N/A,It is for applications that use the C API of GSS-API.
 6,MAY,There is a way to ask for the anonymous principal with a realm that is not anonymous.,NONE,There is no way to ask for it in gssapi or spnego.
-7,MUST,"The client refuses anonymous PKINIT without PA_PKINIT_KX, or with a session key that is not the combination of the two keys.",NONE,There is no PKINIT. PA_PKINIT_KX is ignored.
+7,MUST,"The client refuses anonymous PKINIT without PA_PKINIT_KX, or with a session key that is not the combination of the two keys.",NONE,There is no anonymous PKINIT. PA_PKINIT_KX is ignored.
 7,SHOULD,The KDC sends PA_PKINIT_KX for clients that are not anonymous too.,N/A,It is for the KDC.
 7,INFO,PA_PKINIT_KX is encrypted with the key usage number 44.,,
 7.1,INFO,"The function KRB-FX-CF2, as in RFC 6113.",,

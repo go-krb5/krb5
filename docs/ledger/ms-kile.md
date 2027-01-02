@@ -98,7 +98,7 @@ Kerberos Protocol Extensions. See the [ledger](../../LEDGER.md) for what the ter
 | §3.1.5.12 | INFO | FULL | A request with a target sets a password, and one without changes it. | FULL [`ChangePasswdData`](../../kadmin/change_passwd_data.go): the target is always given to set a password. A client changes its own password with the older version of the protocol, which has no target. |
 | §3.1.6 | INFO | N/A | The section says "None" or is only a heading. | It has no content. |
 | §3.1.7 | INFO | N/A | The section says "None" or is only a heading. | It has no content. |
-| §3.1.8 | INFO | N/A | Public keys are used as MS-PKCA specifies. | It refers to another document. |
+| §3.1.8 | INFO | N/A | Public keys are used as MS-PKCA specifies. | It refers to MS-PKCA, which has a ledger of its own. |
 | §3.2 | INFO | N/A | The section says "None" or is only a heading. | It has no content. |
 | §3.2.1 | MUST | PARTIAL | An application must be able to set the parameters of a context, such as delegation and channel binding. | PARTIAL [`krb5TokenOptions`](../../spnego/krb5_token.go): the application can set the channel binding, delegation, mutual authentication, and replay and sequence detection. There is no datagram style and no unverified target name. |
 | §3.2.1 | SHOULD | NONE | There should be settings to enable claims, to require FAST and to canonicalize the realm. | Claims are not implemented. FAST is required with a setting of the client and canonicalize with one of the configuration, for all realms. |

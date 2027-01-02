@@ -7,7 +7,7 @@ package adtype
 
 // Authenticator type IDs.
 //
-// RFC4556 §3.1.3 (INFO / NONE): there is no constant for AD_INITIAL_VERIFIED_CAS, which is 9.
+// RFC4556 §3.1.3 (INFO / FULL): ADInitialVerifiedCAs has the number of AD_INITIAL_VERIFIED_CAS.
 // RFC6113 §6.3 (INFO / FULL): the types from ADAuthenticationStrength to ADFXFastUsed have their numbers.
 // RFC7751 §6 (INFO / FULL): ADCAMMAC has the number of AD-CAMMAC.
 // RFC8129 §4 (INFO / FULL): ADAuthenticationIndicator has the number of AD-AUTHENTICATION-INDICATOR.
@@ -21,6 +21,7 @@ const (
 	ADMandatoryTicketExtensions   int32 = 6
 	ADInTicketExtensions          int32 = 7
 	ADMandatoryForKDC             int32 = 8
+	ADInitialVerifiedCAs          int32 = 9
 	OSFDCE                        int32 = 64
 	SESAME                        int32 = 65
 	ADOSFDCEPKICertID             int32 = 66
@@ -31,7 +32,7 @@ const (
 	ADAuthenticationIndicator     int32 = 97
 	ADWin2KPAC                    int32 = 128
 	ADEtypeNegotiation            int32 = 129
-	// Reserved values                   9-63.
+	// Reserved values                   10-63.
 
 	// ADAuthDataAPOptions carries the KILE AP options of MS-KILE Section 2.2.5. A client that expects its
 	// applications to supply channel bindings sends it inside the first AD-IF-RELEVANT element of the AP-REQ

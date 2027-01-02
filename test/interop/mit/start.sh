@@ -40,6 +40,8 @@ cat > ${dir}/krb5.conf <<EOF
  .interop.test = INTEROP.TEST
 EOF
 
+/pki.sh ${dir}/pki
+
 # Only the KDC of the realms on the way knows the path, so that of INTEROP.TEST can't check it.
 { cat ${dir}/krb5.conf; printf '[capaths]\n FAR.TEST = {\n  INTEROP.TEST = HUB.TEST\n }\n'; } > ${dir}/krb5-far.conf
 
@@ -53,7 +55,10 @@ realm() {
   database_name = ${dir}/$1
   key_stash_file = ${dir}/$1.stash
 ${module:+  database_module = ${module}
-}  acl_file = ${dir}/kadm5.acl
+}  pkinit_identity = FILE:${dir}/pki/kdc.pem,${dir}/pki/kdc.key
+  pkinit_anchors = FILE:${dir}/pki/ca.pem
+  pkinit_require_freshness = true
+  acl_file = ${dir}/kadm5.acl
   max_renewable_life = 7d
   reject_bad_transit = false
   supported_enctypes = aes256-cts:normal aes128-cts:normal aes256-sha2:normal aes128-sha2:normal des3-cbc-sha1:normal rc4-hmac:normal camellia256-cts:normal camellia128-cts:normal

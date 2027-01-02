@@ -12,10 +12,11 @@ import (
 
 func TestInterop(t *testing.T) {
 	suite.Run(t, suite.Implementation{
-		Name:      "mit-ldap",
-		ETypes:    suite.MITETypes,
-		KDC:       true,
-		FAST:      true,
+		Name:   "mit-ldap",
+		ETypes: suite.MITETypes,
+		KDC:    true,
+		FAST:   true,
+		PKINIT: true, PKINITCurves: true, PKINITGroups: true, PKINITKeyDerivation: true,
 		Passwords: true,
 		CCache:    true,
 		Aliases:   true,

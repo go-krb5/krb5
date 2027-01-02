@@ -16,6 +16,7 @@ func TestInterop(t *testing.T) {
 		ETypes:            suite.EveryEType,
 		KDC:               true,
 		FAST:              true,
+		PKINIT:            true,
 		NonconformingFAST: true,
 		Passwords:         true,
 		CCache:            true,

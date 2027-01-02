@@ -54,6 +54,18 @@ type Implementation struct {
 	// NonconformingFAST is set if its KDC doesn't follow RFC 6113 with it, which a client has to accept.
 	NonconformingFAST bool
 
+	// PKINIT is set if its KDC accepts certificates.
+	PKINIT bool
+
+	// PKINITCurves is set if its KDC has elliptic curves, for the key exchange and for certificates.
+	PKINITCurves bool
+
+	// PKINITGroups is set if its KDC has the group with 4096 bits, and asks for another than that with 1024 bits.
+	PKINITGroups bool
+
+	// PKINITKeyDerivation is set if its KDC has the functions of RFC 8636.
+	PKINITKeyDerivation bool
+
 	// Passwords is set if its KDC has a service which changes passwords.
 	Passwords bool
 

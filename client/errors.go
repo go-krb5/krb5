@@ -6,6 +6,8 @@ package client
 
 import (
 	"errors"
+
+	"github.com/go-krb5/krb5/internal/pkinit"
 )
 
 // ErrNotForwardable is returned when the client's TGT cannot be forwarded because the KDC did not mark it
@@ -21,3 +23,9 @@ var ErrEvidenceNotForwardable = errors.New("the ticket of the user is not forwar
 // ErrDestroyed is returned when Client.Destroy was called while the client logged in or followed a referral. Callers
 // match against it with [errors.Is].
 var ErrDestroyed = errors.New("the client was destroyed")
+
+// ErrUntrustedKDC is returned when a client logs in with a certificate, and that of the KDC isn't from a trust anchor or
+// not for a KDC of the realm. Callers match against it with [errors.Is].
+var ErrUntrustedKDC = pkinit.ErrUntrustedKDC
+
+var errWithoutPKINIT = errors.New("the KDC did not use the certificate of the client")

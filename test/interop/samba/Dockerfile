@@ -18,12 +18,12 @@ FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a63
 
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-      gcc libc6-dev krb5-user ldb-tools libkrb5-dev python3-samba samba samba-ad-dc samba-ad-provision samba-dsdb-modules winbind \
+      gcc libc6-dev krb5-user ldb-tools libkrb5-dev openssl python3-samba samba samba-ad-dc samba-ad-provision samba-dsdb-modules winbind \
  && rm -rf /var/lib/apt/lists/*
 
 COPY internal/peer/gsspeer.c /src/
 RUN gcc -Wall -Werror -o /usr/local/bin/gsspeer /src/gsspeer.c $(krb5-config --cflags --libs gssapi)
 
 COPY samba/trust.py /usr/local/bin/trust
-COPY samba/start.sh /start.sh
+COPY samba/start.sh internal/peer/pki.sh /
 ENTRYPOINT ["/start.sh"]

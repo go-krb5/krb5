@@ -49,8 +49,14 @@ MIT realm couldn't use services of the domain.
 
   **Spec violation:** they get a ticket, without a PAC if no user of the domain is set for them: [MS-KILE Section 3.3.5.7.2](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-kile/be1b20cd-b320-41f7-851c-4991538f4029).
 
+- **The signature of its PKINIT reply has a wrong version and tag** where it identifies its certificate. The library reads it.
+
+  **Spec violation:** the version is 3, and the tag of the identifier is implicit: [RFC 5652 Section 5.3](https://datatracker.ietf.org/doc/html/rfc5652#section-5.3).
+
 #### Allowed, but good to know
 
+- **Use `client.PKINITHosts` to log in with a certificate,** with the name of the domain, if that of the domain controller only has its host name. That
+  is so with those of an Active Directory certificate authority. Like [Heimdal](../heimdal/README.md), it only has RSA certificates and the group with 2048 bits.
 - **Services get RC4 tickets** unless `msDS-SupportedEncryptionTypes` of the account names AES, which was set for these tests. Call
   `crypto.RegisterDeprecatedRC4HMAC` if you can't change that. [RFC 8429 Section 7](https://datatracker.ietf.org/doc/html/rfc8429#section-7) recommends to have them off.
 - **Pre-authentication is always asked for,** also from users who are set to not need it. [RFC 4120 Section 3.1.3](https://datatracker.ietf.org/doc/html/rfc4120#section-3.1.3) leaves that to the KDC.

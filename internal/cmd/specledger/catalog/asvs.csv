@@ -143,8 +143,8 @@ section,qualifier,summary,status,reason
 6.6.2,L2,Out-of-band requests and codes only work for the login they were made for.,N/A,The library has no out-of-band codes.
 6.6.3,L2,Out-of-band codes are protected from guessing by a rate limit.,N/A,The library has no out-of-band codes.
 6.6.4,L3,"Push notifications are limited, to prevent push bombing.",N/A,The library sends no push notifications.
-6.7.1,L3,Certificates which verify authentication are stored so that they can't be modified.,NONE,"PKINIT isn't implemented, so there is no authentication with certificates."
-6.7.2,L3,A challenge has at least 64 bits and is unique.,NONE,"PKINIT isn't implemented, so there is no challenge for a cryptographic device."
+6.7.1,L3,Certificates which verify authentication are stored so that they can't be modified.,,
+6.7.2,L3,A challenge has at least 64 bits and is unique.,NONE,"The freshness token of the KDC is the challenge for a cryptographic device. The client doesn't check its length, and logs in without one if the KDC sends none."
 6.8.1,L2,"A user of one identity provider can't be taken for one of another, such as with the same name.",,
 6.8.2,L2,"The signatures of authentication assertions, such as JWT or SAML, are always validated.",,
 6.8.3,L2,SAML assertions are only accepted once.,,
@@ -245,7 +245,7 @@ section,qualifier,summary,status,reason
 11.5.1,L2,What must not be guessed is from a cryptographic random generator and has at least 128 bits.,,
 11.5.2,L3,The random generator is secure under heavy demand too.,N/A,The library has no generator of its own. crypto/rand uses that of the operating system.
 11.6.1,L2,"Keys and signatures are generated with approved algorithms, and keys are not weak ones.",,
-11.6.2,L3,Keys are exchanged with approved algorithms and secure parameters.,N/A,"The library has no public-key exchange, as PKINIT isn't implemented."
+11.6.2,L3,Keys are exchanged with approved algorithms and secure parameters.,,
 11.7.1,L3,The memory is fully encrypted while sensitive data is in use.,SCOPE,"Run the application on hardware which encrypts its memory, such as with AMD SEV or Intel TDX."
 11.7.2,L3,"As little data as possible is exposed during processing, and it is encrypted again as soon as possible.",,
 12.1.1,L1,"Only the recommended versions of TLS are enabled, and the latest is preferred.",,

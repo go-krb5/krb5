@@ -85,7 +85,7 @@ section,qualifier,summary,status,reason
 3.1.5.12,INFO,"A request with a target sets a password, and one without changes it.",,
 3.1.6,INFO,"The section says ""None"" or is only a heading.",N/A,It has no content.
 3.1.7,INFO,"The section says ""None"" or is only a heading.",N/A,It has no content.
-3.1.8,INFO,Public keys are used as MS-PKCA specifies.,N/A,It refers to another document.
+3.1.8,INFO,Public keys are used as MS-PKCA specifies.,N/A,"It refers to MS-PKCA, which has a ledger of its own."
 3.2,INFO,"The section says ""None"" or is only a heading.",N/A,It has no content.
 3.2.1,MUST,"An application must be able to set the parameters of a context, such as delegation and channel binding.",,
 3.2.1,SHOULD,"There should be settings to enable claims, to require FAST and to canonicalize the realm.",NONE,"Claims are not implemented. FAST is required with a setting of the client and canonicalize with one of the configuration, for all realms."

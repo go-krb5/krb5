@@ -39,6 +39,17 @@ cat > /etc/krb5.conf <<EOF
  .${domain} = ${realm}
 EOF
 
+# Only the KDC reads the copy of this file with the certificate, which has the host name of the domain controller only.
+/pki.sh /var/krb5/pki windows
+cp /etc/krb5.conf /var/krb5/krb5.conf
+cat >> /var/krb5/krb5.conf <<EOF
+[kdc]
+ enable-pkinit = yes
+ pkinit_identity = FILE:/var/krb5/pki/kdc.pem,/var/krb5/pki/kdc.key
+ pkinit_anchors = FILE:/var/krb5/pki/ca.pem
+ pkinit_principal_in_certificate = yes
+EOF
+
 t() { samba-tool "$@" >/dev/null; }
 
 t domain passwordsettings set --min-pwd-age=0 --history-length=0
@@ -76,7 +87,6 @@ t domain exportkeytab /var/krb5/user.keytab --principal=user
 cp /var/krb5/service.keytab /etc/krb5.keytab
 
 # The tests limit the encryption types of the clients in /etc/krb5.conf, which the domain controller must not read.
-cp /etc/krb5.conf /var/krb5/krb5.conf
 KRB5_CONFIG=/var/krb5/krb5.conf samba --foreground --no-process-group --debug-stdout >/var/log/samba.log 2>&1 &
 i=0
 until echo Passw0rd-user | KRB5CCNAME=/tmp/ready kinit user >/dev/null 2>&1; do

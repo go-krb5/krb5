@@ -168,6 +168,20 @@ func TestVerifyRefuses(t *testing.T) {
 	}{
 		{name: "Valid", have: func(*SignedData) {}},
 		{name: "ValidAttributes", have: resign(ct, md)},
+		{name: "Heimdal", have: func(s *SignedData) {
+			sum := hash(crypto.SHA512, []byte("content"))
+			resign(ct, attribute{Type: oidMessageDigest, Values: []asn1.RawValue{{FullBytes: must(asn1.Marshal(sum))}}})(s)
+
+			s.signers[0].DigestAlgorithm.Algorithm = digests[2].oid
+			s.signers[0].SID = asn1.RawValue{Class: asn1.ClassContextSpecific, IsCompound: true, Bytes: must(asn1.Marshal(signer.Certificates[0].SubjectKeyId))}
+		}},
+		// RFC 5754 Section 2 and 3.2.
+		{name: "ParametersOfTheDigest", have: func(s *SignedData) { s.signers[0].DigestAlgorithm.Parameters = asn1.NullRawValue }},
+		{name: "ParametersOfTheSignature", have: func(s *SignedData) { s.signers[0].SignatureAlgorithm.Parameters = asn1.NullRawValue }},
+		{name: "NoParametersOfTheSignature", have: func(s *SignedData) { s.signers[0].SignatureAlgorithm.Parameters = asn1.RawValue{} }},
+		{name: "OtherKeyIdentifier", have: func(s *SignedData) {
+			s.signers[0].SID = asn1.RawValue{Class: asn1.ClassContextSpecific, Bytes: []byte("other")}
+		}, expected: "certificate of the signer is missing"},
 		{name: "OtherContent", have: func(s *SignedData) { s.Content = []byte("other") }, expected: "not what was signed"},
 		{name: "OtherContentType", have: func(s *SignedData) { s.ContentType = kdcContent }, expected: "rather than"},
 		{name: "OtherSignature", have: func(s *SignedData) { s.signers[0].Signature[10] ^= 1 }, expected: "signature of the content is invalid"},
@@ -193,11 +207,11 @@ func TestVerifyRefuses(t *testing.T) {
 				Issuer: asn1.RawValue{FullBytes: impostor.Certificates[0].RawIssuer}, SerialNumber: impostor.Certificates[0].SerialNumber,
 			}))}
 		}, expected: "signature of the content is invalid"},
-		{name: "OtherVersion", have: func(s *SignedData) { s.signers[0].Version = 3 }, expected: "version 3"},
+		{name: "OtherVersion", have: func(s *SignedData) { s.signers[0].Version = 2 }, expected: "version 2"},
 		{name: "TwoSigners", have: func(s *SignedData) { s.signers = append(s.signers, s.signers[0]) }, expected: "2 signers"},
 		{name: "OtherAlgorithm", have: func(s *SignedData) { s.signers[0].SignatureAlgorithm.Algorithm = oidRSA }, expected: "signature of the content is invalid"},
 		{name: "UnknownAlgorithm", have: func(s *SignedData) { s.signers[0].SignatureAlgorithm.Algorithm = contentType() }, expected: "not supported"},
-		{name: "MixedAlgorithms", have: func(s *SignedData) { s.signers[0].DigestAlgorithm.Algorithm = digests[1].oid }, expected: "not supported"},
+		{name: "MixedAlgorithms", have: func(s *SignedData) { s.signers[0].DigestAlgorithm.Algorithm = digests[1].oid }, expected: "not what was signed"},
 		{name: "MD5", have: func(s *SignedData) {
 			s.signers[0].DigestAlgorithm.Algorithm = asn1.ObjectIdentifier{1, 2, 840, 113549, 2, 5}
 		}, expected: "not supported"},
@@ -330,7 +344,7 @@ func certificate(t *testing.T, key crypto.Signer, name string) *x509.Certificate
 	require.NoError(t, err)
 
 	template := &x509.Certificate{
-		SerialNumber: serial, Subject: pkix.Name{CommonName: name}, NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(time.Hour),
+		SerialNumber: serial, Subject: pkix.Name{CommonName: name}, SubjectKeyId: []byte(name), NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(time.Hour),
 	}
 
 	b, err := x509.CreateCertificate(rand.Reader, template, template, key.Public(), key)
