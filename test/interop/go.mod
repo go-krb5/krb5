@@ -8,7 +8,7 @@ replace github.com/go-krb5/krb5 => ../..
 
 require (
 	github.com/go-krb5/krb5 v0.1.0
-	github.com/go-krb5/x v0.4.1
+	github.com/go-krb5/x v0.5.0
 	github.com/stretchr/testify v1.12.1
 )
 
