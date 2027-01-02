@@ -3,11 +3,11 @@ section,qualifier,summary,status,reason
 2,INFO,"Key words and terms, such as the AS reply key.",N/A,It defines terms and conventions.
 3,INFO,"Overview of the extensions: a signed request, and a reply with a key from Diffie-Hellman or public key encryption.",N/A,It is an introduction.
 3.1,INFO,"Title of the definitions, requirements and constants.",N/A,It has no text of its own.
-3.1.1,MUST,"The AES encryption types for the reply key, sha-1WithRSAEncryption, Diffie-Hellman, and the EKU and id-pkinit-san of certificates.",NONE,"There is no PKINIT. Only the AES encryption types exist, not the signatures, the key exchange or the certificate checks."
+3.1.1,MUST,"The AES encryption types for the reply key, sha-1WithRSAEncryption, Diffie-Hellman, and the EKU and id-pkinit-san of certificates.",,
 3.1.2,MUST,"With public key encryption, rsaEncryption and des-ede3-cbc are supported.",NONE,There is no delivery of the reply key by public key encryption.
 3.1.2,SHOULD,Delivery of the reply key by public key encryption is supported.,NONE,There is no delivery of the reply key by public key encryption.
 3.1.3,MUST,All structures are encoded in DER.,NONE,There are no types for the structures of PKINIT.
-3.1.3,SHOULD,CMS objects are encoded in DER.,NONE,There is no CMS.
+3.1.3,SHOULD,CMS objects are encoded in DER.,,
 3.1.3,INFO,"The numbers of the padata, authorization data and typed data types and of the error codes.",,
 3.1.4,MUST,The encryption type numbers for CMS algorithms are not used in an EncryptedData.,,
 3.1.4,SHOULD,A client adds these numbers to the etype field of its request for the algorithms that it supports.,,
@@ -29,7 +29,7 @@ section,qualifier,summary,status,reason
 3.2.3.2,RECOMMENDED,RSA keys of at least 2048 bits are supported.,NONE,There is no delivery of the reply key by public key encryption.
 3.2.3.2,SHOULD,"The KDC picks a chain that the client trusts, and the first algorithm of the client that it supports.",N/A,It is for the KDC.
 3.2.3.2,MAY,The KDC adds originatorInfo and unprotectedAttrs.,NONE,There is no EnvelopedData that could be read with them.
-3.2.4,MUST,"The client verifies the signature, asChecksum and certificate of the KDC, with the name of the TGS in id-pkinit-san or another binding, and id-pkinit-KPKdc.",NONE,There is no PKINIT. PA_PK_AS_REP is ignored in a reply.
+3.2.4,MUST,"The client verifies the signature, asChecksum and certificate of the KDC, with the name of the TGS in id-pkinit-san or another binding, and id-pkinit-KPKdc.",,
 3.3,MUST,"The client can send the certificates for a path to its own, and validate that of the KDC with those in the reply.",NONE,"There is no PKINIT, and no setting for certificates."
 3.4,MUST,The client ignores the value of PA_PK_AS_REQ in an error. The KDC leaves it empty.,,
 3.4,SHOULD,The KDC returns KDC_ERR_PREAUTH_FAILED when its policy needs PKINIT.,N/A,It is for the KDC.

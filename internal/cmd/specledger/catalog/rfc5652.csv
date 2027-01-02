@@ -1,0 +1,75 @@
+section,qualifier,summary,status,reason
+1,INFO,What the syntax is for.,,
+1.1,INFO,The versions of the syntax.,N/A,It is an introduction.
+1.1.1,INFO,What is different from PKCS #7 version 1.5.,N/A,It lists changes.
+1.1.2,INFO,What is different from RFC 2630.,N/A,It lists changes.
+1.1.3,INFO,What is different from RFC 3369.,N/A,It lists changes.
+1.1.4,INFO,What is different from RFC 3852.,N/A,It lists changes.
+1.2,INFO,Key words.,N/A,It defines terms and conventions.
+1.3,INFO,How version numbers are assigned.,N/A,It is a rationale.
+2,MUST,"ContentInfo, SignedData and EnvelopedData"" are what an implementation has; the others are optional.",NONE,"There is no EnvelopedData, as the reply key is never encrypted with a public key. SignedData is implemented."
+2,MAY,The other content types can be implemented.,NONE,Only SignedData is implemented.
+3,MUST,ContentInfo has the type of the content and the content.,,
+3,SHOULD,Protocols say how their content types are used.,N/A,It is for authors of protocols.
+4,INFO,The content type id-data for any octets.,N/A,PKINIT has content types of its own.
+5,INFO,Overview of the signed content and how it is made.,N/A,It is an introduction. What it leads to is in its subsections.
+5.1,MUST,The version follows from the content. Versions of SignerInfo and algorithms that are not implemented are handled gracefully.,,
+5.1,MAY,"Any number of digest algorithms, certificates, CRLs and signers, and the certificate of the signer is included.",,
+5.2,MUST,Without a signer the content type is id-data and the content is left out.,,
+5.2,INFO,The type of the content and the content.,N/A,"It defines the type. Content that is not included is refused, as it is not what was signed."
+5.2.1,MAY,Content of PKCS #7 that is not an OCTET STRING is supported.,NONE,Only an OCTET STRING is read.
+5.3,MUST,"The version goes with how the signer is identified, and both forms are received. The signed attributes are in DER and have the content type and digest.",,
+5.3,SHOULD,The digest algorithm is among those of the SignedData.,,
+5.3,MAY,A sender uses one form to identify the signer. A digest algorithm that is not listed is refused.,,
+5.4,MUST,"The digest is over the content, and then over the attributes with the tag of a SET.",,
+5.5,MUST,The signature is an OCTET STRING.,,
+5.6,MUST,"The digest is calculated by the recipient, and has to match the attribute, as the content type has to.",,
+5.6,MAY,The key of the signer is from a certificate that is validated.,,
+6,INFO,Overview of encrypted content.,NONE,"There is no EnvelopedData, as the reply key is never encrypted with a public key."
+6.1,MUST,The version of EnvelopedData follows from its content.,NONE,"There is no EnvelopedData, as the reply key is never encrypted with a public key."
+6.1,MAY,Any number of certificates and CRLs of the originator.,NONE,"There is no EnvelopedData, as the reply key is never encrypted with a public key."
+6.2,MUST,Recipients of every kind of RecipientInfo handle those that they do not implement.,NONE,"There is no EnvelopedData, as the reply key is never encrypted with a public key."
+6.2,MAY,Kinds of RecipientInfo other than the first three are implemented.,NONE,"There is no EnvelopedData, as the reply key is never encrypted with a public key."
+6.2.1,MUST,"KeyTransRecipientInfo, for a key that is encrypted with a public key.",NONE,"There is no EnvelopedData, as the reply key is never encrypted with a public key."
+6.2.2,MUST,"KeyAgreeRecipientInfo, for a key from a key agreement.",NONE,"There is no EnvelopedData, as the reply key is never encrypted with a public key."
+6.2.3,MUST,"KEKRecipientInfo, for a key that is encrypted with another.",NONE,"There is no EnvelopedData, as the reply key is never encrypted with a public key."
+6.2.4,MUST,"PasswordRecipientInfo, for a key from a password.",NONE,"There is no EnvelopedData, as the reply key is never encrypted with a public key."
+6.2.5,INFO,"OtherRecipientInfo, for anything else.",NONE,"There is no EnvelopedData, as the reply key is never encrypted with a public key."
+6.3,INFO,How the content is padded and encrypted.,NONE,"There is no EnvelopedData, as the reply key is never encrypted with a public key."
+6.4,INFO,How the key is encrypted.,NONE,"There is no EnvelopedData, as the reply key is never encrypted with a public key."
+7,MUST,Content with a digest.,N/A,The content type is not used by PKINIT.
+8,MUST,Encrypted content without recipients.,N/A,The content type is not used by PKINIT.
+9,INFO,Overview of content with a MAC.,N/A,The content type is not used by PKINIT.
+9.1,MUST,The version and attributes of AuthenticatedData.,N/A,The content type is not used by PKINIT.
+9.1,MAY,Any number of certificates and CRLs of the originator.,N/A,The content type is not used by PKINIT.
+9.2,MUST,What the MAC is calculated over.,N/A,The content type is not used by PKINIT.
+9.3,MUST,How the MAC is verified.,N/A,The content type is not used by PKINIT.
+10,INFO,Title of the types.,N/A,It defines a type.
+10.1,INFO,Title of the types for algorithms.,N/A,It defines a type.
+10.1.1,INFO,The type for a digest algorithm.,N/A,It defines a type.
+10.1.2,INFO,The type for a signature algorithm.,,
+10.1.3,INFO,The type for a key encryption algorithm.,N/A,No such algorithm is used with CMS.
+10.1.4,INFO,The type for a content encryption algorithm.,N/A,No such algorithm is used with CMS.
+10.1.5,INFO,The type for a message authentication code algorithm.,N/A,No such algorithm is used with CMS.
+10.1.6,INFO,The type for a key derivation algorithm.,N/A,No such algorithm is used with CMS.
+10.2,INFO,Title of the other types.,N/A,It defines a type.
+10.2.1,MAY,Revocation information other than CRLs.,NONE,Revocation information in a message is ignored.
+10.2.2,SHOULD,Certificates other than those of X.509 are not used.,,
+10.2.3,MAY,The set has more or fewer certificates than a path needs.,N/A,It is a permission for the sender. A path that is not complete is refused.
+10.2.4,INFO,A certificate is identified by its issuer and serial number.,,
+10.2.5,INFO,The type for the version.,N/A,It defines a type.
+10.2.6,INFO,The type for keying material of a key agreement.,NONE,"There is no EnvelopedData, as the reply key is never encrypted with a public key."
+10.2.7,INFO,The type for other attributes of a key.,NONE,"There is no EnvelopedData, as the reply key is never encrypted with a public key."
+11,INFO,Title of the attributes.,N/A,It is an introduction.
+11.1,MUST,"The content type is a signed attribute, once and with one value.",,
+11.2,MUST,"The message digest is a signed attribute, once and with one value.",,
+11.3,MUST,The signing time is a signed attribute with a certain format.,NONE,"It is not sent, and ignored. PKINIT has the time in its own types."
+11.4,MUST,A countersignature is an attribute that is not signed.,NONE,Attributes that are not signed are ignored.
+12,INFO,Title of the ASN.1 modules.,N/A,It has no text of its own.
+12.1,INFO,The ASN.1 module.,N/A,It repeats the types of the other sections.
+12.2,INFO,The ASN.1 module for attribute certificates of version 1.,N/A,There are no attribute certificates in PKINIT.
+13,INFO,References.,N/A,It is a list of references.
+13.1,INFO,Normative References.,N/A,It is a list of references.
+13.2,INFO,Informative References.,N/A,It is a list of references.
+14,INFO,"Keys are protected, random numbers are good, and algorithms can become weak.",N/A,It is advice. The sections about algorithms have what is done about it.
+15,INFO,Acknowledgments.,N/A,It has credits only.

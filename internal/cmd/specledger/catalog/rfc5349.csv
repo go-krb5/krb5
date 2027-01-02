@@ -1,0 +1,13 @@
+section,qualifier,summary,status,reason
+1,INFO,"Elliptic curves for the certificates, signatures and key exchange of PKINIT.",N/A,It is an introduction.
+2,INFO,Key words.,N/A,It defines terms and conventions.
+3,MUST,"Certificates follow RFC 3279, each signature algorithm has its digest algorithm, and ecdsa-with-Sha256 is supported.",,
+3,SHOULD,ecdsa-with-Sha1 is supported.,,
+4,MUST,The client sends its public key for ECDH and has a policy for the curves that it accepts. The x-coordinate is the shared secret.,NONE,"There is no PKINIT, so no key exchange either."
+5,INFO,Curves and key sizes that are as strong as a symmetric key.,N/A,It is advice for choosing a curve.
+6,MUST,The curves P-256 and P-384 are supported.,NONE,"There is no PKINIT, so no key exchange either."
+7,INFO,"The public key of the peer is checked to be on the curve, and the curves in an error are not authenticated.",NONE,"There is no PKINIT, so no key exchange either."
+8,INFO,Acknowledgements.,N/A,It has credits only.
+9,INFO,References.,N/A,It is a list of references.
+9.1,INFO,Normative References.,N/A,It is a list of references.
+9.2,INFO,Informative References.,N/A,It is a list of references.

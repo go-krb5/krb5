@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: 2026 The go-krb5 Authors
+//
+// SPDX-License-Identifier: Apache-2.0
+
+package cms
+
+// From OpenSSL 4.1.1, with a self-signed certificate that is valid for 100 years:
+//
+//	openssl cms -sign -keyid -md sha384 -binary -nodetach -econtent_type 1.3.6.1.5.2.3.2 -outform DER
+const fromOpenSSL = "" +
+	"MIIC0gYJKoZIhvcNAQcCoIICwzCCAr8CAQMxDTALBglghkgBZQMEAgIwFAYHKwYBBQIDAqAJBAdjb250ZW50oIIBUjCCAU4wgfag" +
+	"AwIBAgIUKAa8b6Dir73HnDT5/o9hjAScUYAwCgYIKoZIzj0EAwIwDTELMAkGA1UEAwwCZWMwIBcNMjcwMTAxMDgwOTMyWhgPMjEy" +
+	"NjEyMDgwODA5MzJaMA0xCzAJBgNVBAMMAmVjMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEXUz6bpXmiyPeNkt7be8P8cBCnXSS" +
+	"YJewuAsQN9R2KHHPfDsjuvmEFrLcWTpPDsUHOlXwTeuqQZdJ58D08wJ+I6MyMDAwHQYDVR0OBBYEFIxsGaO3WScE/gaX9qLcb6fP" +
+	"NXhtMA8GA1UdEwEB/wQFMAMBAf8wCgYIKoZIzj0EAwIDRwAwRAIfM9bJ47xjE+uEcwdp0MVTZKhBcZ/KFdQWDmmcExNQNAIhAKff" +
+	"eJdzscMBtt5aEWT+uBS6//XVjSbP0mEPRivAu1xpMYIBPTCCATkCAQOAFIxsGaO3WScE/gaX9qLcb6fPNXhtMAsGCWCGSAFlAwQC" +
+	"AqCBuzAWBgkqhkiG9w0BCQMxCQYHKwYBBQIDAjAcBgkqhkiG9w0BCQUxDxcNMjcwMTAxMDgwOTMyWjA/BgkqhkiG9w0BCQQxMgQw" +
+	"VAbr6hYY6bc6cpDF1xbwtHtPH7xdjF54yQEKPgHBjYWUqpQuNTb34BV0JF00ZHUjMEIGCSqGSIb3DQEJDzE1MDMwCwYJYIZIAWUD" +
+	"BAEqMAsGCWCGSAFlAwQBFjALBglghkgBZQMEAQIwCgYIKoZIhvcNAwcwCgYIKoZIzj0EAwMERzBFAiB+tZmA/11O+Aiq9e532pID" +
+	"PWYsDWbrLPWKE/0itt8IjgIhAILMKkZYPcV34lgfQRUidk+SOCitn+b2PbVPz6aCRNJL"
