@@ -68,7 +68,7 @@ those of the others are all of them.
 | [MS-PAC](docs/ledger/ms-pac.md) | Privilege Attribute Certificate Data Structure | 8 | 16 | 13 | 0 | 45 |
 | [MS-SFU](docs/ledger/ms-sfu.md) | Kerberos Protocol Extensions: Service for User and Constrained Delegation Protocol | 10 | 5 | 10 | 0 | 61 |
 | [RFC6113](docs/ledger/rfc6113.md) | A Generalized Framework for Kerberos Pre-Authentication | 34 | 10 | 10 | 0 | 28 |
-| [RFC4556](docs/ledger/rfc4556.md) | Public Key Cryptography for Initial Authentication in Kerberos (PKINIT) | 3 | 2 | 19 | 0 | 21 |
+| [RFC4556](docs/ledger/rfc4556.md) | Public Key Cryptography for Initial Authentication in Kerberos (PKINIT) | 3 | 6 | 15 | 0 | 21 |
 | [RFC8636](docs/ledger/rfc8636.md) | PKINIT Algorithm Agility | 1 | 0 | 7 | 0 | 19 |
 | [RFC8070](docs/ledger/rfc8070.md) | PKINIT Freshness Extension | 2 | 0 | 5 | 0 | 9 |
 | [RFC8062](docs/ledger/rfc8062.md) | Anonymity Support for Kerberos | 2 | 5 | 11 | 0 | 12 |
@@ -291,17 +291,13 @@ The requirements which no code refers to, as there is none for them.
 | RFC4556 §3.1.2 | SHOULD | Delivery of the reply key by public key encryption is supported. | There is no delivery of the reply key by public key encryption. |
 | RFC4556 §3.1.3 | MUST | All structures are encoded in DER. | There are no types for the structures of PKINIT. |
 | RFC4556 §3.1.3 | SHOULD | CMS objects are encoded in DER. | There is no CMS. |
-| RFC4556 §3.2.1 | MUST | The client signs an AuthPack with paChecksum, sends its certificates without the root, supports the MODP groups 2 and 14 and has a random DH nonce. | There is no PKINIT. PA_PK_AS_REQ is never sent. |
-| RFC4556 §3.2.1 | SHOULD | The certificates of the client are enough for a path to a trust anchor of the KDC, and MODP group 16 is supported. | There is no PKINIT. PA_PK_AS_REQ is never sent. |
 | RFC4556 §3.2.2 | SHOULD | After an error the client tries again only with other certificates, or with one of the DH parameters that the KDC lists. | There is no PKINIT. TD-TRUSTED-CERTIFIERS and TD-DH-PARAMETERS are not read. |
 | RFC4556 §3.2.3 | MAY | A service has a policy for one in AD-IF-RELEVANT as well. The TGS adds or removes that container. | AD_INITIAL_VERIFIED_CAS is not recognized, so a service has no policy for it. The rest is for the KDC. |
-| RFC4556 §3.2.3.1 | MUST | The reply with Diffie-Hellman: a signed KDCDHKeyInfo, which is not used after its expiration, and the derivation of the reply key. | There is no Diffie-Hellman exchange, nor the function octetstring2key. |
 | RFC4556 §3.2.3.2 | MUST | The reply with public key encryption: one KeyTransRecipientInfo with a signed ReplyKeyPack, whose asChecksum the client verifies. | There is no delivery of the reply key by public key encryption. |
 | RFC4556 §3.2.3.2 | RECOMMENDED | RSA keys of at least 2048 bits are supported. | There is no delivery of the reply key by public key encryption. |
 | RFC4556 §3.2.3.2 | MAY | The KDC adds originatorInfo and unprotectedAttrs. | There is no EnvelopedData that could be read with them. |
 | RFC4556 §3.2.4 | MUST | The client verifies the signature, asChecksum and certificate of the KDC, with the name of the TGS in id-pkinit-san or another binding, and id-pkinit-KPKdc. | There is no PKINIT. PA_PK_AS_REP is ignored in a reply. |
 | RFC4556 §3.3 | MUST | The client can send the certificates for a path to its own, and validate that of the KDC with those in the reply. | There is no PKINIT, and no setting for certificates. |
-| RFC4556 §4 | MUST | The client verifies that the CA is authorized to issue certificates for KDCs of the realm. Keys and parameters are strong enough. | There is no PKINIT, and no policy for certificate authorities. |
 | RFC4556 §A | MUST | The ASN.1 module, which repeats that paChecksum is present and asChecksum is verified. | None of its types exist. |
 | RFC4556 §C | INFO | What the certificates of Windows 2000 and 2003 have instead of id-pkinit-san. | There is no PKINIT, so nothing accepts such certificates. |
 | RFC8636 §4 | MAY | The KDC lists the digest algorithms it accepts for CMS in TD-CMS-DIGEST-ALGORITHMS, as a help for the client. | There is no PKINIT. A client does not read the list from the error. |
@@ -463,6 +459,9 @@ The requirements which the code does not implement in full, and the comments whi
 | MS-SFU §3.1.5.2.2 | NONE | NONE [`Client.S4U2Proxy`](client/s4u.go): a referral is refused, so there is no request with the option cname-in-addl-tkt to another realm. |
 | RFC6113 §5.4.3 | PARTIAL | NONE [`KDCRepFields.unarmor`](messages/fast.go): the time of the KDC in the response isn't used for the ticket. The local clock is, which may only differ by the clock skew. |
 | RFC6113 §B | PARTIAL | PARTIAL [`KrbFastArmor`](messages/fast.go): the types of FAST and the encrypted challenge are in this file. Those of authentication sets don't exist. |
+| RFC4556 §3.2.1 | PARTIAL | PARTIAL [`Group2`](internal/modp/modp.go): the MODP groups 2 and 14 are implemented. Nothing uses them yet. |
+| RFC4556 §3.2.3.1 | PARTIAL | PARTIAL [`PrivateKey.SharedSecret`](internal/modp/modp.go): the shared secret is padded with leading zeros to the size of the modulus. No reply key is derived from it yet. |
+| RFC4556 §4 | PARTIAL | PARTIAL [`Group.GenerateKey`](internal/modp/modp.go): the exponent has 512 random bits, twice those of the longest key that is derived. There is no policy for certificate authorities, as nothing uses these groups yet. |
 | RFC8062 §4.1 | PARTIAL | PARTIAL [`NewFromCCache`](client/client.go): the name and realm of an anonymous client in the cache are used for later requests. A cache from anonymous PKINIT is refused, as its ticket granting ticket is not for the anonymous realm.<br>NONE [`NewASReq`](messages/kdc_req.go): the anonymous option is not set when the client is the anonymous principal. It can only be asked for with kdc_default_options. |
 | RFC8062 §4.2 | PARTIAL | PARTIAL [`TGSRep.Verify`](messages/kdc_rep.go): a client with an anonymous ticket keeps its anonymous name. A client with a normal one cannot get an anonymous ticket, as the reply is refused for its other name. |
 | RFC8062 §4.3 | NONE | NONE [`ASRep.Verify`](messages/kdc_rep.go): the anonymous flag is not checked when the request had the anonymous option. |
@@ -537,6 +536,7 @@ The requirements which the code does not implement in full, and the comments whi
 | RFC6113 §5.4.1.1 | PARTIAL | PARTIAL [`FASTArmor`](client/settings.go): the armor is a ticket from the keys of the host. There is no anonymous PKINIT for hosts without one. |
 | RFC6113 §5.4.4 | PARTIAL | PARTIAL [`FASTArmor.Error`](messages/fast.go): an error without FAST is taken as the KDC not accepting the armor. There is no other armor to try. |
 | RFC4556 §3.1.4 | NONE | NONE [`parseETypes`](config/enctypes.go): the numbers of CMS algorithms, such as rsaEncryption-EnvOID, are dropped here and never sent. |
+| RFC4556 §3.2.1 | PARTIAL | PARTIAL [`Group16`](internal/modp/modp.go): the MODP group 16 is implemented. Nothing uses it yet. |
 | RFC4556 §3.2.3 | PARTIAL | PARTIAL [`Ticket.verifyAuthorizationData`](messages/authorization_data.go): AD-INITIAL-VERIFIED-CAS outside of AD-IF-RELEVANT, which the KDC did not find acceptable, is refused. There is no policy that could accept it. |
 | RFC8062 §4.2 | NONE | NONE [`tgsReq`](messages/kdc_req.go): the anonymous option is not set when the ticket of the client is an anonymous one. |
 | RFC9588 §10.5 | NONE | NONE [`encryptedTimestamp`](client/as_xchange.go): there is no option to turn off the encrypted timestamp, for all realms or for one. |
