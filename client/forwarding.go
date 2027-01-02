@@ -96,7 +96,8 @@ func (cl *Client) ForwardedTGT(spn types.PrincipalName, svcKey types.EncryptionK
 func kdcRefused(err error) bool {
 	_, ok := errors.AsType[messages.KRBError](err)
 
-	return ok
+	// An error that isn't protected although it has to be says nothing about what the KDC wants.
+	return ok && !errors.Is(err, messages.ErrNoFAST)
 }
 
 func (cl *Client) forwardedTGSExchange(realm string, tgt messages.Ticket, sessionKey types.EncryptionKey, addrs types.HostAddresses, etypes []int32, supported types.SupportedETypes) (tkt messages.Ticket, dep messages.EncKDCRepPart, err error) {
@@ -105,27 +106,9 @@ func (cl *Client) forwardedTGSExchange(realm string, tgt messages.Ticket, sessio
 		return tkt, dep, krberror.Errorf(err, krberror.KRBMsgError, "failed to generate a forwarded TGS_REQ")
 	}
 
-	b, err := req.Marshal()
+	rep, _, err := cl.askTGS(req, realm, sessionKey)
 	if err != nil {
-		return tkt, dep, krberror.Errorf(err, krberror.EncodingError, "failed to marshal the forwarded TGS_REQ")
-	}
-
-	r, err := cl.sendToKDC(b, realm)
-	if err != nil {
-		// Wrapped with %w rather than krberror.Errorf, which does not implement Unwrap: the caller needs
-		// errors.As to recover a KRB_ERROR so it can tell a KDC refusal from a network failure.
 		return tkt, dep, fmt.Errorf("error requesting a forwarded TGT: %w", err)
-	}
-
-	var rep messages.TGSRep
-
-	if err = rep.Unmarshal(r); err != nil {
-		return tkt, dep, krberror.Errorf(err, krberror.EncodingError, "failed to process the forwarded TGS_REP")
-	}
-
-	// ASVS v5.0.0-9.1.1 (L1 / FULL): the reply is verified with the session key before its contents are used.
-	if err = rep.DecryptEncPart(sessionKey); err != nil {
-		return tkt, dep, krberror.Errorf(err, krberror.DecryptingError, "failed to decrypt the forwarded TGS_REP")
 	}
 
 	// ASVS v5.0.0-2.2.3 (L2 / FULL): the reply has to match the request that was sent.

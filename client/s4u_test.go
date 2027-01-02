@@ -315,7 +315,7 @@ func TestARequestThatCannotBeEncodedIsNotSent(t *testing.T) {
 
 	req.ReqBody.Till = time.Date(10000, time.January, 1, 0, 0, 0, 0, time.UTC)
 
-	_, err := cl.onBehalfOfExchange(req, s4uRealm, s4uSessionKey(), alice(), s4uRealm)
+	_, _, err := cl.onBehalfOfExchange(req, s4uRealm, s4uSessionKey(), alice(), s4uRealm)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "marshal the TGS_REQ")
 	assert.Empty(t, kdc.seen())

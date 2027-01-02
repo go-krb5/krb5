@@ -12,6 +12,7 @@ var implementation = suite.Implementation{
 	Name:        "mit",
 	ETypes:      suite.MITETypes,
 	KDC:         true,
+	FAST:        true,
 	Passwords:   true,
 	CCache:      true,
 	Aliases:     true,

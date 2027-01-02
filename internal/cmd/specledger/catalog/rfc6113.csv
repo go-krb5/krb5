@@ -1,7 +1,7 @@
 section,qualifier,summary,status,reason
 1,INFO,"The framework: common functions and tools of pre-authentication mechanisms, and FAST as a protected channel for them.",N/A,It is an introduction.
 1.1,INFO,"Key words, and the terms padata, conversation and verification of the KDC.",N/A,It defines terms and conventions.
-1.2,MUST,"Clients support the padata of section 5.2, FAST with FX_FAST_ARMOR_AP_REQUEST and the encrypted challenge.",NONE,"There is no PA-FX-COOKIE, no FAST, no armor and no encrypted challenge in the client."
+1.2,MUST,"Clients support the padata of section 5.2, FAST with FX_FAST_ARMOR_AP_REQUEST and the encrypted challenge.",,
 2,MUST,"After KDC_ERR_PREAUTH_FAILED with no indication of what was expected, the client tries again without padata and reads the error data of KDC_ERR_PREAUTH_REQUIRED.",,
 2,SHOULD,The client processes the pre-authentication information of a KDC_ERR_PREAUTH_FAILED error and tries again.,,
 2,MAY,A client that knows what to use sends padata in its first request.,,
@@ -20,7 +20,7 @@ section,qualifier,summary,status,reason
 3.1,MUST,The encrypted timestamp and similar mechanisms are not used once the reply key has been replaced.,N/A,"It is for clients with a mechanism that replaces the reply key, of which there are none here."
 3.1,SHOULD,A mechanism has the client prove that it knows the reply key before the KDC sends a reply.,N/A,It is for authors of pre-authentication mechanisms.
 3.1,INFO,"Client authentication, such as by the encrypted timestamp, which proves that the client knows the reply key.",,
-3.2,MUST,"Strengthening the reply key: a mechanism protects padata that it contains, and its hint lists the inner mechanisms.",NONE,"There is no mechanism that strengthens the reply key, such as FAST or SPAKE."
+3.2,MUST,"Strengthening the reply key: a mechanism protects padata that it contains, and its hint lists the inner mechanisms.",,
 3.3,MUST,"Replacing the reply key: the new key is exchanged securely, marked as replaced, and the KDC is verified in another way.",NONE,"There is no mechanism that replaces the reply key, such as PKINIT or OTP."
 3.3,SHOULD,A mechanism that replaces the reply key is not used after one that has used it.,NONE,There is no mechanism that replaces the reply key.
 3.4,INFO,KDC authentication: a reply that decrypts with the shared key is from the KDC.,,
@@ -41,24 +41,26 @@ section,qualifier,summary,status,reason
 5.3,MAY,"The client keeps authentication sets for later, and fails if they change during a conversation.",NONE,There are no authentication sets.
 5.4,MUST,"Implementations support FAST, with a fresh armor key for each conversation. FAST factors are not used outside of it.",,
 5.4,SHOULD,New mechanisms are designed as FAST factors.,N/A,It is for authors of pre-authentication mechanisms.
-5.4.1,MUST,"FX_FAST_ARMOR_AP_REQUEST is implemented, and the client keeps track of whether the armor authenticates the KDC.",NONE,"There is no FAST armor, nor a KrbFastArmor type."
-5.4.1.1,MUST,"Armor from a ticket: the AP-REQ has a subkey, and the ticket is for the ticket granting service of the target realm.",NONE,"There is no armor from a ticket, and nothing derives an armor key."
-5.4.1.1,SHOULD,"The armor ticket is from the keys of the host, or else from anonymous PKINIT.",NONE,"There is no armor from a ticket, and no anonymous PKINIT."
-5.4.1.1,MAY,Tickets and authenticators with AD-fx-fast-armor are used as armor only.,NONE,There is no armor. A ticket with AD-fx-fast-armor is not recognized.
+5.4.1,MUST,"FX_FAST_ARMOR_AP_REQUEST is implemented, and the client keeps track of whether the armor authenticates the KDC.",,
+5.4.1.1,MUST,"Armor from a ticket: the AP-REQ has a subkey, and the ticket is for the ticket granting service of the target realm.",,
+5.4.1.1,SHOULD,"The armor ticket is from the keys of the host, or else from anonymous PKINIT.",,
+5.4.1.1,MAY,Tickets and authenticators with AD-fx-fast-armor are used as armor only.,,
 5.4.2,MUST,"The client ignores the value of PA-FX-FAST in an error. A request has its armor, a keyed checksum and the inner padata.",,
-5.4.2,SHOULD,The client leaves the armor out of a TGS request with a ticket granting ticket and fills in the outer request body. The KDC advertises PA-FX-FAST.,NONE,There is no FAST request.
-5.4.2,MAY,The client uses another ticket for implicit armor of a TGS request and adds AD-fx-fast-used.,NONE,"There is no FAST request, and AD-fx-fast-used is never sent."
-5.4.3,MUST,"The client can refuse a reply without FAST, checks the nonce of the FAST response and uses the time of the KDC.",NONE,"There is no FAST response, no strengthen-key and no KrbFastFinished. Nothing refuses a reply without FAST."
+5.4.2,SHOULD,The client leaves the armor out of a TGS request with a ticket granting ticket and fills in the outer request body. The KDC advertises PA-FX-FAST.,,
+5.4.2,MAY,The client uses another ticket for implicit armor of a TGS request and adds AD-fx-fast-used.,NONE,"A TGS request always has implicit armor, and AD-fx-fast-used is never sent."
+5.4.3,MUST,"The client can refuse a reply without FAST, checks the nonce of the FAST response and uses the time of the KDC.",,
 5.4.3,SHOULD,The client uses a new nonce for each message of a conversation.,,
-5.4.3,MAY,"The client falls back to other mechanisms when there is no FAST, and trusts the time in the FAST response.",NONE,There is no FAST. The client always uses the encrypted timestamp without it.
-5.4.4,MUST,The KDC puts the error and its padata in the FAST response.,N/A,"It is for the KDC. There is no FAST in the client, so it cannot read PA-FX-ERROR."
-5.4.4,SHOULD,"The client takes an error without FAST as armor that was not accepted, and tries with other armor.",NONE,"There is no FAST, so errors are never authenticated."
-5.4.4,MAY,The client processes an error without FAST to report it.,NONE,There is no FAST. Every error is processed without authentication.
-5.4.5,MUST,The client ignores padata outside of PA-FX-FAST in a response with it. The KDC ignores the outer request.,NONE,There is no FAST.
-5.4.5,MAY,The client adds padata to the outer request.,NONE,There is no FAST.
-5.4.6,MUST,"The encrypted challenge is supported, and the client checks that the timestamp of the KDC decrypts.",NONE,"There is no encrypted challenge, only the constants for it."
+5.4.3,MAY,"The client falls back to other mechanisms when there is no FAST, and trusts the time in the FAST response.",,
+5.4.3,INFO,KrbFastFinished in a reply with a ticket names the client and has a checksum of the ticket.,,
+5.4.4,MUST,The KDC puts the error and its padata in the FAST response.,,
+5.4.4,SHOULD,"The client takes an error without FAST as armor that was not accepted, and tries with other armor.",,
+5.4.4,MAY,The client processes an error without FAST to report it.,,
+5.4.5,MUST,The client ignores padata outside of PA-FX-FAST in a response with it. The KDC ignores the outer request.,,
+5.4.5,SHOULD,The outer TGS request has PA-FX-FAST and PA-TGS-REQ.,,
+5.4.5,MAY,The client adds padata to the outer request.,,
+5.4.6,MUST,"The encrypted challenge is supported, and the client checks that the timestamp of the KDC decrypts.",,
 5.4.6,SHOULD,"The KDC refuses a challenge that does not decrypt with KDC_ERR_PREAUTH_FAILED, and looks for replays.",N/A,It is for the KDC.
-5.4.6,MAY,The client takes the time of the challenge from the KDC or from its own clock.,NONE,There is no encrypted challenge.
+5.4.6,MAY,The client takes the time of the challenge from the KDC or from its own clock.,,
 5.5,MUST,Application servers and clients ignore hint and value fields in AD-authentication-strength that they do not know. The KDC protects the element.,,
 5.5,MAY,"An implementation keeps track of how strongly a client was authenticated, for its policy.",NONE,"A service cannot find out the strength, as AD-authentication-strength is not read."
 6,INFO,Overview of the constants.,N/A,It is an introduction.
@@ -68,8 +70,8 @@ section,qualifier,summary,status,reason
 6.4,INFO,The padata types 133 to 138.,,
 7,INFO,Overview of the registries.,N/A,It is for IANA.
 7.1,INFO,The registry of pre-authentication and typed data.,,
-7.2,INFO,"The registry of armor types, with FX_FAST_ARMOR_AP_REQUEST as 1.",NONE,There is no constant for the armor type.
-7.3,INFO,"The registry of FAST options, with hide-client-names as 1 and kdc-follow-referrals as 16.",NONE,There are no constants for the options.
+7.2,INFO,"The registry of armor types, with FX_FAST_ARMOR_AP_REQUEST as 1.",,
+7.3,INFO,"The registry of FAST options, with hide-client-names as 1 and kdc-follow-referrals as 16.",,
 8,MUST,"FAST factors are bound to the conversation, and new armor types for the TGS to the ticket granting ticket.",N/A,It is for authors of pre-authentication mechanisms.
 8,MAY,The KDC limits requests with the option to follow referrals.,N/A,It is for the KDC.
 9,INFO,Acknowledgements.,N/A,It has credits only.
@@ -77,5 +79,5 @@ section,qualifier,summary,status,reason
 10.1,INFO,Normative References.,N/A,It is a list of references.
 10.2,INFO,Informative References.,N/A,It is a list of references.
 A,INFO,"Test vectors for KRB-FX-CF2, and which pseudo-random operations they assume.",,
-B,MUST,"The ASN.1 module: the types of FAST, of authentication sets and of the encrypted challenge.",NONE,None of its types exist.
+B,MUST,"The ASN.1 module: the types of FAST, of authentication sets and of the encrypted challenge.",,
 B,MAY,The optional fields of the types.,N/A,"It is only the OPTIONAL of ASN.1, which is not a requirement."

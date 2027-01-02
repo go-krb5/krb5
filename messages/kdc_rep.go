@@ -49,6 +49,9 @@ type KDCRepFields struct {
 	Ticket           Ticket
 	EncPart          types.EncryptedData
 	DecryptedEncPart EncKDCRepPart
+
+	// What the FAST response has for the reply, or nil if it has none.
+	fast *fastReply
 }
 
 // ASRep implements RFC 4120 KRB_AS_REP: https://tools.ietf.org/html/rfc4120#section-5.4.2.
@@ -266,8 +269,7 @@ func (e *EncKDCRepPart) marshal(tag int) ([]byte, error) {
 	return asn1tools.AddASNAppTag(b, tag), nil
 }
 
-// DecryptEncPart decrypts the encrypted part of an AS_REP.
-func (k *ASRep) DecryptEncPart(c *credentials.Credentials) (types.EncryptionKey, error) {
+func (k *ASRep) longTermKey(c *credentials.Credentials) (types.EncryptionKey, error) {
 	var (
 		key types.EncryptionKey
 		err error
@@ -305,27 +307,47 @@ func (k *ASRep) DecryptEncPart(c *credentials.Credentials) (types.EncryptionKey,
 		return key, krberror.NewErrorf(krberror.DecryptingError, "no secret available in credentials to perform decryption of AS_REP encrypted part")
 	}
 
+	return key, nil
+}
+
+// DecryptEncPart decrypts the encrypted part of an AS_REP. It returns the reply key, which is the long-term key of the
+// client unless the KDC has strengthened it with FAST.
+func (k *ASRep) DecryptEncPart(c *credentials.Credentials) (types.EncryptionKey, error) {
+	_, key, err := k.decryptEncPart(c)
+
+	return key, err
+}
+
+func (k *ASRep) decryptEncPart(c *credentials.Credentials) (longTermKey, key types.EncryptionKey, err error) {
+	if longTermKey, err = k.longTermKey(c); err != nil {
+		return longTermKey, key, err
+	}
+
+	if key, err = k.fast.replyKey(longTermKey); err != nil {
+		return longTermKey, key, err
+	}
+
 	// ASVS v5.0.0-9.1.1 (L1 / FULL): a valid reply shows that the KDC knows the key of the client.
 	// ASVS v5.0.0-11.3.3 (L2 / FULL): the integrity of the reply is verified before it is decoded.
-	// RFC6113 §2.1 (MUST / FULL): the reply is always verified with the long-term key, as no mechanism that replaces or
-	// strengthens the reply key is supported.
+	// RFC6113 §2.1 (MUST / FULL): the reply is always verified with the long-term key, which FAST can only strengthen. No
+	// mechanism that replaces the reply key is supported.
 	// RFC6113 §3.4 (INFO / FULL): the KDC is authenticated by its knowledge of the key.
 	// RFC4120 §3.1.5 (INFO / FULL): the reply is decrypted with the secret key of the client, which verifies it.
 	b, err := crypto.DecryptEncPart(k.EncPart, key, keyusage.AS_REP_ENCPART)
 	if err != nil {
-		return key, krberror.Errorf(err, krberror.DecryptingError, "error decrypting AS_REP encrypted part")
+		return longTermKey, key, krberror.Errorf(err, krberror.DecryptingError, "error decrypting AS_REP encrypted part")
 	}
 
 	var denc EncKDCRepPart
 
 	err = denc.Unmarshal(b)
 	if err != nil {
-		return key, krberror.Errorf(err, krberror.EncodingError, "error unmarshalling decrypted encpart of AS_REP")
+		return longTermKey, key, krberror.Errorf(err, krberror.EncodingError, "error unmarshalling decrypted encpart of AS_REP")
 	}
 
 	k.DecryptedEncPart = denc
 
-	return key, nil
+	return longTermKey, key, nil
 }
 
 // Verify checks the validity of AS_REP message.
@@ -334,9 +356,15 @@ func (k *ASRep) Verify(cfg *config.Config, creds *credentials.Credentials, asReq
 		return false, err
 	}
 
-	key, err := k.DecryptEncPart(creds)
+	longTermKey, key, err := k.decryptEncPart(creds)
 	if err != nil {
 		return false, krberror.Errorf(err, krberror.DecryptingError, "error decrypting EncPart of AS_REP")
+	}
+
+	if asReq.PAData.Contains(patype.PA_ENCRYPTED_CHALLENGE) {
+		if err = k.fast.verifyChallenge(k.PAData, longTermKey); err != nil {
+			return false, err
+		}
 	}
 
 	// ASVS v5.0.0-2.2.3 (L2 / FULL): the reply has to be for this request, so an old one cannot be replayed.
@@ -468,7 +496,12 @@ func (k *ASRep) verifyRequestChecksum(asReq ASReq, key types.EncryptionKey) erro
 		return krberror.Errorf(err, krberror.ChksumError, "the checksum of the request in the response cannot be verified")
 	}
 
-	b, err := asReq.Marshal()
+	sent := asReq
+	if k.fast != nil {
+		sent = k.fast.sent
+	}
+
+	b, err := sent.Marshal()
 	if err != nil {
 		return krberror.Errorf(err, krberror.EncodingError, "could not marshal the request to verify its checksum")
 	}
@@ -488,10 +521,26 @@ func isReferralSName(sname types.PrincipalName) bool {
 
 // DecryptEncPart decrypts the encrypted part of an TGS_REP.
 func (k *TGSRep) DecryptEncPart(key types.EncryptionKey) error {
+	return k.decryptEncPart(key, keyusage.TGS_REP_ENCPART_SESSION_KEY)
+}
+
+// DecryptEncPartWithSubkey decrypts the encrypted part of a TGS_REP to a request whose authenticator has a subkey, which
+// TGSReq.Armor gives it. Call Unarmor first if the reply is protected with FAST.
+func (k *TGSRep) DecryptEncPartWithSubkey(subkey types.EncryptionKey) error {
+	key, err := k.fast.replyKey(subkey)
+	if err != nil {
+		return err
+	}
+
+	return k.decryptEncPart(key, keyusage.TGS_REP_ENCPART_AUTHENTICATOR_SUB_KEY)
+}
+
+func (k *TGSRep) decryptEncPart(key types.EncryptionKey, usage uint32) error {
 	// ASVS v5.0.0-9.1.1 (L1 / FULL): only the KDC and this client have the key that the reply has to be encrypted with.
 	// ASVS v5.0.0-11.3.3 (L2 / FULL): the integrity of the reply is verified before it is decoded.
-	// RFC4120 §3.3.4 (INFO / FULL): the reply is decrypted with the session key, as the request never has a subkey.
-	b, err := crypto.DecryptEncPart(k.EncPart, key, keyusage.TGS_REP_ENCPART_SESSION_KEY)
+	// RFC4120 §3.3.4 (INFO / FULL): the reply is decrypted with the subkey when the request has one, and with the session
+	// key otherwise.
+	b, err := crypto.DecryptEncPart(k.EncPart, key, usage)
 	if err != nil {
 		return krberror.Errorf(err, krberror.DecryptingError, "error decrypting TGS_REP EncPart")
 	}

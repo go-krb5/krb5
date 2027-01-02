@@ -6,6 +6,8 @@
 package client
 
 import (
+	"errors"
+	"fmt"
 	"slices"
 
 	"github.com/go-krb5/krb5/crypto"
@@ -22,6 +24,9 @@ import (
 type asConversation struct {
 	cl *Client
 
+	// What protects the messages, or nil without FAST.
+	armor *messages.FASTArmor
+
 	// The error that the next request answers, or nil if there is none yet.
 	krberr *messages.KRBError
 
@@ -36,7 +41,12 @@ func (cl *Client) ASExchange(realm string, asReq messages.ASReq, referral int) (
 		return messages.ASRep{}, krberror.Errorf(err, krberror.ConfigError, "AS Exchange cannot be performed")
 	}
 
-	c := asConversation{cl: cl}
+	armor, err := cl.fastArmor(realm)
+	if err != nil {
+		return messages.ASRep{}, err
+	}
+
+	c := asConversation{cl: cl, armor: armor}
 
 	for {
 		if err := c.setPAData(&asReq); err != nil {
@@ -58,9 +68,9 @@ func (cl *Client) ASExchange(realm string, asReq messages.ASReq, referral int) (
 		// RFC4120 §3.1.6 (INFO / FULL): the errors that ask for pre-authentication or name another realm are handled
 		// here, and all others are returned to the application.
 		//
-		// ASVS v5.0.0-1.3.6 (L2 / PARTIAL): the realm in this unauthenticated error decides which KDC gets the next
-		// request, and DNS names it by default. Set dns_lookup_kdc = false to only use the realms of the
-		// configuration.
+		// ASVS v5.0.0-1.3.6 (L2 / PARTIAL): the realm in this error decides which KDC gets the next request, and DNS names
+		// it by default. Without FASTArmor nothing authenticates the error. Set dns_lookup_kdc = false to only use the
+		// realms of the configuration.
 		if e.ErrorCode == errorcode.KDC_ERR_WRONG_REALM && c.krberr == nil {
 			// Client referral https://tools.ietf.org/html/rfc6806.html#section-7
 			//
@@ -96,18 +106,53 @@ func (cl *Client) ASExchange(realm string, asReq messages.ASReq, referral int) (
 	}
 }
 
-func (c *asConversation) send(asReq messages.ASReq, realm string) (messages.ASRep, error) {
-	var rep messages.ASRep
+func (cl *Client) fastArmor(realm string) (*messages.FASTArmor, error) {
+	host := cl.settings.armor
+	if host == nil {
+		return nil, nil
+	}
 
-	b, err := asReq.Marshal()
+	// RFC6113 §5.4.1.1 (MUST / FULL): the ticket is for the ticket granting service of the realm that the request goes to.
+	tgt, sessionKey, err := host.sessionTGT(realm)
+	if err != nil {
+		return nil, fmt.Errorf("the host has no ticket for %s to protect the request with: %w", realm, err)
+	}
+
+	p := host.principal()
+
+	armor, err := messages.NewFASTArmor(tgt, sessionKey, p.realm, p.name)
+	if err != nil {
+		return nil, err
+	}
+
+	armor.AcceptNonconforming = cl.settings.nonconformingFAST
+
+	return &armor, nil
+}
+
+func (c *asConversation) send(asReq messages.ASReq, realm string) (messages.ASRep, error) {
+	var (
+		rep messages.ASRep
+		err error
+	)
+
+	sent := asReq
+
+	if c.armor != nil {
+		if sent, err = asReq.Armor(*c.armor); err != nil {
+			return rep, err
+		}
+	}
+
+	b, err := sent.Marshal()
 	if err != nil {
 		return rep, krberror.Errorf(err, krberror.EncodingError, "AS Exchange Error: failed marshaling AS_REQ")
 	}
 
 	rb, err := c.cl.sendToKDC(b, realm)
 	if err != nil {
-		if _, ok := err.(messages.KRBError); ok {
-			return rep, err
+		if e, ok := err.(messages.KRBError); ok {
+			return rep, protectedError(c.armor, e, sent.ReqBody.Nonce)
 		}
 
 		return rep, krberror.Errorf(err, krberror.NetworkingError, "AS Exchange Error: failed sending AS_REQ to KDC")
@@ -117,7 +162,33 @@ func (c *asConversation) send(asReq messages.ASReq, realm string) (messages.ASRe
 		return rep, krberror.Errorf(err, krberror.EncodingError, "AS Exchange Error: failed to process the AS_REP")
 	}
 
+	if c.armor != nil {
+		if err = rep.Unarmor(*c.armor, sent); err != nil {
+			return rep, err
+		}
+	}
+
 	return rep, c.cl.verifyASRep(&rep, asReq, c.krberr)
+}
+
+func protectedError(armor *messages.FASTArmor, e messages.KRBError, nonce int) error {
+	if armor == nil {
+		return e
+	}
+
+	inner, err := armor.Error(e, nonce)
+	if errors.Is(err, messages.ErrNoFAST) {
+		// RFC6113 §5.4.4 (MAY / FULL): an error without FAST ends the exchange, and is only returned to show what
+		// happened.
+		return fmt.Errorf("%w: %w", err, e)
+	}
+
+	if err != nil {
+		return err
+	}
+
+	// ASVS v5.0.0-9.1.1 (L1 / FULL): with FASTArmor only errors that the KDC has protected are acted on.
+	return inner
 }
 
 func (c *asConversation) next(e messages.KRBError) bool {
@@ -128,9 +199,9 @@ func (c *asConversation) next(e messages.KRBError) bool {
 			return false
 		}
 
-		if e.ErrorCode == errorcode.KDC_ERR_PREAUTH_FAILED && len(e.EData) == 0 {
-			// RFC6113 §2 (MUST / FULL): when a guess fails and the error has no e-data, the request is sent again
-			// without it, to get KDC_ERR_PREAUTH_REQUIRED and its e-data.
+		if e.ErrorCode == errorcode.KDC_ERR_PREAUTH_FAILED && !hasKeyHint(e) {
+			// RFC6113 §2 (MUST / FULL): when a guess fails and the error doesn't say what was expected, the
+			// request is sent again without it, to get KDC_ERR_PREAUTH_REQUIRED and its e-data.
 			guessed := c.guesses()
 			c.withoutGuess = true
 
@@ -167,6 +238,12 @@ func (c *asConversation) next(e messages.KRBError) bool {
 	}
 }
 
+func hasKeyHint(e messages.KRBError) bool {
+	var hints types.PADataSequence
+
+	return hints.Unmarshal(e.EData) == nil && slices.ContainsFunc(hints, isKeyPAData)
+}
+
 func (c *asConversation) guesses() bool {
 	return c.krberr == nil && !c.withoutGuess && c.cl.settings.AssumePreAuthentication()
 }
@@ -178,7 +255,9 @@ func (cl *Client) verifyASRep(rep *messages.ASRep, asReq messages.ASReq, krberr 
 
 	// ASVS v5.0.0-12.3.5 (L3 / PARTIAL): the KDC is authenticated, as only it has the key of the client, and the nonce
 	// prevents a replay. This has no public-key cryptography, as PKINIT isn't implemented.
-	if ok, err := rep.Verify(cl.Config, cl.Credentials, asReq); !ok {
+	if ok, err := rep.Verify(cl.Config, cl.Credentials, asReq); errors.Is(err, messages.ErrUnstrengthenedKey) {
+		return fmt.Errorf("AS Exchange Error: %w", err)
+	} else if !ok {
 		return krberror.Errorf(err, krberror.KRBMsgError, "AS Exchange Error: AS_REP is not valid or client password/keytab incorrect")
 	}
 
@@ -232,14 +311,12 @@ func referralASReq(req messages.ASReq, realm string) messages.ASReq {
 	return req
 }
 
-// ASVS v5.0.0-6.3.1 (L1 / NONE): the encrypted timestamp is sent without FAST (RFC 6113), which isn't implemented, so
-// whoever records it can guess the password offline.
 func (c *asConversation) setPAData(req *messages.ASReq) error {
 	var kept types.PADataSequence
 
 	for _, pa := range req.PAData {
 		switch pa.PADataType {
-		case patype.PA_REQ_ENC_PA_REP, patype.PA_ENC_TIMESTAMP, patype.PA_FX_COOKIE:
+		case patype.PA_REQ_ENC_PA_REP, patype.PA_ENC_TIMESTAMP, patype.PA_ENCRYPTED_CHALLENGE, patype.PA_FX_COOKIE:
 		default:
 			kept = append(kept, pa)
 		}
@@ -248,14 +325,14 @@ func (c *asConversation) setPAData(req *messages.ASReq) error {
 	// MS-KILE §2.2.3 (INFO / NONE): the client cannot ask for tickets with or without a PAC.
 	// MS-KILE §3.1.5.1 (INFO / NONE): there is no PA-PAC-REQUEST, so whether there is a PAC is left to the KDC.
 	// MS-KILE §3.2.5.5 (INFO / NONE): the PA-PAC-REQUEST that a client always includes is not sent.
-	// MS-KILE §3.2.5.5 (SHOULD / NONE): there is no PA-PAC-OPTIONS to ask for claims, and no FAST.
+	// MS-KILE §3.2.5.5 (SHOULD / NONE): there is no PA-PAC-OPTIONS to ask for claims.
 	req.PAData = kept
 
 	// RFC4120 §1.5.2 (INFO / FULL): this element tells the KDC that the client understands the extension, so that it is
 	// only used then.
 	// RFC6806 §11 (MUST / FULL): every AS request has PA-REQ-ENC-PA-REP, unless the DisablePAFXFAST setting is used.
 	// RFC6806 §11 (SHOULD / FULL): its value is empty.
-	// RFC6806 §6 (SHOULD / NONE): the exchange is not protected with FAST, which is not implemented.
+	// RFC6806 §6 (SHOULD / PARTIAL): the exchange is only protected with FAST when FASTArmor is set.
 	if !c.cl.settings.DisablePAFXFAST() {
 		req.PAData = append(req.PAData, types.PAData{PADataType: patype.PA_REQ_ENC_PA_REP})
 	}
@@ -267,7 +344,7 @@ func (c *asConversation) setPAData(req *messages.ASReq) error {
 	// after an earlier one. Otherwise it is in the second request, when the KDC asks for it.
 	// MS-KILE §3.1.5.4 (SHOULD / FULL): the client pre-authenticates as soon as the KDC asks for it.
 	if c.krberr != nil || c.guesses() {
-		pa, err := c.encryptedTimestamp()
+		pa, err := c.proveKey()
 		if err != nil {
 			return err
 		}
@@ -336,20 +413,30 @@ func (c *asConversation) preAuthKey() (types.EncryptionKey, int, error) {
 	return key, kvno, nil
 }
 
-func (c *asConversation) encryptedTimestamp() (types.PAData, error) {
+func (c *asConversation) proveKey() (types.PAData, error) {
 	key, kvno, err := c.preAuthKey()
 	if err != nil {
 		return types.PAData{}, err
 	}
 
+	// RFC6113 §2.3 (SHOULD / PARTIAL): only one mechanism is used, which is the encrypted challenge with FAST and the
+	// encrypted timestamp without it. It is always the same, whether or not the KDC offers it.
+	// RFC6113 §3.1 (INFO / FULL): the client proves that it knows the reply key.
+	if c.armor != nil {
+		return c.armor.EncryptedChallenge(key)
+	}
+
+	return encryptedTimestamp(key, kvno)
+}
+
+// ASVS v5.0.0-6.3.1 (L1 / PARTIAL): whoever records this timestamp can guess the password offline. With FASTArmor the
+// encrypted challenge is sent instead, which prevents that.
+func encryptedTimestamp(key types.EncryptionKey, kvno int) (types.PAData, error) {
 	paTSb, err := types.GetPAEncTSEncAsnMarshalled()
 	if err != nil {
 		return types.PAData{}, krberror.Errorf(err, krberror.KRBMsgError, "error creating PAEncTSEnc for Pre-Authentication")
 	}
 
-	// RFC6113 §2.3 (SHOULD / PARTIAL): only one mechanism is used, but always this one, whether the KDC offers
-	// PA-ENC-TIMESTAMP or not.
-	// RFC6113 §3.1 (INFO / FULL): the client proves that it knows the reply key.
 	// RFC9588 §10.5 (SHOULD / NONE): there is no option to turn off the encrypted timestamp, for all realms or for one.
 	// RFC4120 §5.2.7.2 (INFO / FULL): the timestamp is encrypted with the key of the client and the key usage 1.
 	// RFC4120 §8.1 (MUST / FULL): PA-ENC-TIMESTAMP is supported.
@@ -363,8 +450,8 @@ func (c *asConversation) encryptedTimestamp() (types.PAData, error) {
 		return types.PAData{}, krberror.Errorf(err, krberror.EncodingError, "error marshaling the PAEncTSEnc encrypted data")
 	}
 
-	// RFC8009 §8 (INFO / NONE): a password should be protected from offline dictionary attacks with a Kerberos extension
-	// or public keys. There is only this encrypted timestamp, which allows them.
+	// RFC8009 §8 (INFO / PARTIAL): a password should be protected from offline dictionary attacks with a Kerberos
+	// extension or public keys. This timestamp allows them, and the encrypted challenge that FASTArmor uses doesn't.
 	return types.PAData{PADataType: patype.PA_ENC_TIMESTAMP, PADataValue: pb}, nil
 }
 

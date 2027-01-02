@@ -511,8 +511,8 @@ func (k *TGSReq) setPAData(paRealm string, tgt Ticket, sessionKey types.Encrypti
 	// Form PAData for TGS_REQ
 	// Create authenticator.
 	//
-	// RFC4120 §3.3.1 (INFO / FULL): the authenticator never has a subkey, so the reply is encrypted with the session
-	// key.
+	// RFC4120 §3.3.1 (INFO / FULL): the authenticator has no subkey here, so the reply is encrypted with the session
+	// key. Armor gives it one.
 	auth, err := types.NewAuthenticator(paRealm, k.clientName())
 	if err != nil {
 		return krberror.Errorf(err, krberror.KRBMsgError, "error generating new authenticator")

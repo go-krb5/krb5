@@ -22,7 +22,7 @@ section,qualifier,summary,status,reason
 12,INFO,The number of PA-REQ-ENC-PA-REP.,N/A,It is for IANA.
 13,MUST,The client name in an authenticator is that of the ticket. The name of the password-changing service cannot be changed.,,
 13,SHOULD,Only expected changes of a server name are accepted. A workstation takes the name of the user from a ticket for itself.,,
-13,MAY,An attacker may prevent a client from getting an armor ticket.,N/A,"It describes an attack on FAST, which is not implemented."
+13,MAY,An attacker may prevent a client from getting an armor ticket.,N/A,"It describes an attack. The client fails without an armor ticket rather than going on without FAST."
 13.1,INFO,An attacker can have a user with the same password for several accounts use the wrong one.,,
 13.2,INFO,The service that a ticket was for can read a TGS exchange with it.,N/A,It describes a limit of the protocol that is not seen as a problem.
 14,INFO,Acknowledgments.,N/A,It has credits only.

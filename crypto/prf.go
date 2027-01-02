@@ -5,7 +5,10 @@
 package crypto
 
 import (
+	"crypto/subtle"
 	"fmt"
+	"math"
+	"slices"
 
 	"github.com/go-krb5/krb5/crypto/rfc3961"
 	"github.com/go-krb5/krb5/crypto/rfc4757"
@@ -31,10 +34,6 @@ func PseudoRandom(key types.EncryptionKey, input []byte) ([]byte, error) {
 		return nil, fmt.Errorf("the key is %d octets long, where encryption type %d has %d", len(key.KeyValue), key.KeyType, n)
 	}
 
-	// RFC6113 §5.1 (INFO / PARTIAL): this is the pseudo-random operation of PRF+ and KRB-FX-CF2, which are not here
-	// themselves. Nor is KRB-FX-CF1.
-	// RFC8062 §7.1 (INFO / PARTIAL): this is the pseudo-random operation of PRF+ and KRB-FX-CF2, which are not here
-	// themselves.
 	switch key.KeyType {
 	case etypeID.RC4_HMAC:
 		return rfc4757.PseudoRandom(key.KeyValue, input), nil
@@ -44,4 +43,56 @@ func PseudoRandom(key types.EncryptionKey, input []byte) ([]byte, error) {
 	default:
 		return rfc3961.PseudoRandom(key.KeyValue, input, et)
 	}
+}
+
+// PRFPlus is the function PRF+ of RFC 6113 Section 5.1, which makes size octets from a key and shared information:
+// https://www.rfc-editor.org/rfc/rfc6113#section-5.1
+func PRFPlus(key types.EncryptionKey, sharedInfo []byte, size int) ([]byte, error) {
+	var out []byte
+
+	// RFC6113 §5.1 (INFO / FULL): the counter is one octet that starts at 1, and what is not needed is removed from the
+	// end.
+	for n := 1; len(out) < size; n++ {
+		if n > math.MaxUint8 {
+			return nil, fmt.Errorf("%d octets are more than PRF+ can make with a key of encryption type %d", size, key.KeyType)
+		}
+
+		b, err := PseudoRandom(key, slices.Concat([]byte{byte(n)}, sharedInfo))
+		if err != nil {
+			return nil, err
+		}
+
+		out = append(out, b...)
+	}
+
+	return out[:size], nil
+}
+
+// CombineKeys is the function KRB-FX-CF2 of RFC 6113 Section 5.1, which makes one key from two. They can be of different
+// encryption types, and the result has that of the first. The two peppers have to be distinct:
+// https://www.rfc-editor.org/rfc/rfc6113#section-5.1
+func CombineKeys(k1, k2 types.EncryptionKey, pepper1, pepper2 string) (types.EncryptionKey, error) {
+	et, err := GetEType(k1.KeyType)
+	if err != nil {
+		return types.EncryptionKey{}, fmt.Errorf("error getting encryption type: %w", err)
+	}
+
+	// The input of random-to-key, which is shorter than the key for triple DES.
+	size := et.GetKeySeedBitLength() / 8
+
+	// RFC6113 §5.1 (INFO / PARTIAL): KRB-FX-CF2 is here. KRB-FX-CF1, which only joins two passwords, is not.
+	// RFC8062 §7.1 (INFO / FULL): these are PRF+ and KRB-FX-CF2.
+	b1, err := PRFPlus(k1, []byte(pepper1), size)
+	if err != nil {
+		return types.EncryptionKey{}, err
+	}
+
+	b2, err := PRFPlus(k2, []byte(pepper2), size)
+	if err != nil {
+		return types.EncryptionKey{}, err
+	}
+
+	subtle.XORBytes(b1, b1, b2)
+
+	return types.EncryptionKey{KeyType: k1.KeyType, KeyValue: et.RandomToKey(b1)}, nil
 }

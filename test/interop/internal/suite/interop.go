@@ -261,7 +261,7 @@ func testCredentialCache(t *testing.T, p *Peer) {
 
 // MS-SFU Sections 3.1.5.1.1 and 3.1.5.2.1.
 func testServiceForUser(t *testing.T, p *Peer) {
-	cl := client.NewWithKeytab(ServicePrincipal, Realm, p.Keytab(t, "service"), p.Config(t, "forwardable = true"))
+	cl := client.NewWithKeytab(ServicePrincipal, Realm, p.Keytab(t, "service"), p.Config(t, "forwardable = true"), p.Settings...)
 	if p.PAC {
 		cl = p.Login(t, "web", "Passw0rd-web", "forwardable = true")
 	}
@@ -288,7 +288,7 @@ func testServiceForUser(t *testing.T, p *Peer) {
 func testTransitedRealms(t *testing.T, p *Peer) {
 	cfg := p.Config(t, "", "[capaths]\n FAR.TEST = {\n  INTEROP.TEST = HUB.TEST\n }")
 
-	cl := client.NewWithPassword("far", "FAR.TEST", "Passw0rd-far", cfg)
+	cl := client.NewWithPassword("far", "FAR.TEST", "Passw0rd-far", cfg, p.Settings...)
 	defer cl.Destroy()
 
 	require.NoError(t, cl.Login())
@@ -350,6 +350,14 @@ func Run(t *testing.T, i Implementation) {
 		run  func(t *testing.T, p *Peer)
 	}{
 		{name: "Login", can: i.KDC, run: testLogin},
+		{name: "FASTLogin", can: i.FAST, run: testFASTLogin},
+		{name: "FASTRefusals", can: i.FAST, run: testFASTRefusals},
+		{name: "FASTTicketGrantingTicket", can: i.FAST, run: withFAST(testTicketGrantingTicket)},
+		{name: "FASTUserToUser", can: i.FAST, run: withFAST(testUserToUser)},
+		{name: "FASTUnknownService", can: i.FAST, run: withFAST(testFASTUnknownService)},
+		{name: "FASTServiceForUser", can: i.FAST && i.S4U2Self, run: withFAST(testServiceForUser)},
+		{name: "FASTTransitedRealms", can: i.FAST && i.Transited, run: testFASTTransitedRealms},
+		{name: "WithoutFAST", can: i.KDC && !i.FAST, run: testWithoutFAST},
 		{name: "Alias", can: i.Aliases, run: testAlias},
 		{name: "Password", can: i.Passwords, run: testPassword},
 		{name: "Initiator", can: !i.Application && !i.WithoutAcceptor, run: testInitiator},
@@ -403,7 +411,7 @@ func (p *Peer) Keytab(t *testing.T, name string) *keytab.Keytab {
 func (p *Peer) Login(t *testing.T, user, password string, settings ...string) *client.Client {
 	t.Helper()
 
-	cl := client.NewWithPassword(user, Realm, password, p.Config(t, settings...))
+	cl := client.NewWithPassword(user, Realm, password, p.Config(t, settings...), p.Settings...)
 	t.Cleanup(cl.Destroy)
 	require.NoError(t, cl.Login())
 

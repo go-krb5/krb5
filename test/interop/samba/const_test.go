@@ -17,6 +17,7 @@ var implementation = suite.Implementation{
 	Name:      "samba",
 	ETypes:    []string{suite.AES256, suite.AES128, suite.RC4},
 	KDC:       true,
+	FAST:      true,
 	Passwords: true,
 	CCache:    true,
 	S4U2Self:  true,

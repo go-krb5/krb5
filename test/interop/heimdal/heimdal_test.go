@@ -12,17 +12,19 @@ import (
 
 func TestInterop(t *testing.T) {
 	suite.Run(t, suite.Implementation{
-		Name:            "heimdal",
-		ETypes:          suite.EveryEType,
-		KDC:             true,
-		Passwords:       true,
-		CCache:          true,
-		Aliases:         true,
-		S4U2Self:        true,
-		S4U2Proxy:       true,
-		MechListMIC:     true,
-		PasswordOverUDP: true,
-		StartsAtZero:    true,
-		LongMIC:         true,
+		Name:              "heimdal",
+		ETypes:            suite.EveryEType,
+		KDC:               true,
+		FAST:              true,
+		NonconformingFAST: true,
+		Passwords:         true,
+		CCache:            true,
+		Aliases:           true,
+		S4U2Self:          true,
+		S4U2Proxy:         true,
+		MechListMIC:       true,
+		PasswordOverUDP:   true,
+		StartsAtZero:      true,
+		LongMIC:           true,
 	})
 }
