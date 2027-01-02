@@ -38,11 +38,15 @@ type digest struct {
 	withRSA, withECDSA x509.SignatureAlgorithm
 }
 
-// RFC5349 §3 (MUST / FULL): each signature algorithm of ECDSA goes with the digest algorithm of the same hash. All those
-// with SHA-2 are supported.
+// RFC5349 §3 (MUST / PARTIAL): all signature algorithms of ECDSA with SHA-2 are supported. One that is verified can
+// come with the digest algorithm of another hash, as Heimdal does that with RSA.
+// RFC5754 §3.2 (MAY / PARTIAL): RSA is supported with SHA-256, SHA-384 and SHA-512, and not with SHA-224.
 // RFC5349 §3 (SHOULD / PARTIAL): ecdsa-with-Sha1 is only verified, and only when SHA-1 is allowed.
-// RFC4556 §3.1.1 (MUST / PARTIAL): sha-1WithRSAEncryption is only verified, and only when SHA-1 is allowed. Nothing uses
-// these signatures yet.
+// RFC4556 §3.1.1 (MUST / PARTIAL): sha-1WithRSAEncryption is only verified, and only when SHA-1 is allowed. SHA-256,
+// SHA-384 and SHA-512 are there as well.
+// RFC5754 §2.2 (INFO / FULL): SHA-256 has its identifier.
+// RFC5754 §2.3 (INFO / FULL): SHA-384 has its identifier.
+// RFC5754 §2.4 (INFO / FULL): SHA-512 has its identifier.
 // ASVS v5.0.0-11.4.1 (L1 / PARTIAL): MD5 is never accepted, and SHA-1 only when it is allowed.
 // ASVS v5.0.0-9.1.2 (L1 / FULL): a signature algorithm that isn't listed is refused.
 var digests = []digest{

@@ -37,10 +37,14 @@ RFC9266,Channel Bindings for TLS 1.3,all,,
 MS-KILE,Kerberos Protocol Extensions,all,,
 MS-PAC,Privilege Attribute Certificate Data Structure,all,,
 MS-SFU,Kerberos Protocol Extensions: Service for User and Constrained Delegation Protocol,all,,
+MS-PKCA,Public Key Cryptography for Initial Authentication (PKINIT) in Kerberos Protocol,all,,
 RFC6113,A Generalized Framework for Kerberos Pre-Authentication,all,,
 RFC4556,Public Key Cryptography for Initial Authentication in Kerberos (PKINIT),all,,
 RFC5349,Elliptic Curve Cryptography (ECC) Support for PKINIT,all,,
 RFC5652,Cryptographic Message Syntax (CMS),all,,
+RFC5754,Using SHA2 Algorithms with Cryptographic Message Syntax,all,,
+RFC2631,Diffie-Hellman Key Agreement Method,all,,
+RFC3526,More Modular Exponential (MODP) Diffie-Hellman groups for Internet Key Exchange (IKE),all,,
 RFC8636,PKINIT Algorithm Agility,all,,
 RFC8070,PKINIT Freshness Extension,all,,
 RFC8062,Anonymity Support for Kerberos,all,,
@@ -51,7 +55,7 @@ RFC7751,Kerberos Authorization Data Container Authenticated by Multiple Message 
 RFC8129,Authentication Indicator in Kerberos Tickets,all,,
 RFC6251,Using Kerberos Version 5 over the Transport Layer Security (TLS) Protocol,all,,
 ASVS,OWASP Application Security Verification Standard 5.0.0,all,,
-RFC4557,OCSP Support for PKINIT,none,NONE,There is no PKINIT.
+RFC4557,OCSP Support for PKINIT,none,NONE,Neither OCSP responses nor CRLs are used with PKINIT.
 RFC4401,A Pseudo-Random Function (PRF) API Extension for the GSS-API,none,NONE,There is no GSS_Pseudo_random. RFC7802 has the mechanism for it.
 RFC5178,GSS-API Internationalization and Domain-Based Service Names and Name Type,none,NONE,There are no domain-based service names.
 RFC5179,GSS-API Domain-Based Service Names Mapping for the Kerberos V GSS Mechanism,none,NONE,There are no domain-based service names.
@@ -80,3 +84,10 @@ RFC2315,PKCS #7: Cryptographic Message Syntax Version 1.5,none,N/A,Only its padd
 RFC8018,PKCS #5: Password-Based Cryptography Specification Version 2.1,none,N/A,"PBKDF2 is from the standard library, and its parameters are covered by RFC3962, RFC6803 and RFC8009."
 RFC4511,Lightweight Directory Access Protocol (LDAP): The Protocol,none,N/A,"It is for implementations of LDAP, which only the interoperability tests have."
 RFC4513,LDAP: Authentication Methods and Security Mechanisms,none,N/A,It is for implementations of LDAP. The security layers for it are covered by RFC4752.
+RFC2409,The Internet Key Exchange (IKE),none,N/A,"Only its group with 1024 bits is used, which is covered by RFC4556."
+RFC2412,The OAKLEY Key Determination Protocol,none,N/A,"Only its group with 1024 bits is used, which is covered by RFC4556."
+RFC3279,Algorithms and Identifiers for the Internet X.509 Public Key Infrastructure Certificate and CRL Profile,none,N/A,"Only its encoding of public keys and domain parameters is used, which is covered by RFC4556 and RFC5349."
+RFC3370,Cryptographic Message Syntax (CMS) Algorithms,none,N/A,"Only its identifiers for RSA and SHA-1 are used, which are covered by RFC4556. The others are covered by RFC5754."
+RFC5280,Internet X.509 Public Key Infrastructure Certificate and Certificate Revocation List (CRL) Profile,none,N/A,"Certificates are validated by crypto/x509, which doesn't check whether they were revoked. VerifyPKINITCertificate can do that."
+RFC5480,Elliptic Curve Cryptography Subject Public Key Information,none,N/A,"Only its encoding of public keys is used, which is covered by RFC5349."
+RFC8017,PKCS #1: RSA Cryptography Specifications Version 2.2,none,N/A,RSA is from the standard library.

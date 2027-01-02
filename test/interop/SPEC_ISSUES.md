@@ -56,9 +56,12 @@ These aren't violations, but are missing: message protection for the acceptor of
 | Implementation | Issue | Specification | What to do |
 | -------------- | ----- | ------------- | ---------- |
 | [MIT krb5](mit/README.md#spec-violations) | The PAC has no logon information | [MS-PAC Section 2.4](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-pac/3341cfa2-6ef5-42e0-b7bc-4544884bf399) | `service.AcceptPACWithoutLogonInfo` |
+| [MIT krb5](mit/README.md#spec-violations) | The nonce of a PKINIT reply is that of the request body | [RFC 4556 Section 3.2.3.1](https://datatracker.ietf.org/doc/html/rfc4556#section-3.2.3.1) | Nothing |
 | [Heimdal](heimdal/README.md#spec-violations) | `kpasswdd` doesn't listen on TCP | [RFC 3244 Section 2](https://datatracker.ietf.org/doc/html/rfc3244#section-2) | Nothing, unless `udp_preference_limit` is 1 |
 | [Heimdal](heimdal/README.md#spec-violations) | The salt is in `PA-PW-SALT` | [RFC 4120 Section 3.1.3](https://datatracker.ietf.org/doc/html/rfc4120#section-3.1.3) | Nothing |
 | [Heimdal](heimdal/README.md#spec-violations) | The key of a reply with FAST isn't strengthened, and its encrypted challenge has the key of the client's | [RFC 6113 Section 5.4.6](https://datatracker.ietf.org/doc/html/rfc6113#section-5.4.6) | `client.AcceptNonconformingFAST` |
+| [Heimdal](heimdal/README.md#spec-violations) | The signature of a PKINIT reply has a wrong version and tag | [RFC 5652 Section 5.3](https://datatracker.ietf.org/doc/html/rfc5652#section-5.3) | Nothing |
+| [Samba](samba/README.md#spec-violations) | The signature of a PKINIT reply has a wrong version and tag | [RFC 5652 Section 5.3](https://datatracker.ietf.org/doc/html/rfc5652#section-5.3) | Nothing |
 | [Apache Kerby](kerby/README.md#spec-violations) | The authenticator has no checksum of the GSS-API and no sequence number | [RFC 4121 Section 4.1.1](https://datatracker.ietf.org/doc/html/rfc4121#section-4.1.1) | `service.AcceptMissingGSSAPIChecksum`, and `gssapi.InitialReceiveSequenceNumber(math.MaxUint32)` |
 | [Apache Kerby](kerby/README.md#spec-violations) | The client waits for an AP-REP that it didn't ask for | [RFC 4120 Section 3.2.4](https://datatracker.ietf.org/doc/html/rfc4120#section-3.2.4) | `service.AnswerWithoutMutualRequest` |
 | [Apache Kerby](kerby/README.md#spec-violations) | The AP-REP is encrypted with the subkey of the client | [RFC 4120 Section 3.2.5](https://datatracker.ietf.org/doc/html/rfc4120#section-3.2.5) | `spnego.AcceptAPRepUnderSubkey` |

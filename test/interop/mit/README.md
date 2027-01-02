@@ -34,8 +34,15 @@ the services that it may get tickets for. Everything else is the same with both.
 
   **Spec violation:** a PAC has to have that: [MS-PAC Section 2.4](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-pac/3341cfa2-6ef5-42e0-b7bc-4544884bf399).
 
+- **The nonce of its PKINIT reply is that of the request body**, not that of the `PKAuthenticator`. The client gives both the same one.
+
+  **Spec violation:** it has to be that of the `PKAuthenticator`: [RFC 4556 Section 3.2.3.1](https://datatracker.ietf.org/doc/html/rfc4556#section-3.2.3.1).
+
 #### Allowed, but good to know
 
+- **PKINIT works with every group and curve, and with required freshness tokens.** The KDC refuses the group with 1024 bits by default, and the
+  client then takes one that the KDC lists. It has the key derivation of [RFC 8636](https://datatracker.ietf.org/doc/html/rfc8636), so
+  `client.RequirePKINITKeyDerivation` can be set.
 - **Other realms need `service.PermitTransitedRealms`** if the KDC of the service didn't check the way there, which is so with
   `reject_bad_transit = false`. The library then accepts realms on the hierarchical path between the two, and
   those that the setting names. This follows from

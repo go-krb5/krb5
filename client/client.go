@@ -6,6 +6,9 @@
 package client
 
 import (
+	stdcrypto "crypto"
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -43,7 +46,8 @@ type Client struct {
 // NewWithPassword creates a new client from a password credential.
 // Set the realm to empty string to use the default realm from config.
 //
-// ASVS v5.0.0-6.3.3 (L2 / NONE): the password is the only factor, as neither PKINIT nor OTP is implemented.
+// ASVS v5.0.0-6.3.3 (L2 / NONE): the password is the only factor, as OTP isn't implemented. Use
+// NewWithCertificate with a key in hardware instead.
 func NewWithPassword(username, realm, password string, krb5conf *config.Config, settings ...func(*Settings)) *Client {
 	creds := credentials.New(username, realmOrDefault(realm, krb5conf))
 
@@ -75,6 +79,61 @@ func NewWithKeytab(username, realm string, kt *keytab.Keytab, krb5conf *config.C
 		},
 		cache: NewCache(),
 	}
+}
+
+// NewWithCertificate creates a new client that logs in with a certificate and its private key, with PKINIT. A certificate of
+// the client comes first, followed by those that lead from it to a trust anchor of the KDC. The private key has to be a
+// [crypto.Signer] of RSA or ECDSA, and can be in hardware such as a smart card.
+//
+// The anchors are the certificate authorities that issue the certificates of the KDCs, and have to be given. Don't use those
+// of the system. A certificate of a KDC names the realm in the way of RFC 4556. Those of Active Directory don't, and need
+// PKINITHosts. Revocation is only checked with VerifyPKINITCertificate.
+//
+// Set the realm to empty string to use the default realm from config.
+//
+// RFC4556 §3.2.1 (SHOULD / FULL): all certificates that are given here are sent, except for a root.
+// RFC4556 §3.3 (MUST / FULL): the certificates for a path to that of the client can be given here.
+// ASVS v5.0.0-6.3.3 (L2 / PARTIAL): with a key in hardware that needs a PIN, the login has two factors. Whether it does is
+// up to the application.
+// ASVS v5.0.0-6.7.1 (L3 / SCOPE): the application keeps the trust anchors, and has to protect them against changes.
+func NewWithCertificate(username, realm string, certificate tls.Certificate, anchors *x509.CertPool, krb5conf *config.Config, settings ...func(*Settings)) (*Client, error) {
+	key, ok := certificate.PrivateKey.(stdcrypto.Signer)
+	if !ok {
+		return nil, fmt.Errorf("the private key of type %T can't sign", certificate.PrivateKey)
+	}
+
+	if len(certificate.Certificate) == 0 {
+		return nil, errors.New("there is no certificate")
+	}
+
+	if anchors == nil {
+		return nil, errors.New("there are no trust anchors for the certificate of the KDC")
+	}
+
+	chain := make([]*x509.Certificate, 0, len(certificate.Certificate))
+
+	for _, b := range certificate.Certificate {
+		cert, err := x509.ParseCertificate(b)
+		if err != nil {
+			return nil, fmt.Errorf("error parsing the certificate: %w", err)
+		}
+
+		chain = append(chain, cert)
+	}
+
+	cl := &Client{
+		Credentials: credentials.New(username, realmOrDefault(realm, krb5conf)).WithCertificate(key, chain...),
+		Config:      krb5conf,
+		settings:    NewSettings(settings...),
+		sessions: &sessions{
+			Entries: make(map[string]*session),
+		},
+		cache: NewCache(),
+	}
+
+	cl.settings.pkinit.Anchors = anchors
+
+	return cl, nil
 }
 
 func realmOrDefault(realm string, krb5conf *config.Config) string {
@@ -322,11 +381,11 @@ func (cl *Client) IsConfigured() (bool, error) {
 	if cl.Credentials.Domain() == "" {
 		return false, errors.New("client does not have a define realm")
 	}
-	// Client needs to have either a password, keytab or a session already (later when loading from CCache).
-	if !cl.Credentials.HasPassword() && !cl.Credentials.HasKeytab() {
+	// Client needs to have either a password, keytab, certificate or a session already (later when loading from CCache).
+	if !cl.hasCredentials() {
 		authTime, _, err := cl.sessionTimes(cl.Credentials.Domain())
 		if err != nil || authTime.IsZero() {
-			return false, errors.New("client has neither a keytab nor a password set and no session")
+			return false, errors.New("client has neither a keytab, a password nor a certificate set and no session")
 		}
 	}
 
@@ -345,20 +404,24 @@ func (cl *Client) IsConfigured() (bool, error) {
 	return true, nil
 }
 
+func (cl *Client) hasCredentials() bool {
+	return cl.Credentials.HasPassword() || cl.Credentials.HasKeytab() || cl.Credentials.HasCertificate()
+}
+
 // Login the client with the KDC via an AS exchange.
 func (cl *Client) Login() error {
 	if ok, err := cl.IsConfigured(); !ok {
 		return err
 	}
 
-	if !cl.Credentials.HasPassword() && !cl.Credentials.HasKeytab() {
+	if !cl.hasCredentials() {
 		_, endTime, err := cl.sessionTimes(cl.Credentials.Domain())
 		if err != nil {
 			return krberror.Errorf(err, krberror.KRBMsgError, "no user credentials available and error getting any existing session")
 		}
 
-		// ASVS v5.0.0-7.3.2 (L2 / FULL): without a password or keytab, there is no new login once the ticket granting
-		// ticket has expired.
+		// ASVS v5.0.0-7.3.2 (L2 / FULL): without a password, keytab or certificate, there is no new login once the
+		// ticket granting ticket has expired.
 		// ASVS v5.0.0-9.2.1 (L1 / FULL): a ticket granting ticket that has expired isn't used.
 		if time.Now().UTC().After(endTime) {
 			return krberror.New(krberror.KRBMsgError, "cannot login, no user credentials available and no valid existing session")

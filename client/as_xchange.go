@@ -33,6 +33,9 @@ type asConversation struct {
 	// Whether the next request has no guessed pre-authentication data, and whether the conversation is a second one.
 	withoutGuess bool
 	restarted    bool
+
+	// What the next request has with a certificate, and what the last one had.
+	pkinit pkinitState
 }
 
 // ASExchange performs an AS exchange for the client to retrieve a TGT.
@@ -49,11 +52,7 @@ func (cl *Client) ASExchange(realm string, asReq messages.ASReq, referral int) (
 	c := asConversation{cl: cl, armor: armor}
 
 	for {
-		if err := c.setPAData(&asReq); err != nil {
-			return messages.ASRep{}, krberror.Errorf(err, krberror.KRBMsgError, "AS Exchange Error: issue with setting PAData on AS_REQ")
-		}
-
-		rep, err := c.send(asReq, realm)
+		rep, err := c.exchange(&asReq, realm)
 		if err == nil {
 			cl.settings.preAuthPAData.store(cl.Credentials.CName(), cl.Credentials.Domain(), rep.PAData)
 
@@ -130,6 +129,23 @@ func (cl *Client) fastArmor(realm string) (*messages.FASTArmor, error) {
 	return &armor, nil
 }
 
+func (c *asConversation) exchange(asReq *messages.ASReq, realm string) (messages.ASRep, error) {
+	if err := c.setPAData(asReq); err != nil {
+		return messages.ASRep{}, krberror.Errorf(err, krberror.KRBMsgError, "AS Exchange Error: issue with setting PAData on AS_REQ")
+	}
+
+	rep, err := c.send(*asReq, realm)
+	if errors.Is(err, errWithoutPKINIT) && c.pkinit.insist() {
+		if err = asReq.ReqBody.RenewNonce(); err != nil {
+			return messages.ASRep{}, err
+		}
+
+		return c.exchange(asReq, realm)
+	}
+
+	return rep, err
+}
+
 func (c *asConversation) send(asReq messages.ASReq, realm string) (messages.ASRep, error) {
 	var (
 		rep messages.ASRep
@@ -168,6 +184,12 @@ func (c *asConversation) send(asReq messages.ASReq, realm string) (messages.ASRe
 		}
 	}
 
+	if c.cl.Credentials.HasCertificate() {
+		if err = c.setReplyKey(&rep, asReq, b); err != nil {
+			return rep, fmt.Errorf("AS Exchange Error: %w", err)
+		}
+	}
+
 	return rep, c.cl.verifyASRep(&rep, asReq, c.krberr)
 }
 
@@ -192,6 +214,10 @@ func protectedError(armor *messages.FASTArmor, e messages.KRBError, nonce int) e
 }
 
 func (c *asConversation) next(e messages.KRBError) bool {
+	if c.cl.Credentials.HasCertificate() {
+		return c.nextPKINIT(e)
+	}
+
 	switch e.ErrorCode {
 	case errorcode.KDC_ERR_PREAUTH_REQUIRED, errorcode.KDC_ERR_PREAUTH_FAILED:
 		// What the KDC asked for was sent already.
@@ -254,7 +280,7 @@ func (cl *Client) verifyASRep(rep *messages.ASRep, asReq messages.ASReq, krberr 
 	}
 
 	// ASVS v5.0.0-12.3.5 (L3 / PARTIAL): the KDC is authenticated, as only it has the key of the client, and the nonce
-	// prevents a replay. This has no public-key cryptography, as PKINIT isn't implemented.
+	// prevents a replay. Only a login with a certificate has public-key cryptography.
 	if ok, err := rep.Verify(cl.Config, cl.Credentials, asReq); errors.Is(err, messages.ErrUnstrengthenedKey) {
 		return fmt.Errorf("AS Exchange Error: %w", err)
 	} else if !ok {
@@ -316,7 +342,8 @@ func (c *asConversation) setPAData(req *messages.ASReq) error {
 
 	for _, pa := range req.PAData {
 		switch pa.PADataType {
-		case patype.PA_REQ_ENC_PA_REP, patype.PA_ENC_TIMESTAMP, patype.PA_ENCRYPTED_CHALLENGE, patype.PA_FX_COOKIE:
+		case patype.PA_REQ_ENC_PA_REP, patype.PA_ENC_TIMESTAMP, patype.PA_ENCRYPTED_CHALLENGE, patype.PA_FX_COOKIE,
+			patype.PA_PK_AS_REQ, patype.PA_AS_FRESHNESS:
 		default:
 			kept = append(kept, pa)
 		}
@@ -335,6 +362,12 @@ func (c *asConversation) setPAData(req *messages.ASReq) error {
 	// RFC6806 §6 (SHOULD / PARTIAL): the exchange is only protected with FAST when FASTArmor is set.
 	if !c.cl.settings.DisablePAFXFAST() {
 		req.PAData = append(req.PAData, types.PAData{PADataType: patype.PA_REQ_ENC_PA_REP})
+	}
+
+	// RFC6113 §3.1 (MUST / FULL): a client with PKINIT sends neither an encrypted timestamp nor an encrypted challenge.
+	// RFC6113 §3.3 (SHOULD / FULL): PKINIT is the only mechanism of its exchange, so none has used the reply key before.
+	if c.cl.Credentials.HasCertificate() {
+		return c.addPKINIT(req)
 	}
 
 	// RFC6113 §2 (MAY / FULL): the first request has padata when the option is set or the KDC has asked for it before.
@@ -356,7 +389,7 @@ func (c *asConversation) setPAData(req *messages.ASReq) error {
 }
 
 func (c *asConversation) addCookie(req *messages.ASReq) error {
-	if c.krberr == nil {
+	if c.krberr == nil || len(c.krberr.EData) == 0 {
 		return nil
 	}
 
@@ -419,8 +452,9 @@ func (c *asConversation) proveKey() (types.PAData, error) {
 		return types.PAData{}, err
 	}
 
-	// RFC6113 §2.3 (SHOULD / PARTIAL): only one mechanism is used, which is the encrypted challenge with FAST and the
-	// encrypted timestamp without it. It is always the same, whether or not the KDC offers it.
+	// RFC6113 §2.3 (SHOULD / PARTIAL): only one mechanism is used: PKINIT for a client with a certificate, and
+	// otherwise the encrypted challenge with FAST or the encrypted timestamp without it. It is always the same, whether or
+	// not the KDC offers it.
 	// RFC6113 §3.1 (INFO / FULL): the client proves that it knows the reply key.
 	if c.armor != nil {
 		return c.armor.EncryptedChallenge(key)

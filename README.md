@@ -51,6 +51,17 @@ err = cl.Login()
 resp, err := spnego.NewClient(cl, httpClient, "HTTP/web.example.com").Get("https://web.example.com/")
 ```
 
+A client can also log in with a keytab, or with a certificate and its private key, such as those of a smart card:
+
+```go
+anchors := x509.NewCertPool() // Of the certificate authority that issues the certificates of the KDCs.
+anchors.AppendCertsFromPEM(ca)
+
+cl, err := client.NewWithCertificate("user", "EXAMPLE.COM", certificate, anchors, cfg,
+	client.PKINITHosts("example.com"), // Active Directory needs this, with the name of its domain.
+)
+```
+
 ### Service
 
 A handler which is wrapped only gets requests which are authenticated, and finds who sent them in the context:
@@ -92,6 +103,8 @@ httpd, curl, OpenLDAP and PostgreSQL, as a client, a service or both. The
 - A service doesn't bind the authentication to the TLS connection by default, so it can be relayed. See
   `RequireChannelBinding` of the `service` package.
 - The replay cache is in the memory of one process, so another instance doesn't refuse a token that this one has seen.
+- A client that logs in with a certificate doesn't check whether that of the KDC was revoked. See
+  `VerifyPKINITCertificate` of the `client` package.
 - Delegating a credential gives the service complete use of the client's identity. See
   [Credential Delegation](https://pkg.go.dev/github.com/go-krb5/krb5/spnego#hdr-Credential_Delegation).
 
@@ -129,7 +142,10 @@ Legend: ✅ supported, 🟡 partially supported, ❌ not supported.
 | [RFC 6803: Camellia Encryption for Kerberos 5](https://datatracker.ietf.org/doc/html/rfc6803)                                   |   🟡   | Only when registered                                                                                |
 | [RFC 6806: Kerberos Principal Name Canonicalization and Cross-Realm Referrals](https://datatracker.ietf.org/doc/html/rfc6806)   |   ✅   |                                                                                                     |
 | [RFC 6113: A Generalized Framework for Kerberos Pre-Authentication](https://datatracker.ietf.org/doc/html/rfc6113)              |   🟡   | The client; FAST with a ticket as the armor, and without authentication sets                        |
-| [RFC 4556: Public Key Cryptography for Initial Authentication (PKINIT)](https://datatracker.ietf.org/doc/html/rfc4556)          |   ❌   |                                                                                                     |
+| [RFC 4556: Public Key Cryptography for Initial Authentication (PKINIT)](https://datatracker.ietf.org/doc/html/rfc4556)          |   🟡   | The client, with Diffie-Hellman; not with public key encryption                                     |
+| [RFC 5349: Elliptic Curve Cryptography Support for PKINIT](https://datatracker.ietf.org/doc/html/rfc5349)                       |   ✅   | P-256, P-384 and P-521                                                                              |
+| [RFC 8070: PKINIT Freshness Extension](https://datatracker.ietf.org/doc/html/rfc8070)                                           |   ✅   | The client                                                                                          |
+| [RFC 8636: PKINIT Algorithm Agility](https://datatracker.ietf.org/doc/html/rfc8636)                                             |   ✅   | The client, with SHA-2                                                                              |
 | [RFC 3244: Kerberos Change Password and Set Password Protocols](https://datatracker.ietf.org/doc/html/rfc3244)                  |   ✅   | The client                                                                                          |
 | [RFC 4121: The Kerberos Version 5 GSS-API Mechanism: Version 2](https://datatracker.ietf.org/doc/html/rfc4121)                  |   ✅   | Including the delegation of credentials                                                             |
 | [RFC 1964: The Kerberos Version 5 GSS-API Mechanism](https://datatracker.ietf.org/doc/html/rfc1964)                             |   🟡   | The messages of RC4 and triple DES keys, only when these are registered                             |

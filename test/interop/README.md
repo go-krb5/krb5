@@ -28,7 +28,8 @@ With each of them, the client logged in with every encryption type that both hav
 and then got a service ticket. It asked for renewable tickets and for canonicalization, and used a credential cache that the other
 implementation had written. It renewed and forwarded its ticket, got one for another user with user-to-user authentication, and checked
 passwords for HTTP Basic authentication. Each of them read a keytab, and all but Apache Kerby a credential cache, that this library had
-written. Wrong passwords and unknown names were refused. Where the KDC has a service for it, the client changed its own password, one that had expired, and that of another user as an administrator.
+written. Wrong passwords and unknown names were refused. With MIT krb5,
+Heimdal and Samba it also logged in with a certificate ([RFC 4556](https://datatracker.ietf.org/doc/html/rfc4556)), with and without FAST. Where the KDC has a service for it, the client changed its own password, one that had expired, and that of another user as an administrator.
 
 ## GSS-API peers, for `spnego`, `gssapi` and `service`
 
@@ -91,6 +92,7 @@ By default the library does as the RFCs say, including what they only recommend.
 | [sspi-rs](sspi-rs/README.md)                 | `service.AssertAcceptorSubkey` and `service.IgnoreNetBIOSTicketAddresses` | Its clients refuse the reply, and **services refuse its tickets** |
 | [Impacket](impacket/README.md)               | `service.AcceptUnframedAPReq` and `gssapi.AcceptorSubkey`, with its LDAP client | **Services refuse its token**, and then its messages |
 | [Impacket](impacket/README.md)               | `service.AssertAcceptorSubkey`, with `getKerberosType1` | Its AES messages are refused          |
+| [Samba](samba/README.md), and Active Directory | `client.PKINITHosts`, with certificates    | Clients don't trust the certificate of its KDC, if that only has a host name |
 | [Heimdal](heimdal/README.md)                 | `udp_preference_limit` other than 1           | Passwords can't be changed                                  |
 | All, for RC4 without mutual authentication | `gssapi.AllowSharedKeystream`, which has a warning, except with [Heimdal](heimdal/README.md) | Messages can't be encrypted. Use `spnego.MutualAuthentication` rather than this setting |
 | All, for RC4 messages that are only signed | `gssapi.AllowReplayableIntegrity`, which has a warning | Messages can only be encrypted. Negotiate the confidentiality layer rather than this setting |
@@ -143,6 +145,7 @@ Use that address in the `krb5.conf` of your program:
 | Administrator         | `admin`, or `Administrator` with Samba, with `Passw0rd-admin`                                             |
 | Service               | `HTTP/web.interop.test`, with the keytab `/var/krb5/service.keytab` in the container                      |
 | Keytab of `user`      | `/var/krb5/user.keytab`                                                                                   |
+| Certificates          | Those of `user` and `user-ec`, and of the authority `ca`, in `/var/krb5/pki` of `mit`, `heimdal` and `samba`  |
 | Peer of the GSS-API   | `gsspeer`, which [gsspeer.c](internal/peer/gsspeer.c) describes. It reads and writes tokens with their length in front |
 | Web client            | `httppeer` with a URL, in the images `httpd`, `java` and `kerberosnet`. It sends its standard input          |
 | Web server            | Ports 80 and 443, in the images `httpd` and `kerberosnet`                                                    |
@@ -154,5 +157,5 @@ Use that address in the `krb5.conf` of your program:
 - Microsoft Active Directory. Samba behaves much like it, but isn't the same. [krb5-test](krb5-test/README.md) has tests with it, which need servers of your own.
 - Trusts between other implementations than MIT krb5 and Samba, and those that lead through more than two domains of Samba.
 - The DCE style of RPC in Windows networks, which this library doesn't implement.
-- PKINIT ([RFC 4556](https://datatracker.ietf.org/doc/html/rfc4556)), which this library doesn't implement.
+- Certificates from a smart card, and of Active Directory itself.
 - Referrals of a client to its own realm. MIT krb5 refuses to set them up, so only the tests of `client` have them.

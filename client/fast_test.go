@@ -314,6 +314,10 @@ type grant struct {
 	outerPAData                            types.PADataSequence
 	plain, unfinished, swapTicket, altered bool
 	reflect                                bool
+
+	// The key of the client, from PKINIT if it isn't the password.
+	longTerm types.EncryptionKey
+	pkinit   *types.PAData
 }
 
 func (x *fastExchange) grant(t *testing.T, edit func(*grant)) []byte {
@@ -328,13 +332,20 @@ func (x *fastExchange) grant(t *testing.T, edit func(*grant)) []byte {
 	}
 
 	x.armor = g.armor
-	longTerm := saltedKey(t)
+
+	longTerm := g.longTerm
+	if g.pkinit == nil {
+		longTerm = saltedKey(t)
+	}
 
 	var rep messages.ASRep
 
 	require.NoError(t, rep.Unmarshal(asRepReply(t, x.outer, kdcSalt)))
 
 	pas := rep.PAData
+	if g.pkinit != nil {
+		pas = types.PADataSequence{*g.pkinit}
+	}
 
 	if g.challenge != "" {
 		ts, err := types.GetPAEncTSEncAsnMarshalled()
@@ -358,7 +369,7 @@ func (x *fastExchange) grant(t *testing.T, edit func(*grant)) []byte {
 		replyKey = combine(t, g.strengthen, longTerm, "strengthenkey", "replykey")
 	}
 
-	rep.EncPart = x.seal(t, &rep, longTerm, replyKey, g.altered)
+	rep.EncPart = x.seal(t, &rep, saltedKey(t), replyKey, g.altered)
 
 	resp := messages.KrbFastResponse{PAData: pas, StrengthenKey: g.strengthen, Nonce: g.nonce}
 

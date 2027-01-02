@@ -60,8 +60,7 @@ func Sign(contentType asn1.ObjectIdentifier, content []byte, signer *Signer) ([]
 	})
 }
 
-// RFC4556 §3.2.1 (MUST / PARTIAL): the certificates of the client are included, except for self-signed ones, which a root
-// is. Nothing uses them yet.
+// RFC4556 §3.2.1 (MUST / FULL): the certificates of the client are included, except for self-signed ones, which a root is.
 func (s *Signer) certificates() asn1.RawValue {
 	var b []byte
 

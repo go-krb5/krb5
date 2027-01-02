@@ -52,6 +52,9 @@ type KDCRepFields struct {
 
 	// What the FAST response has for the reply, or nil if it has none.
 	fast *fastReply
+
+	// The key of a pre-authentication mechanism that replaces the long-term key, or nil.
+	preAuthKey *types.EncryptionKey
 }
 
 // ASRep implements RFC 4120 KRB_AS_REP: https://tools.ietf.org/html/rfc4120#section-5.4.2.
@@ -269,7 +272,23 @@ func (e *EncKDCRepPart) marshal(tag int) ([]byte, error) {
 	return asn1tools.AddASNAppTag(b, tag), nil
 }
 
+// SetReplyKey sets the key that replaces the long-term key of the client in the reply, for DecryptEncPart and Verify. It is
+// for pre-authentication with a key of its own, such as PKINIT. Only give a key that is known to be shared with the KDC.
+//
+// RFC6113 §3.3 (MUST / FULL): PKINIT replaces the reply key with one from a key exchange, and the KDC is verified with its
+// certificate first. FAST can still strengthen that key.
+func (k *ASRep) SetReplyKey(key types.EncryptionKey) { k.preAuthKey = &key }
+
 func (k *ASRep) longTermKey(c *credentials.Credentials) (types.EncryptionKey, error) {
+	if k.preAuthKey != nil {
+		// ASVS v5.0.0-9.1.2 (L1 / FULL): a key is only used with its own encryption type.
+		if k.preAuthKey.KeyType != k.EncPart.EType {
+			return types.EncryptionKey{}, krberror.NewErrorf(krberror.DecryptingError, "the reply is encrypted with encryption type %d, but the key is of type %d", k.EncPart.EType, k.preAuthKey.KeyType)
+		}
+
+		return *k.preAuthKey, nil
+	}
+
 	var (
 		key types.EncryptionKey
 		err error
@@ -329,8 +348,8 @@ func (k *ASRep) decryptEncPart(c *credentials.Credentials) (longTermKey, key typ
 
 	// ASVS v5.0.0-9.1.1 (L1 / FULL): a valid reply shows that the KDC knows the key of the client.
 	// ASVS v5.0.0-11.3.3 (L2 / FULL): the integrity of the reply is verified before it is decoded.
-	// RFC6113 §2.1 (MUST / FULL): the reply is always verified with the long-term key, which FAST can only strengthen. No
-	// mechanism that replaces the reply key is supported.
+	// RFC6113 §2.1 (MUST / FULL): the reply is always verified with the long-term key, which FAST can only strengthen, or
+	// with the key of PKINIT that replaces it.
 	// RFC6113 §3.4 (INFO / FULL): the KDC is authenticated by its knowledge of the key.
 	// RFC4120 §3.1.5 (INFO / FULL): the reply is decrypted with the secret key of the client, which verifies it.
 	b, err := crypto.DecryptEncPart(k.EncPart, key, keyusage.AS_REP_ENCPART)

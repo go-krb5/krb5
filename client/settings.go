@@ -6,6 +6,7 @@
 package client
 
 import (
+	"crypto/x509"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -15,6 +16,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/go-krb5/krb5/internal/pkinit"
 	"github.com/go-krb5/krb5/types"
 )
 
@@ -28,6 +30,8 @@ type Settings struct {
 	dialer                  Dialer
 	armor                   *Client
 	nonconformingFAST       bool
+	pkinit                  pkinit.Policy
+	pkinitGroups            []PKINITGroup
 }
 
 type keptPAData struct {
@@ -141,6 +145,84 @@ func FASTArmor(host *Client) func(*Settings) {
 func AcceptNonconformingFAST(b bool) func(*Settings) {
 	return func(s *Settings) {
 		s.nonconformingFAST = b
+	}
+}
+
+// PKINITGroup is a group for the key exchange of PKINIT.
+type PKINITGroup = pkinit.Group
+
+// The groups for PKINITGroups. PKINITGroupMODP1024 is too weak, and only for a KDC that has no other.
+const (
+	PKINITGroupMODP1024 = pkinit.MODP1024
+	PKINITGroupMODP2048 = pkinit.MODP2048
+	PKINITGroupMODP4096 = pkinit.MODP4096
+	PKINITGroupP256     = pkinit.P256
+	PKINITGroupP384     = pkinit.P384
+	PKINITGroupP521     = pkinit.P521
+)
+
+// PKINITGroups sets the groups for the key exchange of a client from NewWithCertificate. The first one is used, and the
+// others only when the KDC refuses it and asks for them. By default these are PKINITGroupMODP2048, which most KDCs have,
+// PKINITGroupP256, PKINITGroupP384, PKINITGroupP521 and PKINITGroupMODP4096.
+func PKINITGroups(groups ...PKINITGroup) func(*Settings) {
+	return func(s *Settings) {
+		s.pkinitGroups = groups
+	}
+}
+
+// PKINITHosts sets the DNS names of the KDCs, for certificates that don't name the realm in the way of RFC 4556, such as
+// those of Active Directory. A certificate with one of these names is accepted when it is for a KDC, which is the purpose
+// "KDC Authentication" in Windows. The name can be that of the domain, which the template "Kerberos Authentication" includes.
+func PKINITHosts(names ...string) func(*Settings) {
+	return func(s *Settings) {
+		s.pkinit.Hosts = names
+	}
+}
+
+// AcceptPKINITWithSHA1 accepts a signature with SHA-1 from a KDC that has nothing better. Certificates that are signed with
+// SHA-1 are always refused.
+//
+// WARNING: whoever can have the KDC sign something that collides with another reply can pretend to be the KDC.
+func AcceptPKINITWithSHA1(b bool) func(*Settings) {
+	return func(s *Settings) {
+		s.pkinit.AllowSHA1 = b
+	}
+}
+
+// RequirePKINITKeyDerivation refuses a KDC without the key derivation functions of RFC 8636. The older one only has SHA-1,
+// and doesn't bind the key to the request. Active Directory and Heimdal 7 have no other.
+func RequirePKINITKeyDerivation(b bool) func(*Settings) {
+	return func(s *Settings) {
+		s.pkinit.RequireKDF = b
+	}
+}
+
+// VerifyPKINITCertificate sets a function that can refuse the certificate of a KDC, such as one that was revoked. The client
+// doesn't check for revocation by itself. The function is called at each login, also when the client logs in again by itself,
+// after everything else about the certificate and its signature was verified. With an error the login fails with ErrUntrustedKDC, and the error of
+// the function is in its chain.
+//
+// Each of the chains has the certificate of the KDC first and one of the anchors last. There is more than one if several
+// paths lead to an anchor, and one that is good is enough. This refuses the certificates on a list that was loaded earlier,
+// if it was issued by the same authority:
+//
+//	client.VerifyPKINITCertificate(func(chains [][]*x509.Certificate) error {
+//		serial := chains[0][0].SerialNumber
+//		if slices.ContainsFunc(crl.RevokedCertificateEntries, func(e x509.RevocationListEntry) bool {
+//			return e.SerialNumber.Cmp(serial) == 0
+//		}) {
+//			return errors.New("the certificate was revoked")
+//		}
+//
+//		return nil
+//	})
+//
+// The function has to verify the signature of a list with [x509.RevocationList.CheckSignatureFrom] and that it isn't out of
+// date, and decides what happens when the status isn't known. The login waits for it, so give a lookup a timeout. It can be
+// called from several goroutines at once, and must not use the client or change the certificates.
+func VerifyPKINITCertificate(verify func(chains [][]*x509.Certificate) error) func(*Settings) {
+	return func(s *Settings) {
+		s.pkinit.VerifyCertificate = verify
 	}
 }
 

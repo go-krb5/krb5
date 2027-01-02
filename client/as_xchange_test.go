@@ -388,6 +388,12 @@ func asRepReply(t *testing.T, req messages.ASReq, salt string) []byte {
 	key, _, err := crypto.GetKeyFromPassword(asPass, req.ReqBody.CName, req.ReqBody.Realm, etypeID.AES256_CTS_HMAC_SHA1_96, pas)
 	require.NoError(t, err)
 
+	return asRepWithKey(t, req, key, pas)
+}
+
+func asRepWithKey(t *testing.T, req messages.ASReq, key types.EncryptionKey, pas types.PADataSequence) []byte {
+	t.Helper()
+
 	now := time.Now().UTC()
 	enc := messages.EncKDCRepPart{
 		Key:       types.EncryptionKey{KeyType: etypeID.AES256_CTS_HMAC_SHA1_96, KeyValue: make([]byte, 32)},

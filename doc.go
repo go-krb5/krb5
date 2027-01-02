@@ -166,7 +166,8 @@ The library could do better with these:
 
   - 6.3.1, 9.1.1: FAST has to be enabled with client.FASTArmor. Without it, whoever records a login can guess the
     password offline, and errors of the KDC aren't authenticated.
-  - 6.3.3: neither PKINIT nor OTP is implemented, so a password or key is the only factor.
+  - 6.3.3: OTP isn't implemented, so a password or keytab is the only factor. client.NewWithCertificate can have a key in
+    hardware.
   - 11.7.2, 13.3.3, 14.2.7: keys and passwords are in the memory of the process, and aren't overwritten after use.
   - 9.1.2, 9.2.1: a client doesn't check that a reply has an encryption type it asked for, nor the end time of the
     ticket. A forged error can make it choose a weaker type that is registered.

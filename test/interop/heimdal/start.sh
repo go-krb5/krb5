@@ -11,6 +11,8 @@ ip=$(hostname -i)
 dir=/var/lib/heimdal-kdc
 mkdir -p ${dir} /var/krb5
 
+/pki.sh /var/krb5/pki
+
 cat > /etc/krb5.conf <<EOF
 [libdefaults]
  default_realm = INTEROP.TEST
@@ -35,7 +37,10 @@ cat > /etc/krb5.conf <<EOF
   acl_file = ${dir}/kadmind.acl
   mkey_file = ${dir}/m-key
  }
- enable-pkinit = no
+ enable-pkinit = yes
+ pkinit_identity = FILE:/var/krb5/pki/kdc.pem,/var/krb5/pki/kdc.key
+ pkinit_anchors = FILE:/var/krb5/pki/ca.pem
+ pkinit_principal_in_certificate = yes
 [password_quality]
  min_length = 8
  policies = builtin:minimum-length

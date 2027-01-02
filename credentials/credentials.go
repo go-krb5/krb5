@@ -7,6 +7,8 @@ package credentials
 
 import (
 	"bytes"
+	"crypto"
+	"crypto/x509"
 	"encoding/gob"
 	"encoding/json"
 	"time"
@@ -19,7 +21,7 @@ import (
 )
 
 // Credentials struct for a user.
-// Contains either a keytab, password or both.
+// Contains either a keytab, a password, or the key of a certificate.
 // Keytabs are used over passwords if both are defined.
 //
 // ASVS v5.0.0-11.7.2 (L3 / NONE): the password and the keys are unencrypted in memory for as long as the credentials
@@ -32,6 +34,8 @@ type Credentials struct {
 	cname           types.PrincipalName
 	keytab          *keytab.Keytab
 	password        string
+	signer          crypto.Signer
+	certificates    []*x509.Certificate
 	attributes      map[string]any
 	validUntil      time.Time
 	authenticated   bool
@@ -104,6 +108,7 @@ func NewFromPrincipalName(cname types.PrincipalName, realm string) *Credentials 
 func (c *Credentials) WithKeytab(kt *keytab.Keytab) *Credentials {
 	c.keytab = kt
 	c.password = ""
+	c.signer, c.certificates = nil, nil
 
 	return c
 }
@@ -126,8 +131,31 @@ func (c *Credentials) HasKeytab() bool {
 func (c *Credentials) WithPassword(password string) *Credentials {
 	c.password = password
 	c.keytab = keytab.New()
+	c.signer, c.certificates = nil, nil
 
 	return c
+}
+
+// WithCertificate sets the private key and its certificate in the Credentials struct. After the certificate come those that
+// lead from it to a trust anchor of the KDC. The key can be in hardware.
+//
+// ASVS v5.0.0-13.3.3 (L3 / PARTIAL): a key in hardware never leaves it, unlike a keytab or a password.
+func (c *Credentials) WithCertificate(key crypto.Signer, certificates ...*x509.Certificate) *Credentials {
+	c.signer, c.certificates = key, certificates
+	c.password = ""
+	c.keytab = keytab.New()
+
+	return c
+}
+
+// Certificate returns the private key and its certificate, with those that were given after it.
+func (c *Credentials) Certificate() (crypto.Signer, []*x509.Certificate) {
+	return c.signer, c.certificates
+}
+
+// HasCertificate queries if the Credentials has a private key with a certificate.
+func (c *Credentials) HasCertificate() bool {
+	return c.signer != nil && len(c.certificates) > 0
 }
 
 // Password returns the credential's password.

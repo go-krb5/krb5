@@ -1,28 +1,28 @@
 section,qualifier,summary,status,reason
 1,INFO,Why PKINIT has to be independent of SHA-1.,N/A,It is an introduction.
 2,INFO,Key words.,N/A,It defines terms and conventions.
-3,INFO,paChecksum stays with SHA-1. With Diffie-Hellman the new key derivation binds the request to the reply.,N/A,It is a rationale. What it leads to is in section 6.
-4,MAY,"The KDC lists the digest algorithms it accepts for CMS in TD-CMS-DIGEST-ALGORITHMS, as a help for the client.",NONE,There is no PKINIT. A client does not read the list from the error.
-5,MAY,The KDC lists the digest algorithms it accepts in certificates in TD-CERT-DIGEST-ALGORITHMS.,NONE,There is no PKINIT. A client does not read the list from the error.
-6,MUST,"id-pkinit-kdf-ah-sha256 is supported. The KDC picks one of supportedKDFs, or fails with KDC_ERR_NO_ACCEPTABLE_KDF.",NONE,"There is no PKINIT, and none of its key derivation functions."
+3,INFO,paChecksum stays with SHA-1. With Diffie-Hellman the new key derivation binds the request to the reply.,,
+4,MAY,"The KDC lists the digest algorithms it accepts for CMS in TD-CMS-DIGEST-ALGORITHMS, as a help for the client.",,
+5,MAY,The KDC lists the digest algorithms it accepts in certificates in TD-CERT-DIGEST-ALGORITHMS.,,
+6,MUST,"id-pkinit-kdf-ah-sha256 is supported. The KDC picks one of supportedKDFs, or fails with KDC_ERR_NO_ACCEPTABLE_KDF.",,
 6,MAY,The optional fields of the types.,N/A,"It is only the OPTIONAL of ASN.1, which is not a requirement."
 6,INFO,"The key derivation functions, their OtherInfo, and the error code 100.",,
-7,MUST,"A client whose supportedKDFs were not answered uses the function of RFC 4556, or refuses the reply by policy.",NONE,"There is no PKINIT, and no policy for the old key derivation function."
-8,INFO,Title of the test vectors.,N/A,It has test vectors for a function that the library does not have.
-8.1,INFO,The inputs that all test vectors share.,N/A,It has test vectors for a function that the library does not have.
-8.2,INFO,The test vector for SHA-1 with encryption type 18.,N/A,It has test vectors for a function that the library does not have.
-8.2.1,INFO,The inputs for SHA-1 with encryption type 18.,N/A,It has test vectors for a function that the library does not have.
-8.2.2,INFO,The outputs for SHA-1 with encryption type 18.,N/A,It has test vectors for a function that the library does not have.
-8.3,INFO,The test vector for SHA-256 with encryption type 18.,N/A,It has test vectors for a function that the library does not have.
-8.3.1,INFO,The inputs for SHA-256 with encryption type 18.,N/A,It has test vectors for a function that the library does not have.
-8.3.2,INFO,The outputs for SHA-256 with encryption type 18.,N/A,It has test vectors for a function that the library does not have.
-8.4,INFO,The test vector for SHA-512 with encryption type 16.,N/A,It has test vectors for a function that the library does not have.
-8.4.1,INFO,The inputs for SHA-512 with encryption type 16.,N/A,It has test vectors for a function that the library does not have.
-8.4.2,INFO,The outputs for SHA-512 with encryption type 16.,N/A,It has test vectors for a function that the library does not have.
-9,INFO,"Negotiation in errors is not authenticated, so a client has a policy for weaker algorithms and for a missing kdf field.",NONE,"There is no PKINIT, and no policy for its algorithms."
+7,MUST,"A client whose supportedKDFs were not answered uses the function of RFC 4556, or refuses the reply by policy.",,
+8,INFO,Title of the test vectors.,,
+8.1,INFO,The inputs that all test vectors share.,N/A,"It has test vectors. They are in the tests, except for SHA-1, which is not implemented."
+8.2,INFO,The test vector for SHA-1 with encryption type 18.,N/A,"It has test vectors. They are in the tests, except for SHA-1, which is not implemented."
+8.2.1,INFO,The inputs for SHA-1 with encryption type 18.,N/A,"It has test vectors. They are in the tests, except for SHA-1, which is not implemented."
+8.2.2,INFO,The outputs for SHA-1 with encryption type 18.,N/A,"It has test vectors. They are in the tests, except for SHA-1, which is not implemented."
+8.3,INFO,The test vector for SHA-256 with encryption type 18.,N/A,"It has test vectors. They are in the tests, except for SHA-1, which is not implemented."
+8.3.1,INFO,The inputs for SHA-256 with encryption type 18.,N/A,"It has test vectors. They are in the tests, except for SHA-1, which is not implemented."
+8.3.2,INFO,The outputs for SHA-256 with encryption type 18.,N/A,"It has test vectors. They are in the tests, except for SHA-1, which is not implemented."
+8.4,INFO,The test vector for SHA-512 with encryption type 16.,N/A,"It has test vectors. They are in the tests, except for SHA-1, which is not implemented."
+8.4.1,INFO,The inputs for SHA-512 with encryption type 16.,N/A,"It has test vectors. They are in the tests, except for SHA-1, which is not implemented."
+8.4.2,INFO,The outputs for SHA-512 with encryption type 16.,N/A,"It has test vectors. They are in the tests, except for SHA-1, which is not implemented."
+9,INFO,"Negotiation in errors is not authenticated, so a client has a policy for weaker algorithms and for a missing kdf field.",,
 10,INFO,The numbers 111 and 112 of the typed data.,,
 11,INFO,References.,N/A,It is a list of references.
 11.1,INFO,Normative References.,N/A,It is a list of references.
 11.2,INFO,Informative References.,N/A,It is a list of references.
 A,MAY,The optional fields of the ASN.1 module.,N/A,"It is only the OPTIONAL of ASN.1, which is not a requirement."
-A,INFO,The ASN.1 module.,NONE,None of its types exist.
+A,INFO,The ASN.1 module.,,

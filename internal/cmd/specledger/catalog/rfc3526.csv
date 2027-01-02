@@ -1,0 +1,12 @@
+section,qualifier,summary,status,reason
+1,INFO,The exponent needs twice the bits of the strength of the group.,,
+2,INFO,Group 5 with 1536 bits.,N/A,PKINIT has no use for this group.
+3,INFO,Group 14 with 2048 bits.,,
+4,INFO,Group 15 with 3072 bits.,N/A,PKINIT has no use for this group.
+5,INFO,Group 16 with 4096 bits.,,
+6,INFO,Group 17 with 6144 bits.,N/A,PKINIT has no use for this group.
+7,INFO,Group 18 with 8192 bits.,N/A,PKINIT has no use for this group.
+8,INFO,"The strengths of the groups, and how long their exponents have to be.",,
+9,INFO,The numbers of the groups for IKE.,N/A,It is for IKE.
+10,INFO,Normative References.,N/A,It is a list of references.
+11,INFO,Non-Normative References.,N/A,It is a list of references.

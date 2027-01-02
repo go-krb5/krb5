@@ -9,10 +9,11 @@ import (
 )
 
 var implementation = suite.Implementation{
-	Name:        "mit",
-	ETypes:      suite.MITETypes,
-	KDC:         true,
-	FAST:        true,
+	Name:   "mit",
+	ETypes: suite.MITETypes,
+	KDC:    true,
+	FAST:   true,
+	PKINIT: true, PKINITCurves: true, PKINITGroups: true, PKINITKeyDerivation: true,
 	Passwords:   true,
 	CCache:      true,
 	Aliases:     true,

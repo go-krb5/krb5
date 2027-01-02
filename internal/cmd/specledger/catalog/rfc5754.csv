@@ -1,0 +1,18 @@
+section,qualifier,summary,status,reason
+1,INFO,"SHA-2 in CMS, and the syntax of AlgorithmIdentifier.",N/A,It is an introduction.
+1.1,INFO,Key words.,N/A,It defines terms and conventions.
+2,MUST,"SHA-2 identifiers are made without parameters, and accepted without them and with NULL.",,
+2.1,INFO,The identifier of SHA-224.,NONE,SHA-224 is not supported.
+2.2,INFO,The identifier of SHA-256.,,
+2.3,INFO,The identifier of SHA-384.,,
+2.4,INFO,The identifier of SHA-512.,,
+3,INFO,Where the identifiers and values of signatures are.,N/A,It is an introduction.
+3.1,MUST,The parameters are absent for DSA.,N/A,"There is no DSA, which PKINIT doesn't have."
+3.1,MAY,DSA is used with SHA-224 and SHA-256.,N/A,"There is no DSA, which PKINIT doesn't have."
+3.2,MUST,"The parameters are NULL for RSA, and accepted when they are absent.",,
+3.2,MAY,RSA is used with SHA-2.,,
+3.3,MUST,The parameters are absent for ECDSA.,,
+4,INFO,"It refers to the considerations of other documents, and recommends strong random numbers.",N/A,It refers to other documents.
+5,INFO,References.,N/A,It is a list of references.
+5.1,INFO,Normative References.,N/A,It is a list of references.
+5.2,INFO,Informative References.,N/A,It is a list of references.

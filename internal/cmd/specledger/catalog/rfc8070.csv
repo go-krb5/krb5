@@ -3,15 +3,15 @@ section,qualifier,summary,status,reason
 1.1,INFO,"The usual message flow, in which the KDC first answers with an error.",N/A,It is an introduction.
 1.2,INFO,Key words.,N/A,It defines terms and conventions.
 2,INFO,Overview of the messages with a freshness token.,N/A,It is an introduction.
-2.1,INFO,The client asks for a token with an empty PA_AS_FRESHNESS in its first request.,NONE,The client never sends PA_AS_FRESHNESS.
+2.1,INFO,The client asks for a token with an empty PA_AS_FRESHNESS in its first request.,,
 2.2,INFO,The KDC returns the token in KDC_ERR_PREAUTH_REQUIRED.,N/A,It is for the KDC.
-2.3,MUST,The client copies the token to the freshnessToken field of its PKAuthenticator.,NONE,There is no PKINIT. PA_AS_FRESHNESS in an error is ignored.
+2.3,MUST,The client copies the token to the freshnessToken field of its PKAuthenticator.,,
 2.4,MUST,The KDC refuses a request with a missing or invalid token.,N/A,It is for the KDC.
-2.5,SHOULD,The client tries again with the new token after KDC_ERR_PREAUTH_EXPIRED.,NONE,"There is no freshness token, and KDC_ERR_PREAUTH_EXPIRED ends the exchange."
+2.5,SHOULD,The client tries again with the new token after KDC_ERR_PREAUTH_EXPIRED.,,
 3,INFO,The padata type PA_AS_FRESHNESS is 150.,,
-4,MUST,The PKAuthenticator has the token if the KDC has sent one.,NONE,There is no PKAuthenticator type.
+4,MUST,The PKAuthenticator has the token if the KDC has sent one.,,
 4,MAY,The optional fields of PKAuthenticator.,N/A,"It is only the OPTIONAL of ASN.1, which is not a requirement."
 5,INFO,The registration of PA_AS_FRESHNESS.,,
 6,SHOULD,The KDC protects its tokens against changes.,N/A,It is for the KDC.
-7,SHOULD,A client does not use a token for more than one exchange.,NONE,"There is no PKINIT, so no freshness token either."
+7,SHOULD,A client does not use a token for more than one exchange.,,
 8,INFO,Normative References.,N/A,It is a list of references.

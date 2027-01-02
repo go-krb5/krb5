@@ -46,5 +46,5 @@ FROM build
 COPY internal/peer/gsspeer.c /src/
 RUN gcc -Wall -Werror -o /usr/local/bin/gsspeer /src/gsspeer.c $(krb5-config --cflags --libs gssapi)
 
-COPY mit/start.sh mit/partner.sh /
+COPY mit/start.sh mit/partner.sh internal/peer/pki.sh /
 ENTRYPOINT ["/start.sh"]

@@ -1,0 +1,63 @@
+section,qualifier,summary,status,reason
+1,INFO,Introduction.,N/A,It is an introduction.
+1.1,INFO,Glossary.,N/A,It defines terms and conventions.
+1.2,INFO,References.,N/A,It is a list of references.
+1.2.1,INFO,Normative References.,N/A,It is a list of references.
+1.2.2,INFO,Informative References.,N/A,It is a list of references.
+1.3,INFO,PKINIT and ECC in Windows.,N/A,It is an introduction.
+1.4,INFO,The PAC has the NTLM hash of a user who logs in with PKINIT.,N/A,It is an overview. MS-PAC has the details.
+1.5,INFO,The KDC and each user have a certificate.,N/A,It is an introduction.
+1.6,INFO,A public key infrastructure is needed.,N/A,It is an introduction.
+1.7,INFO,Capabilities are negotiated as in RFC 4556.,N/A,It is an introduction.
+1.8,INFO,There are no fields for extensions of vendors.,N/A,There is nothing in it.
+1.9,INFO,There are no further assignments.,N/A,There is nothing in it.
+2,INFO,Messages.,N/A,It has no text of its own.
+2.1,INFO,The messages are in pre-authentication data.,N/A,It is an introduction.
+2.2,SHOULD,"The messages are those of RFC 4556. SHA-1 with RSA, ECDSA and the curves P-256, P-384 and P-521 are supported.",,
+2.2,MAY,"The messages of an earlier draft of RFC 4556 are supported, which have the number 15.",NONE,"Only Windows before 2008 needs the messages of the draft, which are not supported."
+2.2.1,SHOULD,"The request of the earlier draft, without paChecksum.",NONE,"Only Windows before 2008 needs the messages of the draft, which are not supported."
+2.2.2,SHOULD,The reply of the earlier draft.,NONE,"Only Windows before 2008 needs the messages of the draft, which are not supported."
+2.2.2,MUST,The nonce in the reply of the earlier draft is that of the request.,NONE,"Only Windows before 2008 needs the messages of the draft, which are not supported."
+2.2.3,SHOULD,"PAChecksum2 follows the freshness token, with SHA-1 or SHA-2. It has to be there if SHA-1 is disabled.",,
+2.2.4,INFO,"The reply is that of RFC 4556, but the SignedData in EnvelopedData is that of PKCS #7.",,
+3,INFO,Protocol Details.,N/A,It has no text of its own.
+3.1,INFO,Common Details.,N/A,It has no text of its own.
+3.1.1,INFO,The data model is that of RFC 4556.,N/A,"It is a model, which an implementation need not follow."
+3.1.2,INFO,There are no timers.,N/A,There are no such objects or events.
+3.1.3,INFO,The random number generator complies with FIPS 140.,N/A,"crypto/rand is used. Go has a mode for FIPS 140, which the application turns on."
+3.1.4,INFO,There are no events of higher layers.,N/A,There are no such objects or events.
+3.1.5,MUST,des-ede3-cbc is the default algorithm for public key encryption.,NONE,There is no delivery of the reply key by public key encryption.
+3.1.5,SHOULD,Freshness tokens are supported.,,
+3.1.5,INFO,id-pkinit-san is not implemented.,,
+3.1.5.1,SHOULD,The client only sends PA-PK-AS-REQ. A computer needs certificates with the DNS name of the domain and the purposes of PKINIT on both sides.,,
+3.1.5.1,INFO,"The client processes the reply of the draft or that of RFC 4556, but not both.",,
+3.1.5.2,MUST,"The KDC refuses a request with both messages, and returns the NTLM hash in the PAC.",N/A,It is for the KDC.
+3.1.5.2,SHOULD,The KDC processes PA-PK-AS-REQ and answers with PA-PK-AS-REP.,N/A,It is for the KDC.
+3.1.5.2.1,SHOULD,The KDC finds the account by the name of the client.,N/A,It is for the KDC.
+3.1.5.2.1,INFO,"The KDC maps the certificate by the DNS name of a computer or the UPN of a user, and then explicitly.",N/A,It is for the KDC.
+3.1.5.2.1.1,MUST,The DNS name is that of the computer and its domain.,N/A,It is for the KDC.
+3.1.5.2.1.1,SHOULD,The KDC returns KDC_ERR_CLIENT_NAME_MISMATCH otherwise.,N/A,It is for the KDC.
+3.1.5.2.1.2,MUST,The UPN is that of the account.,N/A,It is for the KDC.
+3.1.5.2.1.2,SHOULD,The KDC returns KDC_ERR_CLIENT_NAME_MISMATCH otherwise.,N/A,It is for the KDC.
+3.1.5.2.1.3,MUST,The account lists the certificate in altSecurityIdentities.,N/A,It is for the KDC.
+3.1.5.2.1.3,SHOULD,The KDC returns KDC_ERR_CLIENT_NAME_MISMATCH otherwise.,N/A,It is for the KDC.
+3.1.5.2.1.4,MUST,The account lists the public key in msDS-KeyCredentialLink.,N/A,It is for the KDC.
+3.1.5.2.1.4,SHOULD,"The KDC looks for the public key, and then ignores errors of the certificate.",N/A,It is for the KDC.
+3.1.5.2.1.5,SHOULD,The KDC looks for a strong mapping after a weak one.,N/A,It is for the KDC.
+3.1.5.2.1.5,MAY,The KDC refuses a weak mapping with KDC_ERR_CERTIFICATE_MISMATCH.,N/A,It is for the KDC.
+3.1.5.2.1.6,MUST,The KDC refuses a certificate with the SID of another account.,N/A,It is for the KDC.
+3.1.5.2.1.6,SHOULD,The KDC looks for the SID in the certificate.,N/A,It is for the KDC.
+3.1.5.2.1.6,MAY,The KDC refuses a certificate without a strong mapping.,N/A,It is for the KDC.
+3.1.5.2.2,MUST,The KDC resets the password of an account that needs a smart card.,N/A,It is for the KDC.
+3.1.6,INFO,There are no timer events.,N/A,There are no such objects or events.
+3.1.7,INFO,There are no other local events.,N/A,There are no such objects or events.
+4,INFO,Protocol Examples.,N/A,It is an example.
+4.1,INFO,A logon at a computer with a smart card.,N/A,It is an example.
+4.2,INFO,A logon over the network with a smart card.,N/A,It is an example.
+4.3,INFO,A request of a client with the earlier draft.,N/A,It is an example.
+5,INFO,Security.,N/A,It has no text of its own.
+5.1,INFO,The considerations are those of RFC 4556.,N/A,It refers to another document.
+5.2,INFO,Index of Security Parameters.,N/A,It is an index.
+6,INFO,What each version of Windows does.,N/A,It is about Windows. The rows have what follows from it.
+7,INFO,Change Tracking.,N/A,It is about the document.
+8,INFO,Index.,N/A,It is an index.

@@ -36,6 +36,10 @@ This was the package of Debian 13, `7.8.git20221117`. Everything works without s
 - **A wrong password is `KRB_AP_ERR_BAD_INTEGRITY` with FAST**, rather than `KDC_ERR_PREAUTH_FAILED`.
 - **Use AES for FAST.** The KDC can't read a request whose armor has a triple DES key, which that of MIT krb5 can.
 
+- **The signature of its PKINIT reply has a wrong version and tag** where it identifies its certificate. The library reads it.
+
+  **Spec violation:** the version is 3, and the tag of the identifier is implicit: [RFC 5652 Section 5.3](https://datatracker.ietf.org/doc/html/rfc5652#section-5.3).
+
 - **Use AES for separate signatures.** Those of `GSS_GetMIC` with triple DES have 2 bytes too many, and the library refuses them. Encrypted and
   signed messages with triple DES work.
 
@@ -43,6 +47,9 @@ This was the package of Debian 13, `7.8.git20221117`. Everything works without s
 
 #### Allowed, but good to know
 
+- **PKINIT only works with RSA certificates and the groups with 1024 and 2048 bits.** This package has neither elliptic curves nor the group with 4096
+  bits. It has no key derivation of [RFC 8636](https://datatracker.ietf.org/doc/html/rfc8636) and no freshness tokens either. A certificate
+  that it refuses is `KRB_AP_ERR_BAD_INTEGRITY`, and the reason is only in its log.
 - **Aliases need `canonicalize = true`.** Without it the KDC says that there is no such client. [RFC 6806 Section 6](https://datatracker.ietf.org/doc/html/rfc6806#section-6) allows that.
 - **Without mutual authentication, its messages start from number 0,** where those of the others start from the number of the client. Give
   `NewSecurityLayerSession` the option `gssapi.InitialReceiveSequenceNumber(0)`, or use `spnego.MutualAuthentication`, which needs no option. No

@@ -82,13 +82,13 @@ func Parse(b []byte) (*SignedData, error) {
 // Verify returns the certificate whose key has signed the content. It is one of those that came with the content, or one
 // of the known ones. Whether to trust it is up to the caller.
 //
-// RFC4556 §3.2.4 (MUST / PARTIAL): the signature is verified as RFC 5652 has it. Nothing uses it yet.
+// RFC4556 §3.2.4 (MUST / FULL): the signature is verified as RFC 5652 has it.
 func (s *SignedData) Verify(allowSHA1 bool, known ...*x509.Certificate) (*x509.Certificate, error) {
 	if len(s.signers) == 0 {
 		return nil, ErrUnsigned
 	}
 
-	// RFC4556 §3.2.3.1 (MUST / PARTIAL): there is a single signer. Nothing uses it yet.
+	// RFC4556 §3.2.3.1 (MUST / FULL): there is a single signer.
 	if len(s.signers) > 1 {
 		return nil, fmt.Errorf("%w: it has %d signers", errMalformed, len(s.signers))
 	}
@@ -101,17 +101,17 @@ func (s *SignedData) Verify(allowSHA1 bool, known ...*x509.Certificate) (*x509.C
 		return nil, err
 	}
 
-	d, algorithm, err := info.algorithm()
+	content, signature, algorithm, err := info.algorithms()
 	if err != nil {
 		return nil, err
 	}
 
 	// ASVS v5.0.0-11.4.3 (L2 / PARTIAL): a hash without collision resistance is refused, unless it is allowed.
-	if d.hash == crypto.SHA1 && !allowSHA1 {
+	if (content.hash == crypto.SHA1 || signature.hash == crypto.SHA1) && !allowSHA1 {
 		return nil, ErrSHA1
 	}
 
-	attrs, err := info.attributes(s.ContentType, hash(d.hash, s.Content))
+	attrs, err := info.attributes(s.ContentType, hash(content.hash, s.Content))
 	if err != nil {
 		return nil, err
 	}
@@ -125,12 +125,17 @@ func (s *SignedData) Verify(allowSHA1 bool, known ...*x509.Certificate) (*x509.C
 }
 
 // RFC5652 §5.3 (MUST / FULL): a signer can be identified by issuer and serial number, or by the identifier of its key.
-// RFC5652 §5.1 (MUST / FULL): a SignerInfo with another version is refused with an error.
+// RFC5652 §5.1 (MUST / FULL): a SignerInfo with another version is refused with an error. The two known ones are accepted for
+// either way to identify the signer, as Heimdal has 1 for both.
 func (i *signerInfo) certificate(certs []*x509.Certificate) (*x509.Certificate, error) {
 	var matches func(cert *x509.Certificate) bool
 
+	if i.Version != versionIssuerAndSerialNumber && i.Version != versionSubjectKeyIdentifier {
+		return nil, fmt.Errorf("%w: the signer has the unknown version %d", errMalformed, i.Version)
+	}
+
 	switch {
-	case i.Version == versionIssuerAndSerialNumber && i.SID.Class == asn1.ClassUniversal:
+	case i.SID.Class == asn1.ClassUniversal:
 		var id issuerAndSerialNumber
 
 		if err := unmarshal(i.SID.FullBytes, &id); err != nil {
@@ -140,12 +145,21 @@ func (i *signerInfo) certificate(certs []*x509.Certificate) (*x509.Certificate, 
 		matches = func(cert *x509.Certificate) bool {
 			return bytes.Equal(cert.RawIssuer, id.Issuer.FullBytes) && cert.SerialNumber.Cmp(id.SerialNumber) == 0
 		}
-	case i.Version == versionSubjectKeyIdentifier && i.SID.Class == asn1.ClassContextSpecific && i.SID.Tag == 0:
+	case i.SID.Class == asn1.ClassContextSpecific && i.SID.Tag == 0:
+		id := i.SID.Bytes
+
+		// Heimdal has an explicit tag, where the one of the specification is implicit.
+		if i.SID.IsCompound {
+			if err := unmarshal(i.SID.Bytes, &id); err != nil {
+				return nil, err
+			}
+		}
+
 		matches = func(cert *x509.Certificate) bool {
-			return len(cert.SubjectKeyId) > 0 && bytes.Equal(cert.SubjectKeyId, i.SID.Bytes)
+			return len(cert.SubjectKeyId) > 0 && bytes.Equal(cert.SubjectKeyId, id)
 		}
 	default:
-		return nil, fmt.Errorf("%w: the signer has version %d, which does not go with how it is identified", errMalformed, i.Version)
+		return nil, fmt.Errorf("%w: the signer is not identified", errMalformed)
 	}
 
 	for _, cert := range certs {
@@ -157,22 +171,33 @@ func (i *signerInfo) certificate(certs []*x509.Certificate) (*x509.Certificate, 
 	return nil, errors.New("the certificate of the signer is missing")
 }
 
+// Returns the digest of the content, and what the signature is made with. The latter names a digest as well, which doesn't
+// have to be the same: Heimdal has SHA-512 for the content and SHA-256 for the signature.
+//
 // RFC5652 §5.1 (MUST / FULL): a signature algorithm that isn't implemented is refused with an error.
-func (i *signerInfo) algorithm() (digest, x509.SignatureAlgorithm, error) {
-	for _, d := range digests {
-		if !i.DigestAlgorithm.Algorithm.Equal(d.oid) {
-			continue
-		}
+func (i *signerInfo) algorithms() (content, signature digest, algorithm x509.SignatureAlgorithm, err error) {
+	n := slices.IndexFunc(digests, func(d digest) bool { return d.oid.Equal(i.DigestAlgorithm.Algorithm) })
+	if n < 0 {
+		return content, signature, algorithm, fmt.Errorf("the digest algorithm %s is not supported", i.DigestAlgorithm.Algorithm)
+	}
 
-		switch id := i.SignatureAlgorithm.Algorithm; {
-		case id.Equal(oidRSA), id.Equal(d.rsa):
-			return d, d.withRSA, nil
+	content = digests[n]
+
+	id := i.SignatureAlgorithm.Algorithm
+	if id.Equal(oidRSA) {
+		return content, content, content.withRSA, nil
+	}
+
+	for _, d := range digests {
+		switch {
+		case id.Equal(d.rsa):
+			return content, d, d.withRSA, nil
 		case id.Equal(d.ecdsa):
-			return d, d.withECDSA, nil
+			return content, d, d.withECDSA, nil
 		}
 	}
 
-	return digest{}, x509.UnknownSignatureAlgorithm, fmt.Errorf("the signature algorithm %s with the digest %s is not supported", i.SignatureAlgorithm.Algorithm, i.DigestAlgorithm.Algorithm)
+	return content, signature, algorithm, fmt.Errorf("the signature algorithm %s is not supported", id)
 }
 
 // Returns the attributes as they are signed.

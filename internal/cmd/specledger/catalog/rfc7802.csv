@@ -5,4 +5,4 @@ section,qualifier,summary,status,reason
 4,INFO,There is nothing for IANA.,N/A,It is for IANA.
 5,INFO,"Initiators should always send a subkey, and acceptors at least if the initiator didn't.",,
 6,INFO,Normative references.,N/A,It is a list of references.
-A,INFO,Test vectors for the PRF+.,N/A,"They are examples, and there is no PRF+ to test with them."
+A,INFO,Test vectors for the PRF+.,N/A,"They are examples, and there is no GSS_Pseudo_random to test with them."

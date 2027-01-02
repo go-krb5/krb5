@@ -1,0 +1,24 @@
+section,qualifier,summary,status,reason
+1,INFO,Diffie-Hellman as in ANSI X9.42.,N/A,It is an introduction.
+1.1,INFO,Key words.,N/A,It defines terms and conventions.
+2,INFO,Overview of the method.,N/A,It is an introduction.
+2.1,INFO,"A shared secret is made first, and keys from that.",N/A,It is an introduction.
+2.1.1,INFO,How the shared secret ZZ is calculated.,,
+2.1.2,MUST,Leading zeros of ZZ are preserved. Keys are derived from it with SHA-1.,,
+2.1.2,MAY,partyAInfo can be left out in the ephemeral-static mode.,N/A,It is for CMS with a key agreement. PKINIT derives its key in its own way.
+2.1.3,INFO,The key for other keys is the left part of the keying material.,N/A,It is for CMS with a key agreement. PKINIT derives its key in its own way.
+2.1.4,INFO,How long the keys of common algorithms are.,N/A,It is for CMS with a key agreement. PKINIT derives its key in its own way.
+2.1.5,MAY,The public key is checked to be between 2 and p-1 and to have the order q.,,
+2.1.6,INFO,An example with triple DES.,N/A,It is for CMS with a key agreement. PKINIT derives its key in its own way.
+2.1.7,INFO,An example with RC2.,N/A,It is for CMS with a key agreement. PKINIT derives its key in its own way.
+2.2,MUST,"q has at least 160 bits, and the private key is random.",,
+2.2.1,SHOULD,Domain parameters are generated in a way that can be verified.,N/A,The groups are those of RFC 3526 and are not generated.
+2.2.1.1,INFO,How p and q are generated.,N/A,The groups are those of RFC 3526 and are not generated.
+2.2.1.2,INFO,How g is generated.,N/A,The groups are those of RFC 3526 and are not generated.
+2.2.2,MAY,Recipients verify how the domain parameters were generated.,N/A,Only known groups are accepted.
+2.3,MUST,"The mode with a static key of the recipient is implemented, and partyAInfo used if a key is used again.",N/A,It is for CMS with a key agreement. PKINIT derives its key in its own way.
+2.3,SHOULD,The recipient checks the public key of the sender.,N/A,It is for CMS with a key agreement. PKINIT derives its key in its own way.
+2.3,MAY,partyAInfo and the check are left out where they have no use.,N/A,It is for CMS with a key agreement. PKINIT derives its key in its own way.
+2.4,MUST,partyAInfo is used in the mode with two static keys.,N/A,It is for CMS with a key agreement. PKINIT derives its key in its own way.
+2.4,SHOULD,"Both check the public key of the other, or that the authority has.",N/A,It is for CMS with a key agreement. PKINIT derives its key in its own way.
+2.4,MAY,The mode with two static keys is implemented.,N/A,It is for CMS with a key agreement. PKINIT derives its key in its own way.

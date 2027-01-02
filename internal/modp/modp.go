@@ -26,15 +26,18 @@ var (
 // Group2 returns the group with 1024 bits of RFC 2409 Section 6.2. It is too weak for new deployments:
 // https://www.rfc-editor.org/rfc/rfc2409#section-6.2
 //
-// RFC4556 §3.2.1 (MUST / PARTIAL): the MODP groups 2 and 14 are implemented. Nothing uses them yet.
+// RFC4556 §3.2.1 (MUST / FULL): the MODP groups 2 and 14 are implemented.
 func Group2() *Group { return group2 }
 
 // Group14 returns the group with 2048 bits of RFC 3526 Section 3: https://www.rfc-editor.org/rfc/rfc3526#section-3
+//
+// RFC3526 §3 (INFO / FULL): the group has this prime and the generator 2.
 func Group14() *Group { return group14 }
 
 // Group16 returns the group with 4096 bits of RFC 3526 Section 5: https://www.rfc-editor.org/rfc/rfc3526#section-5
 //
-// RFC4556 §3.2.1 (SHOULD / PARTIAL): the MODP group 16 is implemented. Nothing uses it yet.
+// RFC3526 §5 (INFO / FULL): the group has this prime and the generator 2.
+// RFC4556 §3.2.1 (SHOULD / FULL): the MODP group 16 is implemented.
 func Group16() *Group { return group16 }
 
 func newGroup(prime string) *Group {
@@ -66,8 +69,11 @@ type PrivateKey struct {
 
 // GenerateKey returns a new private key of the group.
 func (g *Group) GenerateKey() (*PrivateKey, error) {
-	// RFC4556 §4 (MUST / PARTIAL): the exponent has 512 random bits, twice those of the longest key that is derived. There
-	// is no policy for certificate authorities, as nothing uses these groups yet.
+	// RFC4556 §4 (MUST / FULL): the exponent has 512 random bits, twice those of the longest key that is derived.
+	// RFC3526 §1 (INFO / FULL): the exponent has more than twice the bits of the strength of each group.
+	// RFC3526 §8 (INFO / FULL): the exponent is longer than the 480 bits for the higher estimate of the largest group.
+	// RFC2631 §2.2 (MUST / FULL): q has one bit less than p, so far more than 160. The exponent is random, but not from the
+	// whole interval up to q.
 	// ASVS v5.0.0-11.5.1 (L2 / FULL): the exponent is from crypto/rand.
 	exponent := make([]byte, exponentSize)
 	if _, err := rand.Read(exponent); err != nil {
@@ -92,8 +98,9 @@ func (k *PrivateKey) PublicKey() []byte { return append([]byte(nil), k.public...
 // SharedSecret returns the secret that is shared with the owner of the public key, which is in big-endian order and can
 // have leading zeros or not.
 //
-// RFC4556 §3.2.3.1 (MUST / PARTIAL): the shared secret is padded with leading zeros to the size of the modulus. No reply key
-// is derived from it yet.
+// RFC2631 §2.1.1 (INFO / FULL): the secret is the public key of the other side to the power of the exponent.
+// RFC2631 §2.1.2 (MUST / PARTIAL): leading zeros are preserved. The derivation of keys is that of PKINIT instead.
+// RFC4556 §3.2.3.1 (MUST / FULL): the shared secret is padded with leading zeros to the size of the modulus.
 func (k *PrivateKey) SharedSecret(public []byte) ([]byte, error) {
 	m := k.group.modulus()
 
@@ -121,6 +128,8 @@ func (m *modulus) element(b []byte) ([]uint64, bool) {
 
 	x := limbs(padded)
 
+	// RFC2631 §2.1.5 (MAY / PARTIAL): the interval is checked. The order is not, as the only other subgroup has the order 2q,
+	// and the exponent is used once.
 	// ASVS v5.0.0-2.2.1 (L1 / FULL): 0, 1, p-1 and anything above p-1 are refused. The groups have no other small
 	// subgroups, as p is a safe prime.
 	low := append([]uint64(nil), x...)

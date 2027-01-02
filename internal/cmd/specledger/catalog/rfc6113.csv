@@ -6,7 +6,7 @@ section,qualifier,summary,status,reason
 2,SHOULD,The client processes the pre-authentication information of a KDC_ERR_PREAUTH_FAILED error and tries again.,,
 2,MAY,A client that knows what to use sends padata in its first request.,,
 2.1,MUST,"Mechanisms that replace the reply key or use it say so, and the client fails when nothing verifies the reply of the KDC.",,
-2.1,SHOULD,"The KDC picks the key that the client has used as the reply key, which is not replaced once it has been used.",N/A,"It is for the KDC, and for mechanisms that replace the reply key, of which there are none here."
+2.1,SHOULD,"The KDC picks the key that the client has used as the reply key, which is not replaced once it has been used.",N/A,It is for the KDC.
 2.1,MAY,The KDC offers only one key in PA-ETYPE-INFO2.,N/A,It is for the KDC.
 2.1,INFO,"The reply key is first one of the long-term keys that PA-ETYPE-INFO2 offers, which the client picks.",,
 2.2,SHOULD,The KDC does not send data encrypted with the long-term key of a password before the client has shown that it knows it.,N/A,It is for the KDC.
@@ -17,12 +17,12 @@ section,qualifier,summary,status,reason
 2.4,MUST,The KDC ignores padata of unknown types but not that of types it has used before.,N/A,It is for the KDC.
 2.4,MAY,The KDC ignores padata that does not fit its configuration.,N/A,It is for the KDC.
 3,MUST,A mechanism does not change the meaning of a message unless the recipient is known to understand it.,N/A,It is for authors of pre-authentication mechanisms.
-3.1,MUST,The encrypted timestamp and similar mechanisms are not used once the reply key has been replaced.,N/A,"It is for clients with a mechanism that replaces the reply key, of which there are none here."
+3.1,MUST,The encrypted timestamp and similar mechanisms are not used once the reply key has been replaced.,,
 3.1,SHOULD,A mechanism has the client prove that it knows the reply key before the KDC sends a reply.,N/A,It is for authors of pre-authentication mechanisms.
 3.1,INFO,"Client authentication, such as by the encrypted timestamp, which proves that the client knows the reply key.",,
 3.2,MUST,"Strengthening the reply key: a mechanism protects padata that it contains, and its hint lists the inner mechanisms.",,
-3.3,MUST,"Replacing the reply key: the new key is exchanged securely, marked as replaced, and the KDC is verified in another way.",NONE,"There is no mechanism that replaces the reply key, such as PKINIT or OTP."
-3.3,SHOULD,A mechanism that replaces the reply key is not used after one that has used it.,NONE,There is no mechanism that replaces the reply key.
+3.3,MUST,"Replacing the reply key: the new key is exchanged securely, marked as replaced, and the KDC is verified in another way.",,
+3.3,SHOULD,A mechanism that replaces the reply key is not used after one that has used it.,,
 3.4,INFO,KDC authentication: a reply that decrypts with the shared key is from the KDC.,,
 4,INFO,What the specification of a mechanism has to describe.,N/A,It is for authors of pre-authentication mechanisms.
 4.1,MUST,"Mechanisms have both sides verify all plaintext, and that no message was reordered or replayed.",N/A,It is for authors of pre-authentication mechanisms.

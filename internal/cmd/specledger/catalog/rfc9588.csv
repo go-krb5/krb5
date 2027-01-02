@@ -15,22 +15,22 @@ section,qualifier,summary,status,reason
 4.2,MUST,The client sends its groups. The KDC picks one and sends its public key and the second factors.,NONE,"There is no SPAKESupport message, and SPAKEChallenge is not read."
 4.2,SHOULD,The KDC picks one of the groups of the client.,N/A,It is for the KDC.
 4.2,MAY,The KDC picks another group if it supports none of them.,N/A,It is for the KDC.
-4.3,MUST,"The client picks a scalar that the cofactor divides, computes the shared element and answers with a second factor that was offered.",NONE,"There is no SPAKEResponse, and no group arithmetic."
+4.3,MUST,"The client picks a scalar that the cofactor divides, computes the shared element and answers with a second factor that was offered.",NONE,There is no SPAKEResponse.
 4.4,MUST,"The client answers encdata with encdata, or gives up.",NONE,"There is no SPAKE, and the client makes no more than two requests."
-4.5,MUST,"The reply key is replaced by K'[0], with the initial reply key as the base of all keys.",NONE,There is no SPAKE. A reply is only decrypted with the long-term key.
+4.5,MUST,"The reply key is replaced by K'[0], with the initial reply key as the base of all keys.",NONE,There is no SPAKE pre-authentication.
 4.6,MUST,"The client answers a challenge in the first error directly, and goes on after KDC_ERR_PREAUTH_FAILED if it skipped the first pass.",NONE,There is no SPAKE pre-authentication.
 4.6,MAY,"The client skips the first pass, and the KDC sends a challenge at once.",NONE,There is no SPAKE pre-authentication.
-5,MUST,The multiplier w is made from the initial reply key with PRF+. Scalars are not used again with another key.,NONE,"There is no SPAKE, and no PRF+."
+5,MUST,The multiplier w is made from the initial reply key with PRF+. Scalars are not used again with another key.,NONE,There is no SPAKE pre-authentication.
 6,INFO,The transcript hash of the messages.,NONE,There is no transcript hash.
-7,MUST,"The shared element is only used to derive keys, from the transcript, the inner request body and KRB-FX-CF2.",NONE,"There is no key derivation of SPAKE, and no KRB-FX-CF2."
+7,MUST,"The shared element is only used to derive keys, from the transcript, the inner request body and KRB-FX-CF2.",NONE,There is no key derivation of SPAKE.
 8,MUST,SF-NONE stands for no second factor and has no data.,NONE,There are no second-factor types.
 9,MUST,The KDC sends PA-SPAKE-HINT only in an authentication set.,N/A,It is for the KDC.
 9,SHOULD,The KDC adds a hint to an authentication set.,N/A,It is for the KDC. There are no authentication sets in the client.
 9,MAY,The KDC leaves the data of the second factors out of the hint.,N/A,It is for the KDC.
 10,INFO,Title of the security considerations.,N/A,It has no text of its own.
-10.1,MUST,Public keys are verified to be in the group. Scalars are uniform and not used again for other keys.,NONE,"There is no SPAKE, and no group arithmetic."
+10.1,MUST,Public keys are verified to be in the group. Scalars are uniform and not used again for other keys.,NONE,There is no SPAKE pre-authentication.
 10.2,MUST,Specifications of second factors take into account that their challenge is not authenticated.,N/A,It is for authors of second-factor types.
-10.3,MUST,"Computations with the key have no side channels, such as by their time.",NONE,"There is no SPAKE, and no group arithmetic."
+10.3,MUST,"Computations with the key have no side channels, such as by their time.",NONE,There is no SPAKE pre-authentication.
 10.4,MUST,The KDC protects the cookie.,N/A,It is for the KDC.
 10.4,SHOULD,The KDC limits how long and for what a cookie is used.,N/A,It is for the KDC.
 10.5,SHOULD,"The client has an option to turn off the encrypted timestamp for a realm, and does not fall back to it when SPAKE has failed.",,
