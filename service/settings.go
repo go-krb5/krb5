@@ -41,6 +41,7 @@ type Settings struct {
 	permittedTransitedRealms                  []string
 	acceptUncheckedTransitedRealms            bool
 	acceptUnknownAuthorizationData            bool
+	refuseAnonymous                           bool
 }
 
 // NewSettings creates a new service Settings.
@@ -290,6 +291,26 @@ func AcceptUncheckedTransitedRealms(b bool) func(*Settings) {
 // authenticated through.
 func (s *Settings) AcceptUncheckedTransitedRealms() bool {
 	return s.acceptUncheckedTransitedRealms
+}
+
+// RefuseAnonymous configures the service to refuse anonymous clients with KDC_ERR_POLICY. It is false unless set, and every
+// anonymous client is then accepted with the name WELLKNOWN/ANONYMOUS, for which [types.PrincipalName.IsAnonymous] is true.
+//
+// Anyone who can reach the KDC can be such a client if it allows anonymous PKINIT. Set this for a service that lets in whoever
+// has a ticket, or that has to record who its clients are: https://www.rfc-editor.org/rfc/rfc8062#section-8
+//
+// s := NewSettings(kt, RefuseAnonymous(true)).
+//
+// RFC8062 §8 (MAY / FULL): anonymous clients are refused with this option.
+func RefuseAnonymous(b bool) func(*Settings) {
+	return func(s *Settings) {
+		s.refuseAnonymous = b
+	}
+}
+
+// RefuseAnonymous indicates whether the service refuses anonymous clients.
+func (s *Settings) RefuseAnonymous() bool {
+	return s.refuseAnonymous
 }
 
 // AcceptUnknownAuthorizationData configures the service to accept a ticket or authenticator with authorization data that

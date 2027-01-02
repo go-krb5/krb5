@@ -12,11 +12,11 @@ import (
 
 func TestInterop(t *testing.T) {
 	suite.Run(t, suite.Implementation{
-		Name:              "heimdal",
-		ETypes:            suite.EveryEType,
-		KDC:               true,
-		FAST:              true,
-		PKINIT:            true,
+		Name:   "heimdal",
+		ETypes: suite.EveryEType,
+		KDC:    true,
+		FAST:   true,
+		PKINIT: true, AnonymousPKINIT: true,
 		NonconformingFAST: true,
 		Passwords:         true,
 		CCache:            true,

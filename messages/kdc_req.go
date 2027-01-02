@@ -135,8 +135,6 @@ func NewASReq(realm string, c *config.Config, cname, sname types.PrincipalName) 
 	kopts := types.NewKrbFlags()
 	// ASVS v5.0.0-15.4.1 (L3 / FULL): the options are copied, so that requests made at the same time don't change the
 	// shared configuration.
-	// RFC8062 §4.1 (MUST / NONE): the anonymous option is not set when the client is the anonymous principal. It can
-	// only be asked for with kdc_default_options.
 	// RFC4120 §2.9.1 (MAY / FULL): RENEWABLE-OK is set by default, and kdc_default_options can change that.
 	// RFC4120 §2.4 (MAY / NONE): there is no setting to ask for a ticket that can be postdated. The option can only be
 	// set with kdc_default_options.
@@ -166,6 +164,11 @@ func NewASReq(realm string, c *config.Config, cname, sname types.PrincipalName) 
 			},
 		},
 	}
+	// RFC8062 §4.1 (MUST / FULL): the anonymous option is set when the client is the anonymous principal.
+	if cname.IsAnonymous() {
+		types.SetFlag(&a.ReqBody.KDCOptions, flags.RequestAnonymous)
+	}
+
 	// RFC4120 §2.6 (MAY / FULL): the option is set if the configuration has forwardable.
 	if l.Forwardable {
 		// ASVS v5.0.0-13.2.2 (L2 / FULL): a ticket that can be delegated is only asked for with the forwardable
@@ -430,7 +433,11 @@ func tgsReq(cname, sname types.PrincipalName, kdcRealm string, renewal bool, c *
 		Renewal: renewal,
 		client:  cname,
 	}
-	// RFC8062 §4.2 (SHOULD / NONE): the anonymous option is not set when the ticket of the client is an anonymous one.
+	// RFC8062 §4.2 (SHOULD / FULL): the anonymous option is set when the ticket of the client is an anonymous one.
+	if cname.IsAnonymous() {
+		types.SetFlag(&k.ReqBody.KDCOptions, flags.RequestAnonymous)
+	}
+
 	if c.LibDefaults.Forwardable {
 		types.SetFlag(&k.ReqBody.KDCOptions, flags.Forwardable)
 	}

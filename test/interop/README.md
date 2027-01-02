@@ -29,7 +29,8 @@ and then got a service ticket. It asked for renewable tickets and for canonicali
 implementation had written. It renewed and forwarded its ticket, got one for another user with user-to-user authentication, and checked
 passwords for HTTP Basic authentication. Each of them read a keytab, and all but Apache Kerby a credential cache, that this library had
 written. Wrong passwords and unknown names were refused. With MIT krb5,
-Heimdal and Samba it also logged in with a certificate ([RFC 4556](https://datatracker.ietf.org/doc/html/rfc4556)), with and without FAST. Where the KDC has a service for it, the client changed its own password, one that had expired, and that of another user as an administrator.
+Heimdal and Samba it also logged in with a certificate ([RFC 4556](https://datatracker.ietf.org/doc/html/rfc4556)), with and without FAST, and with MIT
+krb5 and Heimdal as an anonymous client. Where the KDC has a service for it, the client changed its own password, one that had expired, and that of another user as an administrator.
 
 ## GSS-API peers, for `spnego`, `gssapi` and `service`
 

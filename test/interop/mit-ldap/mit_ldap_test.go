@@ -16,7 +16,7 @@ func TestInterop(t *testing.T) {
 		ETypes: suite.MITETypes,
 		KDC:    true,
 		FAST:   true,
-		PKINIT: true, PKINITCurves: true, PKINITGroups: true, PKINITKeyDerivation: true,
+		PKINIT: true, AnonymousPKINIT: true, PKINITCurves: true, PKINITGroups: true, PKINITKeyDerivation: true,
 		Passwords: true,
 		CCache:    true,
 		Aliases:   true,

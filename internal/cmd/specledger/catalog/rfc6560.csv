@@ -39,7 +39,7 @@ section,qualifier,summary,status,reason
 4.3,MAY,"The optional limits, format and expiration of a new PIN.",NONE,There is no type for PA-OTP-PIN-CHANGE.
 5,INFO,"The padata types 141, 142 and 144, the error codes 94 to 97 and the key usage number 45.",,
 6,INFO,Title of the security considerations.,N/A,It has no text of its own.
-6.1,MUST,"Anonymous PKINIT is not used for an OTP that is sent to the KDC, unless the KDC has been verified.",NONE,There is no OTP pre-authentication and no anonymous PKINIT.
+6.1,MUST,"Anonymous PKINIT is not used for an OTP that is sent to the KDC, unless the KDC has been verified.",NONE,There is no OTP pre-authentication.
 6.2,INFO,Different keys for the client and the KDC protect against reflection.,N/A,It is a rationale.
 6.3,INFO,The KDC limits the iteration count.,N/A,It is for the KDC.
 6.4,INFO,How the KDC and the OTP server detect replays.,N/A,It is for the KDC.

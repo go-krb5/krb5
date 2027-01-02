@@ -168,3 +168,26 @@ func quotingTestCases() []quotingTestCase {
 		{quotingWellKnow + at, []string{quotingWellKnow}, quotingRealm, p, true},
 	}
 }
+
+// RFC 8062 Section 3.
+func TestPrincipalNameIsAnonymous(t *testing.T) {
+	testCases := []struct {
+		name     string
+		have     string
+		expected bool
+	}{
+		{name: "AnonymousRealm", have: "WELLKNOWN/ANONYMOUS@WELLKNOWN:ANONYMOUS", expected: true},
+		{name: "OtherRealm", have: "WELLKNOWN/ANONYMOUS@EXAMPLE.COM", expected: true},
+		{name: "OtherName", have: "WELLKNOWN/OTHER@EXAMPLE.COM"},
+		{name: "OneComponent", have: "ANONYMOUS@EXAMPLE.COM"},
+		{name: "MoreComponents", have: "WELLKNOWN/ANONYMOUS/x@EXAMPLE.COM"},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			pn, _, err := ParsePrincipalName(tc.have)
+			require.NoError(t, err)
+			assert.Equal(t, tc.expected, pn.IsAnonymous())
+		})
+	}
+}

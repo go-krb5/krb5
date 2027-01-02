@@ -38,6 +38,7 @@ cat > /etc/krb5.conf <<EOF
   mkey_file = ${dir}/m-key
  }
  enable-pkinit = yes
+ allow-anonymous = yes
  pkinit_identity = FILE:/var/krb5/pki/kdc.pem,/var/krb5/pki/kdc.key
  pkinit_anchors = FILE:/var/krb5/pki/ca.pem
  pkinit_principal_in_certificate = yes

@@ -15,6 +15,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/go-krb5/krb5/client"
+	"github.com/go-krb5/krb5/credentials"
+	"github.com/go-krb5/krb5/messages"
+	"github.com/go-krb5/krb5/service"
+	"github.com/go-krb5/krb5/types"
 )
 
 // RFC 4556 and RFC 5349.
@@ -105,6 +109,110 @@ func testPKINITRefusals(t *testing.T, p *Peer) {
 		}))
 		assert.ErrorIs(t, cl.Login(), errRevoked)
 	})
+}
+
+// RFC 8062 Sections 4.1.1 and 7, and RFC 6113 Section 5.4.1.1.
+func testAnonymousPKINIT(t *testing.T, p *Peer) {
+	for _, etype := range p.ETypes {
+		t.Run(etype, func(t *testing.T) {
+			host := p.anonymous(t, "ca", Only(etype))
+			require.NoError(t, host.Login())
+			require.NoError(t, host.Login())
+
+			name, realm := host.Principal()
+			assert.Equal(t, types.AnonymousPrincipalName(), name)
+			assert.Equal(t, types.AnonymousRealm, realm)
+
+			_, _, err := host.GetServiceTicket(ServicePrincipal)
+			require.NoError(t, err)
+
+			// Its KDC refuses such a request.
+			if !p.FAST || p.NonconformingFAST && etype == DES3 {
+				return
+			}
+
+			cl := client.NewWithPassword("user", Realm, "Passw0rd-user", p.Config(t, Only(etype)), client.FASTArmor(host), client.AcceptNonconformingFAST(p.NonconformingFAST))
+			defer cl.Destroy()
+
+			require.NoError(t, cl.Login())
+
+			_, _, err = cl.GetServiceTicket(ServicePrincipal)
+			require.NoError(t, err)
+		})
+	}
+
+	// RFC 8062 Sections 4.1 and 8.
+	t.Run("CredentialCache", func(t *testing.T) {
+		p.Exec(t, "", "sh", "-c", `if command -v kinit.heimdal; then
+			kinit.heimdal -c FILE:/var/krb5/anonymous-cc --anonymous --x509-anchors=FILE:/var/krb5/pki/ca.pem @INTEROP.TEST
+		else
+			kinit -c FILE:/var/krb5/anonymous-cc -n -X X509_anchors=FILE:/var/krb5/pki/ca.pem @INTEROP.TEST
+		fi`)
+
+		cc := new(credentials.CCache)
+		require.NoError(t, cc.Unmarshal(p.File(t, "anonymous-cc")))
+
+		cl, err := client.NewFromCCache(cc, p.Config(t))
+		require.NoError(t, err)
+
+		defer cl.Destroy()
+
+		name, realm := cl.Principal()
+		assert.Equal(t, types.AnonymousPrincipalName(), name)
+		assert.Equal(t, types.AnonymousRealm, realm)
+
+		for _, refuse := range []bool{false, true} {
+			tkt, key, err := cl.GetServiceTicket(ServicePrincipal)
+			require.NoError(t, err)
+
+			auth, err := types.NewAuthenticator(realm, name)
+			require.NoError(t, err)
+
+			req, err := messages.NewAPReq(tkt, key, auth)
+			require.NoError(t, err)
+
+			ok, _, err := service.VerifyAPREQ(&req, service.NewSettings(p.Keytab(t, "service"), service.AcceptPACWithoutLogonInfo(true), service.RefuseAnonymous(refuse)))
+			assert.Equal(t, !refuse, ok)
+
+			if refuse {
+				assert.ErrorContains(t, err, "anonymous clients are not accepted")
+			} else {
+				assert.NoError(t, err)
+			}
+		}
+
+		if !p.FAST || p.NonconformingFAST {
+			return
+		}
+
+		armored := client.NewWithPassword("user", Realm, "Passw0rd-user", p.Config(t), client.FASTArmor(cl))
+		defer armored.Destroy()
+
+		require.NoError(t, armored.Login())
+	})
+
+	t.Run("Canonicalize", func(t *testing.T) {
+		require.NoError(t, p.anonymous(t, "ca", "canonicalize = true").Login())
+	})
+
+	t.Run("UntrustedKDC", func(t *testing.T) {
+		assert.ErrorIs(t, p.anonymous(t, "other").Login(), client.ErrUntrustedKDC)
+	})
+}
+
+func (p *Peer) anonymous(t *testing.T, anchors string, conf ...string) *client.Client {
+	t.Helper()
+
+	var settings []func(*client.Settings)
+	if p.PAC {
+		settings = append(settings, client.PKINITHosts("interop.test"))
+	}
+
+	cl, err := client.NewAnonymous(Realm, p.anchors(t, anchors), p.Config(t, conf...), settings...)
+	require.NoError(t, err)
+	t.Cleanup(cl.Destroy)
+
+	return cl
 }
 
 func groups(g ...client.PKINITGroup) []func(*client.Settings) {

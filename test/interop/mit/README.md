@@ -40,6 +40,8 @@ the services that it may get tickets for. Everything else is the same with both.
 
 #### Allowed, but good to know
 
+- **`client.NewAnonymous` needs the principal `WELLKNOWN/ANONYMOUS`** in the realm, which `addprinc -randkey` makes. Its tickets are also good for
+  `client.FASTArmor`. RFC 8636 doesn't say which realm the key derivation has then. MIT krb5 takes `WELLKNOWN:ANONYMOUS`, and so does the library.
 - **PKINIT works with every group and curve, and with required freshness tokens.** The KDC refuses the group with 1024 bits by default, and the
   client then takes one that the KDC lists. It has the key derivation of [RFC 8636](https://datatracker.ietf.org/doc/html/rfc8636), so
   `client.RequirePKINITKeyDerivation` can be set.

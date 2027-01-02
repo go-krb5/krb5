@@ -49,6 +49,24 @@ func (cl *Client) principal() principal {
 	return requested
 }
 
+// The realm whose KDC the client logs in to, which that of an anonymous client doesn't name.
+func (cl *Client) homeRealm() string {
+	if cl.anonymous || cl.cacheRealm != "" {
+		return cl.loginRealm()
+	}
+
+	return cl.principal().realm
+}
+
+// The realm whose KDC the client asks first, which can refer it to another.
+func (cl *Client) loginRealm() string {
+	if cl.cacheRealm != "" {
+		return cl.cacheRealm
+	}
+
+	return cl.Credentials.Domain()
+}
+
 func (cl *Client) setPrincipal(rep messages.ASRep) {
 	// RFC8062 §4.1 (MUST / FULL): the name and realm in the reply are used for later requests.
 	p := principal{name: rep.CName, realm: rep.CRealm}
@@ -67,13 +85,13 @@ func (cl *Client) setPrincipal(rep messages.ASRep) {
 
 func (cl *Client) home() (principal, error) {
 	// The first login comes before the realm is looked at, as it can change that.
-	if _, ok := cl.sessions.get(cl.principal().realm); !ok {
+	if _, ok := cl.sessions.get(cl.homeRealm()); !ok {
 		if err := cl.Login(); err != nil {
 			return principal{}, err
 		}
 	}
 
-	if err := cl.ensureValidSession(cl.principal().realm); err != nil {
+	if err := cl.ensureValidSession(cl.homeRealm()); err != nil {
 		return principal{}, err
 	}
 

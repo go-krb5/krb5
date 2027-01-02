@@ -234,7 +234,7 @@ func TestPKINITLoginWithoutPreAuthentication(t *testing.T) {
 		expected string
 	}{
 		{name: "AnswersPKINIT"},
-		{name: "IgnoresPKINIT", ignores: true, expected: "did not use the certificate"},
+		{name: "IgnoresPKINIT", ignores: true, expected: "did not use PKINIT"},
 	}
 
 	for _, tc := range testCases {

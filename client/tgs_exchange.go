@@ -181,7 +181,7 @@ func (cl *Client) tgsError(armor *messages.FASTArmor, e messages.KRBError, nonce
 // FAST. Its reply still has to be encrypted with the subkey, and a KDC with FAST strengthens that, so that removing the
 // PA-FX-FAST from its reply makes it useless.
 func (cl *Client) acceptsNoFAST(err error, realm string) bool {
-	return errors.Is(err, messages.ErrNoFAST) && realm != cl.principal().realm
+	return errors.Is(err, messages.ErrNoFAST) && realm != cl.homeRealm()
 }
 
 func (cl *Client) referredRequest(req messages.TGSReq, rep messages.TGSRep, realm string) (messages.TGSReq, error) {

@@ -282,6 +282,7 @@ func (r *Request) Answer(t *testing.T, signer *cms.Signer) *Reply {
 // Exchange is what the key is bound to.
 type Exchange struct {
 	Realm        string
+	CRealm       string // That of the client, if it is another.
 	CName, SName []string
 	ASReq        []byte
 	EType        int32
@@ -338,23 +339,33 @@ func (r *Reply) Seal(t *testing.T, e Exchange) (value []byte, key types.Encrypti
 func (e Exchange) otherInfo(t *testing.T, value []byte) []byte {
 	t.Helper()
 
+	crealm := e.CRealm
+	if crealm == "" {
+		crealm = e.Realm
+	}
+
 	public := sequence(tagged(0, marshal(t, e.EType)), tagged(1, marshal(t, e.ASReq)), tagged(2, marshal(t, value)))
 
 	return sequence(
 		sequence(marshal(t, OIDSHA256KDF)),
-		tagged(0, marshal(t, principal(t, e.Realm, e.CName...))),
+		tagged(0, marshal(t, principal(t, crealm, e.CName...))),
 		tagged(1, marshal(t, principal(t, e.Realm, e.SName...))),
 		tagged(2, marshal(t, public)),
 	)
 }
 
-// A name has the type NT-SRV-INST if it has more than one component, and NT-PRINCIPAL otherwise.
+// A name has the type NT-SRV-INST if it has more than one component, and NT-PRINCIPAL otherwise. Well-known ones have their
+// own.
 func principal(t *testing.T, realm string, components ...string) []byte {
 	t.Helper()
 
 	nameType := 1
 	if len(components) > 1 {
 		nameType = 2
+	}
+
+	if components[0] == "WELLKNOWN" {
+		nameType = 11
 	}
 
 	names := make([][]byte, len(components))

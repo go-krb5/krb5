@@ -70,7 +70,7 @@ func (cl *Client) ASExchange(realm string, asReq messages.ASReq, referral int) (
 		// ASVS v5.0.0-1.3.6 (L2 / PARTIAL): the realm in this error decides which KDC gets the next request, and DNS names
 		// it by default. Without FASTArmor nothing authenticates the error. Set dns_lookup_kdc = false to only use the
 		// realms of the configuration.
-		if e.ErrorCode == errorcode.KDC_ERR_WRONG_REALM && c.krberr == nil {
+		if e.ErrorCode == errorcode.KDC_ERR_WRONG_REALM && c.krberr == nil && !cl.anonymous {
 			// Client referral https://tools.ietf.org/html/rfc6806.html#section-7
 			//
 			// ASVS v5.0.0-15.2.2 (L2 / FULL): at most 6 client referrals are followed.
@@ -184,13 +184,17 @@ func (c *asConversation) send(asReq messages.ASReq, realm string) (messages.ASRe
 		}
 	}
 
-	if c.cl.Credentials.HasCertificate() {
+	if c.cl.usesPKINIT() {
 		if err = c.setReplyKey(&rep, asReq, b); err != nil {
 			return rep, fmt.Errorf("AS Exchange Error: %w", err)
 		}
 	}
 
-	return rep, c.cl.verifyASRep(&rep, asReq, c.krberr)
+	if err = c.cl.verifyASRep(&rep, asReq, c.krberr); err != nil {
+		return rep, err
+	}
+
+	return rep, c.verifyContribution(rep)
 }
 
 func protectedError(armor *messages.FASTArmor, e messages.KRBError, nonce int) error {
@@ -214,7 +218,7 @@ func protectedError(armor *messages.FASTArmor, e messages.KRBError, nonce int) e
 }
 
 func (c *asConversation) next(e messages.KRBError) bool {
-	if c.cl.Credentials.HasCertificate() {
+	if c.cl.usesPKINIT() {
 		return c.nextPKINIT(e)
 	}
 
@@ -366,7 +370,7 @@ func (c *asConversation) setPAData(req *messages.ASReq) error {
 
 	// RFC6113 §3.1 (MUST / FULL): a client with PKINIT sends neither an encrypted timestamp nor an encrypted challenge.
 	// RFC6113 §3.3 (SHOULD / FULL): PKINIT is the only mechanism of its exchange, so none has used the reply key before.
-	if c.cl.Credentials.HasCertificate() {
+	if c.cl.usesPKINIT() {
 		return c.addPKINIT(req)
 	}
 

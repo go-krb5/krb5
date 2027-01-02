@@ -361,6 +361,7 @@ func Run(t *testing.T, i Implementation) {
 		{name: "PKINIT", can: i.PKINIT, run: testPKINIT},
 		{name: "PKINITRefusals", can: i.PKINIT, run: testPKINITRefusals},
 		{name: "FASTPKINIT", can: i.PKINIT && i.FAST, run: withFAST(testPKINIT)},
+		{name: "AnonymousPKINIT", can: i.AnonymousPKINIT, run: testAnonymousPKINIT},
 		{name: "Alias", can: i.Aliases, run: testAlias},
 		{name: "Password", can: i.Passwords, run: testPassword},
 		{name: "Initiator", can: !i.Application && !i.WithoutAcceptor, run: testInitiator},

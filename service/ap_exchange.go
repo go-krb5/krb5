@@ -17,6 +17,7 @@ import (
 	"github.com/go-krb5/krb5/iana/addrtype"
 	"github.com/go-krb5/krb5/iana/chksumtype"
 	"github.com/go-krb5/krb5/iana/errorcode"
+	"github.com/go-krb5/krb5/iana/flags"
 	"github.com/go-krb5/krb5/messages"
 	"github.com/go-krb5/krb5/pac"
 	"github.com/go-krb5/krb5/types"
@@ -73,14 +74,8 @@ func VerifyAPREQ(apReq *messages.APReq, s *Settings) (bool, *credentials.Credent
 		return false, nil, err
 	}
 
-	// ASVS v5.0.0-8.2.4 (L3 / PARTIAL): a ticket that works from any address is only refused with RequireHostAddr,
-	// which isn't the default.
-	// RFC4120 §5.3 (MAY / FULL): a service can refuse tickets without addresses with the RequireHostAddr setting.
-	if s.RequireHostAddr() && !slices.ContainsFunc(apReq.Ticket.DecryptedEncPart.CAddr, func(h types.HostAddress) bool {
-		return h.AddrType != addrtype.NetBios || !s.IgnoreNetBIOSTicketAddresses()
-	}) {
-		return false, nil,
-			messages.NewKRBError(apReq.Ticket.SName, apReq.Ticket.Realm, errorcode.KRB_AP_ERR_BADADDR, "ticket does not contain HostAddress values required")
+	if err = verifyPolicy(&apReq.Ticket, s); err != nil {
+		return false, nil, err
 	}
 
 	// RFC4121 §4.1.1.2 (MAY / FULL): the bindings of the initiator are ignored if the service has none.
@@ -116,9 +111,6 @@ func VerifyAPREQ(apReq *messages.APReq, s *Settings) (bool, *credentials.Credent
 
 	// RFC8062 §5 (MUST / PARTIAL): a service accepts the anonymous principal of any realm, but a client cannot ask for
 	// such a ticket.
-	// RFC8062 §8 (MUST / NONE): an anonymous client is accepted like any other, and nothing in the credentials says so.
-	// A service that needs an identity has to compare the name to WELLKNOWN/ANONYMOUS itself.
-	// RFC8062 §8 (MAY / NONE): there is no option to refuse anonymous clients.
 	creds := credentials.NewFromPrincipalName(apReq.Ticket.DecryptedEncPart.CName, apReq.Ticket.DecryptedEncPart.CRealm)
 	creds.SetAuthTime(time.Now().UTC())
 	// ASVS v5.0.0-7.3.2 (L2 / PARTIAL): the identity expires with the ticket, but the application has to check Expired.
@@ -136,6 +128,25 @@ func VerifyAPREQ(apReq *messages.APReq, s *Settings) (bool, *credentials.Credent
 	creds.SetAuthenticated(true)
 
 	return true, creds, nil
+}
+
+func verifyPolicy(tkt *messages.Ticket, s *Settings) error {
+	// ASVS v5.0.0-8.2.4 (L3 / PARTIAL): a ticket that works from any address is only refused with RequireHostAddr,
+	// which isn't the default.
+	// RFC4120 §5.3 (MAY / FULL): a service can refuse tickets without addresses with the RequireHostAddr setting.
+	if s.RequireHostAddr() && !slices.ContainsFunc(tkt.DecryptedEncPart.CAddr, func(h types.HostAddress) bool {
+		return h.AddrType != addrtype.NetBios || !s.IgnoreNetBIOSTicketAddresses()
+	}) {
+		return messages.NewKRBError(tkt.SName, tkt.Realm, errorcode.KRB_AP_ERR_BADADDR, "ticket does not contain HostAddress values required")
+	}
+
+	// RFC8062 §8 (MUST / PARTIAL): a service that has to record identities refuses anonymous clients with RefuseAnonymous,
+	// which isn't the default.
+	if etp := &tkt.DecryptedEncPart; s.RefuseAnonymous() && (etp.CName.IsAnonymous() || types.IsFlagSet(&etp.Flags, flags.Anonymous)) {
+		return messages.NewKRBError(tkt.SName, tkt.Realm, errorcode.KDC_ERR_POLICY, "anonymous clients are not accepted")
+	}
+
+	return nil
 }
 
 func setPACCredentials(tkt *messages.Ticket, creds *credentials.Credentials, s *Settings) error {

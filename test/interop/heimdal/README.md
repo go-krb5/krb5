@@ -47,6 +47,7 @@ This was the package of Debian 13, `7.8.git20221117`. Everything works without s
 
 #### Allowed, but good to know
 
+- **`client.NewAnonymous` needs `allow-anonymous = yes`** in the `[kdc]` section. Its tickets are also good for `client.FASTArmor`.
 - **PKINIT only works with RSA certificates and the groups with 1024 and 2048 bits.** This package has neither elliptic curves nor the group with 4096
   bits. It has no key derivation of [RFC 8636](https://datatracker.ietf.org/doc/html/rfc8636) and no freshness tokens either. A certificate
   that it refuses is `KRB_AP_ERR_BAD_INTEGRITY`, and the reason is only in its log.
