@@ -121,11 +121,7 @@ func NewASReqForChgPasswd(realm string, c *config.Config, cname types.PrincipalN
 
 // NewASReq generates a new KRB_AS_REQ struct for a given SNAME.
 func NewASReq(realm string, c *config.Config, cname, sname types.PrincipalName) (ASReq, error) {
-	// ASVS v5.0.0-11.5.1 (L2 / PARTIAL): the nonce is from crypto/rand, but has 31 bits, as the field of RFC 4120 has
-	// 32. The integrity of a reply doesn't depend on it.
-	// RFC4120 §3.1 (MUST / FULL): the nonce is random, and it is part of the request that the reply is compared to.
-	// RFC4120 §5.4.1 (MUST / FULL): every new request gets a random nonce.
-	nonce, err := rand.Int(rand.Reader, big.NewInt(math.MaxInt32))
+	nonce, err := newNonce()
 	if err != nil {
 		return ASReq{}, err
 	}
@@ -162,7 +158,7 @@ func NewASReq(realm string, c *config.Config, cname, sname types.PrincipalName) 
 				// ASVS v5.0.0-7.3.2 (L2 / PARTIAL): the ticket is asked for with the ticket_lifetime setting, 24 hours
 				// by default. The KDC decides, and the lifetime it gives isn't compared with this.
 				Till:  t.Add(l.TicketLifetime),
-				Nonce: int(nonce.Int64()),
+				Nonce: nonce,
 				// ASVS v5.0.0-9.1.2 (L1 / PARTIAL): the KDC is asked for these encryption types only, but a reply with
 				// another that is registered is accepted. Only crypto.DeleteEType prevents that.
 				// ASVS v5.0.0-11.2.2 (L2 / FULL): the default_tkt_enctypes setting changes the encryption types.
@@ -385,11 +381,28 @@ func NewS4U2ProxyTGSReq(cname types.PrincipalName, paRealm, kdcRealm string, c *
 	return a, err
 }
 
-func tgsReq(cname, sname types.PrincipalName, kdcRealm string, renewal bool, c *config.Config) (TGSReq, error) {
+func newNonce() (int, error) {
 	// ASVS v5.0.0-11.5.1 (L2 / PARTIAL): the nonce is from crypto/rand, but has 31 bits, as the field of RFC 4120 has
 	// 32. The integrity of a reply doesn't depend on it.
-	// RFC4120 §5.4.1 (MUST / FULL): every new request gets a random nonce.
+	// RFC4120 §3.1 (MUST / FULL): the nonce is random, and it is part of the request that the reply is compared to.
+	// RFC4120 §5.4.1 (MUST / FULL): every request gets a random nonce.
 	nonce, err := rand.Int(rand.Reader, big.NewInt(math.MaxInt32))
+	if err != nil {
+		return 0, err
+	}
+
+	return int(nonce.Int64()), nil
+}
+
+// RenewNonce gives the body another random nonce, for the next request of an exchange that takes more than one.
+func (k *KDCReqBody) RenewNonce() (err error) {
+	k.Nonce, err = newNonce()
+
+	return err
+}
+
+func tgsReq(cname, sname types.PrincipalName, kdcRealm string, renewal bool, c *config.Config) (TGSReq, error) {
+	nonce, err := newNonce()
 	if err != nil {
 		return TGSReq{}, err
 	}
@@ -408,7 +421,7 @@ func tgsReq(cname, sname types.PrincipalName, kdcRealm string, renewal bool, c *
 			// ASVS v5.0.0-7.3.2 (L2 / PARTIAL): the ticket is asked for with the ticket_lifetime setting, 24 hours by
 			// default. The KDC decides, and the lifetime it gives isn't compared with this.
 			Till:  t.Add(c.LibDefaults.TicketLifetime),
-			Nonce: int(nonce.Int64()),
+			Nonce: nonce,
 			// ASVS v5.0.0-9.1.2 (L1 / PARTIAL): the KDC is asked for these encryption types only, but a reply with
 			// another that is registered is accepted. Only crypto.DeleteEType prevents that.
 			// ASVS v5.0.0-11.2.2 (L2 / FULL): the default_tgs_enctypes setting changes the encryption types.
