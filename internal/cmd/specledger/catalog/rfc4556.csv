@@ -13,9 +13,9 @@ section,qualifier,summary,status,reason
 3.1.4,SHOULD,A client adds these numbers to the etype field of its request for the algorithms that it supports.,,
 3.1.4,INFO,"The encryption type numbers 9 to 15, which stand for CMS algorithms.",,
 3.2,INFO,Overview of the pre-authentication fields.,N/A,It is an introduction.
-3.2.1,MUST,"The client signs an AuthPack with paChecksum, sends its certificates without the root, supports the MODP groups 2 and 14 and has a random DH nonce.",NONE,There is no PKINIT. PA_PK_AS_REQ is never sent.
+3.2.1,MUST,"The client signs an AuthPack with paChecksum, sends its certificates without the root, supports the MODP groups 2 and 14 and has a random DH nonce.",,
 3.2.1,RECOMMENDED,subjectKeyIdentifier is in TD-TRUSTED-CERTIFIERS.,N/A,It is for the KDC.
-3.2.1,SHOULD,"The certificates of the client are enough for a path to a trust anchor of the KDC, and MODP group 16 is supported.",NONE,There is no PKINIT. PA_PK_AS_REQ is never sent.
+3.2.1,SHOULD,"The certificates of the client are enough for a path to a trust anchor of the KDC, and MODP group 16 is supported.",,
 3.2.1,MAY,The optional fields of the types.,N/A,"It is only the OPTIONAL of ASN.1, which is not a requirement."
 3.2.2,MUST,"The KDC validates the signature, certificate, name, purpose, time and parameters of the request, each with its error code.",N/A,It is for the KDC.
 3.2.2,SHOULD,"After an error the client tries again only with other certificates, or with one of the DH parameters that the KDC lists.",NONE,There is no PKINIT. TD-TRUSTED-CERTIFIERS and TD-DH-PARAMETERS are not read.
@@ -23,7 +23,7 @@ section,qualifier,summary,status,reason
 3.2.3,MUST,"The KDC sets the initial flag, adds AD_INITIAL_VERIFIED_CAS, limits the lifetime of the ticket and needs paChecksum.",N/A,It is for the KDC.
 3.2.3,SHOULD,A service that understands AD_INITIAL_VERIFIED_CAS has a policy for one that is not in AD-IF-RELEVANT.,,
 3.2.3,MAY,A service has a policy for one in AD-IF-RELEVANT as well. The TGS adds or removes that container.,NONE,"AD_INITIAL_VERIFIED_CAS is not recognized, so a service has no policy for it. The rest is for the KDC."
-3.2.3.1,MUST,"The reply with Diffie-Hellman: a signed KDCDHKeyInfo, which is not used after its expiration, and the derivation of the reply key.",NONE,"There is no Diffie-Hellman exchange, nor the function octetstring2key."
+3.2.3.1,MUST,"The reply with Diffie-Hellman: a signed KDCDHKeyInfo, which is not used after its expiration, and the derivation of the reply key.",,
 3.2.3.1,SHOULD,"The KDC picks a chain that the client trusts, and reuses keys only for a client with a DH nonce.",N/A,It is for the KDC.
 3.2.3.2,MUST,"The reply with public key encryption: one KeyTransRecipientInfo with a signed ReplyKeyPack, whose asChecksum the client verifies.",NONE,There is no delivery of the reply key by public key encryption.
 3.2.3.2,RECOMMENDED,RSA keys of at least 2048 bits are supported.,NONE,There is no delivery of the reply key by public key encryption.
@@ -33,7 +33,7 @@ section,qualifier,summary,status,reason
 3.3,MUST,"The client can send the certificates for a path to its own, and validate that of the KDC with those in the reply.",NONE,"There is no PKINIT, and no setting for certificates."
 3.4,MUST,The client ignores the value of PA_PK_AS_REQ in an error. The KDC leaves it empty.,,
 3.4,SHOULD,The KDC returns KDC_ERR_PREAUTH_FAILED when its policy needs PKINIT.,N/A,It is for the KDC.
-4,MUST,The client verifies that the CA is authorized to issue certificates for KDCs of the realm. Keys and parameters are strong enough.,NONE,"There is no PKINIT, and no policy for certificate authorities."
+4,MUST,The client verifies that the CA is authorized to issue certificates for KDCs of the realm. Keys and parameters are strong enough.,,
 5,INFO,Acknowledgements.,N/A,It has credits only.
 6,INFO,References.,N/A,It is a list of references.
 6.1,INFO,Normative References.,N/A,It is a list of references.

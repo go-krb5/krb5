@@ -173,7 +173,8 @@ The library could do better with these:
   - 6.8.4: the credentials don't say how the client authenticated to the KDC, or when.
   - 16.5.3: parts of a PAC that can't be decoded, such as the claims, are only logged.
   - 5.2.1: the sizes of keytab and credential cache files aren't limited.
-  - 11.2.1: the ciphertext stealing for AES is an implementation of this project.
+  - 11.2.1: the ciphertext stealing for AES and the Diffie-Hellman key exchange with MODP groups are implementations of
+    this project.
   - 6.8.3, 15.2.2: the replay cache is in the memory of one process and has no limit. A replay to another instance, or
     after a restart, isn't detected. TLS keeps tokens from being recorded.
   - 9.1.2: permitted_enctypes doesn't limit what is accepted. Only crypto.DeleteEType and crypto.DeleteChecksumEType do.
