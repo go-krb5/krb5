@@ -170,6 +170,9 @@ const (
     "RealmTryDomains": -1,
     "RenewLifetime": 0,
     "SafeChecksumType": 8,
+    "SPAKEPreauthGroups": [
+      "edwards25519"
+    ],
     "TicketLifetime": 36000000000000,
     "UDPPreferenceLimit": 1465,
     "VerifyAPReqNofail": false
@@ -181,6 +184,7 @@ const (
         "10.80.88.88:749"
       ],
       "DefaultDomain": "test.gokrb5",
+      "DisableEncryptedTimestamp": false,
       "KDC": [
         "10.80.88.88:88",
         "assume.port.num:88",
@@ -198,6 +202,7 @@ const (
         "kerberos.example.com"
       ],
       "DefaultDomain": "",
+      "DisableEncryptedTimestamp": false,
       "KDC": [
         "kerberos.example.com:88",
         "kerberos-1.example.com:88"
@@ -213,6 +218,7 @@ const (
         "kerberos.lowercase.org"
       ],
       "DefaultDomain": "",
+      "DisableEncryptedTimestamp": false,
       "KDC": [
         "kerberos.lowercase.org:88"
       ],

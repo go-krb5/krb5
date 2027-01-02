@@ -272,8 +272,9 @@ func (e *EncKDCRepPart) marshal(tag int) ([]byte, error) {
 	return asn1tools.AddASNAppTag(b, tag), nil
 }
 
-// SetReplyKey sets the key that replaces the long-term key of the client in the reply, for DecryptEncPart and Verify. It is
-// for pre-authentication with a key of its own, such as PKINIT. Only give a key that is known to be shared with the KDC.
+// SetReplyKey sets the key that replaces the long-term key of the client in the reply, for DecryptEncPart and Verify.
+// It is for pre-authentication with a key of its own, such as PKINIT or SPAKE. Only give a key that is known to be
+// shared with the KDC.
 //
 // RFC6113 §3.3 (MUST / FULL): PKINIT replaces the reply key with one from a key exchange, and the KDC is verified with its
 // certificate first. FAST can still strengthen that key.
@@ -349,7 +350,7 @@ func (k *ASRep) decryptEncPart(c *credentials.Credentials) (longTermKey, key typ
 	// ASVS v5.0.0-9.1.1 (L1 / FULL): a valid reply shows that the KDC knows the key of the client.
 	// ASVS v5.0.0-11.3.3 (L2 / FULL): the integrity of the reply is verified before it is decoded.
 	// RFC6113 §2.1 (MUST / FULL): the reply is always verified with the long-term key, which FAST can only strengthen, or
-	// with the key of PKINIT that replaces it.
+	// with the key of PKINIT or SPAKE that replaces it.
 	// RFC6113 §3.4 (INFO / FULL): the KDC is authenticated by its knowledge of the key.
 	// RFC4120 §3.1.5 (INFO / FULL): the reply is decrypted with the secret key of the client, which verifies it.
 	b, err := crypto.DecryptEncPart(k.EncPart, key, keyusage.AS_REP_ENCPART)

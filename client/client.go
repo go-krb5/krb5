@@ -358,7 +358,8 @@ func (cl *Client) Key(etype etype.EType, kvno int, krberr *messages.KRBError) (t
 
 func (cl *Client) keyPAData(krberr *messages.KRBError) (types.PADataSequence, error) {
 	if krberr == nil || len(krberr.EData) == 0 ||
-		(krberr.ErrorCode != errorcode.KDC_ERR_PREAUTH_REQUIRED && krberr.ErrorCode != errorcode.KDC_ERR_PREAUTH_FAILED) {
+		(krberr.ErrorCode != errorcode.KDC_ERR_PREAUTH_REQUIRED && krberr.ErrorCode != errorcode.KDC_ERR_PREAUTH_FAILED &&
+			krberr.ErrorCode != errorcode.KDC_ERR_MORE_PREAUTH_DATA_REQUIRED) {
 		return cl.settings.preAuthPAData.load(cl.Credentials.CName(), cl.Credentials.Domain()), nil
 	}
 

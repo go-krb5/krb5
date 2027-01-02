@@ -174,6 +174,13 @@ type LibDefaults struct {
 	// RFC6649 §5 (SHOULD / PARTIAL): the default is RSA-MD5-DES, which is deprecated, but nothing uses the setting.
 	SafeChecksumType int
 
+	// SPAKEPreauthGroups are the groups that a client can use for SPAKE pre-authentication, with the preferred one
+	// first. It has a default value of edwards25519, which is also the only one that the client package has, and it
+	// ignores the others. An empty value, which krb5.conf has as "", turns SPAKE off.
+	//
+	// RFC9588 §4 (MAY / FULL): edwards25519 is offered by default, and can be turned off.
+	SPAKEPreauthGroups []string
+
 	// TicketLifetime has a default value of 1 day.
 	TicketLifetime time.Duration
 
@@ -221,6 +228,7 @@ func newLibDefaults() LibDefaults {
 		RDNS:                 true,
 		RealmTryDomains:      -1,
 		SafeChecksumType:     8,
+		SPAKEPreauthGroups:   []string{"edwards25519"},
 		// ASVS v5.0.0-7.3.2 (L2 / PARTIAL): a ticket is requested for 24 hours, which the KDC can shorten, but a client
 		// with a password or keytab logs in again before that for as long as it exists.
 		TicketLifetime:     time.Duration(24) * time.Hour,
@@ -412,6 +420,13 @@ type Realm struct {
 
 	DefaultDomain string
 
+	// DisableEncryptedTimestamp has a default value of false. With it a client of the realm never sends an encrypted
+	// timestamp, which whoever records it can guess the password with offline. It is read from
+	// disable_encrypted_timestamp.
+	//
+	// RFC9588 §10.5 (SHOULD / FULL): the encrypted timestamp can be turned off for each realm.
+	DisableEncryptedTimestamp bool
+
 	// KDC lists the KDCs as host:port, with the port defaulting to 88. An IPv6 address is enclosed in brackets.
 	KDC []string
 
@@ -436,6 +451,15 @@ func loadRealm(p *profile, name string) (Realm, error) {
 
 	if v := values(ConfigKeyDefaultDomain); len(v) > 0 {
 		r.DefaultDomain = v[0]
+	}
+
+	if v := values(ConfigKeyDisableEncTimestamp); len(v) > 0 {
+		disable, err := parseBoolean(v[0])
+		if err != nil {
+			return r, InvalidErrorf("realm %s disable_encrypted_timestamp (%s): %v", name, v[0], err)
+		}
+
+		r.DisableEncryptedTimestamp = disable
 	}
 
 	for _, v := range values(ConfigKeyKDC) {

@@ -54,6 +54,10 @@ type Implementation struct {
 	// NonconformingFAST is set if its KDC doesn't follow RFC 6113 with it, which a client has to accept.
 	NonconformingFAST bool
 
+	// SPAKE is set if it has KDCs on the ports 8889 and 8890 which a client can only prove its key to with SPAKE. The
+	// second one sends its challenge first.
+	SPAKE bool
+
 	// PKINIT is set if its KDC accepts certificates.
 	PKINIT bool
 

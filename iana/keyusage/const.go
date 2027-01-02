@@ -9,6 +9,7 @@ package keyusage
 //
 // RFC6113 §6.2 (INFO / FULL): the usages from KEY_USAGE_FAST_REQ_CHKSUM to KEY_USAGE_ENC_CHALLENGE_KDC have their
 // numbers.
+// RFC9588 §11 (INFO / FULL): KEY_USAGE_SPAKE has its number.
 // RFC6560 §5 (INFO / NONE): there is no constant for KEY_USAGE_OTP_REQUEST, which is 45.
 // RFC8062 §7 (INFO / FULL): KEY_USAGE_PA_PKINIT_KX has its number.
 // RFC4120 §7.5.1 (INFO / FULL): all key usage numbers of the RFC are there. 16 and 17, which it reserves, are those of
@@ -54,7 +55,9 @@ const (
 	KEY_USAGE_AS_REQ               = 56
 
 	// RFC7751 §6 (INFO / NONE): there is no constant for the checksum of a Verifier-MAC, which is 64.
-	// RFC9588 §11 (INFO / NONE): there is no constant for KEY_USAGE_SPAKE, which is 65.
+
+	KEY_USAGE_SPAKE = 65
+
 	// 28-511.  Reserved for future use in Kerberos and related protocols.
 	// 512-1023.  Reserved for uses internal to a Kerberos implementation.
 	// 1024.  Encryption for application use in protocols that do not specify key usage values

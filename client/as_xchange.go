@@ -36,6 +36,8 @@ type asConversation struct {
 
 	// What the next request has with a certificate, and what the last one had.
 	pkinit pkinitState
+
+	spake spakeState
 }
 
 // ASExchange performs an AS exchange for the client to retrieve a TGT.
@@ -49,7 +51,7 @@ func (cl *Client) ASExchange(realm string, asReq messages.ASReq, referral int) (
 		return messages.ASRep{}, err
 	}
 
-	c := asConversation{cl: cl, armor: armor}
+	c := asConversation{cl: cl, armor: armor, spake: cl.newSPAKEState(realm)}
 
 	for {
 		rep, err := c.exchange(&asReq, realm)
@@ -190,6 +192,10 @@ func (c *asConversation) send(asReq messages.ASReq, realm string) (messages.ASRe
 		}
 	}
 
+	if c.spake.replyKey != nil {
+		rep.SetReplyKey(*c.spake.replyKey)
+	}
+
 	if err = c.cl.verifyASRep(&rep, asReq, c.krberr); err != nil {
 		return rep, err
 	}
@@ -224,15 +230,17 @@ func (c *asConversation) next(e messages.KRBError) bool {
 
 	switch e.ErrorCode {
 	case errorcode.KDC_ERR_PREAUTH_REQUIRED, errorcode.KDC_ERR_PREAUTH_FAILED:
-		// What the KDC asked for was sent already.
+		// What the KDC asked for was sent already, unless that was only the offer of SPAKE.
 		if c.krberr != nil {
-			return false
+			return c.withoutSPAKE(e)
 		}
+
+		guessed := c.guesses()
+		c.answerSPAKEGuess(e)
 
 		if e.ErrorCode == errorcode.KDC_ERR_PREAUTH_FAILED && !hasKeyHint(e) {
 			// RFC6113 §2 (MUST / FULL): when a guess fails and the error doesn't say what was expected, the
 			// request is sent again without it, to get KDC_ERR_PREAUTH_REQUIRED and its e-data.
-			guessed := c.guesses()
 			c.withoutGuess = true
 
 			return guessed
@@ -259,11 +267,15 @@ func (c *asConversation) next(e messages.KRBError) bool {
 		}
 
 		c.krberr, c.withoutGuess, c.restarted = nil, true, true
+		c.spake.support, c.spake.replyKey = nil, nil
 
 		return true
+	case errorcode.KDC_ERR_MORE_PREAUTH_DATA_REQUIRED:
+		// RFC6113 §5.2 (INFO / FULL): the conversation goes on when a mechanism needs another round trip, which only
+		// SPAKE does.
+		// RFC9588 §3.3 (MUST / FULL): the error has the challenge of the KDC.
+		return c.nextSPAKE(e)
 	default:
-		// RFC6113 §5.2 (INFO / NONE): KDC_ERR_MORE_PREAUTH_DATA_REQUIRED ends the exchange as well, as no mechanism here
-		// needs another round trip.
 		return false
 	}
 }
@@ -275,7 +287,8 @@ func hasKeyHint(e messages.KRBError) bool {
 }
 
 func (c *asConversation) guesses() bool {
-	return c.krberr == nil && !c.withoutGuess && c.cl.settings.AssumePreAuthentication()
+	return c.krberr == nil && !c.withoutGuess && c.cl.settings.AssumePreAuthentication() &&
+		(c.spake.enabled() || c.armor != nil || !c.spake.withoutTimestamp)
 }
 
 func (cl *Client) verifyASRep(rep *messages.ASRep, asReq messages.ASReq, krberr *messages.KRBError) error {
@@ -347,7 +360,7 @@ func (c *asConversation) setPAData(req *messages.ASReq) error {
 	for _, pa := range req.PAData {
 		switch pa.PADataType {
 		case patype.PA_REQ_ENC_PA_REP, patype.PA_ENC_TIMESTAMP, patype.PA_ENCRYPTED_CHALLENGE, patype.PA_FX_COOKIE,
-			patype.PA_PK_AS_REQ, patype.PA_AS_FRESHNESS:
+			patype.PA_PK_AS_REQ, patype.PA_AS_FRESHNESS, patype.PA_SPAKE:
 		default:
 			kept = append(kept, pa)
 		}
@@ -381,7 +394,7 @@ func (c *asConversation) setPAData(req *messages.ASReq) error {
 	// after an earlier one. Otherwise it is in the second request, when the KDC asks for it.
 	// MS-KILE §3.1.5.4 (SHOULD / FULL): the client pre-authenticates as soon as the KDC asks for it.
 	if c.krberr != nil || c.guesses() {
-		pa, err := c.proveKey()
+		pa, err := c.preAuthenticate(req)
 		if err != nil {
 			return err
 		}
@@ -390,6 +403,14 @@ func (c *asConversation) setPAData(req *messages.ASReq) error {
 	}
 
 	return c.addCookie(req)
+}
+
+func (c *asConversation) preAuthenticate(req *messages.ASReq) (types.PAData, error) {
+	if pa, ok, err := c.useSPAKE(req); ok || err != nil {
+		return pa, err
+	}
+
+	return c.proveKey()
 }
 
 func (c *asConversation) addCookie(req *messages.ASReq) error {
@@ -403,6 +424,7 @@ func (c *asConversation) addCookie(req *messages.ASReq) error {
 		return krberror.Errorf(err, krberror.EncodingError, "error unmarshalling KRBError data")
 	}
 
+	// RFC9588 §3.2 (MUST / FULL): PA-FX-COOKIE is supported, with which the KDC keeps its state.
 	// RFC6113 §5.2 (MUST / FULL): the cookie of the error is copied as it is to the next request. A long one has it sent
 	// with TCP.
 	for _, pa := range hints {
@@ -457,25 +479,30 @@ func (c *asConversation) proveKey() (types.PAData, error) {
 	}
 
 	// RFC6113 §2.3 (SHOULD / PARTIAL): only one mechanism is used: PKINIT for a client with a certificate, and
-	// otherwise the encrypted challenge with FAST or the encrypted timestamp without it. It is always the same, whether or
-	// not the KDC offers it.
+	// otherwise SPAKE if the KDC offers it. If not, it is the encrypted challenge with FAST or the encrypted timestamp
+	// without it, whether or not the KDC offers that.
 	// RFC6113 §3.1 (INFO / FULL): the client proves that it knows the reply key.
 	if c.armor != nil {
 		return c.armor.EncryptedChallenge(key)
 	}
 
+	// ASVS v5.0.0-16.5.3 (L2 / FULL): the login fails rather than use the weaker mechanism.
+	if c.spake.withoutTimestamp {
+		return types.PAData{}, ErrEncryptedTimestampDisabled
+	}
+
 	return encryptedTimestamp(key, kvno)
 }
 
-// ASVS v5.0.0-6.3.1 (L1 / PARTIAL): whoever records this timestamp can guess the password offline. With FASTArmor the
-// encrypted challenge is sent instead, which prevents that.
+// ASVS v5.0.0-6.3.1 (L1 / PARTIAL): whoever records this timestamp can guess the password offline. SPAKE, which is used
+// if the KDC offers it, and FASTArmor prevent that. Without the latter, the setting DisableEncryptedTimestamp of the
+// realm has to rule the timestamp out, as nothing authenticates the offer.
 func encryptedTimestamp(key types.EncryptionKey, kvno int) (types.PAData, error) {
 	paTSb, err := types.GetPAEncTSEncAsnMarshalled()
 	if err != nil {
 		return types.PAData{}, krberror.Errorf(err, krberror.KRBMsgError, "error creating PAEncTSEnc for Pre-Authentication")
 	}
 
-	// RFC9588 §10.5 (SHOULD / NONE): there is no option to turn off the encrypted timestamp, for all realms or for one.
 	// RFC4120 §5.2.7.2 (INFO / FULL): the timestamp is encrypted with the key of the client and the key usage 1.
 	// RFC4120 §8.1 (MUST / FULL): PA-ENC-TIMESTAMP is supported.
 	paEncTS, err := crypto.GetEncryptedData(paTSb, key, keyusage.AS_REQ_PA_ENC_TIMESTAMP, kvno)
@@ -489,7 +516,7 @@ func encryptedTimestamp(key types.EncryptionKey, kvno int) (types.PAData, error)
 	}
 
 	// RFC8009 §8 (INFO / PARTIAL): a password should be protected from offline dictionary attacks with a Kerberos
-	// extension or public keys. This timestamp allows them, and the encrypted challenge that FASTArmor uses doesn't.
+	// extension or public keys. This timestamp allows them, and SPAKE and the encrypted challenge of FASTArmor don't.
 	return types.PAData{PADataType: patype.PA_ENC_TIMESTAMP, PADataValue: pb}, nil
 }
 

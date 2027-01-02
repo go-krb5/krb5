@@ -20,6 +20,40 @@ import (
 	"github.com/go-krb5/krb5/iana/etypeID"
 )
 
+// RFC 9588 Section 10.5.
+func TestDisableEncryptedTimestamp(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name     string
+		have     string
+		expected bool
+		err      string
+	}{
+		{name: "Default"},
+		{name: "True", have: "disable_encrypted_timestamp = true", expected: true},
+		{name: "False", have: "disable_encrypted_timestamp = no"},
+		{name: "Invalid", have: "disable_encrypted_timestamp = maybe", err: "disable_encrypted_timestamp (maybe)"},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			c, err := NewFromString("[realms]\n TEST.GOKRB5 = {\n  " + tc.have + "\n  kdc = kdc1.test.gokrb5\n }\n")
+			if tc.err != "" {
+				assert.ErrorContains(t, err, tc.err)
+
+				return
+			}
+
+			require.NoError(t, err)
+			require.Len(t, c.Realms, 1)
+			assert.Equal(t, tc.expected, c.Realms[0].DisableEncryptedTimestamp)
+		})
+	}
+}
+
 func TestLoad(t *testing.T) {
 	t.Parallel()
 

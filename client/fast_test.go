@@ -315,7 +315,7 @@ type grant struct {
 	plain, unfinished, swapTicket, altered bool
 	reflect                                bool
 
-	// The key of the client, from PKINIT if it isn't the password.
+	// The key of the client, from PKINIT or SPAKE if it isn't the password.
 	longTerm types.EncryptionKey
 	pkinit   *types.PAData
 }
@@ -334,7 +334,7 @@ func (x *fastExchange) grant(t *testing.T, edit func(*grant)) []byte {
 	x.armor = g.armor
 
 	longTerm := g.longTerm
-	if g.pkinit == nil {
+	if len(longTerm.KeyValue) == 0 {
 		longTerm = saltedKey(t)
 	}
 

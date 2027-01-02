@@ -13,6 +13,7 @@ var implementation = suite.Implementation{
 	ETypes: suite.MITETypes,
 	KDC:    true,
 	FAST:   true,
+	SPAKE:  true,
 	PKINIT: true, AnonymousPKINIT: true, PKINITCurves: true, PKINITGroups: true, PKINITKeyDerivation: true,
 	Passwords:   true,
 	CCache:      true,

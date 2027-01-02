@@ -43,6 +43,8 @@ func TestLibDefaultsReadsEveryRelation(t *testing.T) {
 		{name: "RealmTryDomains", have: "realm_try_domains = 2", expected: func(l *LibDefaults) { l.RealmTryDomains = 2 }},
 		{name: "RenewLifetime", have: "renew_lifetime = 7d", expected: func(l *LibDefaults) { l.RenewLifetime = 7 * 24 * time.Hour }},
 		{name: "SafeChecksumType", have: "safe_checksum_type = 16", expected: func(l *LibDefaults) { l.SafeChecksumType = 16 }},
+		{name: "SPAKEPreauthGroups", have: "spake_preauth_groups = P-256, edwards25519", expected: func(l *LibDefaults) { l.SPAKEPreauthGroups = []string{"P-256", "edwards25519"} }},
+		{name: "SPAKEPreauthGroupsNone", have: `spake_preauth_groups = ""`, expected: func(l *LibDefaults) { l.SPAKEPreauthGroups = []string{} }},
 		{name: "TicketLifetime", have: "ticket_lifetime = 10h", expected: func(l *LibDefaults) { l.TicketLifetime = 10 * time.Hour }},
 		{name: "UDPPreferenceLimit", have: "udp_preference_limit = 1", expected: func(l *LibDefaults) { l.UDPPreferenceLimit = 1 }},
 		{name: "UDPPreferenceLimitAboveTheMaximum", have: "udp_preference_limit = 100000", expected: func(l *LibDefaults) { l.UDPPreferenceLimit = maxUDPPreference }},

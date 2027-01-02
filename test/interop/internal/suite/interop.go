@@ -358,6 +358,8 @@ func Run(t *testing.T, i Implementation) {
 		{name: "FASTServiceForUser", can: i.FAST && i.S4U2Self, run: withFAST(testServiceForUser)},
 		{name: "FASTTransitedRealms", can: i.FAST && i.Transited, run: testFASTTransitedRealms},
 		{name: "WithoutFAST", can: i.KDC && !i.FAST, run: testWithoutFAST},
+		{name: "SPAKELogin", can: i.SPAKE, run: testSPAKELogin},
+		{name: "SPAKERefusals", can: i.SPAKE, run: testSPAKERefusals},
 		{name: "PKINIT", can: i.PKINIT, run: testPKINIT},
 		{name: "PKINITRefusals", can: i.PKINIT, run: testPKINITRefusals},
 		{name: "FASTPKINIT", can: i.PKINIT && i.FAST, run: withFAST(testPKINIT)},

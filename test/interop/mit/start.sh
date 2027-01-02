@@ -68,6 +68,18 @@ EOF
 
 { printf '[kdcdefaults]\n kdc_ports = 88\n kdc_tcp_ports = 88\n[realms]\n'; realm INTEROP.TEST; realm FAR.TEST; realm HUB.TEST; } > ${dir}/kdc.conf
 { printf '[kdcdefaults]\n kdc_ports = 8888\n kdc_tcp_ports = 8888\n[realms]\n'; realm FAR.TEST; realm HUB.TEST; } > ${dir}/kdc-far.conf
+
+# Two more KDCs for INTEROP.TEST, on the ports 8889 and 8890. A client can only prove its key to them with SPAKE, and the second
+# one sends its challenge first.
+{
+  sed 's/^\[libdefaults\]/&\n spake_preauth_groups = edwards25519/' ${dir}/krb5.conf
+  printf '[plugins]\n kdcpreauth = {\n  disable = encrypted_timestamp\n  disable = encrypted_challenge\n }\n'
+} > ${dir}/krb5-spake.conf
+{ printf '[kdcdefaults]\n kdc_ports = 8889\n kdc_tcp_ports = 8889\n[realms]\n'; realm INTEROP.TEST; } > ${dir}/kdc-spake.conf
+{
+  printf '[kdcdefaults]\n spake_preauth_kdc_challenge = edwards25519\n kdc_ports = 8890\n kdc_tcp_ports = 8890\n[realms]\n'
+  realm INTEROP.TEST
+} > ${dir}/kdc-spake-challenge.conf
 echo 'admin@INTEROP.TEST *' > ${dir}/kadm5.acl
 
 ldap() {
@@ -93,7 +105,7 @@ objectClass: organization
 o: interop
 dc: interop
 EOF
-  for f in ${dir}/kdc.conf ${dir}/kdc-far.conf; do
+  for f in ${dir}/kdc.conf ${dir}/kdc-far.conf ${dir}/kdc-spake.conf ${dir}/kdc-spake-challenge.conf; do
     cat >> "${f}" <<EOF
 [dbmodules]
  ldap = {
@@ -154,6 +166,9 @@ k INTEROP.TEST 'addprinc -pw hub-interop krbtgt/INTEROP.TEST@HUB.TEST'
 
 KRB5_CONFIG=${dir}/krb5-far.conf KRB5_KDC_PROFILE=${dir}/kdc-far.conf krb5kdc -r FAR.TEST -r HUB.TEST -P ${dir}/far.pid
 krb5kdc -r INTEROP.TEST -P ${dir}/kdc.pid
+for n in spake spake-challenge; do
+  KRB5_CONFIG=${dir}/krb5-spake.conf KRB5_KDC_PROFILE=${dir}/kdc-${n}.conf krb5kdc -r INTEROP.TEST -P ${dir}/${n}.pid
+done
 kadmind
 
 # The tests limit the encryption types of the clients in this copy, which the KDC doesn't read.
