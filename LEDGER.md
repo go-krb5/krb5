@@ -46,8 +46,8 @@ those of the others are all of them.
 | [RFC4493](docs/ledger/rfc4493.md) | The AES-CMAC Algorithm | 5 | 0 | 0 | 0 | 10 |
 | [RFC6649](docs/ledger/rfc6649.md) | Deprecate DES, RC4-HMAC-EXP, and Other Weak Cryptographic Algorithms in Kerberos | 1 | 1 | 1 | 0 | 9 |
 | [RFC8429](docs/ledger/rfc8429.md) | Deprecate Triple-DES (3DES) and RC4 in Kerberos | 0 | 1 | 0 | 0 | 19 |
-| [RFC2743](docs/ledger/rfc2743.md) | Generic Security Service Application Program Interface Version 2, Update 1 | 10 | 13 | 28 | 0 | 34 |
-| [RFC2744](docs/ledger/rfc2744.md) | Generic Security Service API Version 2: C-bindings | 2 | 4 | 7 | 0 | 65 |
+| [RFC2743](docs/ledger/rfc2743.md) | Generic Security Service Application Program Interface Version 2, Update 1 | 10 | 14 | 27 | 0 | 34 |
+| [RFC2744](docs/ledger/rfc2744.md) | Generic Security Service API Version 2: C-bindings | 2 | 5 | 6 | 0 | 65 |
 | [RFC5554](docs/ledger/rfc5554.md) | Clarifications and Extensions to the GSS-API for the Use of Channel Bindings | 2 | 0 | 0 | 0 | 7 |
 | [RFC7546](docs/ledger/rfc7546.md) | Structure of the Generic Security Service (GSS) Negotiation Loop | 4 | 3 | 4 | 0 | 10 |
 | [RFC1964](docs/ledger/rfc1964.md) | The Kerberos Version 5 GSS-API Mechanism | 5 | 13 | 12 | 0 | 8 |
@@ -77,7 +77,7 @@ those of the others are all of them.
 | [RFC3526](docs/ledger/rfc3526.md) | More Modular Exponential (MODP) Diffie-Hellman groups for Internet Key Exchange (IKE) | 4 | 0 | 0 | 0 | 7 |
 | [RFC8636](docs/ledger/rfc8636.md) | PKINIT Algorithm Agility | 7 | 3 | 0 | 0 | 17 |
 | [RFC8070](docs/ledger/rfc8070.md) | PKINIT Freshness Extension | 6 | 1 | 0 | 0 | 9 |
-| [RFC8062](docs/ledger/rfc8062.md) | Anonymity Support for Kerberos | 11 | 5 | 2 | 0 | 12 |
+| [RFC8062](docs/ledger/rfc8062.md) | Anonymity Support for Kerberos | 12 | 4 | 2 | 0 | 12 |
 | [RFC6560](docs/ledger/rfc6560.md) | One-Time Password (OTP) Pre-Authentication | 0 | 1 | 25 | 0 | 31 |
 | [RFC9588](docs/ledger/rfc9588.md) | Kerberos Simple Password-Authenticated Key Exchange (SPAKE) Pre-authentication | 0 | 0 | 25 | 0 | 34 |
 | [RFC6448](docs/ledger/rfc6448.md) | The Unencrypted Form of Kerberos 5 KRB-CRED Message | 3 | 2 | 0 | 0 | 7 |
@@ -352,13 +352,13 @@ The requirements which no code refers to, as there is none for them.
 | RFC6560 §6.1 | MUST | Anonymous PKINIT is not used for an OTP that is sent to the KDC, unless the KDC has been verified. | There is no OTP pre-authentication. |
 | RFC6560 §6.5 | INFO | The policy of the client for the iteration count protects a short OTP. | There is no OTP pre-authentication, and no setting for an iteration count. |
 | RFC6560 §A | MUST | The ASN.1 module, in which AnyURI is a valid URI. | None of its types exist. |
-| RFC9588 §3.2 | MUST | Clients support PA-FX-COOKIE. The KDC keeps its state securely. | There is no SPAKE, and the client ignores PA-FX-COOKIE. |
+| RFC9588 §3.2 | MUST | Clients support PA-FX-COOKIE. The KDC keeps its state securely. | There is no SPAKE. The client returns PA-FX-COOKIE with its other mechanisms. |
 | RFC9588 §3.3 | MUST | KDC_ERR_MORE_PREAUTH_DATA_REQUIRED is supported. | There is no SPAKE, and the client takes this error as the end of the exchange. |
 | RFC9588 §4 | MUST | The full protocol and the edwards25519 group are supported, with the padata type PA-SPAKE. | There is no SPAKE pre-authentication, no PA-SPAKE type and no group. |
 | RFC9588 §4 | MAY | Edwards25519 is not offered or accepted by default. | There is no SPAKE pre-authentication. |
 | RFC9588 §4.2 | MUST | The client sends its groups. The KDC picks one and sends its public key and the second factors. | There is no SPAKESupport message, and SPAKEChallenge is not read. |
 | RFC9588 §4.3 | MUST | The client picks a scalar that the cofactor divides, computes the shared element and answers with a second factor that was offered. | There is no SPAKEResponse. |
-| RFC9588 §4.4 | MUST | The client answers encdata with encdata, or gives up. | There is no SPAKE, and the client makes no more than two requests. |
+| RFC9588 §4.4 | MUST | The client answers encdata with encdata, or gives up. | There is no SPAKE pre-authentication. |
 | RFC9588 §4.5 | MUST | The reply key is replaced by K'[0], with the initial reply key as the base of all keys. | There is no SPAKE pre-authentication. |
 | RFC9588 §4.6 | MUST | The client answers a challenge in the first error directly, and goes on after KDC_ERR_PREAUTH_FAILED if it skipped the first pass. | There is no SPAKE pre-authentication. |
 | RFC9588 §4.6 | MAY | The client skips the first pass, and the KDC sends a challenge at once. | There is no SPAKE pre-authentication. |
@@ -470,7 +470,7 @@ The requirements which the code does not implement in full, and the comments whi
 | RFC6113 §5.4.3 | PARTIAL | NONE [`KDCRepFields.unarmor`](messages/fast.go): the time of the KDC in the response isn't used for the ticket. The local clock is, which may only differ by the clock skew. |
 | RFC6113 §B | PARTIAL | PARTIAL [`KrbFastArmor`](messages/fast.go): the types of FAST and the encrypted challenge are in this file. Those of authentication sets don't exist. |
 | RFC4556 §3.1.1 | PARTIAL | PARTIAL [`digests`](internal/cms/const.go): sha-1WithRSAEncryption is only verified, and only when SHA-1 is allowed. SHA-256, SHA-384 and SHA-512 are there as well.<br>PARTIAL [`Request.verify`](internal/pkinit/pkinit.go): sha-1WithRSAEncryption is only accepted when the policy allows SHA-1. |
-| RFC4556 §3.1.2 | NONE | NONE [`package pkinit`](internal/pkinit/doc.go): there is no delivery of the reply key by public key encryption, which has no forward secrecy. |
+| RFC4556 §3.1.2 | NONE | NONE [`package pkinit`](internal/pkinit/doc.go): there is no delivery of the reply key by public key encryption, which has no forward secrecy. MIT has removed it as well. |
 | RFC4556 §3.2.1 | PARTIAL | PARTIAL [`NewRequest`](internal/pkinit/pkinit.go): the AuthPack is signed by one signer. It has the checksum of the request, and never a DH nonce, as keys are not reused. |
 | RFC4556 §3.2.3.2 | NONE | NONE [`unmarshalReply`](internal/pkinit/pkinit.go): a reply with public key encryption is refused, as the client has asked for Diffie-Hellman. |
 | RFC4556 §3.2.4 | PARTIAL | PARTIAL [`Policy.verifyCertificate`](internal/pkinit/certificate.go): the certificate is validated up to one of the trust anchors, and has to name the ticket granting service of the realm in id-pkinit-san. Otherwise it has to have a host name that the client is configured with, as well as id-pkinit-KPKdc and digitalSignature. Its revocation is only checked by VerifyCertificate. |
@@ -479,7 +479,6 @@ The requirements which the code does not implement in full, and the comments whi
 | RFC2631 §2.1.2 | PARTIAL | PARTIAL [`PrivateKey.SharedSecret`](internal/modp/modp.go): leading zeros are preserved. The derivation of keys is that of PKINIT instead. |
 | RFC8062 §4.2 | PARTIAL | PARTIAL [`TGSRep.Verify`](messages/kdc_rep.go): a client with an anonymous ticket keeps its anonymous name. A client with a normal one cannot get an anonymous ticket, as the reply is refused for its other name. |
 | RFC8062 §5 | PARTIAL | PARTIAL [`VerifyAPREQ`](service/ap_exchange.go): a service accepts the anonymous principal of any realm, but a client cannot ask for such a ticket. |
-| RFC8062 §6 | PARTIAL | NONE [`AuthenticatorChecksum.Marshal`](gssapi/authenticator_checksum.go): ContextFlagAnon is cleared without an error, and the token is made with the identity of the client, where an initiator that asked for anonymity must not send one. |
 | RFC8062 §8 | PARTIAL | PARTIAL [`verifyPolicy`](service/ap_exchange.go): a service that has to record identities refuses anonymous clients with RefuseAnonymous, which isn't the default. |
 | RFC6448 §5 | PARTIAL | NONE [`KRBCred.DecryptEncPart`](messages/krb_cred.go): the form is accepted whatever the message came with, and there is no option to refuse it. A caller has to make sure that it was protected on the way. |
 | RFC8129 §5 | NONE | NONE [`Ticket.GetPACType`](messages/ticket.go): the library makes no decision with an indicator, but an application that reads the authorization data of the ticket has nothing to verify the AD-CAMMAC with. |
@@ -649,7 +648,7 @@ The requirements which the code does not implement in full, and the comments whi
 | RFC2743 §1.2.1.1 | PARTIAL | PARTIAL [`package gssapi`](gssapi/const.go): every major status is declared. There are no minor ones, only a message. |
 | RFC2743 §1.2.3 | PARTIAL | PARTIAL [`SecurityLayerSession.Unwrap`](gssapi/security_layer.go): messages that are replayed, reordered or missing are refused. They only get a plain error, not the status for each case, and detection cannot be turned off. |
 | RFC2743 §1.2.4 | PARTIAL | PARTIAL [`SecurityLayerSession.Wrap`](gssapi/security_layer.go): there is only the default quality of protection. The caller cannot choose another. |
-| RFC2743 §1.2.5 | NONE | NONE [`checksumFlagMask`](gssapi/const.go): an initiator cannot ask to be anonymous. The flag for that is declared but not in this mask. |
+| RFC2743 §1.2.5 | PARTIAL | PARTIAL [`verifyAnonymity`](spnego/krb5_token.go): an initiator with an anonymous ticket can ask to be anonymous. One with another ticket gets an error, as no anonymous ticket is requested for it. |
 | RFC2743 §2 | PARTIAL | PARTIAL [`Mechanism`](gssapi/gssapi.go): only some of the calls are here, and no type of this library implements them all. |
 | RFC2743 §2.1.1 | PARTIAL | PARTIAL [`SPNEGO.AcquireCred`](spnego/spnego.go): a credential is only acquired to initiate, and how long it is valid isn't returned. That of an acceptor is the keytab. |
 | RFC2743 §2.2.1 | PARTIAL | PARTIAL [`SPNEGO.InitSecContext`](spnego/spnego.go): this makes the first token, and VerifyMutual takes the answer. There is no status that says whether to expect one, and the state and lifetime of the context aren't returned. |
@@ -664,7 +663,7 @@ The requirements which the code does not implement in full, and the comments whi
 | RFC2744 §3.9.1 | NONE | NONE [`package gssapi`](gssapi/const.go): the values aren't those of the C binding. StatusComplete isn't zero either. |
 | RFC2744 §3.11 | PARTIAL | PARTIAL [`package gssapi`](gssapi/const.go): only a few of the address types are declared. They have the values of the C binding. |
 | RFC2744 §4.3 | PARTIAL | PARTIAL [`SecurityLayerSession.Unwrap`](gssapi/security_layer.go): messages that are replayed, reordered or missing are refused. They only get a plain error, not the status for each case, and detection cannot be turned off. |
-| RFC2744 §4.4 | NONE | NONE [`checksumFlagMask`](gssapi/const.go): an initiator cannot ask to be anonymous. The flag for that is declared but not in this mask. |
+| RFC2744 §4.4 | PARTIAL | PARTIAL [`verifyAnonymity`](spnego/krb5_token.go): an initiator with an anonymous ticket can ask to be anonymous. One with another ticket gets an error, as no anonymous ticket is requested for it. |
 | RFC2744 §4.5 | PARTIAL | PARTIAL [`NewNegTokenInitKRB5`](spnego/negotiation_token.go): the flag for confidentiality is always set. The application isn't told whether it is available. |
 | RFC2744 §A | PARTIAL | PARTIAL [`package gssapi`](gssapi/const.go): the flags have the values of the C header. GSS_C_PROT_READY_FLAG and GSS_C_TRANS_FLAG are missing. |
 | RFC7546 §3.2 | PARTIAL | PARTIAL [`SPNEGO.InitSecContext`](spnego/spnego.go): the token is returned, but not whether to expect an answer. |

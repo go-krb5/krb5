@@ -321,6 +321,41 @@ func TestNewKRB5TokenAPREQShouldSurfaceADelegationFailure(t *testing.T) {
 		"a client with no KDCs configured must be rejected locally, without attempting a KDC round trip")
 }
 
+// RFC 8062 Section 6.
+func TestNewKRB5TokenAPREQShouldRefuseAnIdentityForAnAnonymousContext(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name     string
+		flags    []int
+		realm    string
+		cname    types.PrincipalName
+		expected error
+	}{
+		{name: "Identity", flags: []int{gssapi.ContextFlagInteg, gssapi.ContextFlagAnon}, realm: "TEST.GOKRB5", cname: types.NewPrincipalName(nametype.KRB_NT_PRINCIPAL, "testuser1"), expected: gssapi.ErrNotAnonymous},
+		{name: "IdentityWithCombinedFlags", flags: []int{gssapi.ContextFlagInteg | gssapi.ContextFlagAnon}, realm: "TEST.GOKRB5", cname: types.NewPrincipalName(nametype.KRB_NT_PRINCIPAL, "testuser1"), expected: gssapi.ErrNotAnonymous},
+		{name: "IdentityWithoutTheFlag", flags: []int{gssapi.ContextFlagInteg}, realm: "TEST.GOKRB5", cname: types.NewPrincipalName(nametype.KRB_NT_PRINCIPAL, "testuser1")},
+		{name: "AnonymousInARealm", flags: []int{gssapi.ContextFlagAnon}, realm: "TEST.GOKRB5", cname: types.AnonymousPrincipalName(), expected: gssapi.ErrNotAnonymous},
+		{name: "Anonymous", flags: []int{gssapi.ContextFlagAnon}, realm: types.AnonymousRealm, cname: types.AnonymousPrincipalName()},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			imp, _ := impersonation(t)
+			imp.CRealm, imp.CName = tc.realm, tc.cname
+
+			mt, err := NewKRB5TokenAPREQ(getClient(t), imp.Ticket, imp.SessionKey, tc.flags, nil, OnBehalfOf(imp))
+			require.ErrorIs(t, err, tc.expected)
+
+			if tc.expected != nil {
+				assert.Empty(t, mt.APReq.Ticket.SName.NameString)
+			}
+		})
+	}
+}
+
 func TestNewKRB5TokenAPREQShouldHonorTheDelegationOption(t *testing.T) {
 	t.Parallel()
 
