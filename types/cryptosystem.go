@@ -95,22 +95,20 @@ func GenerateEncryptionKey(etype etype.EType) (EncryptionKey, error) {
 	k := EncryptionKey{
 		KeyType: etype.GetETypeID(),
 	}
-	b := make([]byte, etype.GetKeyByteSize())
+	b := make([]byte, etype.GetKeySeedBitLength()/8)
 
-	// ASVS v5.0.0-11.5.1 (L2 / FULL): the key is from crypto/rand, with the full size of the key.
-	// ASVS v5.0.0-11.6.1 (L2 / PARTIAL): a random value is all that the key of most encryption types needs. Those of
-	// triple DES don't get their parity here, nor a check for weak keys.
-	// RFC3961 §3 (MUST / PARTIAL): keys have to be generated in the format of the encryption type. The random octets
-	// are taken as the key without random-to-key, which only makes a difference for triple DES.
-	// RFC3961 §6.2 (MUST / NONE): a triple DES key generated here is not checked for weak keys.
-	// RFC3961 §6.3 (INFO / NONE): a triple DES key generated here does not have the parity bits.
+	// ASVS v5.0.0-11.5.1 (L2 / FULL): the key is from crypto/rand, with the full strength of the key.
+	// ASVS v5.0.0-11.6.1 (L2 / FULL): the key is made from the random value as its encryption type requires.
 	// RFC4493 §3 (MUST / FULL): the key that those for CMAC are derived from is random.
 	_, err := rand.Read(b)
 	if err != nil {
 		return k, err
 	}
 
-	k.KeyValue = b
+	// RFC3961 §3 (MUST / FULL): the key is generated in the format of the encryption type, with its random-to-key.
+	// RFC3961 §6.2 (MUST / FULL): a triple DES key generated here isn't weak.
+	// RFC3961 §6.3 (INFO / FULL): a triple DES key generated here has the parity bits.
+	k.KeyValue = etype.RandomToKey(b)
 
 	return k, nil
 }
