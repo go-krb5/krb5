@@ -19,114 +19,156 @@ import (
 	"github.com/go-krb5/krb5/types"
 )
 
+type asConversation struct {
+	cl *Client
+
+	// The error that the next request answers, or nil if there is none yet.
+	krberr *messages.KRBError
+
+	// Whether the next request has no guessed pre-authentication data, and whether the conversation is a second one.
+	withoutGuess bool
+	restarted    bool
+}
+
 // ASExchange performs an AS exchange for the client to retrieve a TGT.
 func (cl *Client) ASExchange(realm string, asReq messages.ASReq, referral int) (messages.ASRep, error) {
 	if ok, err := cl.IsConfigured(); !ok {
 		return messages.ASRep{}, krberror.Errorf(err, krberror.ConfigError, "AS Exchange cannot be performed")
 	}
 
-	// Set PAData if required.
-	err := setPAData(cl, nil, &asReq)
-	if err != nil {
-		return messages.ASRep{}, krberror.Errorf(err, krberror.KRBMsgError, "AS Exchange Error: issue with setting PAData on AS_REQ")
+	c := asConversation{cl: cl}
+
+	for {
+		if err := c.setPAData(&asReq); err != nil {
+			return messages.ASRep{}, krberror.Errorf(err, krberror.KRBMsgError, "AS Exchange Error: issue with setting PAData on AS_REQ")
+		}
+
+		rep, err := c.send(asReq, realm)
+		if err == nil {
+			cl.settings.preAuthPAData.store(cl.Credentials.CName(), cl.Credentials.Domain(), rep.PAData)
+
+			return rep, nil
+		}
+
+		e, ok := err.(messages.KRBError)
+		if !ok {
+			return messages.ASRep{}, err
+		}
+
+		// RFC4120 §3.1.6 (INFO / FULL): the errors that ask for pre-authentication or name another realm are handled
+		// here, and all others are returned to the application.
+		//
+		// ASVS v5.0.0-1.3.6 (L2 / PARTIAL): the realm in this unauthenticated error decides which KDC gets the next
+		// request, and DNS names it by default. Set dns_lookup_kdc = false to only use the realms of the
+		// configuration.
+		if e.ErrorCode == errorcode.KDC_ERR_WRONG_REALM && c.krberr == nil {
+			// Client referral https://tools.ietf.org/html/rfc6806.html#section-7
+			//
+			// ASVS v5.0.0-15.2.2 (L2 / FULL): at most 6 client referrals are followed.
+			if referral > 5 {
+				return messages.ASRep{}, krberror.Errorf(err, krberror.KRBMsgError, "maximum number of client referrals exceeded")
+			}
+
+			if err = asReq.ReqBody.RenewNonce(); err != nil {
+				return messages.ASRep{}, err
+			}
+
+			// RFC6806 §7 (SHOULD / FULL): the request is made to the realm of the error, until the realm of the client
+			// is found or the limit is reached.
+			// RFC6806 §7 (INFO / NONE): no policy limits the realms that a client can be referred to. The referral is
+			// also followed when canonicalization was not asked for.
+			// RFC4120 §5.9 (SHOULD / PARTIAL): the realm that this unauthenticated error names is used, as RFC 6806 has
+			// it. The encryption type and salt of an error that requires pre-authentication are used as well. The clock
+			// is not set from an error.
+			// MS-KILE §3.1.5.10 (MUST / FULL): a referral of the client to another realm is followed.
+			return cl.ASExchange(e.CRealm, referralASReq(asReq, e.CRealm), referral+1)
+		}
+
+		if !c.next(e) {
+			return messages.ASRep{}, krberror.Errorf(err, krberror.KDCError, "AS Exchange Error: kerberos error response from KDC")
+		}
+
+		// RFC4120 §5.4.1 (MUST / FULL): each request has a nonce of its own.
+		// RFC6113 §5.4.3 (SHOULD / FULL): each message of a conversation has a nonce of its own.
+		if err = asReq.ReqBody.RenewNonce(); err != nil {
+			return messages.ASRep{}, err
+		}
 	}
+}
+
+func (c *asConversation) send(asReq messages.ASReq, realm string) (messages.ASRep, error) {
+	var rep messages.ASRep
 
 	b, err := asReq.Marshal()
 	if err != nil {
-		return messages.ASRep{}, krberror.Errorf(err, krberror.EncodingError, "AS Exchange Error: failed marshaling AS_REQ")
+		return rep, krberror.Errorf(err, krberror.EncodingError, "AS Exchange Error: failed marshaling AS_REQ")
 	}
 
-	var (
-		ASRep  messages.ASRep
-		krberr *messages.KRBError
-	)
-
-	rb, err := cl.sendToKDC(b, realm)
+	rb, err := c.cl.sendToKDC(b, realm)
 	if err != nil {
-		if e, ok := err.(messages.KRBError); ok {
-			// RFC4120 §3.1.6 (INFO / FULL): the errors that ask for pre-authentication or name another realm are
-			// handled here, and all others are returned to the application.
-			switch e.ErrorCode {
-			// RFC6113 §2 (SHOULD / FULL): the pre-authentication information of either error is used for one more
-			// request.
-			// RFC6113 §2 (MUST / NONE): when KDC_ERR_PREAUTH_FAILED has no e-data, the exchange fails instead of being
-			// done again without padata to get KDC_ERR_PREAUTH_REQUIRED.
-			// RFC4120 §3.1.3 (INFO / FULL): the request is sent once more, with a key made from what the METHOD-DATA of
-			// the error has.
-			case errorcode.KDC_ERR_PREAUTH_REQUIRED, errorcode.KDC_ERR_PREAUTH_FAILED:
-				// From now on assume this client will need to do this pre-auth and set the PAData.
-				cl.settings.assumePreAuthentication.Store(true)
-
-				krberr = &e
-
-				// RFC4120 §5.4.1 (MUST / PARTIAL): a nonce must never be reused, but the request with the
-				// pre-authentication has that of the first one.
-				// RFC4120 §8.1 (SHOULD / FULL): the request is sent again with an encrypted timestamp when the KDC
-				// requires pre-authentication.
-				err = setPAData(cl, krberr, &asReq)
-				if err != nil {
-					return messages.ASRep{}, krberror.Errorf(err, krberror.KRBMsgError, "AS Exchange Error: failed setting AS_REQ PAData for pre-authentication required")
-				}
-
-				b, err := asReq.Marshal()
-				if err != nil {
-					return messages.ASRep{}, krberror.Errorf(err, krberror.EncodingError, "AS Exchange Error: failed marshaling AS_REQ with PAData")
-				}
-
-				rb, err = cl.sendToKDC(b, realm)
-				if err != nil {
-					// RFC6113 §5.2 (SHOULD / NONE): KDC_ERR_PREAUTH_EXPIRED ends the exchange, and no new conversation
-					// is started.
-					// RFC6113 §5.2 (INFO / NONE): KDC_ERR_MORE_PREAUTH_DATA_REQUIRED ends the exchange as well, so a
-					// mechanism that needs another round trip cannot be used.
-					if _, ok := err.(messages.KRBError); ok {
-						return messages.ASRep{}, krberror.Errorf(err, krberror.KDCError, "AS Exchange Error: kerberos error response from KDC")
-					}
-
-					return messages.ASRep{}, krberror.Errorf(err, krberror.NetworkingError, "AS Exchange Error: failed sending AS_REQ to KDC")
-				}
-			// ASVS v5.0.0-1.3.6 (L2 / PARTIAL): the realm in this unauthenticated error decides which KDC gets the next
-			// request, and DNS names it by default. Set dns_lookup_kdc = false to only use the realms of the
-			// configuration.
-			case errorcode.KDC_ERR_WRONG_REALM:
-				// Client referral https://tools.ietf.org/html/rfc6806.html#section-7
-				//
-				// ASVS v5.0.0-15.2.2 (L2 / FULL): at most 6 client referrals are followed.
-				if referral > 5 {
-					return messages.ASRep{}, krberror.Errorf(err, krberror.KRBMsgError, "maximum number of client referrals exceeded")
-				}
-
-				referral++
-
-				// RFC6806 §7 (SHOULD / FULL): the request is made to the realm of the error, until the realm of the
-				// client is found or the limit is reached.
-				// RFC6806 §7 (INFO / NONE): no policy limits the realms that a client can be referred to. The referral
-				// is also followed when canonicalization was not asked for.
-				// RFC4120 §5.9 (SHOULD / PARTIAL): the realm that this unauthenticated error names is used, as RFC 6806
-				// has it. The encryption type and salt of an error that requires pre-authentication are used as well.
-				// The clock is not set from an error.
-				// MS-KILE §3.1.5.10 (MUST / FULL): a referral of the client to another realm is followed.
-				return cl.ASExchange(e.CRealm, referralASReq(asReq, e.CRealm), referral)
-			default:
-				return messages.ASRep{}, krberror.Errorf(err, krberror.KDCError, "AS Exchange Error: kerberos error response from KDC")
-			}
-		} else {
-			return messages.ASRep{}, krberror.Errorf(err, krberror.NetworkingError, "AS Exchange Error: failed sending AS_REQ to KDC")
+		if _, ok := err.(messages.KRBError); ok {
+			return rep, err
 		}
+
+		return rep, krberror.Errorf(err, krberror.NetworkingError, "AS Exchange Error: failed sending AS_REQ to KDC")
 	}
 
-	err = ASRep.Unmarshal(rb)
-	if err != nil {
-		return messages.ASRep{}, krberror.Errorf(err, krberror.EncodingError, "AS Exchange Error: failed to process the AS_REP")
+	if err = rep.Unmarshal(rb); err != nil {
+		return rep, krberror.Errorf(err, krberror.EncodingError, "AS Exchange Error: failed to process the AS_REP")
 	}
 
-	if err = cl.verifyASRep(&ASRep, asReq, krberr); err != nil {
-		return messages.ASRep{}, err
+	return rep, c.cl.verifyASRep(&rep, asReq, c.krberr)
+}
+
+func (c *asConversation) next(e messages.KRBError) bool {
+	switch e.ErrorCode {
+	case errorcode.KDC_ERR_PREAUTH_REQUIRED, errorcode.KDC_ERR_PREAUTH_FAILED:
+		// What the KDC asked for was sent already.
+		if c.krberr != nil {
+			return false
+		}
+
+		if e.ErrorCode == errorcode.KDC_ERR_PREAUTH_FAILED && len(e.EData) == 0 {
+			// RFC6113 §2 (MUST / FULL): when a guess fails and the error has no e-data, the request is sent again
+			// without it, to get KDC_ERR_PREAUTH_REQUIRED and its e-data.
+			guessed := c.guesses()
+			c.withoutGuess = true
+
+			return guessed
+		}
+
+		// From now on assume this client will need to do this pre-auth and set the PAData.
+		c.cl.settings.assumePreAuthentication.Store(true)
+
+		// RFC6113 §2 (SHOULD / FULL): the pre-authentication information of either error is used for one more request.
+		// RFC4120 §3.1.3 (INFO / FULL): the request is sent once more, with a key made from what the METHOD-DATA of the
+		// error has.
+		// RFC4120 §8.1 (SHOULD / FULL): the request is sent again with an encrypted timestamp when the KDC requires
+		// pre-authentication.
+		c.krberr = &e
+
+		return true
+	case errorcode.KDC_ERR_PREAUTH_EXPIRED:
+		// RFC6113 §5.2 (SHOULD / FULL): a new conversation is started, once. Its first request has neither the cookie nor
+		// anything else from before.
+		// RFC6113 §5.2 (MAY / PARTIAL): only this error has the client start again without a cookie. A missing cookie is
+		// not taken as the end of the conversation.
+		if c.restarted {
+			return false
+		}
+
+		c.krberr, c.withoutGuess, c.restarted = nil, true, true
+
+		return true
+	default:
+		// RFC6113 §5.2 (INFO / NONE): KDC_ERR_MORE_PREAUTH_DATA_REQUIRED ends the exchange as well, as no mechanism here
+		// needs another round trip.
+		return false
 	}
+}
 
-	cl.settings.preAuthPAData.store(cl.Credentials.CName(), cl.Credentials.Domain(), ASRep.PAData)
-
-	return ASRep, nil
+func (c *asConversation) guesses() bool {
+	return c.krberr == nil && !c.withoutGuess && c.cl.settings.AssumePreAuthentication()
 }
 
 func (cl *Client) verifyASRep(rep *messages.ASRep, asReq messages.ASReq, krberr *messages.KRBError) error {
@@ -177,7 +219,6 @@ func isKeyPAData(pa types.PAData) bool {
 
 func referralASReq(req messages.ASReq, realm string) messages.ASReq {
 	// RFC6806 §7 (MUST / FULL): the client name of the first request is kept, and that of the error is not used.
-	// RFC4120 §5.4.1 (MUST / PARTIAL): the nonce of the first request is used again for the other realm.
 	req.ReqBody.Realm = realm
 	req.PAData = types.PADataSequence{}
 
@@ -193,16 +234,17 @@ func referralASReq(req messages.ASReq, realm string) messages.ASReq {
 
 // ASVS v5.0.0-6.3.1 (L1 / NONE): the encrypted timestamp is sent without FAST (RFC 6113), which isn't implemented, so
 // whoever records it can guess the password offline.
-func setPAData(cl *Client, krberr *messages.KRBError, req *messages.ASReq) error {
+func (c *asConversation) setPAData(req *messages.ASReq) error {
 	var kept types.PADataSequence
 
 	for _, pa := range req.PAData {
-		if pa.PADataType != patype.PA_REQ_ENC_PA_REP && pa.PADataType != patype.PA_ENC_TIMESTAMP {
+		switch pa.PADataType {
+		case patype.PA_REQ_ENC_PA_REP, patype.PA_ENC_TIMESTAMP, patype.PA_FX_COOKIE:
+		default:
 			kept = append(kept, pa)
 		}
 	}
 
-	// RFC6113 §5.2 (MUST / NONE): a PA-FX-COOKIE in the error is not copied to the next request.
 	// MS-KILE §2.2.3 (INFO / NONE): the client cannot ask for tickets with or without a PAC.
 	// MS-KILE §3.1.5.1 (INFO / NONE): there is no PA-PAC-REQUEST, so whether there is a PAC is left to the KDC.
 	// MS-KILE §3.2.5.5 (INFO / NONE): the PA-PAC-REQUEST that a client always includes is not sent.
@@ -214,7 +256,7 @@ func setPAData(cl *Client, krberr *messages.KRBError, req *messages.ASReq) error
 	// RFC6806 §11 (MUST / FULL): every AS request has PA-REQ-ENC-PA-REP, unless the DisablePAFXFAST setting is used.
 	// RFC6806 §11 (SHOULD / FULL): its value is empty.
 	// RFC6806 §6 (SHOULD / NONE): the exchange is not protected with FAST, which is not implemented.
-	if !cl.settings.DisablePAFXFAST() {
+	if !c.cl.settings.DisablePAFXFAST() {
 		req.PAData = append(req.PAData, types.PAData{PADataType: patype.PA_REQ_ENC_PA_REP})
 	}
 
@@ -224,81 +266,106 @@ func setPAData(cl *Client, krberr *messages.KRBError, req *messages.ASReq) error
 	// MS-KILE §3.1.5.1 (MUST / PARTIAL): the first request only has PA-ENC-TIMESTAMP with AssumePreAuthentication or
 	// after an earlier one. Otherwise it is in the second request, when the KDC asks for it.
 	// MS-KILE §3.1.5.4 (SHOULD / FULL): the client pre-authenticates as soon as the KDC asks for it.
-	if cl.settings.AssumePreAuthentication() {
-		var (
-			et   etype.EType
-			err  error
-			key  types.EncryptionKey
-			kvno int
-		)
-
-		if krberr == nil {
-			etn := cl.settings.preAuthEType.Load()
-			if etn == 0 {
-				// RFC6113 §2.3 (INFO / PARTIAL): the first of preferred_preauth_types is the guess when no earlier
-				// error is known. The setting has pre-authentication types, but its number is used as an encryption
-				// type.
-				etn = int32(cl.Config.LibDefaults.PreferredPreauthTypes[0]) //nolint:gosec // G115: an encryption type number.
-			}
-
-			et, err = crypto.GetEType(etn)
-			if err != nil {
-				return krberror.Errorf(err, krberror.EncryptingError, "error getting etype for pre-auth encryption")
-			}
-
-			// RFC3962 §8 (INFO / PARTIAL): the iterations for pre-authentication without asking the KDC are those of
-			// the last login or the default. A site cannot configure them.
-			key, kvno, err = cl.Key(et, 0, nil)
-			if err != nil {
-				return krberror.Errorf(err, krberror.EncryptingError, "error getting key from credentials")
-			}
-		} else {
-			et, err = preAuthEType(krberr)
-			if err != nil {
-				return krberror.Errorf(err, krberror.EncryptingError, "error getting etype for pre-auth encryption")
-			}
-
-			cl.settings.preAuthEType.Store(et.GetETypeID())
-
-			key, kvno, err = cl.Key(et, 0, krberr)
-			if err != nil {
-				return krberror.Errorf(err, krberror.EncryptingError, "error getting key from credentials")
-			}
-		}
-
-		paTSb, err := types.GetPAEncTSEncAsnMarshalled()
+	if c.krberr != nil || c.guesses() {
+		pa, err := c.encryptedTimestamp()
 		if err != nil {
-			return krberror.Errorf(err, krberror.KRBMsgError, "error creating PAEncTSEnc for Pre-Authentication")
-		}
-
-		// RFC6113 §2.3 (SHOULD / PARTIAL): only one mechanism is used, but always this one, whether the KDC offers
-		// PA-ENC-TIMESTAMP or not.
-		// RFC6113 §3.1 (INFO / FULL): the client proves that it knows the reply key.
-		// RFC9588 §10.5 (SHOULD / NONE): there is no option to turn off the encrypted timestamp, for all realms or for
-		// one.
-		// RFC4120 §5.2.7.2 (INFO / FULL): the timestamp is encrypted with the key of the client and the key usage 1.
-		// RFC4120 §8.1 (MUST / FULL): PA-ENC-TIMESTAMP is supported.
-		paEncTS, err := crypto.GetEncryptedData(paTSb, key, keyusage.AS_REQ_PA_ENC_TIMESTAMP, kvno)
-		if err != nil {
-			return krberror.Errorf(err, krberror.EncryptingError, "error encrypting pre-authentication timestamp")
-		}
-
-		pb, err := paEncTS.Marshal()
-		if err != nil {
-			return krberror.Errorf(err, krberror.EncodingError, "error marshaling the PAEncTSEnc encrypted data")
-		}
-
-		// RFC8009 §8 (INFO / NONE): a password should be protected from offline dictionary attacks with a Kerberos
-		// extension or public keys. There is only this encrypted timestamp, which allows them.
-		pa := types.PAData{
-			PADataType:  patype.PA_ENC_TIMESTAMP,
-			PADataValue: pb,
+			return err
 		}
 
 		req.PAData = append(req.PAData, pa)
 	}
 
+	return c.addCookie(req)
+}
+
+func (c *asConversation) addCookie(req *messages.ASReq) error {
+	if c.krberr == nil {
+		return nil
+	}
+
+	var hints types.PADataSequence
+
+	if err := hints.Unmarshal(c.krberr.EData); err != nil {
+		return krberror.Errorf(err, krberror.EncodingError, "error unmarshalling KRBError data")
+	}
+
+	// RFC6113 §5.2 (MUST / FULL): the cookie of the error is copied as it is to the next request. A long one has it sent
+	// with TCP.
+	for _, pa := range hints {
+		if pa.PADataType == patype.PA_FX_COOKIE {
+			req.PAData = append(req.PAData, pa)
+		}
+	}
+
 	return nil
+}
+
+func (c *asConversation) preAuthKey() (types.EncryptionKey, int, error) {
+	var (
+		et   etype.EType
+		err  error
+		key  types.EncryptionKey
+		kvno int
+	)
+
+	if c.krberr == nil {
+		etn := c.cl.settings.preAuthEType.Load()
+		if etn == 0 {
+			// RFC6113 §2.3 (INFO / PARTIAL): the first of preferred_preauth_types is the guess when no earlier error is
+			// known. The setting has pre-authentication types, but its number is used as an encryption type.
+			etn = int32(c.cl.Config.LibDefaults.PreferredPreauthTypes[0]) //nolint:gosec // G115: an encryption type number.
+		}
+
+		if et, err = crypto.GetEType(etn); err != nil {
+			return key, 0, krberror.Errorf(err, krberror.EncryptingError, "error getting etype for pre-auth encryption")
+		}
+	} else {
+		if et, err = preAuthEType(c.krberr); err != nil {
+			return key, 0, krberror.Errorf(err, krberror.EncryptingError, "error getting etype for pre-auth encryption")
+		}
+
+		c.cl.settings.preAuthEType.Store(et.GetETypeID())
+	}
+
+	// RFC3962 §8 (INFO / PARTIAL): the iterations for pre-authentication without asking the KDC are those of the last
+	// login or the default. A site cannot configure them.
+	if key, kvno, err = c.cl.Key(et, 0, c.krberr); err != nil {
+		return key, 0, krberror.Errorf(err, krberror.EncryptingError, "error getting key from credentials")
+	}
+
+	return key, kvno, nil
+}
+
+func (c *asConversation) encryptedTimestamp() (types.PAData, error) {
+	key, kvno, err := c.preAuthKey()
+	if err != nil {
+		return types.PAData{}, err
+	}
+
+	paTSb, err := types.GetPAEncTSEncAsnMarshalled()
+	if err != nil {
+		return types.PAData{}, krberror.Errorf(err, krberror.KRBMsgError, "error creating PAEncTSEnc for Pre-Authentication")
+	}
+
+	// RFC6113 §2.3 (SHOULD / PARTIAL): only one mechanism is used, but always this one, whether the KDC offers
+	// PA-ENC-TIMESTAMP or not.
+	// RFC6113 §3.1 (INFO / FULL): the client proves that it knows the reply key.
+	// RFC9588 §10.5 (SHOULD / NONE): there is no option to turn off the encrypted timestamp, for all realms or for one.
+	// RFC4120 §5.2.7.2 (INFO / FULL): the timestamp is encrypted with the key of the client and the key usage 1.
+	// RFC4120 §8.1 (MUST / FULL): PA-ENC-TIMESTAMP is supported.
+	paEncTS, err := crypto.GetEncryptedData(paTSb, key, keyusage.AS_REQ_PA_ENC_TIMESTAMP, kvno)
+	if err != nil {
+		return types.PAData{}, krberror.Errorf(err, krberror.EncryptingError, "error encrypting pre-authentication timestamp")
+	}
+
+	pb, err := paEncTS.Marshal()
+	if err != nil {
+		return types.PAData{}, krberror.Errorf(err, krberror.EncodingError, "error marshaling the PAEncTSEnc encrypted data")
+	}
+
+	// RFC8009 §8 (INFO / NONE): a password should be protected from offline dictionary attacks with a Kerberos extension
+	// or public keys. There is only this encrypted timestamp, which allows them.
+	return types.PAData{PADataType: patype.PA_ENC_TIMESTAMP, PADataValue: pb}, nil
 }
 
 func preAuthEType(krberr *messages.KRBError) (etype.EType, error) {
@@ -313,8 +380,8 @@ func preAuthEType(krberr *messages.KRBError) (etype.EType, error) {
 
 	for _, pa := range pas {
 		// RFC6113 §2.3 (MAY / FULL): all other padata is ignored.
-		// RFC6113 §2.3 (MUST / PARTIAL): padata that is ignored has no effect on the request, but PA-FX-COOKIE is
-		// ignored too, which it must not be.
+		// RFC6113 §2.3 (MUST / FULL): padata that is ignored has no effect on the request. PA-FX-COOKIE, which must not
+		// be ignored, is copied to it in addCookie.
 		// RFC6113 §5.4.2 (MUST / FULL): the value of PA-FX-FAST is ignored.
 		// RFC4556 §3.4 (MUST / FULL): the value of PA_PK_AS_REQ is ignored.
 		switch pa.PADataType {

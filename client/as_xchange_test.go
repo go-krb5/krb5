@@ -73,11 +73,11 @@ func TestSetPADataDoesNotAccumulateAcrossCalls(t *testing.T) {
 	req, err := messages.NewASReqForTGT("TEST.GOKRB5", cl.Config, cl.Credentials.CName())
 	require.NoError(t, err)
 
-	require.NoError(t, setPAData(cl, nil, &req))
+	require.NoError(t, (&asConversation{cl: cl}).setPAData(&req))
 	first := len(req.PAData)
 
 	require.NotPanics(t, func() {
-		require.NoError(t, setPAData(cl, nil, &req))
+		require.NoError(t, (&asConversation{cl: cl}).setPAData(&req))
 	})
 
 	assert.Equal(t, first, len(req.PAData), "a second call must replace the pre-authentication data, not add to it")
@@ -100,7 +100,7 @@ func TestSetPADataReplacesAnExistingEncTimestamp(t *testing.T) {
 	}
 
 	require.NotPanics(t, func() {
-		require.NoError(t, setPAData(cl, nil, &req))
+		require.NoError(t, (&asConversation{cl: cl}).setPAData(&req))
 	})
 
 	assert.Equal(t, 1, countPAData(req.PAData, patype.PA_ENC_TIMESTAMP))
@@ -217,7 +217,7 @@ func TestSetPADataUsesTheSaltInAPreAuthFailedError(t *testing.T) {
 
 	req, err := messages.NewASReqForTGT("TEST.GOKRB5", cl.Config, cl.Credentials.CName())
 	require.NoError(t, err)
-	require.NoError(t, setPAData(cl, &krberr, &req))
+	require.NoError(t, (&asConversation{cl: cl, krberr: &krberr}).setPAData(&req))
 	assert.NoError(t, decryptEncTimestamp(t, req, saltedKey(t)))
 }
 

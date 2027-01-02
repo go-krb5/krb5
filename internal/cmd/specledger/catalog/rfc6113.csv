@@ -34,7 +34,7 @@ section,qualifier,summary,status,reason
 5.2,MUST,"The client copies the exact PA-FX-COOKIE of an error to its next message, and is prepared for large ones. The KDC includes one and protects it.",,
 5.2,RECOMMENDED,A cookie expires.,N/A,It is for the KDC.
 5.2,SHOULD,The client starts a new conversation after KDC_ERR_PREAUTH_EXPIRED. The KDC includes a cookie in errors that allow a retry.,,
-5.2,MAY,"The client discards its state and starts again without a cookie, and takes a missing cookie as the end of the conversation.",NONE,The client has no state of a conversation and does not look for a cookie.
+5.2,MAY,"The client discards its state and starts again without a cookie, and takes a missing cookie as the end of the conversation.",,
 5.2,INFO,KDC_ERR_MORE_PREAUTH_DATA_REQUIRED has the client continue the conversation with another request.,,
 5.3,MUST,"A client that picks a PA-AUTHENTICATION-SET sends PA-AUTH-SET-SELECTED first with the same octets, processes the first pa-value and ignores the others.",NONE,There are no authentication sets. PA-AUTHENTICATION-SET is ignored.
 5.3,SHOULD,PA-AUTHENTICATION-SET is used when all mechanisms of a group have to succeed.,NONE,There are no authentication sets.
@@ -49,7 +49,7 @@ section,qualifier,summary,status,reason
 5.4.2,SHOULD,The client leaves the armor out of a TGS request with a ticket granting ticket and fills in the outer request body. The KDC advertises PA-FX-FAST.,NONE,There is no FAST request.
 5.4.2,MAY,The client uses another ticket for implicit armor of a TGS request and adds AD-fx-fast-used.,NONE,"There is no FAST request, and AD-fx-fast-used is never sent."
 5.4.3,MUST,"The client can refuse a reply without FAST, checks the nonce of the FAST response and uses the time of the KDC.",NONE,"There is no FAST response, no strengthen-key and no KrbFastFinished. Nothing refuses a reply without FAST."
-5.4.3,SHOULD,The client uses a new nonce for each message of a conversation.,NONE,There is no FAST. The second request of an AS exchange has the nonce of the first.
+5.4.3,SHOULD,The client uses a new nonce for each message of a conversation.,,
 5.4.3,MAY,"The client falls back to other mechanisms when there is no FAST, and trusts the time in the FAST response.",NONE,There is no FAST. The client always uses the encrypted timestamp without it.
 5.4.4,MUST,The KDC puts the error and its padata in the FAST response.,N/A,"It is for the KDC. There is no FAST in the client, so it cannot read PA-FX-ERROR."
 5.4.4,SHOULD,"The client takes an error without FAST as armor that was not accepted, and tries with other armor.",NONE,"There is no FAST, so errors are never authenticated."
